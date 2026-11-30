@@ -8,6 +8,7 @@ import '../core/money.dart';
 import '../widgets/common.dart';
 import 'credit_detail_screen.dart';
 import 'shop_order_screen.dart';
+import '../l10n/strings.dart';
 
 /// Open what a notice is about.
 ///
@@ -136,7 +137,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         item['read'] = false;
         state.unreadNotifications = state.unreadNotifications + 1;
         _error = exception.isNetworkError
-            ? 'No connection — it is still unread.'
+            ? tr('No connection — it is still unread.')
             : exception.message;
       });
     }
@@ -162,12 +163,12 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     final state = AppScope.of(context);
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Notifications'),
+        title: Text(tr('Notifications')),
         actions: [
           if (_unread > 0)
             TextButton(
               onPressed: _busy ? null : _markAllRead,
-              child: const Text('Mark all read'),
+              child: Text(tr('Mark all read')),
             ),
         ],
       ),
@@ -184,13 +185,12 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     }
     if (_offline) {
       return ListView(
-        children: const [
+        children: [
           SizedBox(height: 80),
           EmptyState(
             icon: Icons.cloud_off,
-            title: 'No connection',
-            message: 'Notices are kept on the server. Pull down to try again '
-                'once you are back online.',
+            title: tr('No connection'),
+            message: tr('Notices are kept on the server. Pull down to try again once you are back online.'),
           ),
         ],
       );
@@ -201,10 +201,9 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
           const SizedBox(height: 80),
           EmptyState(
             icon: Icons.notifications_none,
-            title: _error ?? 'Nothing yet',
+            title: _error ?? tr('Nothing yet'),
             message: _error == null
-                ? 'Requests from your shop page, questions from buyers and '
-                    'low-stock warnings land here.'
+                ? tr('Requests from your shop page, questions from buyers and low-stock warnings land here.')
                 : null,
           ),
         ],

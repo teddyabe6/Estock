@@ -8,6 +8,7 @@ import '../core/money.dart';
 import '../models/sale.dart';
 import '../widgets/common.dart';
 import 'sale_detail_screen.dart';
+import '../l10n/strings.dart';
 
 /// What has been sold, so a sale can be found again.
 ///
@@ -129,7 +130,7 @@ class _SalesHistoryScreenState extends State<SalesHistoryScreen> {
     final shown = _sales.fold<double>(0, (sum, sale) => sum + sale.total);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Sales')),
+      appBar: AppBar(title: Text(tr('Sales'))),
       body: SafeArea(
         child: Column(
           children: [
@@ -139,7 +140,7 @@ class _SalesHistoryScreenState extends State<SalesHistoryScreen> {
                 controller: _search,
                 textInputAction: TextInputAction.search,
                 decoration: InputDecoration(
-                  hintText: 'Customer or sale number',
+                  hintText: tr('Customer or sale number'),
                   prefixIcon: const Icon(Icons.search),
                   isDense: true,
                   suffixIcon: _search.text.isEmpty
@@ -170,7 +171,7 @@ class _SalesHistoryScreenState extends State<SalesHistoryScreen> {
                     Padding(
                       padding: const EdgeInsets.only(right: 6),
                       child: ChoiceChip(
-                        label: Text(period.label),
+                        label: Text(tr(period.label)),
                         showCheckmark: false,
                         selected: _period == period,
                         onSelected: (_) {
@@ -183,7 +184,7 @@ class _SalesHistoryScreenState extends State<SalesHistoryScreen> {
                   Padding(
                     padding: const EdgeInsets.only(right: 6),
                     child: FilterChip(
-                      label: const Text('With voided'),
+                      label: Text(tr('With voided')),
                       selected: _includeVoided,
                       onSelected: (value) {
                         setState(() => _includeVoided = value);
@@ -193,7 +194,7 @@ class _SalesHistoryScreenState extends State<SalesHistoryScreen> {
                   ),
                   if (branches.length > 1) ...[
                     const VerticalDivider(width: 17, indent: 10, endIndent: 10),
-                    _branchChip(label: 'All branches', id: null),
+                    _branchChip(label: tr('All branches'), id: null),
                     for (final branch in branches)
                       _branchChip(label: branch.name, id: branch.id),
                   ],
@@ -208,15 +209,16 @@ class _SalesHistoryScreenState extends State<SalesHistoryScreen> {
                   // rather than a total the page cannot actually see.
                   [
                     _total > _sales.length
-                        ? 'First ${_sales.length} of $_total · '
-                            '${Money.format(shown, currency: currency)} shown'
-                        : '${_sales.length} sale'
-                            '${_sales.length == 1 ? '' : 's'} · '
-                            '${Money.format(shown, currency: currency)}',
+                        ? tr('First {count} of {total} · {amount} shown', {
+                            'count': _sales.length,
+                            'total': _total,
+                            'amount': Money.format(shown, currency: currency),
+                          })
+                        : '${countOf(_sales.length, 'sale')} · ${Money.format(shown, currency: currency)}',
                     // A search looks everywhere, so the period chips are
                     // not what is on screen and must not look as if they
                     // were.
-                    if (_search.text.trim().isNotEmpty) 'any date',
+                    if (_search.text.trim().isNotEmpty) tr('any date'),
                   ].join(' · '),
                   style: Theme.of(context).textTheme.bodySmall?.copyWith(
                         color: Theme.of(context).colorScheme.onSurfaceVariant,
@@ -256,23 +258,22 @@ class _SalesHistoryScreenState extends State<SalesHistoryScreen> {
   Widget _body(String currency) {
     if (_loading) return const Center(child: CircularProgressIndicator());
     if (_offline) {
-      return const EmptyState(
+      return EmptyState(
         icon: Icons.cloud_off,
-        title: 'Sales history needs a connection',
+        title: tr('Sales history needs a connection'),
         message:
-            'You can still sell: anything recorded offline waits on this '
-            'phone and joins the history once it syncs.',
+            tr('You can still sell: anything recorded offline waits on this phone and joins the history once it syncs.'),
       );
     }
     if (_sales.isEmpty) {
       return EmptyState(
         icon: Icons.receipt_long_outlined,
         title: _period == _Period.all
-            ? 'No sales yet'
-            : 'Nothing sold in this period',
+            ? tr('No sales yet')
+            : tr('Nothing sold in this period'),
         message: _period == _Period.all
-            ? 'Your first sale will appear here.'
-            : 'Try a longer period.',
+            ? tr('Your first sale will appear here.')
+            : tr('Try a longer period.'),
       );
     }
     return RefreshIndicator(
@@ -289,7 +290,9 @@ class _SalesHistoryScreenState extends State<SalesHistoryScreen> {
     if (sale.lines.isEmpty) return null;
     final first = sale.lines.first.description;
     final rest = sale.lines.length - 1;
-    return rest == 0 ? first : '$first + $rest more';
+    return rest == 0
+        ? first
+        : tr('{first} + {rest} more', {'first': first, 'rest': rest});
   }
 
   Widget _row(Sale sale, String currency) {
@@ -304,8 +307,10 @@ class _SalesHistoryScreenState extends State<SalesHistoryScreen> {
       sale.number,
       Money.dateTime(sale.soldAt),
       if (what != null && headline != what) what,
-      if (sale.balanceDue > 0) '${Money.amount(sale.balanceDue)} on credit',
-      if (sale.returnedTotal > 0) '${Money.amount(sale.returnedTotal)} returned',
+      if (sale.balanceDue > 0)
+        tr('{amount} on credit', {'amount': Money.amount(sale.balanceDue)}),
+      if (sale.returnedTotal > 0)
+        tr('{amount} returned', {'amount': Money.amount(sale.returnedTotal)}),
     ];
 
     return ListTile(

@@ -27,6 +27,9 @@ Map<String, String> translatedLiterals() {
         .where((line) => !line.trimLeft().startsWith('//'))
         .join('\n');
     for (final match in call.allMatches(code)) {
+      // A key built at run time, like a unit's, is not a literal: the
+      // words it can be are checked where they are used.
+      if (RegExp(r'(?<!\\)\$').hasMatch(match.group(1)!)) continue;
       final text = match.group(1)!.replaceAllMapped(
             RegExp(r'\\(.)'),
             (escape) => escape.group(1)!,
@@ -95,6 +98,15 @@ void main() {
       expect(tr('Change'), 'ይቀይሩ', reason: 'the button');
       expect(tr('Untranslated|anything'), 'Untranslated');
     });
+  });
+
+  test('units are said in Amharic, and a shop\'s own unit as typed', () {
+    expect(unitLabel('kg'), 'kg');
+    currentLanguage = AppLanguage.am;
+    expect(unitLabel('kg'), 'ኪ.ግ');
+    expect(unitLabel('pcs'), 'ፍሬ');
+    expect(unitLabel('crate of 24'), 'crate of 24');
+    expect(unitLabel(''), '');
   });
 
   test('dates use Amharic month names in Amharic', () async {

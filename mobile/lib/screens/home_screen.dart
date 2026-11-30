@@ -247,7 +247,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 final productId = row['product_id'] as String?;
                 final unit = state.products
                     .where((p) => p.id == productId)
-                    .map((p) => p.unitOfMeasure)
+                    .map((p) => unitLabel(p.unitOfMeasure))
                     .firstOrNull;
                 final severity = row['severity'] as String? ?? '';
                 return ListTile(

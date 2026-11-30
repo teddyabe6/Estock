@@ -50,3 +50,8 @@ String tr(String english, [Map<String, Object?> args = const {}]) {
   });
   return text;
 }
+
+/// A unit of measure in the app's language: kg is ኪ.ግ in Amharic. A unit a
+/// shop typed for itself has no translation and is shown as it was typed.
+String unitLabel(String unit) =>
+    unit.isEmpty || unit.contains('|') ? unit : tr('$unit|unit');

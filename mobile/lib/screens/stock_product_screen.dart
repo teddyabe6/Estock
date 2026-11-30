@@ -10,6 +10,7 @@ import '../widgets/common.dart';
 import 'product_form_screen.dart';
 import 'stock_adjust_screen.dart';
 import 'stock_receive_screen.dart';
+import '../l10n/strings.dart';
 
 /// What the ledger calls each way stock moves, in a shopkeeper's words.
 const _reasons = <String, String>{
@@ -110,7 +111,7 @@ class _StockProductScreenState extends State<StockProductScreen> {
               Padding(
                 padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
                 child: Text(
-                  'Which one?',
+                  tr('Which one?'),
                   style: Theme.of(sheet).textTheme.titleMedium,
                 ),
               ),
@@ -151,12 +152,12 @@ class _StockProductScreenState extends State<StockProductScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(product?.name ?? 'Product'),
+        title: Text(product?.name ?? tr('Product')),
         actions: [
           if (product != null && mayManage)
             IconButton(
               key: const Key('editProduct'),
-              tooltip: 'Change its name, unit or kind',
+              tooltip: tr('Change its name, unit or kind'),
               icon: const Icon(Icons.edit_outlined),
               onPressed: () => Navigator.of(context).push<bool>(
                 MaterialPageRoute(
@@ -168,10 +169,10 @@ class _StockProductScreenState extends State<StockProductScreen> {
       ),
       body: SafeArea(
         child: product == null
-            ? const EmptyState(
+            ? EmptyState(
                 icon: Icons.search_off,
-                title: 'Not in the catalogue',
-                message: 'This product is no longer on this phone.',
+                title: tr('Not in the catalogue'),
+                message: tr('This product is no longer on this phone.'),
               )
             : RefreshIndicator(
                 onRefresh: () async {
@@ -190,7 +191,7 @@ class _StockProductScreenState extends State<StockProductScreen> {
     final currency = session?.currency ?? 'ETB';
     final stock = state.branchStock;
     final spread = stock.forProduct(product.id);
-    final unit = product.unitOfMeasure;
+    final unit = unitLabel(product.unitOfMeasure);
     final branchId = widget.branchId;
     final many = stock.branches.length > 1;
 
@@ -201,8 +202,16 @@ class _StockProductScreenState extends State<StockProductScreen> {
         ? (product.stockStatus ?? 'ok')
         : stock.statusFor(product.id, branchId);
     final where = branchId == null
-        ? (many ? 'across ${stock.branches.length} branches' : 'on hand')
-        : 'at ${stock.branches.where((b) => b.id == branchId).map((b) => b.name).firstOrNull ?? 'this branch'}';
+        ? (many
+            ? tr('across {count} branches', {'count': stock.branches.length})
+            : tr('on hand'))
+        : tr('at {branch}', {
+            'branch': stock.branches
+                    .where((b) => b.id == branchId)
+                    .map((b) => b.name)
+                    .firstOrNull ??
+                tr('this branch'),
+          });
 
     final mayReceive = (session?.can('purchase:create') ?? false) &&
         (session?.can('stock:receive') ?? false);
@@ -249,10 +258,13 @@ class _StockProductScreenState extends State<StockProductScreen> {
                     child: Text(
                       [
                         product.defaultVariant?.sellingPrice == null
-                            ? 'No price yet'
-                            : 'Sells for '
-                                '${Money.format(product.defaultVariant?.sellingPrice, currency: currency)}'
-                                ' a $unit',
+                            ? tr('No price yet')
+                            : tr('Sells for {price} a {unit}', {
+                                'price': Money.format(
+                                    product.defaultVariant?.sellingPrice,
+                                    currency: currency),
+                                'unit': unit,
+                              }),
                         if (product.categoryName != null) product.categoryName!,
                       ].join(' · '),
                       style: theme.textTheme.bodySmall?.copyWith(
@@ -268,8 +280,8 @@ class _StockProductScreenState extends State<StockProductScreen> {
                       onPressed: () => _changePrice(product),
                       icon: const Icon(Icons.sell_outlined, size: 18),
                       label: Text(product.defaultVariant?.sellingPrice == null
-                          ? 'Set a price'
-                          : 'Change price'),
+                          ? tr('Set a price')
+                          : tr('Change price')),
                     ),
                 ],
               ),
@@ -290,7 +302,7 @@ class _StockProductScreenState extends State<StockProductScreen> {
                 if (mayReceive)
                   _ActionTile(
                     icon: Icons.inventory_outlined,
-                    label: 'Delivery',
+                    label: tr('Delivery'),
                     onTap: () => _go(StockReceiveScreen(
                       productId: product.id,
                       branchId: branchId,
@@ -299,7 +311,7 @@ class _StockProductScreenState extends State<StockProductScreen> {
                 if (mayAdjust)
                   _ActionTile(
                     icon: Icons.report_gmailerrorred_outlined,
-                    label: 'Broke or missing',
+                    label: tr('Broke or missing'),
                     onTap: () => _go(StockAdjustScreen(
                       productId: product.id,
                       branchId: branchId,
@@ -308,7 +320,7 @@ class _StockProductScreenState extends State<StockProductScreen> {
                 if (mayAsk)
                   _ActionTile(
                     icon: Icons.swap_horiz,
-                    label: 'Ask a branch',
+                    label: tr('Ask a branch'),
                     onTap: () => Navigator.of(context).pushNamed(
                       '/stock/ask',
                       arguments: product.id,
@@ -320,21 +332,21 @@ class _StockProductScreenState extends State<StockProductScreen> {
           ),
         if (spread != null && many) ...[
           const Divider(height: 1),
-          _section(context, 'Where it is'),
+          _section(context, tr('Where it is')),
           for (final branch in stock.branches)
             _branchRow(context, stock, product, branch, spread),
         ],
         const Divider(height: 1),
-        _section(context, 'What happened to it'),
+        _section(context, tr('What happened to it')),
         if (_loading)
           const Padding(
             padding: EdgeInsets.all(24),
             child: Center(child: CircularProgressIndicator()),
           )
         else if (_offline)
-          _muted(context, 'The history needs a connection.')
+          _muted(context, tr('The history needs a connection.'))
         else if (_moves.isEmpty)
-          _muted(context, 'Nothing has happened to it yet.')
+          _muted(context, tr('Nothing has happened to it yet.'))
         else ...[
           for (final move in _moves) _moveRow(context, move, unit, many),
           if (_moves.length < _total)
@@ -342,7 +354,7 @@ class _StockProductScreenState extends State<StockProductScreen> {
               padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
               child: OutlinedButton(
                 onPressed: _loadingMore ? null : () => _load(more: true),
-                child: Text(_loadingMore ? 'Loading…' : 'Show earlier'),
+                child: Text(_loadingMore ? tr('Loading…') : tr('Show earlier')),
               ),
             ),
         ],
@@ -364,12 +376,12 @@ class _StockProductScreenState extends State<StockProductScreen> {
     return ListTile(
       dense: true,
       title: Text(
-        atHand ? '${branch.name} (here)' : branch.name,
+        atHand ? tr('{branch} (here)', {'branch': branch.name}) : branch.name,
         style: atHand ? const TextStyle(fontWeight: FontWeight.w700) : null,
       ),
       trailing: !carried
           ? Text(
-              'does not stock it',
+              tr('does not stock it'),
               style: theme.textTheme.bodySmall
                   ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
             )
@@ -411,8 +423,8 @@ class _StockProductScreenState extends State<StockProductScreen> {
       dense: true,
       title: Text(
         counted
-            ? 'Counted'
-            : _reasons[reason] ?? reason.replaceAll('_', ' '),
+            ? tr('Counted')
+            : tr(_reasons[reason] ?? reason.replaceAll('_', ' ')),
       ),
       subtitle: Text(
         [
@@ -445,7 +457,8 @@ class _StockProductScreenState extends State<StockProductScreen> {
             ),
           ),
           Text(
-            '${Money.quantity(move['balance_after'])} left',
+            tr('{quantity} left',
+                {'quantity': Money.quantity(move['balance_after'])}),
             style: theme.textTheme.bodySmall?.copyWith(
               color: theme.colorScheme.onSurfaceVariant,
             ),

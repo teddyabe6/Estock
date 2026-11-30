@@ -8,6 +8,7 @@ import '../models/sale.dart';
 import '../models/session.dart';
 import '../widgets/common.dart';
 import 'sale_return_screen.dart';
+import '../l10n/strings.dart';
 
 /// One sale, as the customer's copy of it.
 ///
@@ -78,12 +79,12 @@ class _SaleDetailScreenState extends State<SaleDetailScreen> {
         .where((part) => part.isNotEmpty)
         .join(' · ');
     if (where.isNotEmpty) out.writeln(where);
-    if (receipt.tin != null) out.writeln('TIN ${receipt.tin}');
+    if (receipt.tin != null) out.writeln(tr('TIN {tin}', {'tin': receipt.tin}));
     out
       ..writeln()
       ..writeln('${receipt.number}  ·  ${Money.dateTime(receipt.soldAt)}');
     if (receipt.customerName != null) {
-      out.writeln('Customer: ${receipt.customerName}');
+      out.writeln(tr('Customer: {name}', {'name': receipt.customerName}));
     }
     out.writeln();
     for (final line in receipt.lines) {
@@ -93,22 +94,22 @@ class _SaleDetailScreenState extends State<SaleDetailScreen> {
     }
     out.writeln();
     if (receipt.discountTotal > 0) {
-      out.writeln('Discount  −${Money.amount(receipt.discountTotal)}');
+      out.writeln('${tr('Discount')}  −${Money.amount(receipt.discountTotal)}');
     }
     if (receipt.taxTotal > 0) {
-      out.writeln('Tax  ${Money.amount(receipt.taxTotal)}');
+      out.writeln('${tr('Tax')}  ${Money.amount(receipt.taxTotal)}');
     }
-    out.writeln('Total  ${Money.format(receipt.total, currency: receipt.currency)}');
+    out.writeln('${tr('Total')}  ${Money.format(receipt.total, currency: receipt.currency)}');
     for (final payment in receipt.payments) {
       out.writeln(payment.isRefund
-          ? 'Refunded by ${payment.label}  −${Money.amount(payment.amount)}'
-          : 'Paid by ${payment.label}  ${Money.amount(payment.amount)}');
+          ? '${tr('Refunded by {method}', {'method': payment.label})}  −${Money.amount(payment.amount)}'
+          : '${tr('Paid by {method}', {'method': payment.label})}  ${Money.amount(payment.amount)}');
     }
     if (receipt.balanceDue > 0) {
-      out.writeln('Balance on credit  ${Money.amount(receipt.balanceDue)}');
+      out.writeln('${tr('Balance on credit')}  ${Money.amount(receipt.balanceDue)}');
     }
     out.writeln();
-    out.writeln('Thank you for your business.');
+    out.writeln(tr('Thank you for your business.'));
     return out.toString();
   }
 
@@ -117,8 +118,8 @@ class _SaleDetailScreenState extends State<SaleDetailScreen> {
     if (receipt == null) return;
     final messenger = ScaffoldMessenger.of(context);
     await Clipboard.setData(ClipboardData(text: _asText(receipt)));
-    messenger.showSnackBar(const SnackBar(
-      content: Text('Receipt copied. Paste it into a message to send it.'),
+    messenger.showSnackBar(SnackBar(
+      content: Text(tr('Receipt copied. Paste it into a message to send it.')),
     ));
   }
 
@@ -126,11 +127,10 @@ class _SaleDetailScreenState extends State<SaleDetailScreen> {
     final api = AppScope.of(context).api;
     final reason = await askForReason(
       context,
-      title: 'Void this sale?',
-      body: 'The goods go back on the shelf and the sale is kept as a record. '
-          'Nothing is deleted.',
-      label: 'Why',
-      confirm: 'Void it',
+      title: tr('Void this sale?'),
+      body: tr('The goods go back on the shelf and the sale is kept as a record. Nothing is deleted.'),
+      label: tr('Why'),
+      confirm: tr('Void it'),
       // The server asks for three characters too; saying so here saves a
       // round trip and a refusal.
       minLength: 3,
@@ -176,11 +176,11 @@ class _SaleDetailScreenState extends State<SaleDetailScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(sale == null ? 'Sale' : 'Sale ${sale.number}'),
+        title: Text(sale == null ? tr('Sale') : tr('Sale {number}', {'number': sale.number})),
         actions: [
           if (receipt != null)
             IconButton(
-              tooltip: 'Copy the receipt',
+              tooltip: tr('Copy the receipt'),
               icon: const Icon(Icons.copy_all_outlined),
               onPressed: _copy,
             ),
@@ -190,17 +190,16 @@ class _SaleDetailScreenState extends State<SaleDetailScreen> {
         child: _loading
             ? const Center(child: CircularProgressIndicator())
             : _offline
-                ? const EmptyState(
+                ? EmptyState(
                     icon: Icons.cloud_off,
-                    title: 'This receipt needs a connection',
+                    title: tr('This receipt needs a connection'),
                     message:
-                        'The sale is safe on the server; the phone just '
-                        'cannot fetch it right now.',
+                        tr('The sale is safe on the server; the phone just cannot fetch it right now.'),
                   )
                 : sale == null || receipt == null
                     ? EmptyState(
                         icon: Icons.error_outline,
-                        title: 'Could not open this sale',
+                        title: tr('Could not open this sale'),
                         message: _error,
                       )
                     : ListView(
@@ -237,8 +236,7 @@ class _SaleDetailScreenState extends State<SaleDetailScreen> {
         child: Padding(
           padding: const EdgeInsets.all(12),
           child: Text(
-            'This sale was voided. Its stock went back and the record is kept '
-            'for the audit trail.',
+            tr('This sale was voided. Its stock went back and the record is kept for the audit trail.'),
             style: TextStyle(color: theme.colorScheme.onErrorContainer),
           ),
         ),
@@ -274,7 +272,7 @@ class _SaleDetailScreenState extends State<SaleDetailScreen> {
                     ),
                   if (receipt.tin != null)
                     Text(
-                      'TIN ${receipt.tin}',
+                      tr('TIN {tin}', {'tin': receipt.tin}),
                       style: theme.textTheme.bodySmall
                           ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
                     ),
@@ -324,12 +322,12 @@ class _SaleDetailScreenState extends State<SaleDetailScreen> {
             ],
             const Divider(height: 12),
             if (receipt.discountTotal > 0)
-              _figure(context, 'Discount', '−${Money.amount(receipt.discountTotal)}'),
+              _figure(context, tr('Discount'), '−${Money.amount(receipt.discountTotal)}'),
             if (receipt.taxTotal > 0)
-              _figure(context, 'Tax', Money.amount(receipt.taxTotal)),
+              _figure(context, tr('Tax'), Money.amount(receipt.taxTotal)),
             _figure(
               context,
-              'Total',
+              tr('Total'),
               Money.format(receipt.total, currency: receipt.currency),
               strong: true,
             ),
@@ -337,18 +335,18 @@ class _SaleDetailScreenState extends State<SaleDetailScreen> {
               _figure(
                 context,
                 payment.isRefund
-                    ? 'Refunded by ${payment.label}'
-                    : 'Paid by ${payment.label}',
+                    ? tr('Refunded by {method}', {'method': payment.label})
+                    : tr('Paid by {method}', {'method': payment.label}),
                 payment.isRefund
                     ? '−${Money.amount(payment.amount)}'
                     : Money.amount(payment.amount),
               ),
             if (receipt.balanceDue > 0)
-              _figure(context, 'Balance on credit',
+              _figure(context, tr('Balance on credit'),
                   Money.amount(receipt.balanceDue),
                   strong: true),
             if (sale.returnedTotal > 0)
-              _figure(context, 'Returned',
+              _figure(context, tr('Returned'),
                   '−${Money.amount(sale.returnedTotal)}'),
           ],
         ),
@@ -379,7 +377,7 @@ class _SaleDetailScreenState extends State<SaleDetailScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Came back',
+            Text(tr('Came back'),
                 style: Theme.of(context)
                     .textTheme
                     .titleSmall
@@ -402,9 +400,9 @@ class _SaleDetailScreenState extends State<SaleDetailScreen> {
                       [
                         item.reason,
                         if (item.refunded > 0)
-                          '${Money.amount(item.refunded)} refunded',
+                          tr('{amount} refunded', {'amount': Money.amount(item.refunded)}),
                         if (item.credited > 0)
-                          '${Money.amount(item.credited)} off what was owed',
+                          tr('{amount} off what was owed', {'amount': Money.amount(item.credited)}),
                         Money.dateTime(item.returnedAt),
                       ].join(' · '),
                       style: Theme.of(context).textTheme.bodySmall?.copyWith(
@@ -428,19 +426,19 @@ class _SaleDetailScreenState extends State<SaleDetailScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('For the books',
+            Text(tr('For the books'),
                 style: Theme.of(context)
                     .textTheme
                     .titleSmall
                     ?.copyWith(fontWeight: FontWeight.w600)),
             const SizedBox(height: 6),
-            _figure(context, 'Cost of goods',
+            _figure(context, tr('Cost of goods'),
                 Money.format(sale.costTotal, currency: sale.currency)),
-            _figure(context, 'Gross profit',
+            _figure(context, tr('Gross profit'),
                 Money.format(sale.grossProfit, currency: sale.currency),
                 strong: true),
             Text(
-              'Sale-time cost snapshots, excluding tax',
+              tr('Sale-time cost snapshots, excluding tax'),
               style: Theme.of(context).textTheme.bodySmall?.copyWith(
                     color: Theme.of(context).colorScheme.onSurfaceVariant,
                   ),
@@ -464,21 +462,20 @@ class _SaleDetailScreenState extends State<SaleDetailScreen> {
             OutlinedButton.icon(
               onPressed: _busy ? null : _takeBack,
               icon: const Icon(Icons.assignment_return_outlined),
-              label: const Text('Take goods back'),
+              label: Text(tr('Take goods back')),
             ),
           if (mayRefund && mayVoid) const SizedBox(height: 8),
           if (mayVoid)
             OutlinedButton.icon(
               onPressed: _busy ? null : _void,
               icon: const Icon(Icons.block_outlined),
-              label: const Text('Void this sale'),
+              label: Text(tr('Void this sale')),
             ),
           const SizedBox(height: 8),
           Text(
             mayRefund
-                ? 'Taking part of it back keeps the sale; voiding reverses all '
-                    'of it.'
-                : 'Voiding reverses the whole sale and keeps the record.',
+                ? tr('Taking part of it back keeps the sale; voiding reverses all of it.')
+                : tr('Voiding reverses the whole sale and keeps the record.'),
             textAlign: TextAlign.center,
             style: Theme.of(context).textTheme.bodySmall?.copyWith(
                   color: Theme.of(context).colorScheme.onSurfaceVariant,

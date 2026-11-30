@@ -7,6 +7,7 @@ import '../models/session.dart';
 import '../models/stock.dart';
 import '../widgets/common.dart';
 import 'stock_product_screen.dart';
+import '../l10n/strings.dart';
 
 /// What is on the shelves, branch by branch.
 ///
@@ -42,7 +43,7 @@ List<Widget> stockTabActions(BuildContext context, AppState state) {
         // No badge: what is waiting is said as a sentence above the list,
         // and a number on a plus sign says nothing the sentence does not.
         icon: const Icon(Icons.add_circle_outline),
-        label: const Text('Update stock'),
+        label: Text(tr('Update stock')),
       ),
     ),
   ];
@@ -119,7 +120,7 @@ Future<void> showStockJobs(BuildContext context, AppState state) {
           children: [
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
-              child: Text('What happened?', style: theme.textTheme.titleMedium),
+              child: Text(tr('What happened?'), style: theme.textTheme.titleMedium),
             ),
             Flexible(
               child: ListView(
@@ -133,8 +134,8 @@ Future<void> showStockJobs(BuildContext context, AppState state) {
                             theme.colorScheme.onSecondaryContainer,
                         child: Icon(job.icon),
                       ),
-                      title: Text(job.title),
-                      subtitle: Text(job.explain),
+                      title: Text(tr(job.title)),
+                      subtitle: Text(tr(job.explain)),
                       trailing: job.badge > 0
                           ? Badge.count(count: job.badge)
                           : const Icon(Icons.chevron_right),
@@ -230,8 +231,8 @@ class _StockScreenState extends State<StockScreen> {
                 child: TextField(
                   controller: _search,
                   textInputAction: TextInputAction.search,
-                  decoration: const InputDecoration(
-                    hintText: 'Search stock',
+                  decoration: InputDecoration(
+                    hintText: tr('Search stock'),
                     prefixIcon: Icon(Icons.search),
                   ),
                   onChanged: (_) => setState(() {}),
@@ -324,7 +325,7 @@ class _StockScreenState extends State<StockScreen> {
     final rows = <Object>[];
     String? last;
     for (final product in products) {
-      final heading = product.categoryName ?? 'No category';
+      final heading = product.categoryName ?? tr('No category');
       if (heading != last) {
         rows.add(heading);
         last = heading;
@@ -363,13 +364,13 @@ class _StockScreenState extends State<StockScreen> {
         padding: const EdgeInsets.symmetric(horizontal: 12),
         children: [
           FilterChip(
-            label: const Text('Needs restocking'),
+            label: Text(tr('Needs restocking')),
             selected: _lowOnly,
             onSelected: (value) => setState(() => _lowOnly = value),
           ),
           if (many) ...[
             const VerticalDivider(width: 17, indent: 10, endIndent: 10),
-            _branchChip(label: 'All branches', id: null),
+            _branchChip(label: tr('All branches'), id: null),
             for (final branch in branches)
               _branchChip(label: branch.name, id: branch.id),
           ],
@@ -417,7 +418,7 @@ class _StockScreenState extends State<StockScreen> {
   Widget _sortAndFilter(BuildContext context) {
     final touched = _order != _Order.name || _category != null;
     return IconButton(
-      tooltip: 'Sort and filter',
+      tooltip: tr('Sort and filter'),
       icon: touched
           ? Badge(
               smallSize: 8,
@@ -456,25 +457,25 @@ class _StockScreenState extends State<StockScreen> {
                     child: ListView(
                       shrinkWrap: true,
                       children: [
-                        _sheetHeading(sheet, 'Order'),
+                        _sheetHeading(sheet, tr('Order|sort')),
                         for (final order in _Order.values)
                           RadioListTile<_Order>(
                             value: order,
                             groupValue: _order,
                             dense: true,
-                            title: Text(order.label),
+                            title: Text(tr(order.label)),
                             onChanged: (picked) =>
                                 change(() => _order = picked ?? _order),
                           ),
                         if (categories.isNotEmpty) ...[
                           const Divider(height: 1),
-                          _sheetHeading(sheet, 'Category'),
+                          _sheetHeading(sheet, tr('Category')),
                           for (final name in <String?>[null, ...categories])
                             RadioListTile<String?>(
                               value: name,
                               groupValue: _category,
                               dense: true,
-                              title: Text(name ?? 'Any category'),
+                              title: Text(name ?? tr('Any category')),
                               onChanged: (picked) =>
                                   change(() => _category = picked),
                             ),
@@ -488,7 +489,7 @@ class _StockScreenState extends State<StockScreen> {
                       width: double.infinity,
                       child: FilledButton(
                         onPressed: () => Navigator.of(sheet).pop(),
-                        child: const Text('Done'),
+                        child: Text(tr('Done')),
                       ),
                     ),
                   ),
@@ -558,9 +559,9 @@ class _StockScreenState extends State<StockScreen> {
                 Expanded(
                   child: Text(
                     waiting == 1
-                        ? 'One move between branches is waiting for you'
-                        : '$waiting moves between branches are waiting '
-                            'for you',
+                        ? tr('One move between branches is waiting for you')
+                        : tr('{count} moves between branches are waiting for you',
+                            {'count': waiting}),
                     style: theme.textTheme.bodyMedium?.copyWith(
                       fontWeight: FontWeight.w600,
                       color: theme.colorScheme.onSecondaryContainer,
@@ -611,8 +612,10 @@ class _StockScreenState extends State<StockScreen> {
                     children: [
                       Text(
                         waiting.length == 1
-                            ? '${first.branchName} has nothing recorded'
-                            : '${waiting.length} branches have nothing recorded',
+                            ? tr('{branch} has nothing recorded',
+                                {'branch': first.branchName})
+                            : tr('{count} branches have nothing recorded',
+                                {'count': waiting.length}),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: theme.textTheme.bodyMedium?.copyWith(
@@ -621,7 +624,7 @@ class _StockScreenState extends State<StockScreen> {
                         ),
                       ),
                       Text(
-                        'Count what is on the shelves',
+                        tr('Count what is on the shelves'),
                         style: theme.textTheme.bodySmall?.copyWith(
                           color: theme.colorScheme.onSecondaryContainer,
                         ),
@@ -672,7 +675,7 @@ class _StockScreenState extends State<StockScreen> {
                       ?.copyWith(fontWeight: FontWeight.w700),
                 ),
                 TextSpan(
-                  text: ' ${product.unitOfMeasure}',
+                  text: ' ${unitLabel(product.unitOfMeasure)}',
                   style: theme.textTheme.bodySmall
                       ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
                 ),
@@ -690,8 +693,8 @@ class _StockScreenState extends State<StockScreen> {
               label: short.isEmpty
                   ? stockLabel(status)
                   : short.length == 1
-                      ? '1 branch short'
-                      : '${short.length} branches short',
+                      ? tr('1 branch short')
+                      : tr('{count} branches short', {'count': short.length}),
             ),
         ],
       ),
@@ -724,12 +727,17 @@ class _StockScreenState extends State<StockScreen> {
     final parts = [
       if (worst != null)
         worst.isEmpty
-            ? 'None left at ${worst.name}'
-            : 'Down to ${Money.quantity(worst.quantity)} '
-                '${product.unitOfMeasure} at ${worst.name}',
+            ? tr('None left at {branch}', {'branch': worst.name})
+            : tr('Down to {quantity} {unit} at {branch}', {
+                'quantity': Money.quantity(worst.quantity),
+                'unit': unitLabel(product.unitOfMeasure),
+                'branch': worst.name,
+              }),
       if (elsewhere > 0)
-        '${Money.quantity(elsewhere)} ${product.unitOfMeasure} '
-            'at other branches',
+        tr('{quantity} {unit} at other branches', {
+          'quantity': Money.quantity(elsewhere),
+          'unit': unitLabel(product.unitOfMeasure),
+        }),
       if (!saidAlready && product.categoryName != null) product.categoryName!,
     ];
     if (parts.isEmpty) return null;
@@ -740,22 +748,21 @@ class _StockScreenState extends State<StockScreen> {
     if (_category != null) {
       return EmptyState(
         icon: Icons.sell_outlined,
-        title: 'Nothing in $_category',
+        title: tr('Nothing in {category}', {'category': _category}),
         message: _lowOnly
-            ? 'Nothing in this category needs restocking here.'
-            : 'Pick another category, or clear the filter.',
+            ? tr('Nothing in this category needs restocking here.')
+            : tr('Pick another category, or clear the filter.'),
       );
     }
     if (_lowOnly) {
       return EmptyState(
         icon: Icons.inventory_2_outlined,
-        title: 'Nothing needs restocking',
+        title: tr('Nothing needs restocking'),
         // "Here" is only true when a branch is in view; with all of them
         // showing, there is no here.
         message: _branchId == null
-            ? 'Every tracked product is above its reorder level at every '
-                'branch.'
-            : 'Every tracked product is above its reorder level here.',
+            ? tr('Every tracked product is above its reorder level at every branch.')
+            : tr('Every tracked product is above its reorder level here.'),
       );
     }
     if (_search.text.trim().isNotEmpty) {
@@ -768,10 +775,10 @@ class _StockScreenState extends State<StockScreen> {
         children: [
           EmptyState(
             icon: Icons.search_off,
-            title: 'Nothing matches that',
+            title: tr('Nothing matches that'),
             message: mayAdd
-                ? 'Try part of the name — or, if it is new, add it.'
-                : 'Try part of the name, the SKU, or scan the barcode.',
+                ? tr('Try part of the name — or, if it is new, add it.')
+                : tr('Try part of the name, the SKU, or scan the barcode.'),
           ),
           if (mayAdd)
             Padding(
@@ -781,16 +788,16 @@ class _StockScreenState extends State<StockScreen> {
                 onPressed: () => Navigator.of(context)
                     .pushNamed('/products/new', arguments: typed),
                 icon: const Icon(Icons.add),
-                label: Text('Add “$typed” as a new product'),
+                label: Text(tr('Add “{name}” as a new product', {'name': typed})),
               ),
             ),
         ],
       );
     }
-    return const EmptyState(
+    return EmptyState(
       icon: Icons.inventory_2_outlined,
-      title: 'No products',
-      message: 'Products appear here once they are added.',
+      title: tr('No products'),
+      message: tr('Products appear here once they are added.'),
     );
   }
 
@@ -799,7 +806,8 @@ class _StockScreenState extends State<StockScreen> {
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
       child: Text(
-        'Figures from ${Money.dateTime(state.catalogueFetchedAt)}',
+        tr('Figures from {time}',
+            {'time': Money.dateTime(state.catalogueFetchedAt)}),
         textAlign: TextAlign.center,
         style: Theme.of(context).textTheme.bodySmall?.copyWith(
               color: Theme.of(context).colorScheme.onSurfaceVariant,

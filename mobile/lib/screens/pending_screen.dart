@@ -4,6 +4,7 @@ import '../core/app_state.dart';
 import '../core/money.dart';
 import '../core/offline/outbox.dart';
 import '../widgets/common.dart';
+import '../l10n/strings.dart';
 
 /// Work captured on this device: what is waiting, and what the server refused.
 ///
@@ -49,11 +50,11 @@ class _PendingScreenState extends State<PendingScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Waiting to sync'),
+        title: Text(tr('Waiting to sync')),
         actions: [
           IconButton(
             icon: const Icon(Icons.sync),
-            tooltip: 'Try now',
+            tooltip: tr('Try now'),
             onPressed: state.sync.isSyncing
                 ? null
                 : () async {
@@ -66,20 +67,19 @@ class _PendingScreenState extends State<PendingScreen> {
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : _entries.isEmpty
-              ? const EmptyState(
+              ? EmptyState(
                   icon: Icons.cloud_done_outlined,
-                  title: 'Everything is synced',
-                  message: 'Nothing is waiting on this device.',
+                  title: tr('Everything is synced'),
+                  message: tr('Nothing is waiting on this device.'),
                 )
               : ListView(
                   children: [
                     if (rejected.isNotEmpty) ...[
-                      const SectionTitle('Needs your attention'),
+                      SectionTitle(tr('Needs your attention')),
                       Padding(
                         padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
                         child: Text(
-                          'These could not be saved. Nothing has been posted to '
-                          'your records, and nothing has been thrown away.',
+                          tr('These could not be saved. Nothing has been posted to your records, and nothing has been thrown away.'),
                           style: Theme.of(context).textTheme.bodySmall?.copyWith(
                                 color: Theme.of(context).colorScheme.onSurfaceVariant,
                               ),
@@ -88,25 +88,32 @@ class _PendingScreenState extends State<PendingScreen> {
                       ...rejected.map((entry) => _rejectedTile(context, entry)),
                     ],
                     if (pending.isNotEmpty) ...[
-                      const SectionTitle('Waiting for a connection'),
+                      SectionTitle(tr('Waiting for a connection')),
                       ...pending.map((entry) => ListTile(
                             leading: const Icon(Icons.schedule),
                             title: Text(entry.summary),
                             subtitle: Text(
-                              'Captured ${Money.dateTime(entry.createdAt)}'
-                              '${entry.attempts > 0 ? ' · tried ${countOf(entry.attempts, 'time')}' : ''}',
+                              [
+                                tr('Captured {time}',
+                                    {'time': Money.dateTime(entry.createdAt)}),
+                                if (entry.attempts > 0)
+                                  tr('tried {times}', {
+                                    'times': countOf(entry.attempts, 'time'),
+                                  }),
+                              ].join(' · '),
                             ),
                           )),
                     ],
                     if (synced.isNotEmpty) ...[
-                      const SectionTitle('Recently synced'),
+                      SectionTitle(tr('Recently synced')),
                       ...synced.map((entry) => ListTile(
                             leading: Icon(Icons.check_circle_outline,
                                 color: Theme.of(context).colorScheme.primary),
                             title: Text(entry.summary),
                             subtitle: Text(entry.serverReference == null
-                                ? 'Saved to your records'
-                                : 'Saved as ${entry.serverReference}'),
+                                ? tr('Saved to your records')
+                                : tr('Saved as {reference}',
+                                    {'reference': entry.serverReference})),
                           )),
                     ],
                   ],
@@ -136,10 +143,10 @@ class _PendingScreenState extends State<PendingScreen> {
               ],
             ),
             const SizedBox(height: 6),
-            Text(entry.lastError ?? 'The server refused this.'),
+            Text(entry.lastError ?? tr('The server refused this.')),
             const SizedBox(height: 4),
             Text(
-              'Captured ${Money.dateTime(entry.createdAt)}',
+              tr('Captured {time}', {'time': Money.dateTime(entry.createdAt)}),
               style: Theme.of(context).textTheme.bodySmall?.copyWith(
                     color: Theme.of(context).colorScheme.onSurfaceVariant,
                   ),
@@ -155,7 +162,7 @@ class _PendingScreenState extends State<PendingScreen> {
                       await state.sync.dismissRejected(entry.id);
                       await _load();
                     },
-                    child: const Text('Discard'),
+                    child: Text(tr('Discard')),
                   ),
                 ),
                 const SizedBox(width: 8),
@@ -165,7 +172,7 @@ class _PendingScreenState extends State<PendingScreen> {
                       await state.sync.retryRejected(entry.id);
                       await _load();
                     },
-                    child: const Text('Try again'),
+                    child: Text(tr('Try again')),
                   ),
                 ),
               ],

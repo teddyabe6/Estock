@@ -7,6 +7,7 @@ import '../core/money.dart';
 import '../core/offline/outbox.dart';
 import '../models/sale.dart';
 import '../widgets/common.dart';
+import '../l10n/strings.dart';
 
 /// A customer bringing something back (PRD 1, 10).
 ///
@@ -144,9 +145,11 @@ class _SaleReturnScreenState extends State<SaleReturnScreen> {
           [
             result.number,
             if (result.refunded > 0)
-              '${Money.format(result.refunded, currency: currency)} back',
+              tr('{amount} back',
+                  {'amount': Money.format(result.refunded, currency: currency)}),
             if (result.credited > 0)
-              '${Money.format(result.credited, currency: currency)} off what was owed',
+              tr('{amount} off what was owed',
+                  {'amount': Money.format(result.credited, currency: currency)}),
           ].join(' · '),
         ),
       ));
@@ -154,8 +157,7 @@ class _SaleReturnScreenState extends State<SaleReturnScreen> {
     } on ApiException catch (exception) {
       if (!mounted) return;
       setState(() => _error = exception.isNetworkError
-          ? 'No connection. A return moves stock and money, so it cannot '
-              'wait in the outbox.'
+          ? tr('No connection. A return moves stock and money, so it cannot wait in the outbox.')
           : exception.message);
     } finally {
       if (mounted) setState(() => _saving = false);
@@ -168,25 +170,23 @@ class _SaleReturnScreenState extends State<SaleReturnScreen> {
     final currency = AppScope.of(context).session?.currency ?? 'ETB';
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Take goods back')),
+      appBar: AppBar(title: Text(tr('Take goods back'))),
       body: SafeArea(
         child: _loading
             ? const Center(child: CircularProgressIndicator())
             : _offline
-                ? const EmptyState(
+                ? EmptyState(
                     icon: Icons.cloud_off,
-                    title: 'A return needs a connection',
+                    title: tr('A return needs a connection'),
                     message:
-                        'It moves stock and money together, so it cannot wait '
-                        'in the outbox the way a sale can.',
+                        tr('It moves stock and money together, so it cannot wait in the outbox the way a sale can.'),
                   )
                 : _lines.isEmpty
-                    ? const EmptyState(
+                    ? EmptyState(
                         icon: Icons.assignment_turned_in_outlined,
-                        title: 'Nothing left to come back',
+                        title: tr('Nothing left to come back'),
                         message:
-                            'Every line of this sale has already been '
-                            'returned.',
+                            tr('Every line of this sale has already been returned.'),
                       )
                     : Column(
                         children: [
@@ -198,10 +198,7 @@ class _SaleReturnScreenState extends State<SaleReturnScreen> {
                                   padding:
                                       const EdgeInsets.fromLTRB(16, 12, 16, 4),
                                   child: Text(
-                                    'Type how many of each are coming back. '
-                                    'Anything not fit to sell again still '
-                                    'comes back on the ledger and is then '
-                                    'written off, so the loss has a reason.',
+                                    tr('Type how many of each are coming back. Anything not fit to sell again still comes back on the ledger and is then written off, so the loss has a reason.'),
                                     style: Theme.of(context)
                                         .textTheme
                                         .bodySmall
@@ -218,9 +215,9 @@ class _SaleReturnScreenState extends State<SaleReturnScreen> {
                                       const EdgeInsets.fromLTRB(16, 12, 16, 0),
                                   child: TextField(
                                     controller: _reason,
-                                    decoration: const InputDecoration(
-                                      labelText: 'Why it is coming back',
-                                      hintText: 'e.g. wrong size',
+                                    decoration: InputDecoration(
+                                      labelText: tr('Why it is coming back'),
+                                      hintText: tr('e.g. wrong size'),
                                     ),
                                     onChanged: (_) => setState(() {}),
                                   ),
@@ -250,14 +247,15 @@ class _SaleReturnScreenState extends State<SaleReturnScreen> {
                                 onPressed: _saving || !_ready ? null : _submit,
                                 child: Text(
                                   _saving
-                                      ? 'Saving…'
+                                      ? tr('Saving…')
                                       : coming == 0
-                                          ? 'Type what is coming back'
+                                          ? tr('Type what is coming back')
                                           : _reason.text.trim().length < 3
-                                              ? 'Say why it is coming back'
-                                              : 'Take back '
-                                                  '${Money.format(_worth, currency: currency)}'
-                                                  ' of goods',
+                                              ? tr('Say why it is coming back')
+                                              : tr('Take back {amount} of goods', {
+                                                  'amount': Money.format(_worth,
+                                                      currency: currency),
+                                                }),
                                 ),
                               ),
                             ),
@@ -281,10 +279,12 @@ class _SaleReturnScreenState extends State<SaleReturnScreen> {
           title: Text(line.description),
           subtitle: Text(
             [
-              '${Money.quantity(line.returnable)} can come back',
-              '${Money.amount(line.unitPrice)} each',
+              tr('{quantity} can come back',
+                  {'quantity': Money.quantity(line.returnable)}),
+              tr('{amount} each', {'amount': Money.amount(line.unitPrice)}),
               if (line.returned > 0)
-                '${Money.quantity(line.returned)} already back',
+                tr('{quantity} already back',
+                    {'quantity': Money.quantity(line.returned)}),
             ].join(' · '),
             style: _overTyped(line)
                 ? TextStyle(color: theme.colorScheme.error)
@@ -321,7 +321,7 @@ class _SaleReturnScreenState extends State<SaleReturnScreen> {
                     padding: const EdgeInsets.symmetric(horizontal: 4),
                     minimumSize: const Size(36, 36),
                   ),
-                  child: const Text('All'),
+                  child: Text(tr('All|every one')),
                 ),
               ],
             ),
@@ -335,11 +335,11 @@ class _SaleReturnScreenState extends State<SaleReturnScreen> {
             child: SwitchListTile(
               dense: true,
               contentPadding: EdgeInsets.zero,
-              title: const Text('Fit to sell again'),
+              title: Text(tr('Fit to sell again')),
               subtitle: Text(
                 (_restock[line.saleLineId] ?? true)
-                    ? 'Goes back on the shelf'
-                    : 'Comes back and is written off',
+                    ? tr('Goes back on the shelf')
+                    : tr('Comes back and is written off'),
                 style: theme.textTheme.bodySmall
                     ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
               ),
@@ -352,8 +352,8 @@ class _SaleReturnScreenState extends State<SaleReturnScreen> {
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
             child: Text(
-              'Only ${Money.quantity(line.returnable)} of this line can come '
-              'back; that is what will be taken.',
+              tr('Only {quantity} of this line can come back; that is what will be taken.',
+                  {'quantity': Money.quantity(line.returnable)}),
               style: theme.textTheme.bodySmall
                   ?.copyWith(color: theme.colorScheme.error),
             ),

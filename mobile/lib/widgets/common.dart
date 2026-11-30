@@ -103,7 +103,7 @@ class StatusChip extends StatelessWidget {
         borderRadius: BorderRadius.circular(999),
       ),
       child: Text(
-        label ?? status.replaceAll('_', ' '),
+        label ?? tr(status.replaceAll('_', ' ')),
         style: Theme.of(context).textTheme.labelSmall?.copyWith(
               color: colour,
               fontWeight: FontWeight.w700,

@@ -1,3 +1,4 @@
+import '../l10n/strings.dart';
 // What was sold, what came back, and the receipt to hand over.
 //
 // A sale is the one thing this app records that a customer also holds a copy
@@ -47,7 +48,7 @@ class SalePayment {
   /// receipt that lists it as money taken reads as if the customer paid twice.
   final bool isRefund;
 
-  String get label => method.replaceAll('_', ' ');
+  String get label => tr(method.replaceAll('_', ' '));
 
   factory SalePayment.fromJson(Map<String, dynamic> json) => SalePayment(
         method: json['method'] as String? ?? '',
