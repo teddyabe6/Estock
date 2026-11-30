@@ -7,6 +7,7 @@ import '../core/money.dart';
 import '../models/product.dart';
 import '../models/stock.dart';
 import '../widgets/common.dart';
+import '../l10n/strings.dart';
 
 /// Asking another branch for stock you have run out of (PRD 9).
 ///
@@ -140,7 +141,7 @@ class _StockRequestScreenState extends State<StockRequestScreen> {
         productId: product.id,
         variantId: variant.id,
         name: product.name,
-        unit: product.unitOfMeasure,
+        unit: unitLabel(product.unitOfMeasure),
         quantity: TextEditingController(text: _suggested(product.id)),
       ));
       _search.clear();
@@ -207,7 +208,7 @@ class _StockRequestScreenState extends State<StockRequestScreen> {
       .where((branch) => branch.branchId == branchId)
       .map((branch) => branch.branchName)
       .firstOrNull ??
-      'the other branch';
+      tr('the other branch');
 
   bool get _ready =>
       _lines.isNotEmpty &&
@@ -250,8 +251,7 @@ class _StockRequestScreenState extends State<StockRequestScreen> {
     } on ApiException catch (exception) {
       if (!mounted) return;
       setState(() => _error = exception.isNetworkError
-          ? 'No connection. A request has to reach the other branch, so it '
-              'cannot wait in the outbox.'
+          ? tr('No connection. A request has to reach the other branch, so it cannot wait in the outbox.')
           : exception.message);
     } finally {
       if (mounted) setState(() => _sending = false);
@@ -284,17 +284,27 @@ class _StockRequestScreenState extends State<StockRequestScreen> {
                 Text(line.name),
                 if (_tooMany(line))
                   Text(
-                    'Only ${Money.quantity(_held(line.productId, _fromBranchId))} '
-                    '${line.unit} at ${_name(_fromBranchId)}',
+                    tr('Only {quantity} {unit} at {branch}', {
+                      'quantity':
+                          Money.quantity(_held(line.productId, _fromBranchId)),
+                      'unit': line.unit,
+                      'branch': _name(_fromBranchId),
+                    }),
                     style: theme.textTheme.bodySmall
                         ?.copyWith(color: theme.colorScheme.error),
                   )
                 else if (have != null)
                   Text(
                     widget.sending
-                        ? '${_name(_toBranchId)} has '
-                            '${Money.quantity(have)} ${line.unit}'
-                        : 'You have ${Money.quantity(have)} ${line.unit} here',
+                        ? tr('{branch} has {quantity} {unit}', {
+                            'branch': _name(_toBranchId),
+                            'quantity': Money.quantity(have),
+                            'unit': line.unit,
+                          })
+                        : tr('You have {quantity} {unit} here', {
+                            'quantity': Money.quantity(have),
+                            'unit': line.unit,
+                          }),
                     style: theme.textTheme.bodySmall
                         ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
                   ),
@@ -319,7 +329,7 @@ class _StockRequestScreenState extends State<StockRequestScreen> {
             ),
           ),
           IconButton(
-            tooltip: 'Remove',
+            tooltip: tr('Remove'),
             icon: const Icon(Icons.close),
             onPressed: () => setState(() {
               line.quantity.dispose();
@@ -353,29 +363,26 @@ class _StockRequestScreenState extends State<StockRequestScreen> {
         : state.search(_search.text).where((product) => product.trackStock).take(6).toList();
 
     return Scaffold(
-      appBar: AppBar(title: Text(sending ? 'Send stock' : 'Ask for stock')),
+      appBar: AppBar(title: Text(sending ? tr('Send stock') : tr('Ask for stock'))),
       body: SafeArea(
         child: _loading
             ? const Center(child: CircularProgressIndicator())
             : _offline
-                ? const EmptyState(
+                ? EmptyState(
                     icon: Icons.cloud_off,
-                    title: 'Asking needs a connection',
+                    title: tr('Asking needs a connection'),
                     message:
-                        'A request has to reach the branch you are asking, so '
-                        'it cannot wait in the outbox.',
+                        tr('A request has to reach the branch you are asking, so it cannot wait in the outbox.'),
                   )
                 : mine.isEmpty ||
                         _branches.length < 2 ||
                         (sending && mine.length < 2)
                     ? EmptyState(
                         icon: Icons.store_outlined,
-                        title: 'Only one branch',
+                        title: tr('Only one branch'),
                         message: sending
-                            ? 'Sending needs two branches you work at. Ask '
-                                'the other branch for stock instead.'
-                            : 'A request needs another branch to ask. Add '
-                                'one under Settings on the web first.',
+                            ? tr('Sending needs two branches you work at. Ask the other branch for stock instead.')
+                            : tr('A request needs another branch to ask. Add one under Settings on the web first.'),
                       )
                     : ListView(
                         padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
@@ -386,10 +393,10 @@ class _StockRequestScreenState extends State<StockRequestScreen> {
                                 ? _fromBranchId
                                 : null,
                             decoration: InputDecoration(
-                              labelText: 'From',
+                              labelText: tr('From'),
                               helperText: sending
-                                  ? 'Where it is leaving'
-                                  : 'The branch you are asking',
+                                  ? tr('Where it is leaving')
+                                  : tr('The branch you are asking'),
                             ),
                             items: [
                               for (final branch in sources)
@@ -411,10 +418,10 @@ class _StockRequestScreenState extends State<StockRequestScreen> {
                                 ? _toBranchId
                                 : null,
                             decoration: InputDecoration(
-                              labelText: 'To',
+                              labelText: tr('To'),
                               helperText: sending
-                                  ? 'Where it is going'
-                                  : 'Where you need it',
+                                  ? tr('Where it is going')
+                                  : tr('Where you need it'),
                             ),
                             items: [
                               for (final branch in destinations)
@@ -431,8 +438,8 @@ class _StockRequestScreenState extends State<StockRequestScreen> {
                           const SizedBox(height: 16),
                           TextField(
                             controller: _search,
-                            decoration: const InputDecoration(
-                              hintText: 'Find a product',
+                            decoration: InputDecoration(
+                              hintText: tr('Find a product'),
                               prefixIcon: Icon(Icons.search),
                             ),
                             onChanged: (_) => setState(() {}),
@@ -447,7 +454,7 @@ class _StockRequestScreenState extends State<StockRequestScreen> {
                           const SizedBox(height: 8),
                           if (_lines.isEmpty)
                             Text(
-                              'Search above and tap a product to add it.',
+                              tr('Search above and tap a product to add it.'),
                               style: Theme.of(context)
                                   .textTheme
                                   .bodySmall
@@ -463,10 +470,10 @@ class _StockRequestScreenState extends State<StockRequestScreen> {
                             controller: _note,
                             decoration: InputDecoration(
                               labelText:
-                                  sending ? 'Note' : 'Why you need it',
+                                  sending ? tr('Note') : tr('Why you need it'),
                               hintText: sending
-                                  ? 'optional — for whoever unloads it'
-                                  : 'e.g. sold out before lunch',
+                                  ? tr('optional — for whoever unloads it')
+                                  : tr('e.g. sold out before lunch'),
                             ),
                           ),
                           if (_error != null) ...[
@@ -484,24 +491,24 @@ class _StockRequestScreenState extends State<StockRequestScreen> {
                             // missing is a dead end.
                             child: Text(
                               _sending
-                                  ? 'Sending…'
+                                  ? tr('Sending…')
                                   : _lines.isEmpty
-                                      ? 'Add a product first'
+                                      ? tr('Add a product first')
                                       : _lines.any(_tooMany)
-                                          ? 'That is more than is there'
+                                          ? tr('That is more than is there')
                                           : sending
-                                              ? 'Send it now'
-                                              : 'Send the request',
+                                              ? tr('Send it now')
+                                              : tr('Send the request'),
                             ),
                           ),
                           const SizedBox(height: 8),
                           Text(
                             sending
-                                ? 'It leaves ${_name(_fromBranchId)} now, and goes '
-                                    'on the shelves at ${_name(_toBranchId)} when '
-                                    'somebody there says it arrived.'
-                                : 'Nothing moves until it is allowed and you '
-                                    'take it up.',
+                                ? tr('It leaves {from} now, and goes on the shelves at {to} when somebody there says it arrived.', {
+                                    'from': _name(_fromBranchId),
+                                    'to': _name(_toBranchId),
+                                  })
+                                : tr('Nothing moves until it is allowed and you take it up.'),
                             textAlign: TextAlign.center,
                             style: Theme.of(context).textTheme.bodySmall?.copyWith(
                                   color: Theme.of(context)

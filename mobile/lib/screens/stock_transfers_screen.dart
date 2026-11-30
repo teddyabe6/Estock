@@ -6,6 +6,7 @@ import '../core/money.dart';
 import '../models/stock.dart';
 import '../widgets/common.dart';
 import 'stock_request_screen.dart';
+import '../l10n/strings.dart';
 
 /// Stock moving between branches, and the asking that comes before it (PRD 9).
 ///
@@ -108,18 +109,16 @@ class _StockTransfersScreenState extends State<StockTransfersScreen> {
     return Scaffold(
       // One way in, not two: the button that says what it does is the one
       // worth keeping.
-      appBar: AppBar(title: const Text('Transfers')),
+      appBar: AppBar(title: Text(tr('Transfers'))),
       body: SafeArea(
         child: _loading
             ? const Center(child: CircularProgressIndicator())
             : _offline
-                ? const EmptyState(
+                ? EmptyState(
                     icon: Icons.cloud_off,
-                    title: 'Transfers need a connection',
+                    title: tr('Transfers need a connection'),
                     message:
-                        'Asking for stock and answering a request both go '
-                        'straight to the ledger, so neither can wait in the '
-                        'outbox.',
+                        tr('Asking for stock and answering a request both go straight to the ledger, so neither can wait in the outbox.'),
                   )
                 : RefreshIndicator(
                     onRefresh: _load,
@@ -136,12 +135,12 @@ class _StockTransfersScreenState extends State<StockTransfersScreen> {
                             ),
                           ),
                         if (toDecide.isNotEmpty) ...[
-                          SectionTitle('Waiting for you (${toDecide.length})'),
+                          SectionTitle(tr('Waiting for you ({count})',
+                              {'count': toDecide.length})),
                           Padding(
                             padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
                             child: Text(
-                              'Allowing it does not move anything yet — the '
-                              'branch that asked still has to take it up.',
+                              tr('Allowing it does not move anything yet — the branch that asked still has to take it up.'),
                               style: Theme.of(context)
                                   .textTheme
                                   .bodySmall
@@ -156,12 +155,12 @@ class _StockTransfersScreenState extends State<StockTransfersScreen> {
                             _card(context, transfer, _decisionActions(transfer)),
                         ],
                         if (toAccept.isNotEmpty) ...[
-                          SectionTitle('Yours to take up (${toAccept.length})'),
+                          SectionTitle(tr('Yours to take up ({count})',
+                              {'count': toAccept.length})),
                           Padding(
                             padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
                             child: Text(
-                              'Taking it up moves the stock now: it leaves the '
-                              'other branch and arrives at yours.',
+                              tr('Taking it up moves the stock now: it leaves the other branch and arrives at yours.'),
                               style: Theme.of(context)
                                   .textTheme
                                   .bodySmall
@@ -176,12 +175,12 @@ class _StockTransfersScreenState extends State<StockTransfersScreen> {
                             _card(context, transfer, _acceptActions(transfer)),
                         ],
                         if (onTheWay.isNotEmpty) ...[
-                          SectionTitle('On its way to you (${onTheWay.length})'),
+                          SectionTitle(tr('On its way to you ({count})',
+                              {'count': onTheWay.length})),
                           Padding(
                             padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
                             child: Text(
-                              'It has already left the other branch. Say so '
-                              'when it arrives, and it goes on your shelves.',
+                              tr('It has already left the other branch. Say so when it arrives, and it goes on your shelves.'),
                               style: Theme.of(context)
                                   .textTheme
                                   .bodySmall
@@ -195,14 +194,13 @@ class _StockTransfersScreenState extends State<StockTransfersScreen> {
                           for (final transfer in onTheWay)
                             _card(context, transfer, _arrivalActions(transfer)),
                         ],
-                        const SectionTitle('Everything between branches'),
+                        SectionTitle(tr('Everything between branches')),
                         if (_transfers.isEmpty)
-                          const EmptyState(
+                          EmptyState(
                             icon: Icons.swap_horiz,
-                            title: 'Nothing between branches yet',
+                            title: tr('Nothing between branches yet'),
                             message:
-                                'Ask another branch for stock when you run '
-                                'short, and it will all be recorded here.',
+                                tr('Ask another branch for stock when you run short, and it will all be recorded here.'),
                           )
                         else
                           for (final transfer in _transfers)
@@ -227,7 +225,7 @@ class _StockTransfersScreenState extends State<StockTransfersScreen> {
                         onPressed:
                             _busy ? null : () => _start(context, send: true),
                         icon: const Icon(Icons.north_east),
-                        label: const Text('Send stock'),
+                        label: Text(tr('Send stock')),
                       ),
                     ),
                     const SizedBox(width: 8),
@@ -237,7 +235,7 @@ class _StockTransfersScreenState extends State<StockTransfersScreen> {
                         onPressed:
                             _busy ? null : () => _start(context, send: false),
                         icon: const Icon(Icons.south_west),
-                        label: const Text('Ask for stock'),
+                        label: Text(tr('Ask for stock')),
                       ),
                     ),
                   ],
@@ -291,23 +289,25 @@ class _StockTransfersScreenState extends State<StockTransfersScreen> {
               ? null
               : () => _answer(
                     '/stock/transfers/${transfer.id}/approve',
-                    title: 'Allow ${transfer.reference}?',
-                    hint: 'Note for the branch that asked (optional)',
-                    confirm: 'Allow it',
+                    title: tr('Allow {reference}?',
+                        {'reference': transfer.reference}),
+                    hint: tr('Note for the branch that asked (optional)'),
+                    confirm: tr('Allow it'),
                   ),
-          child: const Text('Allow'),
+          child: Text(tr('Allow')),
         ),
         TextButton(
           onPressed: _busy
               ? null
               : () => _answer(
                     '/stock/transfers/${transfer.id}/reject',
-                    title: 'Turn down ${transfer.reference}?',
-                    hint: 'Say why — they will read it',
-                    confirm: 'Turn it down',
+                    title: tr('Turn down {reference}?',
+                        {'reference': transfer.reference}),
+                    hint: tr('Say why — they will read it'),
+                    confirm: tr('Turn it down'),
                     required: true,
                   ),
-          child: const Text('Turn down'),
+          child: Text(tr('Turn down')),
         ),
       ];
 
@@ -322,18 +322,18 @@ class _StockTransfersScreenState extends State<StockTransfersScreen> {
                     await api.post('/stock/transfers/${transfer.id}/accept');
                   });
                 },
-          child: const Text('Take it'),
+          child: Text(tr('Take it')),
         ),
         TextButton(
           onPressed: _busy
               ? null
               : () => _answer(
                     '/stock/transfers/${transfer.id}/cancel',
-                    title: 'No longer need it?',
-                    hint: 'Why (optional)',
-                    confirm: 'Cancel the request',
+                    title: tr('No longer need it?'),
+                    hint: tr('Why (optional)'),
+                    confirm: tr('Cancel the request'),
                   ),
-          child: const Text('Not any more'),
+          child: Text(tr('Not any more')),
         ),
       ];
 
@@ -353,7 +353,7 @@ class _StockTransfersScreenState extends State<StockTransfersScreen> {
                     );
                   });
                 },
-          child: const Text('It arrived'),
+          child: Text(tr('It arrived')),
         ),
       ];
 
@@ -465,23 +465,21 @@ class _StockTransfersScreenState extends State<StockTransfersScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialog) => AlertDialog(
-        title: const Text('Did all of it arrive?'),
+        title: Text(tr('Did all of it arrive?')),
         content: Text(
           '${transfer.lines.map((line) => '${line.name} × '
               '${Money.quantity(line.quantity)}').join('\n')}\n\n'
-          'goes on the shelves at '
-          '${transfer.toBranchName ?? 'your branch'} now. If some of it '
-          'is missing, say it arrived and then count the shelf.',
+          '${tr('goes on the shelves at {branch} now. If some of it is missing, say it arrived and then count the shelf.', {'branch': transfer.toBranchName ?? tr('your branch')})}',
         ),
         actions: [
           DialogActions(
             back: OutlinedButton(
               onPressed: () => Navigator.of(dialog).pop(false),
-              child: const Text('Not yet'),
+              child: Text(tr('Not yet')),
             ),
             confirm: FilledButton(
               onPressed: () => Navigator.of(dialog).pop(true),
-              child: const Text('It arrived'),
+              child: Text(tr('It arrived')),
             ),
           ),
         ],
@@ -495,22 +493,21 @@ class _StockTransfersScreenState extends State<StockTransfersScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialog) => AlertDialog(
-        title: const Text('Bring it across?'),
+        title: Text(tr('Bring it across?')),
         content: Text(
           '${transfer.lines.map((line) => '${line.name} × '
               '${Money.quantity(line.quantity)}').join('\n')}\n\n'
-          'leaves ${transfer.fromBranchName ?? 'the other branch'} and arrives '
-          'at ${transfer.toBranchName ?? 'yours'} now.',
+          '${tr('leaves {from} and arrives at {to} now.', {'from': transfer.fromBranchName ?? tr('the other branch'), 'to': transfer.toBranchName ?? tr('yours')})}',
         ),
         actions: [
           DialogActions(
             back: OutlinedButton(
               onPressed: () => Navigator.of(dialog).pop(false),
-              child: const Text('Back'),
+              child: Text(tr('Back')),
             ),
             confirm: FilledButton(
               onPressed: () => Navigator.of(dialog).pop(true),
-              child: const Text('Take it'),
+              child: Text(tr('Take it')),
             ),
           ),
         ],

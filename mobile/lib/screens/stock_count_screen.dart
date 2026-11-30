@@ -7,6 +7,7 @@ import '../core/money.dart';
 import '../core/theme.dart';
 import '../models/session.dart';
 import '../widgets/common.dart';
+import '../l10n/strings.dart';
 
 /// Walking the shelves, writing down what is actually there (PRD 8.3, 9).
 ///
@@ -175,13 +176,14 @@ class _StockCountScreenState extends State<StockCountScreen> {
                   children: [
                     Text(
                       lines.length == 1
-                          ? 'One quantity to change'
-                          : '${lines.length} quantities to change',
+                          ? tr('One quantity to change')
+                          : tr('{count} quantities to change',
+                              {'count': lines.length}),
                       style: theme.textTheme.titleMedium,
                     ),
                     Text(
-                      'At $_branchName. The difference goes on the ledger; '
-                      'nothing already there is removed.',
+                      tr('At {branch}. The difference goes on the ledger; nothing already there is removed.',
+                          {'branch': _branchName}),
                       style: theme.textTheme.bodySmall?.copyWith(
                         color: theme.colorScheme.onSurfaceVariant,
                       ),
@@ -203,11 +205,11 @@ class _StockCountScreenState extends State<StockCountScreen> {
                 child: DialogActions(
                   back: OutlinedButton(
                     onPressed: () => Navigator.of(sheet).pop(false),
-                    child: const Text('Keep counting'),
+                    child: Text(tr('Keep counting')),
                   ),
                   confirm: FilledButton(
                     onPressed: () => Navigator.of(sheet).pop(true),
-                    child: const Text('Save the count'),
+                    child: Text(tr('Save the count')),
                   ),
                 ),
               ),
@@ -248,7 +250,10 @@ class _StockCountScreenState extends State<StockCountScreen> {
       messenger.showSnackBar(
         SnackBar(
           content: Text(
-            'Recorded $saved product${saved == 1 ? '' : 's'} at $_branchName.',
+            tr('Recorded {products} at {branch}.', {
+              'products': countOf(saved.toInt(), 'product'),
+              'branch': _branchName,
+            }),
           ),
         ),
       );
@@ -257,7 +262,7 @@ class _StockCountScreenState extends State<StockCountScreen> {
     } on ApiException catch (exception) {
       if (!mounted) return;
       setState(() => _error = exception.isNetworkError
-          ? 'No connection. Counting needs one — your typing is still here.'
+          ? tr('No connection. Counting needs one — your typing is still here.')
           : exception.message);
     } finally {
       if (mounted) setState(() => _saving = false);
@@ -271,7 +276,7 @@ class _StockCountScreenState extends State<StockCountScreen> {
     final changes = _changes.length;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Count stock')),
+      appBar: AppBar(title: Text(tr('Count stock'))),
       body: SafeArea(
         child: Column(
           children: [
@@ -281,7 +286,7 @@ class _StockCountScreenState extends State<StockCountScreen> {
                 child: DropdownButtonFormField<String>(
                   isExpanded: true,
                   value: _branchId,
-                  decoration: const InputDecoration(labelText: 'Branch'),
+                  decoration: InputDecoration(labelText: tr('Branch')),
                   items: [
                     for (final branch in branches)
                       DropdownMenuItem(
@@ -307,8 +312,8 @@ class _StockCountScreenState extends State<StockCountScreen> {
               child: TextField(
                 controller: _search,
                 textInputAction: TextInputAction.search,
-                decoration: const InputDecoration(
-                  hintText: 'Find a product',
+                decoration: InputDecoration(
+                  hintText: tr('Find a product'),
                   prefixIcon: Icon(Icons.search),
                 ),
                 onSubmitted: (_) => _load(),
@@ -343,10 +348,13 @@ class _StockCountScreenState extends State<StockCountScreen> {
                     onPressed: _saving || changes == 0 ? null : _save,
                     child: Text(
                       _saving
-                          ? 'Saving…'
+                          ? tr('Saving…')
                           : changes == 0
-                              ? 'Type what you count'
-                              : 'Save $changes quantit${changes == 1 ? 'y' : 'ies'}',
+                              ? tr('Type what you count')
+                              : changes == 1
+                                  ? tr('Save 1 quantity')
+                                  : tr('Save {count} quantities',
+                                      {'count': changes}),
                     ),
                   ),
                 ),
@@ -366,41 +374,46 @@ class _StockCountScreenState extends State<StockCountScreen> {
   /// counter wants to know is how much of their own walk is done.
   String _progress(int written) {
     if (_counted == 0) {
-      return 'Nothing recorded here yet · $_total to count';
+      return tr('Nothing recorded here yet · {total} to count',
+          {'total': _total});
     }
     if (written == 0) {
-      return '$_total products on this shelf list';
+      return tr('{total} products on this shelf list', {'total': _total});
     }
-    if (written == _total) return 'All $_total written down';
-    return '$written of $_total written down';
+    if (written == _total) {
+      return tr('All {total} written down', {'total': _total});
+    }
+    return tr('{written} of {total} written down',
+        {'written': written, 'total': _total});
   }
 
   String _branchLabel(AppState state, Branch branch) {
     final waiting =
         state.branchesToCount.any((item) => item.branchId == branch.id);
-    return waiting ? '${branch.name} — nothing recorded' : branch.name;
+    return waiting
+        ? tr('{branch} — nothing recorded', {'branch': branch.name})
+        : branch.name;
   }
 
   Widget _body() {
     if (_loading) return const Center(child: CircularProgressIndicator());
     if (_offline) {
-      return const EmptyState(
+      return EmptyState(
         icon: Icons.cloud_off,
-        title: 'Counting needs a connection',
+        title: tr('Counting needs a connection'),
         message:
-            'The count is written straight to the ledger, so it cannot wait '
-            'in the outbox. Try again when you are back online.',
+            tr('The count is written straight to the ledger, so it cannot wait in the outbox. Try again when you are back online.'),
       );
     }
     if (_rows.isEmpty) {
       return EmptyState(
         icon: Icons.inventory_2_outlined,
         title: _search.text.trim().isEmpty
-            ? 'No products to count'
-            : 'Nothing matches that',
+            ? tr('No products to count')
+            : tr('Nothing matches that'),
         message: _search.text.trim().isEmpty
-            ? 'Add products to your catalogue first.'
-            : 'Try part of the product name.',
+            ? tr('Add products to your catalogue first.')
+            : tr('Try part of the product name.'),
       );
     }
     return ListView.builder(
@@ -410,7 +423,7 @@ class _StockCountScreenState extends State<StockCountScreen> {
         final variantId = row['variant_id'] as String;
         final field = _fields.putIfAbsent(variantId, TextEditingController.new);
         final onRecord = Money.parse(row['quantity']) ?? 0;
-        final unit = '${row['unit'] ?? ''}';
+        final unit = unitLabel('${row['unit'] ?? ''}');
         final typed = double.tryParse(field.text.trim());
         final difference = typed == null ? null : typed - onRecord;
         final theme = Theme.of(context);
@@ -428,15 +441,21 @@ class _StockCountScreenState extends State<StockCountScreen> {
           subtitle: difference == null
               ? Text(
                   onRecord > 0
-                      ? 'On record: ${Money.quantity(onRecord)} $unit'
+                      ? tr('On record: {quantity} {unit}', {
+                          'quantity': Money.quantity(onRecord),
+                          'unit': unit,
+                        })
                       : unit,
                 )
               : Text(
                   difference == 0
-                      ? 'Same as the record'
-                      : '${difference > 0 ? '+' : '−'}'
-                          '${Money.quantity(difference.abs())} $unit '
-                          'on ${Money.quantity(onRecord)}',
+                      ? tr('Same as the record')
+                      : tr('{change} {unit} on {quantity}', {
+                          'change':
+                              '${difference > 0 ? '+' : '−'}${Money.quantity(difference.abs())}',
+                          'unit': unit,
+                          'quantity': Money.quantity(onRecord),
+                        }),
                   style: TextStyle(
                     fontWeight:
                         difference == 0 ? FontWeight.w400 : FontWeight.w600,

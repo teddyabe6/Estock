@@ -1216,4 +1216,316 @@ const amharic = <String, String>{
       'ለታክስ ደረሰኞች',
   'A new supplier':
       'አዲስ አቅራቢ',
+
+  // ------------------------------------------------------------------ //
+  // lib/screens/stock_receive_screen.dart
+  // ------------------------------------------------------------------ //
+  'Add what arrived':
+      'የገባውን ይጨምሩ',
+  'Type how many arrived':
+      'ስንት እንደገባ ይጻፉ',
+  'Type what each one cost':
+      'የእያንዳንዱን ዋጋ ይጻፉ',
+  'Paid is more than the delivery cost':
+      'የተከፈለው ከዕቃው ዋጋ ይበልጣል',
+  'Add this to the shelves?':
+      'ይህ ወደ መደርደሪያ ይጨመር?',
+  'Not yet':
+      'ገና ነው',
+  'Add it':
+      'ይጨመር',
+  'No connection. A delivery changes stock and cost together, so it cannot wait in the outbox — what you typed is still here.':
+      'ኢንተርኔት የለም። ገቢ ዕቃ ክምችትንና ወጪን አብሮ ስለሚቀይር በስልኩ ላይ ቆይቶ መላክ አይችልም — የጻፉት ግን እዚሁ አለ።',
+  'Receiving needs a connection':
+      'ዕቃ ለመቀበል ኢንተርኔት ያስፈልጋል',
+  'A delivery changes stock and cost together, so it cannot wait in the outbox the way a sale can.':
+      'ገቢ ዕቃ ክምችትንና ወጪን አብሮ ስለሚቀይር እንደ ሽያጭ በስልኩ ላይ ቆይቶ መላክ አይችልም።',
+  'No branch to receive at':
+      'ዕቃ የሚቀበሉበት ቅርንጫፍ የለም',
+  'You are not assigned to a branch that holds stock.':
+      'ክምችት ወዳለው ቅርንጫፍ አልተመደቡም።',
+  'Where it arrived':
+      'የገባበት ቦታ',
+  'What arrived?':
+      'ምን ገባ?',
+  'It goes onto this delivery':
+      'በዚህ ገቢ ዕቃ ላይ ይጨመራል',
+  'Search above and tap each product on the delivery note.':
+      'ከላይ ይፈልጉና በማስረከቢያው ላይ ያለውን እያንዳንዱን ዕቃ ይንኩ።',
+  'Who it came from':
+      'ከማን እንደመጣ',
+  'Not recorded':
+      'አልተመዘገበም',
+  'A new supplier…':
+      'አዲስ አቅራቢ…',
+  'Paid now':
+      'አሁን የተከፈለ',
+  'More than the delivery cost.':
+      'ከዕቃው ዋጋ ይበልጣል።',
+  'Paid by':
+      'የተከፈለበት መንገድ',
+  'Leave it empty if you paid for all of it.':
+      'ሁሉንም ከከፈሉ ባዶ ይተዉት።',
+  'Pay the rest by':
+      'ቀሪውን የሚከፍሉበት ቀን',
+  'Delivery cost':
+      'የዕቃው ዋጋ',
+  'Add to the shelves':
+      'ወደ መደርደሪያ ይጨምሩ',
+  'Remove':
+      'ያስወግዱ',
+  'How many':
+      'ስንት',
+  'Cost each':
+      'የአንዱ ዋጋ',
+  'No date agreed':
+      'ቀን አልተወሰነም',
+  'At {branch}':
+      '{branch} ላይ',
+  '{amount} still to pay':
+      '{amount} ገና የሚከፈል',
+  'at {amount} each':
+      'እያንዳንዱ በ{amount}',
+  '{quantity} {unit} of {product} added.':
+      '{quantity} {unit} {product} ተጨምሯል።',
+  '{quantity} {unit} of {product} added · {number}.':
+      '{quantity} {unit} {product} ተጨምሯል · {number}።',
+  '{count} products added.':
+      '{count} ዕቃዎች ተጨምረዋል።',
+  '{count} products added · {number}.':
+      '{count} ዕቃዎች ተጨምረዋል · {number}።',
+  'A delivery from {supplier}':
+      'ከ{supplier} የገባ ዕቃ',
+  '{amount} still to pay the supplier.':
+      'ለአቅራቢው ገና {amount} ይከፈላል።',
+  'Paid in full.':
+      'ሙሉ በሙሉ ተከፍሏል።',
+
+  // ------------------------------------------------------------------ //
+  // lib/screens/stock_count_screen.dart
+  // ------------------------------------------------------------------ //
+  'Keep counting':
+      'መቁጠር ይቀጥሉ',
+  'Save the count':
+      'ቆጠራውን ያስቀምጡ',
+  'No connection. Counting needs one — your typing is still here.':
+      'ኢንተርኔት የለም። ቆጠራ ኢንተርኔት ያስፈልገዋል — የጻፉት ግን እዚሁ አለ።',
+  'Count stock':
+      'ክምችት ይቁጠሩ',
+  'Branch':
+      'ቅርንጫፍ',
+  'Find a product':
+      'ዕቃ ይፈልጉ',
+  'Type what you count':
+      'የቆጠሩትን ይጻፉ',
+  'Counting needs a connection':
+      'ቆጠራ ኢንተርኔት ያስፈልገዋል',
+  'The count is written straight to the ledger, so it cannot wait in the outbox. Try again when you are back online.':
+      'ቆጠራው በቀጥታ በመዝገቡ ላይ ስለሚጻፍ በስልኩ ላይ ቆይቶ መላክ አይችልም። ኢንተርኔት ሲመለስ እንደገና ይሞክሩ።',
+  'No products to count':
+      'የሚቆጠር ዕቃ የለም',
+  'Add products to your catalogue first.':
+      'መጀመሪያ ዕቃዎችን ወደ ዝርዝርዎ ይጨምሩ።',
+  'Try part of the product name.':
+      'የዕቃውን ስም ከፊል ይሞክሩ።',
+  'Same as the record':
+      'ከመዝገቡ ጋር አንድ ነው',
+  'One quantity to change':
+      'አንድ ብዛት ይቀየራል',
+  '{count} quantities to change':
+      '{count} ብዛቶች ይቀየራሉ',
+  'At {branch}. The difference goes on the ledger; nothing already there is removed.':
+      '{branch} ላይ። ልዩነቱ በመዝገቡ ላይ ይጻፋል፤ ቀድሞ ያለው ምንም አይሰረዝም።',
+  'Recorded {products} at {branch}.':
+      '{branch} ላይ {products} ተመዝግቧል።',
+  'Save 1 quantity':
+      '1 ብዛት ያስቀምጡ',
+  'Save {count} quantities':
+      '{count} ብዛቶች ያስቀምጡ',
+  'Nothing recorded here yet · {total} to count':
+      'እዚህ እስካሁን ምንም አልተመዘገበም · {total} የሚቆጠሩ',
+  '{total} products on this shelf list':
+      'በዚህ ዝርዝር ላይ {total} ዕቃዎች',
+  'All {total} written down':
+      'ሁሉም {total} ተጽፈዋል',
+  '{written} of {total} written down':
+      'ከ{total} {written} ተጽፈዋል',
+  '{branch} — nothing recorded':
+      '{branch} — ምንም አልተመዘገበም',
+  'On record: {quantity} {unit}':
+      'በመዝገቡ፦ {quantity} {unit}',
+  '{change} {unit} on {quantity}':
+      'በ{quantity} ላይ {change} {unit}',
+
+  // ------------------------------------------------------------------ //
+  // lib/screens/stock_adjust_screen.dart
+  // ------------------------------------------------------------------ //
+  'No connection. This goes straight on the ledger, so it cannot wait in the outbox.':
+      'ኢንተርኔት የለም። ይህ በቀጥታ በመዝገቡ ላይ ስለሚጻፍ በስልኩ ላይ ቆይቶ መላክ አይችልም።',
+  'This needs a connection':
+      'ይህ ኢንተርኔት ያስፈልገዋል',
+  'A write-off goes straight on the ledger, so it cannot wait in the outbox.':
+      'ኪሳራ በቀጥታ በመዝገቡ ላይ ስለሚጻፍ በስልኩ ላይ ቆይቶ መላክ አይችልም።',
+  'No branch to change':
+      'የሚቀየር ቅርንጫፍ የለም',
+  'Where':
+      'የት',
+  'Which product?':
+      'የትኛው ዕቃ?',
+  'Anything to add':
+      'የሚጨመር ነገር',
+  'optional — dropped the crate, say':
+      'ግዴታ አይደለም — ለምሳሌ ሳጥኑ ወደቀ',
+  'Choose a product':
+      'ዕቃ ይምረጡ',
+  'Type how many':
+      'ብዛቱን ይጻፉ',
+  'That is more than is there':
+      'ይህ ካለው ይበልጣል',
+  'It is still here, but nobody can sell it.':
+      'አሁንም እዚህ አለ፤ ግን ሊሸጥ አይችልም።',
+  'It should be on the shelf and it is not.':
+      'መደርደሪያው ላይ መኖር ነበረበት፤ ግን የለም።',
+  'Found more':
+      'ተጨማሪ ተገኘ',
+  'There is more here than the books say.':
+      'መዝገቡ ከሚለው በላይ እዚህ አለ።',
+  '{quantity} {unit} of {product} taken off the books.':
+      '{quantity} {unit} {product} ከመዝገብ ወጥቷል።',
+  'On record here: {quantity} {unit}':
+      'እዚህ በመዝገቡ፦ {quantity} {unit}',
+  'Only {quantity} {unit} on record here.':
+      'እዚህ በመዝገቡ ላይ ያለው {quantity} {unit} ብቻ ነው።',
+  'Take {quantity} {unit} off the books':
+      '{quantity} {unit} ከመዝገብ ያስወጡ',
+  'Add {quantity} {unit}':
+      '{quantity} {unit} ይጨምሩ',
+
+  // ------------------------------------------------------------------ //
+  // lib/screens/stock_transfers_screen.dart
+  // ------------------------------------------------------------------ //
+  'Transfers':
+      'ዝውውሮች',
+  'Transfers need a connection':
+      'ዝውውሮች ኢንተርኔት ያስፈልጋቸዋል',
+  'Asking for stock and answering a request both go straight to the ledger, so neither can wait in the outbox.':
+      'ክምችት መጠየቅም ሆነ ለጥያቄ መልስ መስጠት በቀጥታ በመዝገቡ ላይ ስለሚጻፉ አንዳቸውም በስልኩ ላይ ቆይተው መላክ አይችሉም።',
+  'Allowing it does not move anything yet — the branch that asked still has to take it up.':
+      'መፍቀድ ገና ምንም አያንቀሳቅስም — የጠየቀው ቅርንጫፍ መቀበል አለበት።',
+  'Taking it up moves the stock now: it leaves the other branch and arrives at yours.':
+      'መቀበል ክምችቱን አሁኑኑ ያንቀሳቅሳል፦ ከሌላው ቅርንጫፍ ወጥቶ የእርስዎ ቅርንጫፍ ይደርሳል።',
+  'It has already left the other branch. Say so when it arrives, and it goes on your shelves.':
+      'ከሌላው ቅርንጫፍ ወጥቷል። ሲደርስ ይመዝግቡ፤ ወደ መደርደሪያዎ ይገባል።',
+  'Everything between branches':
+      'በቅርንጫፎች መካከል ያለው ሁሉ',
+  'Nothing between branches yet':
+      'እስካሁን በቅርንጫፎች መካከል ምንም የለም',
+  'Ask another branch for stock when you run short, and it will all be recorded here.':
+      'ክምችት ሲያጥርዎ ሌላ ቅርንጫፍ ይጠይቁ፤ ሁሉም እዚህ ይመዘገባል።',
+  'Send stock':
+      'ክምችት ይላኩ',
+  'Ask for stock':
+      'ክምችት ይጠይቁ',
+  'Note for the branch that asked (optional)':
+      'ለጠየቀው ቅርንጫፍ ማስታወሻ (ግዴታ አይደለም)',
+  'Allow it':
+      'ይፈቀድ',
+  'Allow':
+      'ይፍቀዱ',
+  'Say why — they will read it':
+      'ምክንያቱን ይጻፉ — ያነቡታል',
+  'Turn it down':
+      'ውድቅ ይሁን',
+  'Turn down':
+      'ውድቅ ያድርጉ',
+  'Take it':
+      'ይቀበሉ',
+  'No longer need it?':
+      'ከአሁን በኋላ አያስፈልግዎትም?',
+  'Why (optional)':
+      'ለምን (ግዴታ አይደለም)',
+  'Cancel the request':
+      'ጥያቄውን ይሰርዙ',
+  'Not any more':
+      'ከአሁን በኋላ አያስፈልግም',
+  'It arrived':
+      'ደርሷል',
+  'Did all of it arrive?':
+      'ሁሉም ደርሷል?',
+  'Bring it across?':
+      'ይምጣ?',
+  'Waiting for you ({count})':
+      'እርስዎን የሚጠብቁ ({count})',
+  'Yours to take up ({count})':
+      'እርስዎ የሚቀበሏቸው ({count})',
+  'On its way to you ({count})':
+      'ወደ እርስዎ በመምጣት ላይ ({count})',
+  'Allow {reference}?':
+      '{reference} ይፈቀድ?',
+  'Turn down {reference}?':
+      '{reference} ውድቅ ይሁን?',
+  'goes on the shelves at {branch} now. If some of it is missing, say it arrived and then count the shelf.':
+      'አሁን {branch} ላይ ወደ መደርደሪያ ይገባል። ከፊሉ ከጎደለ፣ እንደደረሰ ይመዝግቡና ከዚያ መደርደሪያውን ይቁጠሩ።',
+  'your branch':
+      'የእርስዎ ቅርንጫፍ',
+  'leaves {from} and arrives at {to} now.':
+      'አሁን ከ{from} ወጥቶ {to} ላይ ይደርሳል።',
+  'the other branch':
+      'ሌላው ቅርንጫፍ',
+  'yours':
+      'የእርስዎ ቅርንጫፍ',
+
+  // ------------------------------------------------------------------ //
+  // lib/screens/stock_request_screen.dart
+  // ------------------------------------------------------------------ //
+  'No connection. A request has to reach the other branch, so it cannot wait in the outbox.':
+      'ኢንተርኔት የለም። ጥያቄው ሌላው ቅርንጫፍ መድረስ ስላለበት በስልኩ ላይ ቆይቶ መላክ አይችልም።',
+  'Asking needs a connection':
+      'መጠየቅ ኢንተርኔት ያስፈልገዋል',
+  'A request has to reach the branch you are asking, so it cannot wait in the outbox.':
+      'ጥያቄው የሚጠይቁት ቅርንጫፍ መድረስ ስላለበት በስልኩ ላይ ቆይቶ መላክ አይችልም።',
+  'Only one branch':
+      'አንድ ቅርንጫፍ ብቻ',
+  'Sending needs two branches you work at. Ask the other branch for stock instead.':
+      'ለመላክ የሚሰሩባቸው ሁለት ቅርንጫፎች ያስፈልጋሉ። በምትኩ ሌላውን ቅርንጫፍ ክምችት ይጠይቁ።',
+  'A request needs another branch to ask. Add one under Settings on the web first.':
+      'ጥያቄ የሚጠየቅ ሌላ ቅርንጫፍ ያስፈልገዋል። መጀመሪያ በድረ-ገጹ ላይ በቅንብሮች ውስጥ ይጨምሩ።',
+  'From':
+      'ከየት',
+  'Where it is leaving':
+      'የሚወጣበት',
+  'The branch you are asking':
+      'የሚጠይቁት ቅርንጫፍ',
+  'To':
+      'ወደየት',
+  'Where it is going':
+      'የሚሄድበት',
+  'Where you need it':
+      'የሚፈልጉበት',
+  'Search above and tap a product to add it.':
+      'ከላይ ይፈልጉና ለመጨመር ዕቃውን ይንኩ።',
+  'Why you need it':
+      'ለምን እንደሚፈልጉት',
+  'optional — for whoever unloads it':
+      'ግዴታ አይደለም — ለሚያወርደው ሰው',
+  'e.g. sold out before lunch':
+      'ለምሳሌ፦ ከምሳ በፊት አልቋል',
+  'Sending…':
+      'በመላክ ላይ…',
+  'Add a product first':
+      'መጀመሪያ ዕቃ ይጨምሩ',
+  'Send it now':
+      'አሁን ይላኩት',
+  'Send the request':
+      'ጥያቄውን ይላኩ',
+  'Nothing moves until it is allowed and you take it up.':
+      'እስኪፈቀድና እስኪቀበሉት ድረስ ምንም አይንቀሳቀስም።',
+  'Only {quantity} {unit} at {branch}':
+      '{branch} ላይ ያለው {quantity} {unit} ብቻ ነው',
+  '{branch} has {quantity} {unit}':
+      '{branch} ላይ {quantity} {unit} አለ',
+  'You have {quantity} {unit} here':
+      'እዚህ {quantity} {unit} አለዎት',
+  'It leaves {from} now, and goes on the shelves at {to} when somebody there says it arrived.':
+      'አሁን ከ{from} ይወጣል፤ እዚያ ያለ ሰው እንደደረሰ ሲመዘግብ {to} ላይ ወደ መደርደሪያ ይገባል።',
 };

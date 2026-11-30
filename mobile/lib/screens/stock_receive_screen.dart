@@ -11,6 +11,7 @@ import '../models/supplier.dart';
 import '../widgets/common.dart';
 import 'product_form_screen.dart';
 import 'supplier_form_screen.dart';
+import '../l10n/strings.dart';
 
 const _methods = <(String, String)>[
   ('cash', 'Cash'),
@@ -250,12 +251,12 @@ class _StockReceiveScreenState extends State<StockReceiveScreen> {
 
   /// What is still missing, in the order somebody would fix it.
   String? get _missing {
-    if (_lines.isEmpty) return 'Add what arrived';
-    if (_lines.any((line) => line.many <= 0)) return 'Type how many arrived';
+    if (_lines.isEmpty) return tr('Add what arrived');
+    if (_lines.any((line) => line.many <= 0)) return tr('Type how many arrived');
     if (_lines.any((line) => line.each == null)) {
-      return 'Type what each one cost';
+      return tr('Type what each one cost');
     }
-    if (_overpaid) return 'Paid is more than the delivery cost';
+    if (_overpaid) return tr('Paid is more than the delivery cost');
     return null;
   }
 
@@ -284,15 +285,16 @@ class _StockReceiveScreenState extends State<StockReceiveScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Add this to the shelves?',
+                      tr('Add this to the shelves?'),
                       style: theme.textTheme.titleMedium,
                     ),
                     Text(
                       [
-                        if (where != null) 'At $where',
+                        if (where != null) tr('At {branch}', {'branch': where}),
                         Money.format(_total, currency: currency),
                         if (_owing > 0)
-                          '${Money.amount(_owing)} still to pay',
+                          tr('{amount} still to pay',
+                              {'amount': Money.amount(_owing)}),
                       ].join(' · '),
                       style: theme.textTheme.bodySmall?.copyWith(
                         color: theme.colorScheme.onSurfaceVariant,
@@ -310,11 +312,11 @@ class _StockReceiveScreenState extends State<StockReceiveScreen> {
                         dense: true,
                         title: Text(line.product.name),
                         subtitle: Text(
-                          'at ${Money.amount(line.each)} each',
+                          tr('at {amount} each',
+                              {'amount': Money.amount(line.each)}),
                         ),
                         trailing: Text(
-                          '+${Money.quantity(line.many)} '
-                          '${line.product.unitOfMeasure}',
+                          '+${Money.quantity(line.many)} ${unitLabel(line.product.unitOfMeasure)}',
                           style: const TextStyle(fontWeight: FontWeight.w600),
                         ),
                       ),
@@ -326,12 +328,12 @@ class _StockReceiveScreenState extends State<StockReceiveScreen> {
                 child: DialogActions(
                   back: OutlinedButton(
                     onPressed: () => Navigator.of(sheet).pop(false),
-                    child: const Text('Not yet'),
+                    child: Text(tr('Not yet')),
                   ),
                   confirm: FilledButton(
                     key: const Key('receiveConfirm'),
                     onPressed: () => Navigator.of(sheet).pop(true),
-                    child: const Text('Add it'),
+                    child: Text(tr('Add it')),
                   ),
                 ),
               ),
@@ -380,12 +382,23 @@ class _StockReceiveScreenState extends State<StockReceiveScreen> {
       messenger.showSnackBar(SnackBar(
         content: Text(
           _lines.length == 1
-              ? '${Money.quantity(_lines.first.many)} '
-                  '${_lines.first.product.unitOfMeasure} of '
-                  '${_lines.first.product.name} added'
-                  '${number == null ? '' : ' · $number'}.'
-              : '${_lines.length} products added'
-                  '${number == null ? '' : ' · $number'}.',
+              ? tr(
+                  number == null
+                      ? '{quantity} {unit} of {product} added.'
+                      : '{quantity} {unit} of {product} added · {number}.',
+                  {
+                    'quantity': Money.quantity(_lines.first.many),
+                    'unit': unitLabel(_lines.first.product.unitOfMeasure),
+                    'product': _lines.first.product.name,
+                    'number': number,
+                  },
+                )
+              : tr(
+                  number == null
+                      ? '{count} products added.'
+                      : '{count} products added · {number}.',
+                  {'count': _lines.length, 'number': number},
+                ),
         ),
       ));
       _idempotencyKey = Outbox.newId();
@@ -394,8 +407,7 @@ class _StockReceiveScreenState extends State<StockReceiveScreen> {
     } on ApiException catch (exception) {
       if (!mounted) return;
       setState(() => _error = exception.isNetworkError
-          ? 'No connection. A delivery changes stock and cost together, so '
-              'it cannot wait in the outbox — what you typed is still here.'
+          ? tr('No connection. A delivery changes stock and cost together, so it cannot wait in the outbox — what you typed is still here.')
           : exception.message);
     } finally {
       if (mounted) setState(() => _saving = false);
@@ -407,27 +419,25 @@ class _StockReceiveScreenState extends State<StockReceiveScreen> {
     return Scaffold(
       appBar: AppBar(
         title: Text(_supplierName == null
-            ? 'A delivery arrived'
-            : 'A delivery from $_supplierName'),
+            ? tr('A delivery arrived')
+            : tr('A delivery from {supplier}', {'supplier': _supplierName})),
       ),
       body: SafeArea(
         child: _loading
             ? const Center(child: CircularProgressIndicator())
             : _offline
-                ? const EmptyState(
+                ? EmptyState(
                     icon: Icons.cloud_off,
-                    title: 'Receiving needs a connection',
+                    title: tr('Receiving needs a connection'),
                     message:
-                        'A delivery changes stock and cost together, so it '
-                        'cannot wait in the outbox the way a sale can.',
+                        tr('A delivery changes stock and cost together, so it cannot wait in the outbox the way a sale can.'),
                   )
                 : _branches.isEmpty
                     ? EmptyState(
                         icon: Icons.store_outlined,
-                        title: 'No branch to receive at',
+                        title: tr('No branch to receive at'),
                         message: _error ??
-                            'You are not assigned to a branch that holds '
-                                'stock.',
+                            tr('You are not assigned to a branch that holds stock.'),
                       )
                     : _form(context),
       ),
@@ -459,7 +469,7 @@ class _StockReceiveScreenState extends State<StockReceiveScreen> {
                   isExpanded: true,
                   value: _branchId,
                   decoration:
-                      const InputDecoration(labelText: 'Where it arrived'),
+                      InputDecoration(labelText: tr('Where it arrived')),
                   items: [
                     for (final branch in _branches)
                       DropdownMenuItem(
@@ -474,8 +484,8 @@ class _StockReceiveScreenState extends State<StockReceiveScreen> {
               TextField(
                 key: const Key('receiveSearch'),
                 controller: _search,
-                decoration: const InputDecoration(
-                  hintText: 'What arrived?',
+                decoration: InputDecoration(
+                  hintText: tr('What arrived?'),
                   prefixIcon: Icon(Icons.search),
                 ),
                 onChanged: (_) => setState(() {}),
@@ -496,14 +506,15 @@ class _StockReceiveScreenState extends State<StockReceiveScreen> {
                   key: const Key('receiveNewProduct'),
                   dense: true,
                   leading: const Icon(Icons.add_box_outlined),
-                  title: Text('Add “${_search.text.trim()}” as a new product'),
-                  subtitle: const Text('It goes onto this delivery'),
+                  title: Text(tr('Add “{name}” as a new product',
+                      {'name': _search.text.trim()})),
+                  subtitle: Text(tr('It goes onto this delivery')),
                   onTap: () => _addNew(_search.text.trim()),
                 ),
               const SizedBox(height: 8),
               if (_lines.isEmpty)
                 Text(
-                  'Search above and tap each product on the delivery note.',
+                  tr('Search above and tap each product on the delivery note.'),
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: theme.colorScheme.onSurfaceVariant,
                   ),
@@ -520,11 +531,11 @@ class _StockReceiveScreenState extends State<StockReceiveScreen> {
                     isExpanded: true,
                     value: _supplierId,
                     decoration:
-                        const InputDecoration(labelText: 'Who it came from'),
+                        InputDecoration(labelText: tr('Who it came from')),
                     items: [
-                      const DropdownMenuItem<String?>(
+                      DropdownMenuItem<String?>(
                         value: null,
-                        child: Text('Not recorded'),
+                        child: Text(tr('Not recorded')),
                       ),
                       for (final supplier in _suppliers)
                         DropdownMenuItem<String?>(
@@ -532,9 +543,9 @@ class _StockReceiveScreenState extends State<StockReceiveScreen> {
                           child: Text(supplier['name'] as String? ?? ''),
                         ),
                       if (maySupplier)
-                        const DropdownMenuItem<String?>(
+                        DropdownMenuItem<String?>(
                           value: _newSupplier,
-                          child: Text('A new supplier…'),
+                          child: Text(tr('A new supplier…')),
                         ),
                     ],
                     onChanged: (value) => value == _newSupplier
@@ -555,12 +566,12 @@ class _StockReceiveScreenState extends State<StockReceiveScreen> {
                           FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),
                         ],
                         decoration: InputDecoration(
-                          labelText: 'Paid now',
+                          labelText: tr('Paid now'),
                           // Until somebody types, the box shows what will
                           // be recorded: all of it.
                           hintText: Money.amount(_total),
                           errorText: _overpaid
-                              ? 'More than the delivery cost.'
+                              ? tr('More than the delivery cost.')
                               : null,
                         ),
                         onChanged: (_) => setState(() => _paidTouched = true),
@@ -572,12 +583,12 @@ class _StockReceiveScreenState extends State<StockReceiveScreen> {
                         isExpanded: true,
                         value: _method,
                         decoration:
-                            const InputDecoration(labelText: 'Paid by'),
+                            InputDecoration(labelText: tr('Paid by')),
                         items: [
                           for (final entry in _methods)
                             DropdownMenuItem(
                               value: entry.$1,
-                              child: Text(entry.$2),
+                              child: Text(tr(entry.$2)),
                             ),
                         ],
                         onChanged: (value) =>
@@ -591,10 +602,12 @@ class _StockReceiveScreenState extends State<StockReceiveScreen> {
                   child: Text(
                     _paidTouched
                         ? (_owing > 0
-                            ? '${Money.format(_owing, currency: currency)} '
-                                'still to pay the supplier.'
-                            : 'Paid in full.')
-                        : 'Leave it empty if you paid for all of it.',
+                            ? tr('{amount} still to pay the supplier.', {
+                                'amount':
+                                    Money.format(_owing, currency: currency),
+                              })
+                            : tr('Paid in full.'))
+                        : tr('Leave it empty if you paid for all of it.'),
                     style: theme.textTheme.bodySmall?.copyWith(
                       color: _owing > 0
                           ? const Color(0xFF9A6200)
@@ -608,12 +621,12 @@ class _StockReceiveScreenState extends State<StockReceiveScreen> {
                     isExpanded: true,
                     value: _duePreset,
                     decoration:
-                        const InputDecoration(labelText: 'Pay the rest by'),
+                        InputDecoration(labelText: tr('Pay the rest by')),
                     items: [
                       for (final entry in _duePresets)
                         DropdownMenuItem<String?>(
                           value: entry.$1,
-                          child: Text(entry.$2),
+                          child: Text(tr(entry.$2)),
                         ),
                     ],
                     onChanged: (value) => setState(() => _duePreset = value),
@@ -648,7 +661,7 @@ class _StockReceiveScreenState extends State<StockReceiveScreen> {
                         // so large text on a small phone still fits.
                         Expanded(
                           child: Text(
-                            'Delivery cost',
+                            tr('Delivery cost'),
                             overflow: TextOverflow.ellipsis,
                             style: theme.textTheme.titleMedium,
                           ),
@@ -668,7 +681,7 @@ class _StockReceiveScreenState extends State<StockReceiveScreen> {
                   // A disabled button that does not say what is missing is
                   // a dead end.
                   child: Text(
-                    _saving ? 'Saving…' : missing ?? 'Add to the shelves',
+                    _saving ? tr('Saving…') : missing ?? tr('Add to the shelves'),
                   ),
                 ),
               ],
@@ -682,7 +695,7 @@ class _StockReceiveScreenState extends State<StockReceiveScreen> {
   /// One product on the delivery note: how many, and what each cost.
   Widget _lineCard(BuildContext context, _Line line, String currency) {
     final theme = Theme.of(context);
-    final unit = line.product.unitOfMeasure;
+    final unit = unitLabel(line.product.unitOfMeasure);
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
       child: Padding(
@@ -699,7 +712,7 @@ class _StockReceiveScreenState extends State<StockReceiveScreen> {
                   ),
                 ),
                 IconButton(
-                  tooltip: 'Remove',
+                  tooltip: tr('Remove'),
                   icon: const Icon(Icons.close),
                   onPressed: () => setState(() {
                     _lines.remove(line);
@@ -723,7 +736,7 @@ class _StockReceiveScreenState extends State<StockReceiveScreen> {
                       ],
                       textInputAction: TextInputAction.next,
                       decoration: InputDecoration(
-                        labelText: 'How many',
+                        labelText: tr('How many'),
                         suffixText: unit,
                         isDense: true,
                       ),
@@ -740,8 +753,8 @@ class _StockReceiveScreenState extends State<StockReceiveScreen> {
                       inputFormatters: [
                         FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),
                       ],
-                      decoration: const InputDecoration(
-                        labelText: 'Cost each',
+                      decoration: InputDecoration(
+                        labelText: tr('Cost each'),
                         isDense: true,
                       ),
                       onChanged: (_) => setState(() {}),

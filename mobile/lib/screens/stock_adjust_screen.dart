@@ -7,6 +7,7 @@ import '../core/money.dart';
 import '../models/product.dart';
 import '../models/stock.dart';
 import '../widgets/common.dart';
+import '../l10n/strings.dart';
 
 /// What can happen to stock that is not a sale, a delivery or a count.
 ///
@@ -184,11 +185,16 @@ class _StockAdjustScreenState extends State<StockAdjustScreen> {
       });
       messenger.showSnackBar(SnackBar(
         content: Text(
-          _cause.sign < 0
-              ? '${Money.quantity(_typed)} ${product.unitOfMeasure} of '
-                  '${product.name} taken off the books.'
-              : '${Money.quantity(_typed)} ${product.unitOfMeasure} of '
-                  '${product.name} added.',
+          tr(
+            _cause.sign < 0
+                ? '{quantity} {unit} of {product} taken off the books.'
+                : '{quantity} {unit} of {product} added.',
+            {
+              'quantity': Money.quantity(_typed),
+              'unit': unitLabel(product.unitOfMeasure),
+              'product': product.name,
+            },
+          ),
         ),
       ));
       await state.refresh();
@@ -196,8 +202,7 @@ class _StockAdjustScreenState extends State<StockAdjustScreen> {
     } on ApiException catch (exception) {
       if (!mounted) return;
       setState(() => _error = exception.isNetworkError
-          ? 'No connection. This goes straight on the ledger, so it cannot '
-              'wait in the outbox.'
+          ? tr('No connection. This goes straight on the ledger, so it cannot wait in the outbox.')
           : exception.message);
     } finally {
       if (mounted) setState(() => _saving = false);
@@ -207,25 +212,23 @@ class _StockAdjustScreenState extends State<StockAdjustScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('What happened?')),
+      appBar: AppBar(title: Text(tr('What happened?'))),
       body: SafeArea(
         child: _loading
             ? const Center(child: CircularProgressIndicator())
             : _offline
-                ? const EmptyState(
+                ? EmptyState(
                     icon: Icons.cloud_off,
-                    title: 'This needs a connection',
+                    title: tr('This needs a connection'),
                     message:
-                        'A write-off goes straight on the ledger, so it '
-                        'cannot wait in the outbox.',
+                        tr('A write-off goes straight on the ledger, so it cannot wait in the outbox.'),
                   )
                 : _branches.isEmpty
                     ? EmptyState(
                         icon: Icons.store_outlined,
-                        title: 'No branch to change',
+                        title: tr('No branch to change'),
                         message: _error ??
-                            'You are not assigned to a branch that holds '
-                                'stock.',
+                            tr('You are not assigned to a branch that holds stock.'),
                       )
                     : _form(context),
       ),
@@ -237,7 +240,7 @@ class _StockAdjustScreenState extends State<StockAdjustScreen> {
     final state = AppScope.of(context);
     final product = _product;
     final have = _onRecord;
-    final unit = product?.unitOfMeasure ?? '';
+    final unit = unitLabel(product?.unitOfMeasure ?? '');
     final results = product != null || _search.text.trim().isEmpty
         ? const <Product>[]
         : state
@@ -264,7 +267,7 @@ class _StockAdjustScreenState extends State<StockAdjustScreen> {
                 DropdownButtonFormField<String>(
                   isExpanded: true,
                   value: _branchId,
-                  decoration: const InputDecoration(labelText: 'Where'),
+                  decoration: InputDecoration(labelText: tr('Where')),
                   items: [
                     for (final branch in _branches)
                       DropdownMenuItem(
@@ -280,8 +283,8 @@ class _StockAdjustScreenState extends State<StockAdjustScreen> {
                 TextField(
                   key: const Key('adjustSearch'),
                   controller: _search,
-                  decoration: const InputDecoration(
-                    hintText: 'Which product?',
+                  decoration: InputDecoration(
+                    hintText: tr('Which product?'),
                     prefixIcon: Icon(Icons.search),
                   ),
                   onChanged: (_) => setState(() {}),
@@ -303,7 +306,8 @@ class _StockAdjustScreenState extends State<StockAdjustScreen> {
                   subtitle: Text(
                     have == null
                         ? unit
-                        : 'On record here: ${Money.quantity(have)} $unit',
+                        : tr('On record here: {quantity} {unit}',
+                            {'quantity': Money.quantity(have), 'unit': unit}),
                   ),
                   // Changing your mind about the product is one tap, not a
                   // trip back out of the screen.
@@ -311,7 +315,7 @@ class _StockAdjustScreenState extends State<StockAdjustScreen> {
                       ? null
                       : TextButton(
                           onPressed: () => setState(() => _product = null),
-                          child: const Text('Change'),
+                          child: Text(tr('Change')),
                         ),
                 ),
               if (product != null) ...[
@@ -327,10 +331,11 @@ class _StockAdjustScreenState extends State<StockAdjustScreen> {
                     FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),
                   ],
                   decoration: InputDecoration(
-                    labelText: 'How many',
+                    labelText: tr('How many'),
                     suffixText: unit,
                     errorText: _tooMany
-                        ? 'Only ${Money.quantity(have)} $unit on record here.'
+                        ? tr('Only {quantity} {unit} on record here.',
+                            {'quantity': Money.quantity(have), 'unit': unit})
                         : null,
                   ),
                   onChanged: (_) => setState(() {}),
@@ -351,9 +356,9 @@ class _StockAdjustScreenState extends State<StockAdjustScreen> {
                 const SizedBox(height: 12),
                 TextField(
                   controller: _note,
-                  decoration: const InputDecoration(
-                    labelText: 'Anything to add',
-                    hintText: 'optional — dropped the crate, say',
+                  decoration: InputDecoration(
+                    labelText: tr('Anything to add'),
+                    hintText: tr('optional — dropped the crate, say'),
                   ),
                 ),
               ],
@@ -378,17 +383,22 @@ class _StockAdjustScreenState extends State<StockAdjustScreen> {
               // dead end.
               child: Text(
                 _saving
-                    ? 'Saving…'
+                    ? tr('Saving…')
                     : product == null
-                        ? 'Choose a product'
+                        ? tr('Choose a product')
                         : _typed <= 0
-                            ? 'Type how many'
+                            ? tr('Type how many')
                             : _tooMany
-                                ? 'That is more than is there'
-                                : _cause.sign < 0
-                                    ? 'Take ${Money.quantity(_typed)} $unit '
-                                        'off the books'
-                                    : 'Add ${Money.quantity(_typed)} $unit',
+                                ? tr('That is more than is there')
+                                : tr(
+                                    _cause.sign < 0
+                                        ? 'Take {quantity} {unit} off the books'
+                                        : 'Add {quantity} {unit}',
+                                    {
+                                      'quantity': Money.quantity(_typed),
+                                      'unit': unit,
+                                    },
+                                  ),
               ),
             ),
           ),
@@ -426,11 +436,11 @@ class _StockAdjustScreenState extends State<StockAdjustScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      cause.label,
+                      tr(cause.label),
                       style: theme.textTheme.titleSmall,
                     ),
                     Text(
-                      cause.explain,
+                      tr(cause.explain),
                       style: theme.textTheme.bodySmall?.copyWith(
                         color: theme.colorScheme.onSurfaceVariant,
                       ),
