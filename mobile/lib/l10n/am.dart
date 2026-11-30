@@ -707,9 +707,9 @@ const amharic = <String, String>{
   '{count} moves between branches are waiting for you':
       '{count} የቅርንጫፎች ዝውውሮች እርስዎን ይጠብቃሉ',
   '{branch} has nothing recorded':
-      'በ{branch} ምንም አልተመዘገበም',
+      '{branch} ላይ ምንም አልተመዘገበም',
   '{count} branches have nothing recorded':
-      'በ{count} ቅርንጫፎች ምንም አልተመዘገበም',
+      '{count} ቅርንጫፎች ላይ ምንም አልተመዘገበም',
   '1 branch short':
       '1 ቅርንጫፍ አጥሯል',
   '{count} branches short':
@@ -1043,7 +1043,7 @@ const amharic = <String, String>{
   'Undone. {amount} is owing again.':
       'ተቀልብሷል። {amount} እንደገና ዕዳ ሆኗል።',
   '{paid} paid of {total}':
-      'ከ{total} {paid} ተከፍሏል',
+      'ከ{total} ውስጥ {paid} ተከፍሏል',
   'You owe them {amount} more on one other delivery':
       'በሌላ አንድ ገቢ ዕቃ ተጨማሪ {amount} ዕዳ አለብዎት',
   'You owe them {amount} more on {count} other deliveries':

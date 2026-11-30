@@ -93,11 +93,43 @@ lib/
       outbox.dart               durable queue of captured operations
       sync_service.dart         replay, and the conflict policy above
       catalogue_cache.dart      local copy of the catalogue
+  l10n/
+    strings.dart                tr(), the languages, units of measure
+    am.dart                     the Amharic, keyed by the English
   models/                       product, session
   screens/                      sign-in, shell, home, sale, stock, shop, credit, more, pending
   widgets/                      stat tiles, status chips, offline banner
-test/                           35 tests
+test/                           widget and unit tests
 ```
+
+## Languages
+
+The app speaks English and Amharic. A phone set to Amharic opens in Amharic;
+anyone can switch on the sign-in screen or under More → Language, and the
+choice is kept on the phone.
+
+Text on screen goes through `tr()`, keyed by its English:
+
+```dart
+Text(tr('Search stock'))
+Text(tr('Added {name}.', {'name': customer.name}))
+```
+
+and its Amharic goes in `lib/l10n/am.dart`. Anything without Amharic shows in
+English, never blank. `test/l10n_test.dart` fails if a `tr('…')` in the code
+has no Amharic, or if a translation drops a `{placeholder}`.
+
+- **Two meanings, one English word.** Add `|context` to the key:
+  `tr('Change|money')` is the change handed back (መልስ), `tr('Change')` the
+  button (ይቀይሩ). English shows only the part before the bar.
+- **Counts.** `countOf(3, 'item')` gives "3 items" in English and "3 ዕቃ" in
+  Amharic, which does not put a noun in the plural after a number.
+- **Units.** `unitLabel(product.unitOfMeasure)` turns kg, bag, pcs and the
+  other common units into Amharic; a unit a shop typed itself is shown as typed.
+- **People.** Customers and suppliers are spoken of in the polite plural
+  (ዕዳ አለባቸው), which is how a shop talks and leaves no gender to guess.
+- **Not translated here:** names, notes and anything else people type, and
+  messages written by the server, which arrive in English.
 
 ## Fonts
 
