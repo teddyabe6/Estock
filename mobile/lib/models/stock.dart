@@ -5,6 +5,7 @@
 // question asked on the shop floor, where the signal is worst.
 
 import 'session.dart';
+import '../l10n/strings.dart';
 
 /// One branch, with everything it holds of the products in the overview.
 class StockBranch {
@@ -84,10 +85,10 @@ class StockSpread {
 /// sacks left called a "warning" says that something is wrong without
 /// saying what.
 String stockLabel(String status) => switch (status) {
-      'out_of_stock' => 'out of stock',
-      'critical' => 'very low',
-      'warning' => 'running low',
-      'ok' => 'enough',
+      'out_of_stock' => tr('out of stock'),
+      'critical' => tr('very low'),
+      'warning' => tr('running low'),
+      'ok' => tr('enough'),
       final other => other.replaceAll('_', ' '),
     };
 
@@ -315,7 +316,7 @@ class TransferLine {
   final double quantity;
 
   factory TransferLine.fromJson(Map<String, dynamic> json) => TransferLine(
-        name: json['name'] as String? ?? 'Product',
+        name: json['name'] as String? ?? tr('Product'),
         quantity: double.tryParse('${json['quantity_sent']}') ?? 0,
       );
 }
@@ -385,8 +386,13 @@ class StockTransfer {
   /// word; what the branch waiting for it wants to hear is that it is on
   /// its way.
   String get statusLabel => switch (status) {
-        'dispatched' => 'on its way',
-        'draft' => 'not sent yet',
+        'dispatched' => tr('on its way'),
+        'draft' => tr('not sent yet'),
+        'requested' => tr('requested'),
+        'approved' => tr('approved'),
+        'received' => tr('received'),
+        'rejected' => tr('rejected'),
+        'cancelled' => tr('cancelled'),
         _ => status.replaceAll('_', ' '),
       };
 

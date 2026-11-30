@@ -1,0 +1,46 @@
+import 'package:flutter/widgets.dart';
+
+import 'am.dart';
+
+/// The languages the app speaks, each with its name in itself.
+///
+/// The code is written in English and English is what anything not yet
+/// translated falls back to, so a missing line reads in English rather than
+/// as a blank or a key.
+enum AppLanguage {
+  en('English', Locale('en')),
+  am('አማርኛ', Locale('am'));
+
+  const AppLanguage(this.name, this.locale);
+
+  /// "English", "አማርኛ": how each is offered to somebody who reads it.
+  final String name;
+  final Locale locale;
+
+  static AppLanguage fromCode(String? code) =>
+      values.where((language) => language.locale.languageCode == code).firstOrNull ??
+      en;
+}
+
+/// The language the app speaks now.
+///
+/// Set only by AppState, which rebuilds the whole app when it changes, so
+/// nothing on screen is left in the language it had before.
+AppLanguage currentLanguage = AppLanguage.en;
+
+/// [english] in the app's language, with each `{name}` filled from [args].
+///
+///     tr('Search stock')
+///     tr('Added {name}.', {'name': customer.name})
+///
+/// The English is the key, which keeps the code readable and makes a
+/// missing translation fall back to English rather than to nothing.
+String tr(String english, [Map<String, Object?> args = const {}]) {
+  var text = currentLanguage == AppLanguage.am
+      ? (amharic[english] ?? english)
+      : english;
+  args.forEach((name, value) {
+    text = text.replaceAll('{$name}', '${value ?? ''}');
+  });
+  return text;
+}

@@ -9,6 +9,9 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  # Flutter's own words — dialogs, date pickers, tooltips — in Amharic.
+  flutter_localizations:
+    sdk: flutter
   cupertino_icons: ^1.0.8
   # HTTP client; the API is the single source of business rules.
   http: ^1.2.2

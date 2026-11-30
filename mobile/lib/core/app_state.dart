@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:flutter/widgets.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../l10n/strings.dart';
 import '../models/customer.dart';
 import '../models/product.dart';
 import '../models/session.dart';
@@ -30,6 +31,22 @@ class AppState extends ChangeNotifier {
   static const _tokenKey = 'estock.token.v1';
   static const _sessionKey = 'estock.session.v1';
   static const _serverKey = 'estock.server.v1';
+  static const _languageKey = 'estock.language.v1';
+
+  /// The language the app speaks. The app is rebuilt from the top when it
+  /// changes, so it listens to this rather than to every change of state.
+  final languageChanges = ValueNotifier<AppLanguage>(currentLanguage);
+
+  AppLanguage get language => languageChanges.value;
+
+  /// Speak [language] from now on, and remember it on this phone.
+  Future<void> setLanguage(AppLanguage language) async {
+    currentLanguage = language;
+    languageChanges.value = language;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_languageKey, language.locale.languageCode);
+    notifyListeners();
+  }
 
   /// Whether this copy of the app was built without a server, so whoever
   /// signs in says where it is: a phone trying Estock against a computer on
@@ -123,6 +140,13 @@ class AppState extends ChangeNotifier {
 
   Future<void> start() async {
     final prefs = await SharedPreferences.getInstance();
+    // What was chosen here before; otherwise the phone's own language, so a
+    // phone set to Amharic opens in Amharic.
+    final saved = prefs.getString(_languageKey);
+    final phone =
+        WidgetsBinding.instance.platformDispatcher.locale.languageCode;
+    currentLanguage = AppLanguage.fromCode(saved ?? phone);
+    languageChanges.value = currentLanguage;
     // The server first: the saved session belongs to it.
     if (asksForServer) api.baseUrl = prefs.getString(_serverKey) ?? '';
     api.token = prefs.getString(_tokenKey);

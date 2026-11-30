@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../core/theme.dart';
+import '../l10n/strings.dart';
 
 /// A labelled figure, used across the home and credit screens.
 class StatTile extends StatelessWidget {
@@ -259,7 +260,7 @@ class _ReasonDialogState extends State<ReasonDialog> {
         DialogActions(
           back: OutlinedButton(
             onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Back'),
+            child: Text(tr('Back')),
           ),
           confirm: FilledButton(
             onPressed: _text.text.trim().length < widget.minLength
@@ -301,8 +302,13 @@ Future<String?> askForReason(
 ///
 /// Never "3 item(s)": that is a form asking the reader to finish the
 /// sentence, and it reads as a machine on a screen meant to read as a shop.
+///
+/// In Amharic a number is followed by the noun as it is — ሶስት ዕቃ, not a
+/// plural — so there the word is only translated.
 String countOf(int number, String one, [String? many]) =>
-    '$number ${number == 1 ? one : (many ?? '${one}s')}';
+    currentLanguage == AppLanguage.am
+        ? '$number ${tr(one)}'
+        : '$number ${number == 1 ? one : (many ?? '${one}s')}';
 
 /// Section heading inside a scrolling screen.
 class SectionTitle extends StatelessWidget {

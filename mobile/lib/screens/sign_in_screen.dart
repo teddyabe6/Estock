@@ -4,6 +4,7 @@ import '../core/api_client.dart';
 import '../core/app_state.dart';
 import '../core/server_address.dart';
 import '../core/theme.dart';
+import '../l10n/strings.dart';
 
 class SignInScreen extends StatefulWidget {
   const SignInScreen({super.key});
@@ -63,19 +64,24 @@ class _SignInScreenState extends State<SignInScreen> {
           ? _unreachable(serverLabel(state.server))
           : exception.message);
     } catch (_) {
-      setState(() => _error = 'Could not sign in. Please try again.');
+      setState(() => _error = tr('Could not sign in. Please try again.'));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
   }
 
+  /// The language this screen is not in, offered to switch to.
+  AppLanguage get _other => currentLanguage == AppLanguage.am
+      ? AppLanguage.en
+      : AppLanguage.am;
+
   /// Said when the server the person typed did not answer — most often a
   /// computer on another Wi-Fi, or an address missing its port.
-  static String _unreachable(String label) {
-    final port = label.contains(':') ? '' : ' (it usually ends in :8000)';
-    return 'Could not reach $label. Check the address$port, that Estock is '
-        'running on that computer, and that this phone is on the same Wi-Fi.';
-  }
+  static String _unreachable(String label) => label.contains(':')
+      ? tr('Could not reach {server}. Check the address, that Estock is running on that computer, and that this phone is on the same Wi-Fi.',
+          {'server': label})
+      : tr('Could not reach {server}. Check the address (it usually ends in :8000), that Estock is running on that computer, and that this phone is on the same Wi-Fi.',
+          {'server': label});
 
   @override
   Widget build(BuildContext context) {
@@ -92,6 +98,17 @@ class _SignInScreenState extends State<SignInScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: TextButton.icon(
+                        key: const Key('signInLanguage'),
+                        icon: const Icon(Icons.translate, size: 18),
+                        label: Text(_other.name),
+                        onPressed: () =>
+                            AppScope.of(context).setLanguage(_other),
+                      ),
+                    ),
+                    const SizedBox(height: 4),
                     const Center(child: _BrandMark()),
                     const SizedBox(height: 20),
                     Text(
@@ -101,7 +118,7 @@ class _SignInScreenState extends State<SignInScreen> {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      'Your shop, in your pocket.',
+                      tr('Your shop, in your pocket.'),
                       textAlign: TextAlign.center,
                       style: theme.textTheme.bodyMedium?.copyWith(
                         color: theme.colorScheme.onSurfaceVariant,
@@ -133,18 +150,18 @@ class _SignInScreenState extends State<SignInScreen> {
                               TextFormField(
                                 key: const Key('server'),
                                 controller: _server,
-                                decoration: const InputDecoration(
-                                  labelText: 'Server',
+                                decoration: InputDecoration(
+                                  labelText: tr('Server'),
                                   hintText: '192.168.1.20:8000',
                                   helperText:
-                                      'Where Estock runs: the address its computer shows',
+                                      tr('Where Estock runs: the address its computer shows'),
                                 ),
                                 keyboardType: TextInputType.url,
                                 autocorrect: false,
                                 enableSuggestions: false,
                                 textInputAction: TextInputAction.next,
                                 validator: (value) => apiBaseFor(value ?? '') == null
-                                    ? 'Enter the server address, like 192.168.1.20:8000'
+                                    ? tr('Enter the server address, like 192.168.1.20:8000')
                                     : null,
                               ),
                               const SizedBox(height: 12),
@@ -152,23 +169,23 @@ class _SignInScreenState extends State<SignInScreen> {
                             TextFormField(
                               key: const Key('email'),
                               controller: _email,
-                              decoration: const InputDecoration(labelText: 'Email'),
+                              decoration: InputDecoration(labelText: tr('Email')),
                               keyboardType: TextInputType.emailAddress,
                               autocorrect: false,
                               validator: (value) =>
-                                  (value ?? '').contains('@') ? null : 'Enter your email',
+                                  (value ?? '').contains('@') ? null : tr('Enter your email'),
                             ),
                             const SizedBox(height: 12),
                             TextFormField(
                               key: const Key('password'),
                               controller: _password,
                               decoration: InputDecoration(
-                                labelText: 'Password',
+                                labelText: tr('Password'),
                                 suffixIcon: IconButton(
                                   key: const Key('showPassword'),
                                   tooltip: _showPassword
-                                      ? 'Hide the password'
-                                      : 'Show the password',
+                                      ? tr('Hide the password')
+                                      : tr('Show the password'),
                                   icon: Icon(_showPassword
                                       ? Icons.visibility_off_outlined
                                       : Icons.visibility_outlined),
@@ -181,7 +198,7 @@ class _SignInScreenState extends State<SignInScreen> {
                               enableSuggestions: false,
                               onFieldSubmitted: (_) => _submit(),
                               validator: (value) =>
-                                  (value ?? '').isEmpty ? 'Enter your password' : null,
+                                  (value ?? '').isEmpty ? tr('Enter your password') : null,
                             ),
                             const SizedBox(height: 20),
                             FilledButton(
@@ -193,7 +210,7 @@ class _SignInScreenState extends State<SignInScreen> {
                                       width: 20,
                                       child: CircularProgressIndicator(strokeWidth: 2),
                                     )
-                                  : const Text('Sign in'),
+                                  : Text(tr('Sign in')),
                             ),
                           ],
                         ),
@@ -201,8 +218,7 @@ class _SignInScreenState extends State<SignInScreen> {
                     ),
                     const SizedBox(height: 18),
                     Text(
-                      'Signing in needs a connection. After that you can keep '
-                      'working offline.',
+                      tr('Signing in needs a connection. After that you can keep working offline.'),
                       textAlign: TextAlign.center,
                       style: theme.textTheme.bodySmall?.copyWith(
                         color: theme.colorScheme.onSurfaceVariant,

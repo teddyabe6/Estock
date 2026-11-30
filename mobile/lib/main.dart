@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:intl/date_symbol_data_local.dart';
 
 import 'core/api_client.dart';
 import 'core/app_state.dart';
 import 'core/theme.dart';
+import 'l10n/strings.dart';
 import 'screens/credit_screen.dart';
 import 'screens/customers_screen.dart';
 import 'screens/notifications_screen.dart';
@@ -30,6 +33,8 @@ const apiBaseUrl = String.fromEnvironment('API_BASE_URL');
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // Month and day names in Amharic as well as English, bundled with intl.
+  await initializeDateFormatting();
   final state = AppState(api: ApiClient(baseUrl: apiBaseUrl));
   await state.start();
   runApp(EstockApp(state: state));
@@ -44,8 +49,17 @@ class EstockApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return AppScope(
       state: state,
-      child: MaterialApp(
+      // Rebuilt from the top when the language changes — keyed on it, so
+      // every screen is built again in the new one rather than only those
+      // that happen to depend on it.
+      child: ValueListenableBuilder<AppLanguage>(
+        valueListenable: state.languageChanges,
+        builder: (context, language, _) => MaterialApp(
+        key: ValueKey(language),
         title: 'Estock',
+        locale: language.locale,
+        supportedLocales: [for (final each in AppLanguage.values) each.locale],
+        localizationsDelegates: GlobalMaterialLocalizations.delegates,
         debugShowCheckedModeBanner: false,
         theme: EstockTheme.light(),
         darkTheme: EstockTheme.dark(),
@@ -90,6 +104,7 @@ class EstockApp extends StatelessWidget {
               ),
         },
         home: const _Root(),
+        ),
       ),
     );
   }

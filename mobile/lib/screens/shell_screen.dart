@@ -10,6 +10,7 @@ import 'more_screen.dart';
 import 'sale_screen.dart';
 import 'shop_screen.dart';
 import 'stock_screen.dart';
+import '../l10n/strings.dart';
 
 /// One tab of the bottom bar.
 class _Tab {
@@ -176,7 +177,7 @@ class _ShellScreenState extends State<ShellScreen>
       appBar: current.ownsTitle
           ? null
           : AppBar(
-              title: Text(current.title),
+              title: Text(tr(current.title)),
               actions: [
                 ...?current.actions?.call(context, state),
                 if (state.sync.isSyncing)
@@ -204,8 +205,7 @@ class _ShellScreenState extends State<ShellScreen>
                       const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
                   child: Text(
                     session?.subscriptionMessage ??
-                        'This account is read-only. Your data is safe — '
-                            'subscribe to record new transactions.',
+                        tr('This account is read-only. Your data is safe — subscribe to record new transactions.'),
                     style: TextStyle(
                       color: Theme.of(context).colorScheme.onErrorContainer,
                       fontSize: 12,
@@ -230,7 +230,7 @@ class _ShellScreenState extends State<ShellScreen>
             EstockNavDestination(
               icon: tab.icon,
               selectedIcon: tab.selectedIcon,
-              label: tab.label,
+              label: tr(tab.label),
               waiting: tab.waiting?.call(state) ?? 0,
             ),
         ],

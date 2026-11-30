@@ -1,5 +1,7 @@
 import 'package:intl/intl.dart';
 
+import '../l10n/strings.dart';
+
 /// Formatting for ETB amounts, quantities and dates (PRD 16).
 ///
 /// The API returns decimals as strings so no precision is lost in transit;
@@ -10,8 +12,20 @@ class Money {
   static final NumberFormat _amount = NumberFormat('#,##0.00');
   static final NumberFormat _quantity = NumberFormat('#,##0.###');
   static final NumberFormat _plain = NumberFormat('0.###');
-  static final DateFormat _shortDate = DateFormat('d MMM yyyy');
-  static final DateFormat _dateTime = DateFormat('d MMM, HH:mm');
+  /// In the language the app speaks: "30 Nov 2026", or "30 ኖቬም 2026".
+  static DateFormat _dates(String pattern) {
+    if (currentLanguage == AppLanguage.en) return DateFormat(pattern);
+    try {
+      return DateFormat(pattern, currentLanguage.locale.languageCode);
+    } catch (_) {
+      // Month names not loaded for that language (a test that never asked
+      // for them): the built-in English is better than nothing.
+      return DateFormat(pattern);
+    }
+  }
+
+  static DateFormat get _shortDate => _dates('d MMM yyyy');
+  static DateFormat get _dateTime => _dates('d MMM, HH:mm');
 
   /// "1,234.00 ETB", or an em dash when there is no value.
   static String format(Object? value, {String currency = 'ETB'}) {
