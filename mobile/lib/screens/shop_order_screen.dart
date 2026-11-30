@@ -8,6 +8,7 @@ import '../core/money.dart';
 import '../core/theme.dart';
 import '../widgets/common.dart';
 import 'sale_detail_screen.dart';
+import '../l10n/strings.dart';
 
 const _methods = <(String, String)>[
   ('cash', 'Cash'),
@@ -44,39 +45,37 @@ bool _closed(String status) => status == 'converted' || status == 'cancelled';
 String orderSentence(Map<String, dynamic> order) {
   final status = order['status'] as String? ?? '';
   if (_slipsToCheck(order) > 0 && !_closed(status)) {
-    return 'The customer says they have paid. Check your account, then say '
-        'whether the money arrived.';
+    return tr('The customer says they have paid. Check your account, then say whether the money arrived.');
   }
   if (_moneyFound(order) && !_closed(status)) {
-    return 'Paid — the money arrived. Turn it into a sale when the goods go '
-        'out.';
+    return tr('Paid — the money arrived. Turn it into a sale when the goods go out.');
   }
   switch (status) {
     case 'requested':
-      return 'A new order. Check the prices, then send it to the customer.';
+      return tr('A new order. Check the prices, then send it to the customer.');
     case 'draft':
-      return 'Not sent yet. Send it when the prices are right.';
+      return tr('Not sent yet. Send it when the prices are right.');
     case 'sent':
-      return 'Sent. Waiting for the customer to say yes or pay.';
+      return tr('Sent. Waiting for the customer to say yes or pay.');
     case 'accepted':
-      return 'The customer said yes. Turn it into a sale when they pay or '
-          'collect.';
+      return tr('The customer said yes. Turn it into a sale when they pay or collect.');
     case 'declined':
-      return 'The customer said no.';
+      return tr('The customer said no.');
     case 'expired':
-      return 'It ran out before the customer answered. Send it again to give '
-          'them more time.';
+      return tr('It ran out before the customer answered. Send it again to give them more time.');
     case 'converted':
-      return 'Sold. The goods are off the shelf and it is in your sales.';
+      return tr('Sold. The goods are off the shelf and it is in your sales.');
     case 'cancelled':
-      return 'Turned down.';
+      return tr('Turned down.');
     default:
       return '';
   }
 }
 
 /// The few words for an order's place in a list.
-String orderLabel(Map<String, dynamic> order) {
+String orderLabel(Map<String, dynamic> order) => tr(_orderWord(order));
+
+String _orderWord(Map<String, dynamic> order) {
   final status = order['status'] as String? ?? '';
   if (_slipsToCheck(order) > 0 && !_closed(status)) return 'says paid';
   if (_moneyFound(order) && !_closed(status)) return 'paid';
@@ -210,8 +209,7 @@ class _ShopOrderScreenState extends State<ShopOrderScreen> {
     } on ApiException catch (exception) {
       if (!mounted) return false;
       setState(() => _error = exception.isNetworkError
-          ? 'No connection. An order is never kept on the phone, so this '
-              'has to wait until you are back online.'
+          ? tr('No connection. An order is never kept on the phone, so this has to wait until you are back online.')
           : exception.message);
       return false;
     } finally {
@@ -252,17 +250,16 @@ class _ShopOrderScreenState extends State<ShopOrderScreen> {
 
   Future<void> _send() => _act(
         (api) => api.post('/shop/quotations/${widget.orderId}/send'),
-        (_) => 'Sent. The customer can see your prices now.',
+        (_) => tr('Sent. The customer can see your prices now.'),
       );
 
   Future<void> _turnDown() async {
     final reason = await askForReason(
       context,
-      title: 'Turn this order down?',
-      body: 'The customer will see that it is no longer on offer. This '
-          'cannot be undone.',
-      hint: 'Why (optional) — out of stock, say',
-      confirm: 'Turn it down',
+      title: tr('Turn this order down?'),
+      body: tr('The customer will see that it is no longer on offer. This cannot be undone.'),
+      hint: tr('Why (optional) — out of stock, say'),
+      confirm: tr('Turn it down'),
     );
     if (reason == null || !mounted) return;
     await _act(
@@ -270,7 +267,7 @@ class _ShopOrderScreenState extends State<ShopOrderScreen> {
         '/shop/quotations/${widget.orderId}/cancel',
         body: {'reason': reason.isEmpty ? null : reason},
       ),
-      (_) => 'Turned down.',
+      (_) => tr('Turned down.'),
     );
   }
 
@@ -302,8 +299,8 @@ class _ShopOrderScreenState extends State<ShopOrderScreen> {
         ],
       }),
       (_) => alreadySent
-          ? 'Changed. The customer sees the new figures on their link.'
-          : 'Changed. The customer sees nothing until you send it.',
+          ? tr('Changed. The customer sees the new figures on their link.')
+          : tr('Changed. The customer sees nothing until you send it.'),
     );
   }
 
@@ -351,7 +348,9 @@ class _ShopOrderScreenState extends State<ShopOrderScreen> {
         warnings = ((map?['warnings'] as List<dynamic>?) ?? const [])
             .map((warning) => '$warning')
             .toList();
-        return 'Sold${sale?['number'] == null ? '' : ' · ${sale!['number']}'}.';
+        return sale?['number'] == null
+            ? tr('Sold.')
+            : tr('Sold · {number}.', {'number': sale!['number']});
       },
     );
     if (!ok || !mounted) return;
@@ -362,12 +361,12 @@ class _ShopOrderScreenState extends State<ShopOrderScreen> {
       await showDialog<void>(
         context: context,
         builder: (dialog) => AlertDialog(
-          title: const Text('Sold — one thing to know'),
+          title: Text(tr('Sold — one thing to know')),
           content: Text(warnings.join('\n\n')),
           actions: [
             FilledButton(
               onPressed: () => Navigator.of(dialog).pop(),
-              child: const Text('OK'),
+              child: Text(tr('OK')),
             ),
           ],
         ),
@@ -387,23 +386,24 @@ class _ShopOrderScreenState extends State<ShopOrderScreen> {
       // Nothing moves in the books, but a stranger is told their money
       // arrived, and that is not something to say by a slip of the thumb.
       final amount = slip['amount_claimed'] == null
-          ? 'the money'
+          ? tr('the money')
           : Money.format(slip['amount_claimed'], currency: currency);
       final sure = await showDialog<bool>(
         context: context,
         builder: (dialog) => AlertDialog(
-          title: Text('You found $amount in your account?'),
-          content: const Text('Their order page will say it arrived.'),
+          title: Text(tr('You found {amount} in your account?',
+              {'amount': amount})),
+          content: Text(tr('Their order page will say it arrived.')),
           actions: [
             DialogActions(
               back: OutlinedButton(
                 onPressed: () => Navigator.of(dialog).pop(false),
-                child: const Text('Not yet'),
+                child: Text(tr('Not yet')),
               ),
               confirm: FilledButton(
                 key: const Key('slipFoundConfirm'),
                 onPressed: () => Navigator.of(dialog).pop(true),
-                child: const Text('Yes'),
+                child: Text(tr('Yes')),
               ),
             ),
           ],
@@ -413,11 +413,10 @@ class _ShopOrderScreenState extends State<ShopOrderScreen> {
     } else {
       note = await askForReason(
         context,
-        title: 'The money did not arrive?',
-        body: 'Their order page will say it was not found, with anything you '
-            'write here.',
-        hint: 'What to tell them (optional)',
-        confirm: 'Not found',
+        title: tr('The money did not arrive?'),
+        body: tr('Their order page will say it was not found, with anything you write here.'),
+        hint: tr('What to tell them (optional)'),
+        confirm: tr('Not found'),
       );
       if (note == null || !mounted) return;
     }
@@ -432,9 +431,8 @@ class _ShopOrderScreenState extends State<ShopOrderScreen> {
       (_) => found
           // Finding the money is not the same as selling the goods, and
           // the books only move on the second.
-          ? 'Marked as arrived. Turn the order into a sale to put it in '
-              'your books.'
-          : 'Marked as not found.',
+          ? tr('Marked as arrived. Turn the order into a sale to put it in your books.')
+          : tr('Marked as not found.'),
     );
   }
 
@@ -447,10 +445,9 @@ class _ShopOrderScreenState extends State<ShopOrderScreen> {
           await api.getBytes('/shop/payment-slips/${slip['id']}/file');
       if (!mounted) return;
       if (!kind.startsWith('image/')) {
-        messenger.showSnackBar(const SnackBar(
+        messenger.showSnackBar(SnackBar(
           content: Text(
-            'This slip is a document, not a picture. Open it on the web to '
-            'read it.',
+            tr('This slip is a document, not a picture. Open it on the web to read it.'),
           ),
         ));
         return;
@@ -477,7 +474,7 @@ class _ShopOrderScreenState extends State<ShopOrderScreen> {
                       if (slip['amount_claimed'] != null)
                         Money.format(slip['amount_claimed'],
                             currency: currency),
-                      if (slip['reference'] != null) 'ref ${slip['reference']}',
+                      if (slip['reference'] != null) tr('ref {reference}', {'reference': slip['reference']}),
                     ].join(' · '),
                     style: theme.textTheme.titleMedium,
                   ),
@@ -495,12 +492,11 @@ class _ShopOrderScreenState extends State<ShopOrderScreen> {
                       width: double.infinity,
                       height: double.infinity,
                       filterQuality: FilterQuality.medium,
-                      errorBuilder: (_, __, ___) => const Center(
+                      errorBuilder: (_, __, ___) => Center(
                         child: Padding(
                           padding: EdgeInsets.all(24),
                           child: Text(
-                            'This picture could not be shown. Open it on '
-                            'the web.',
+                            tr('This picture could not be shown. Open it on the web.'),
                             textAlign: TextAlign.center,
                           ),
                         ),
@@ -512,7 +508,7 @@ class _ShopOrderScreenState extends State<ShopOrderScreen> {
                   padding: const EdgeInsets.all(8),
                   child: TextButton(
                     onPressed: () => Navigator.of(dialog).pop(),
-                    child: const Text('Close'),
+                    child: Text(tr('Close')),
                   ),
                 ),
               ],
@@ -524,7 +520,7 @@ class _ShopOrderScreenState extends State<ShopOrderScreen> {
       if (!mounted) return;
       messenger.showSnackBar(SnackBar(
         content: Text(exception.isNetworkError
-            ? 'No connection. The slip is not kept on the phone.'
+            ? tr('No connection. The slip is not kept on the phone.')
             : exception.message),
       ));
     } finally {
@@ -537,8 +533,8 @@ class _ShopOrderScreenState extends State<ShopOrderScreen> {
     if (url == null) return;
     final messenger = ScaffoldMessenger.of(context);
     await Clipboard.setData(ClipboardData(text: url));
-    messenger.showSnackBar(const SnackBar(
-      content: Text('Link copied. Paste it to the customer.'),
+    messenger.showSnackBar(SnackBar(
+      content: Text(tr('Link copied. Paste it to the customer.')),
     ));
   }
 
@@ -555,8 +551,8 @@ class _ShopOrderScreenState extends State<ShopOrderScreen> {
       opened = false;
     }
     if (!opened) {
-      messenger.showSnackBar(const SnackBar(
-        content: Text('This phone has nothing to open that with.'),
+      messenger.showSnackBar(SnackBar(
+        content: Text(tr('This phone has nothing to open that with.')),
       ));
     }
   }
@@ -572,7 +568,7 @@ class _ShopOrderScreenState extends State<ShopOrderScreen> {
         if (!didPop) Navigator.of(context).pop(_changed);
       },
       child: Scaffold(
-        appBar: AppBar(title: Text(_order?['number'] as String? ?? 'Order')),
+        appBar: AppBar(title: Text(_order?['number'] as String? ?? tr('Order'))),
         bottomNavigationBar: _order == null ? null : _nextStep(context),
         body: SafeArea(
           child: _loading
@@ -580,17 +576,16 @@ class _ShopOrderScreenState extends State<ShopOrderScreen> {
               : _order != null
                   ? _body(context)
                   : _offline
-                      ? const EmptyState(
+                      ? EmptyState(
                           icon: Icons.cloud_off,
-                          title: 'Orders need a connection',
+                          title: tr('Orders need a connection'),
                           message:
-                              'An order is never kept on the phone, so it is '
-                              'never shown — or answered — out of date.',
+                              tr('An order is never kept on the phone, so it is never shown — or answered — out of date.'),
                         )
                       : EmptyState(
                           icon: Icons.search_off,
-                          title: 'Not found',
-                          message: _error ?? 'This order is no longer there.',
+                          title: tr('Not found'),
+                          message: _error ?? tr('This order is no longer there.'),
                         ),
         ),
       ),
@@ -645,8 +640,7 @@ class _ShopOrderScreenState extends State<ShopOrderScreen> {
                       Padding(
                         padding: const EdgeInsets.only(top: 4),
                         child: Text(
-                          'It came through the marketplace, so other shops '
-                          'were asked too. A quick, fair price wins it.',
+                          tr('It came through the marketplace, so other shops were asked too. A quick, fair price wins it.'),
                           style: theme.textTheme.bodySmall?.copyWith(
                             color: theme.colorScheme.onSecondaryContainer,
                           ),
@@ -660,14 +654,15 @@ class _ShopOrderScreenState extends State<ShopOrderScreen> {
           // Who is asking, and how to reach them.
           ListTile(
             leading: const Icon(Icons.person_outline),
-            title: Text(order['customer_name'] as String? ?? 'A customer'),
+            title: Text(order['customer_name'] as String? ?? tr('A customer')),
             subtitle: Text(
               [
                 if (phone != null && phone.isNotEmpty) phone,
                 if (order['customer_company'] != null)
                   '${order['customer_company']}',
                 if (order['delivery_location'] != null)
-                  'Deliver to ${order['delivery_location']}',
+                  tr('Deliver to {place}',
+                      {'place': order['delivery_location']}),
                 Money.dateTime(order['created_at']),
               ].join(' · '),
             ),
@@ -676,7 +671,7 @@ class _ShopOrderScreenState extends State<ShopOrderScreen> {
                 : TextButton.icon(
                     onPressed: () => _launch('tel:$phone'),
                     icon: const Icon(Icons.phone_outlined, size: 18),
-                    label: const Text('Call'),
+                    label: Text(tr('Call')),
                   ),
           ),
           if (message != null && message.isNotEmpty)
@@ -694,9 +689,8 @@ class _ShopOrderScreenState extends State<ShopOrderScreen> {
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
               child: Text(
                 _status == 'sent'
-                    ? 'Tap a line to change it. The customer sees the new '
-                        'figures straight away.'
-                    : 'Tap a line to change its price or how many.',
+                    ? tr('Tap a line to change it. The customer sees the new figures straight away.')
+                    : tr('Tap a line to change its price or how many.'),
                 style: muted,
               ),
             ),
@@ -705,7 +699,7 @@ class _ShopOrderScreenState extends State<ShopOrderScreen> {
           if (delivery > 0)
             ListTile(
               dense: true,
-              title: const Text('Delivery'),
+              title: Text(tr('Delivery|fee')),
               trailing: Text(Money.amount(delivery)),
             ),
           Padding(
@@ -713,7 +707,7 @@ class _ShopOrderScreenState extends State<ShopOrderScreen> {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text('Total', style: theme.textTheme.titleMedium),
+                Text(tr('Total'), style: theme.textTheme.titleMedium),
                 Text(
                   Money.format(order['total_amount'], currency: currency),
                   style: theme.textTheme.titleLarge
@@ -730,10 +724,12 @@ class _ShopOrderScreenState extends State<ShopOrderScreen> {
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 2, 24, 0),
               child: Text(
-                expired
-                    ? 'The price ran out on ${Money.date(order['valid_until'])}.'
-                    : 'The price holds until '
-                        '${Money.date(order['valid_until'])}.',
+                tr(
+                  expired
+                      ? 'The price ran out on {date}.'
+                      : 'The price holds until {date}.',
+                  {'date': Money.date(order['valid_until'])},
+                ),
                 textAlign: TextAlign.right,
                 style: muted,
               ),
@@ -741,7 +737,7 @@ class _ShopOrderScreenState extends State<ShopOrderScreen> {
           const SizedBox(height: 8),
           if (_slips.isNotEmpty) ...[
             const Divider(height: 1),
-            const SectionTitle('Proof of payment'),
+            SectionTitle(tr('Proof of payment')),
             for (final slip in _slips) _slipCard(context, slip, manage),
           ],
           if (share?['url'] != null && _live && !awaiting && !lapsed)
@@ -755,13 +751,13 @@ class _ShopOrderScreenState extends State<ShopOrderScreen> {
                     key: const Key('orderCopyLink'),
                     onPressed: _copyLink,
                     icon: const Icon(Icons.link),
-                    label: const Text('Copy the customer’s link'),
+                    label: Text(tr('Copy the customer’s link')),
                   ),
                   if (share?['telegram'] != null)
                     TextButton.icon(
                       onPressed: () => _launch(share?['telegram'] as String?),
                       icon: const Icon(Icons.send),
-                      label: const Text('Telegram'),
+                      label: Text(tr('Telegram')),
                     ),
                 ],
               ),
@@ -774,7 +770,7 @@ class _ShopOrderScreenState extends State<ShopOrderScreen> {
                   key: const Key('orderTurnDown'),
                   onPressed: _busy ? null : _turnDown,
                   child: Text(
-                    'Turn it down',
+                    tr('Turn it down'),
                     style: TextStyle(color: theme.colorScheme.error),
                   ),
                 ),
@@ -808,8 +804,8 @@ class _ShopOrderScreenState extends State<ShopOrderScreen> {
           onPressed: _busy || _unpriced ? null : _send,
           icon: const Icon(Icons.send_outlined),
           label: Text(_unpriced
-              ? 'Give every item a price first'
-              : 'Confirm the prices and send'),
+              ? tr('Give every item a price first')
+              : tr('Confirm the prices and send')),
         ),
       // Not while a slip waits for an answer: the customer is asking
       // whether their money arrived, and selling first would leave them
@@ -820,20 +816,20 @@ class _ShopOrderScreenState extends State<ShopOrderScreen> {
                 key: const Key('orderSell'),
                 onPressed: _busy ? null : _sell,
                 icon: const Icon(Icons.point_of_sale_outlined),
-                label: Text(sendAgain ? 'Sell it' : 'Turn it into a sale'),
+                label: Text(sendAgain ? tr('Sell it') : tr('Turn it into a sale')),
               )
             : FilledButton.icon(
                 key: const Key('orderSell'),
                 onPressed: _busy ? null : _sell,
                 icon: const Icon(Icons.point_of_sale_outlined),
-                label: const Text('Turn it into a sale'),
+                label: Text(tr('Turn it into a sale')),
               ),
       if (sendAgain)
         FilledButton.icon(
           key: const Key('orderSend'),
           onPressed: _busy || _unpriced ? null : _send,
           icon: const Icon(Icons.send_outlined),
-          label: const Text('Send it again'),
+          label: Text(tr('Send it again')),
         ),
       if (saleId != null && (session?.can('sale:view') ?? false))
         FilledButton.tonalIcon(
@@ -844,7 +840,7 @@ class _ShopOrderScreenState extends State<ShopOrderScreen> {
             ),
           ),
           icon: const Icon(Icons.receipt_long_outlined),
-          label: const Text('See the sale'),
+          label: Text(tr('See the sale')),
         ),
     ];
     if (buttons.isEmpty && _error == null) return null;
@@ -897,7 +893,8 @@ class _ShopOrderScreenState extends State<ShopOrderScreen> {
         priced
             ? '${Money.quantity(line['quantity'])} × '
                 '${Money.amount(line['unit_price'])}'
-            : '${Money.quantity(line['quantity'])} wanted · no price yet',
+            : tr('{quantity} wanted · no price yet',
+                {'quantity': Money.quantity(line['quantity'])}),
         style: priced
             ? null
             : TextStyle(
@@ -950,7 +947,7 @@ class _ShopOrderScreenState extends State<ShopOrderScreen> {
                 Expanded(
                   child: Text(
                     slip['amount_claimed'] == null
-                        ? 'Amount not given'
+                        ? tr('Amount not given')
                         : Money.format(slip['amount_claimed'],
                             currency: currency),
                     style: theme.textTheme.titleMedium
@@ -963,26 +960,27 @@ class _ShopOrderScreenState extends State<ShopOrderScreen> {
                       : status == 'accepted'
                           ? 'ok'
                           : 'critical',
-                  label: waiting
+                  label: tr(waiting
                       ? 'to check'
                       : status == 'accepted'
                           ? 'arrived'
-                          : 'not found',
+                          : 'not found'),
                 ),
               ],
             ),
             Text(
               [
                 if (method != null && method.isNotEmpty)
-                  _methods
+                  tr(_methods
                           .where((entry) => entry.$1 == method)
                           .map((entry) => entry.$2)
                           .firstOrNull ??
-                      method.replaceAll('_', ' '),
-                if (slip['reference'] != null) 'ref ${slip['reference']}',
-                if (slip['sender_name'] != null) 'from ${slip['sender_name']}',
+                      method.replaceAll('_', ' ')),
+                if (slip['reference'] != null) tr('ref {reference}', {'reference': slip['reference']}),
+                if (slip['sender_name'] != null)
+                  tr('from {name}', {'name': slip['sender_name']}),
                 if (slip['paid_on'] != null)
-                  'paid ${Money.date(slip['paid_on'])}',
+                  tr('paid {date}', {'date': Money.date(slip['paid_on'])}),
               ].join(' · '),
               style: theme.textTheme.bodySmall?.copyWith(
                 color: theme.colorScheme.onSurfaceVariant,
@@ -997,7 +995,7 @@ class _ShopOrderScreenState extends State<ShopOrderScreen> {
               Padding(
                 padding: const EdgeInsets.only(top: 4),
                 child: Text(
-                  'You said: ${slip['review_note']}',
+                  tr('You said: {note}', {'note': slip['review_note']}),
                   style: theme.textTheme.bodySmall,
                 ),
               ),
@@ -1009,14 +1007,14 @@ class _ShopOrderScreenState extends State<ShopOrderScreen> {
                   key: const Key('slipSee'),
                   onPressed: _busy ? null : () => _seeSlip(slip),
                   icon: const Icon(Icons.image_outlined, size: 18),
-                  label: const Text('See the slip'),
+                  label: Text(tr('See the slip')),
                 ),
                 if (waiting && manage) ...[
                   TextButton(
                     key: const Key('slipFound'),
                     onPressed: _busy ? null : () => _review(slip, found: true),
                     child: Text(
-                      'It arrived',
+                      tr('It arrived'),
                       style: TextStyle(
                         color:
                             EstockTheme.statusColour('ok', theme.colorScheme),
@@ -1028,7 +1026,7 @@ class _ShopOrderScreenState extends State<ShopOrderScreen> {
                     key: const Key('slipNotFound'),
                     onPressed:
                         _busy ? null : () => _review(slip, found: false),
-                    child: const Text('Not found'),
+                    child: Text(tr('Not found')),
                   ),
                 ],
               ],
@@ -1079,7 +1077,7 @@ class _LineDialogState extends State<_LineDialog> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return AlertDialog(
-      title: Text(widget.line['description'] as String? ?? 'Line'),
+      title: Text(widget.line['description'] as String? ?? tr('Line')),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1092,7 +1090,7 @@ class _LineDialogState extends State<_LineDialog> {
             inputFormatters: [
               FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),
             ],
-            decoration: const InputDecoration(labelText: 'How many'),
+            decoration: InputDecoration(labelText: tr('How many')),
             onChanged: (_) => setState(() {}),
           ),
           const SizedBox(height: 12),
@@ -1105,7 +1103,7 @@ class _LineDialogState extends State<_LineDialog> {
             inputFormatters: [
               FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),
             ],
-            decoration: const InputDecoration(labelText: 'Price each'),
+            decoration: InputDecoration(labelText: tr('Price each')),
             onChanged: (_) => setState(() {}),
           ),
           const SizedBox(height: 10),
@@ -1113,7 +1111,7 @@ class _LineDialogState extends State<_LineDialog> {
             _ready
                 ? '${Money.quantity(_many)} × ${Money.amount(_each)} = '
                     '${Money.amount(_many * _each!)}'
-                : 'Give it a price and how many.',
+                : tr('Give it a price and how many.'),
             textAlign: TextAlign.right,
             style: theme.textTheme.bodySmall?.copyWith(
               color: theme.colorScheme.onSurfaceVariant,
@@ -1125,7 +1123,7 @@ class _LineDialogState extends State<_LineDialog> {
         DialogActions(
           back: OutlinedButton(
             onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Back'),
+            child: Text(tr('Back')),
           ),
           confirm: FilledButton(
             key: const Key('lineSave'),
@@ -1134,7 +1132,7 @@ class _LineDialogState extends State<_LineDialog> {
                 : () => Navigator.of(context).pop(
                       (_quantity.text.trim(), _price.text.trim()),
                     ),
-            child: const Text('Change'),
+            child: Text(tr('Change')),
           ),
         ),
       ],
@@ -1212,18 +1210,19 @@ class _SellSheetState extends State<_SellSheet> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text('Turn it into a sale', style: theme.textTheme.titleMedium),
+              Text(tr('Turn it into a sale'), style: theme.textTheme.titleMedium),
               const SizedBox(height: 2),
               Text(
-                'The goods come off the shelf now: ${_money(widget.total)}.',
+                tr('The goods come off the shelf now: {amount}.',
+                    {'amount': _money(widget.total)}),
                 style: muted,
               ),
               if (widget.delivery > 0)
                 Padding(
                   padding: const EdgeInsets.only(top: 2),
                   child: Text(
-                    'Delivery (${_money(widget.delivery)}) is not part of '
-                    'the sale. Collect it separately.',
+                    tr('Delivery ({amount}) is not part of the sale. Collect it separately.',
+                        {'amount': _money(widget.delivery)}),
                     style: muted,
                   ),
                 ),
@@ -1233,7 +1232,7 @@ class _SellSheetState extends State<_SellSheet> {
                   key: const Key('sellBranch'),
                   isExpanded: true,
                   value: _branchId,
-                  decoration: const InputDecoration(labelText: 'Sold from'),
+                  decoration: InputDecoration(labelText: tr('Sold from')),
                   items: [
                     for (final branch in widget.branches)
                       DropdownMenuItem(
@@ -1259,8 +1258,8 @@ class _SellSheetState extends State<_SellSheet> {
                         FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),
                       ],
                       decoration: InputDecoration(
-                        labelText: 'Paid so far',
-                        errorText: _over ? 'More than the goods' : null,
+                        labelText: tr('Paid so far'),
+                        errorText: _over ? tr('More than the goods') : null,
                       ),
                       onChanged: (_) => setState(() {}),
                     ),
@@ -1271,12 +1270,12 @@ class _SellSheetState extends State<_SellSheet> {
                       key: const Key('sellMethod'),
                       isExpanded: true,
                       value: _method,
-                      decoration: const InputDecoration(labelText: 'Paid by'),
+                      decoration: InputDecoration(labelText: tr('Paid by')),
                       items: [
                         for (final entry in _methods)
                           DropdownMenuItem(
                             value: entry.$1,
-                            child: Text(entry.$2),
+                            child: Text(tr(entry.$2)),
                           ),
                       ],
                       onChanged: (value) =>
@@ -1289,15 +1288,15 @@ class _SellSheetState extends State<_SellSheet> {
                 padding: const EdgeInsets.only(top: 6),
                 child: Text(
                   _over
-                      ? 'The goods only come to ${_money(widget.total)}.'
+                      ? tr('The goods only come to {amount}.',
+                          {'amount': _money(widget.total)})
                       : _blocked
-                          ? 'You are not allowed to sell on credit, so the '
-                              'whole ${_money(widget.total)} has to be paid '
-                              'first.'
+                          ? tr('You are not allowed to sell on credit, so the whole {amount} has to be paid first.',
+                              {'amount': _money(widget.total)})
                           : _owing > 0
-                              ? '${_money(_owing)} stays owing, on this '
-                                  'customer’s credit.'
-                              : 'Paid in full.',
+                              ? tr('{amount} stays owing, on this customer’s credit.',
+                                  {'amount': _money(_owing)})
+                              : tr('Paid in full.'),
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: _over || _blocked
                         ? theme.colorScheme.error
@@ -1316,12 +1315,12 @@ class _SellSheetState extends State<_SellSheet> {
                   isExpanded: true,
                   value: _duePreset,
                   decoration:
-                      const InputDecoration(labelText: 'Pay the rest by'),
+                      InputDecoration(labelText: tr('Pay the rest by')),
                   items: [
                     for (final entry in _duePresets)
                       DropdownMenuItem(
                         value: entry.$1,
-                        child: Text(entry.$2),
+                        child: Text(tr(entry.$2)),
                       ),
                   ],
                   onChanged: (value) => setState(() => _duePreset = value),
@@ -1347,12 +1346,13 @@ class _SellSheetState extends State<_SellSheet> {
                         }),
                 child: Text(
                   _over
-                      ? 'That is more than the goods'
+                      ? tr('That is more than the goods')
                       : _blocked
-                          ? 'Needs the full amount'
+                          ? tr('Needs the full amount')
                           : _owing > 0
-                              ? 'Sell it · ${_money(_owing)} on credit'
-                              : 'Sell it · paid in full',
+                              ? tr('Sell it · {amount} on credit',
+                                  {'amount': _money(_owing)})
+                              : tr('Sell it · paid in full'),
                 ),
               ),
             ],

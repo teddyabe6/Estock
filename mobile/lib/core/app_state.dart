@@ -267,7 +267,7 @@ class AppState extends ChangeNotifier {
     } on ApiException catch (exception) {
       if (exception.isAuthError) {
         await signOut();
-        error = 'Your session expired. Please sign in again.';
+        error = tr('Your session expired. Please sign in again.');
       } else if (!exception.isNetworkError) {
         error = exception.message;
       }

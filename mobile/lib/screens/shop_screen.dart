@@ -9,15 +9,16 @@ import '../core/app_state.dart';
 import '../core/money.dart';
 import '../widgets/common.dart';
 import 'shop_order_screen.dart';
+import '../l10n/strings.dart';
 
 /// What a customer's question is waiting on, in a couple of words.
-String enquiryLabel(String status) => switch (status) {
+String enquiryLabel(String status) => tr(switch (status) {
       'new' => 'new',
       'in_review' => 'seen',
       'quoted' => 'priced',
       'closed' => 'answered',
       final other => other.replaceAll('_', ' '),
-    };
+    });
 
 /// The online shop as the person who runs it sees it: what is waiting on
 /// them first, and everything else after.
@@ -159,8 +160,8 @@ class _ShopScreenState extends State<ShopScreen> {
   Future<void> _copyLink(String url) async {
     final messenger = ScaffoldMessenger.of(context);
     await Clipboard.setData(ClipboardData(text: url));
-    messenger.showSnackBar(const SnackBar(
-      content: Text('Link copied. Paste it wherever your customers are.'),
+    messenger.showSnackBar(SnackBar(
+      content: Text(tr('Link copied. Paste it wherever your customers are.')),
     ));
   }
 
@@ -176,8 +177,8 @@ class _ShopScreenState extends State<ShopScreen> {
       opened = false;
     }
     if (!opened) {
-      messenger.showSnackBar(const SnackBar(
-        content: Text('This phone has nothing to open that with.'),
+      messenger.showSnackBar(SnackBar(
+        content: Text(tr('This phone has nothing to open that with.')),
       ));
     }
   }
@@ -190,21 +191,20 @@ class _ShopScreenState extends State<ShopScreen> {
       final sure = await showDialog<bool>(
         context: context,
         builder: (dialog) => AlertDialog(
-          title: const Text('Close your online shop?'),
-          content: const Text(
-            'Customers will not be able to see it or order from it until '
-            'you open it again. Orders you already have stay as they are.',
+          title: Text(tr('Close your online shop?')),
+          content: Text(
+            tr('Customers will not be able to see it or order from it until you open it again. Orders you already have stay as they are.'),
           ),
           actions: [
             DialogActions(
               back: OutlinedButton(
                 onPressed: () => Navigator.of(dialog).pop(false),
-                child: const Text('Keep it open'),
+                child: Text(tr('Keep it open')),
               ),
               confirm: FilledButton(
                 key: const Key('shopCloseConfirm'),
                 onPressed: () => Navigator.of(dialog).pop(true),
-                child: const Text('Close it'),
+                child: Text(tr('Close it')),
               ),
             ),
           ],
@@ -223,13 +223,13 @@ class _ShopScreenState extends State<ShopScreen> {
       setState(() => _store = Map<String, dynamic>.from(store as Map));
       messenger.showSnackBar(SnackBar(
         content: Text(open
-            ? 'Your shop is open. Customers can see it now.'
-            : 'Your shop is closed.'),
+            ? tr('Your shop is open. Customers can see it now.')
+            : tr('Your shop is closed.')),
       ));
     } on ApiException catch (exception) {
       if (!mounted) return;
       setState(() => _error = exception.isNetworkError
-          ? 'No connection, so the shop is as it was.'
+          ? tr('No connection, so the shop is as it was.')
           : exception.message);
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -274,7 +274,7 @@ class _ShopScreenState extends State<ShopScreen> {
       setState(() => enquiry['status'] = status);
       if (!quiet) {
         messenger.showSnackBar(
-          const SnackBar(content: Text('Marked as answered.')),
+          SnackBar(content: Text(tr('Marked as answered.'))),
         );
       }
       await state.refreshShopWaiting();
@@ -283,7 +283,7 @@ class _ShopScreenState extends State<ShopScreen> {
       if (!mounted || quiet) return;
       messenger.showSnackBar(SnackBar(
         content: Text(exception.isNetworkError
-            ? 'No connection — it is still open.'
+            ? tr('No connection — it is still open.')
             : exception.message),
       ));
     }
@@ -296,10 +296,10 @@ class _ShopScreenState extends State<ShopScreen> {
     final state = AppScope.of(context);
 
     if (!(state.session?.can('shop:view') ?? false)) {
-      return const EmptyState(
+      return EmptyState(
         icon: Icons.lock_outline,
-        title: 'Not available for your role',
-        message: 'Ask an owner or manager if you need access to the online shop.',
+        title: tr('Not available for your role'),
+        message: tr('Ask an owner or manager if you need access to the online shop.'),
       );
     }
 
@@ -314,16 +314,15 @@ class _ShopScreenState extends State<ShopScreen> {
               child: Center(child: CircularProgressIndicator()),
             )
           else if (_offline && _store == null)
-            const EmptyState(
+            EmptyState(
               icon: Icons.cloud_off,
-              title: 'The shop needs a connection',
-              message: 'Orders and questions from customers are kept on the '
-                  'server. Pull down to try again once you are back online.',
+              title: tr('The shop needs a connection'),
+              message: tr('Orders and questions from customers are kept on the server. Pull down to try again once you are back online.'),
             )
           else if (_store == null)
             EmptyState(
               icon: Icons.error_outline,
-              title: 'The shop could not be opened',
+              title: tr('The shop could not be opened'),
               message: _error,
             )
           else
@@ -358,7 +357,7 @@ class _ShopScreenState extends State<ShopScreen> {
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
           child: Text(
-            'No connection. This is the shop as it was when last loaded.',
+            tr('No connection. This is the shop as it was when last loaded.'),
             style: theme.textTheme.bodySmall
                 ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
           ),
@@ -374,32 +373,32 @@ class _ShopScreenState extends State<ShopScreen> {
         ),
       if (seesOrders) ...[
         if (_orders.isEmpty)
-          const Padding(
+          Padding(
             padding: EdgeInsets.fromLTRB(16, 20, 16, 0),
             child: Text(
-              'No orders yet. When a customer orders from your online shop, '
-              'it shows here and this tab gets a red number.',
+              tr('No orders yet. When a customer orders from your online shop, it shows here and this tab gets a red number.'),
             ),
           ),
         if (waiting.isNotEmpty) ...[
-          SectionTitle('Waiting for you (${waiting.length})'),
+          SectionTitle(tr('Waiting for you ({count})', {'count': waiting.length})),
           TileGroup(dividerIndent: 72, children: waiting.map(_orderRow).toList()),
         ] else if (_orders.isNotEmpty)
-          const Padding(
+          Padding(
             padding: EdgeInsets.fromLTRB(16, 20, 16, 0),
-            child: Text('Nothing is waiting for you. Every order is answered.'),
+            child: Text(tr('Nothing is waiting for you. Every order is answered.')),
           ),
         if (withCustomer.isNotEmpty) ...[
-          SectionTitle('Waiting for the customer (${withCustomer.length})'),
+          SectionTitle(tr('Waiting for the customer ({count})',
+              {'count': withCustomer.length})),
           TileGroup(dividerIndent: 72, children: withCustomer.map(_orderRow).toList()),
         ],
         if (earlier.isNotEmpty) ...[
           SectionTitle(
-            'Earlier orders (${earlier.length})',
+            tr('Earlier orders ({count})', {'count': earlier.length}),
             trailing: TextButton(
               key: const Key('shopEarlier'),
               onPressed: () => setState(() => _showEarlier = !_showEarlier),
-              child: Text(_showEarlier ? 'Hide' : 'Show'),
+              child: Text(_showEarlier ? tr('Hide') : tr('Show')),
             ),
           ),
           if (_showEarlier)
@@ -407,7 +406,8 @@ class _ShopScreenState extends State<ShopScreen> {
         ],
       ],
       if (_enquiries.isNotEmpty) ...[
-        SectionTitle('Questions from customers (${_enquiries.length})'),
+        SectionTitle(tr('Questions from customers ({count})',
+            {'count': _enquiries.length})),
         TileGroup(children: _enquiries.map(_enquiryRow).toList()),
       ],
     ];
@@ -436,13 +436,13 @@ class _ShopScreenState extends State<ShopScreen> {
                 children: [
                   Expanded(
                     child: Text(
-                      store['display_name'] as String? ?? 'Your shop',
+                      store['display_name'] as String? ?? tr('Your shop'),
                       style: theme.textTheme.titleMedium,
                     ),
                   ),
                   StatusChip(
                     status: open ? 'ok' : 'warning',
-                    label: open ? 'open' : 'closed',
+                    label: tr(open ? 'open' : 'closed'),
                   ),
                 ],
               ),
@@ -452,12 +452,11 @@ class _ShopScreenState extends State<ShopScreen> {
               padding: const EdgeInsets.only(right: 8),
               child: Text(
                 !open
-                    ? 'Customers cannot see your shop or order from it.'
+                    ? tr('Customers cannot see your shop or order from it.')
                     : onShow == 0
-                        ? 'Open, but nothing is on show yet. Choose which '
-                            'products customers see from the web.'
-                        : '${countOf(onShow, 'product')} on show to '
-                            'customers.',
+                        ? tr('Open, but nothing is on show yet. Choose which products customers see from the web.')
+                        : tr('{products} on show to customers.',
+                            {'products': countOf(onShow, 'product')}),
                 style: muted,
               ),
             ),
@@ -480,13 +479,13 @@ class _ShopScreenState extends State<ShopScreen> {
                     key: const Key('shopCopyLink'),
                     onPressed: () => _copyLink(url),
                     icon: const Icon(Icons.copy, size: 18),
-                    label: const Text('Copy the link'),
+                    label: Text(tr('Copy the link')),
                   ),
                   TextButton.icon(
                     key: const Key('shopOpenLink'),
                     onPressed: () => _launch(url),
                     icon: const Icon(Icons.open_in_new, size: 18),
-                    label: const Text('See it as a customer'),
+                    label: Text(tr('See it as a customer')),
                   ),
                 ],
               ),
@@ -496,7 +495,7 @@ class _ShopScreenState extends State<ShopScreen> {
                 key: const Key('shopOpenSwitch'),
                 contentPadding: const EdgeInsets.only(right: 4),
                 dense: true,
-                title: const Text('Open to customers'),
+                title: Text(tr('Open to customers')),
                 value: open,
                 onChanged: _busy ? null : _setOpen,
               ),
@@ -509,7 +508,7 @@ class _ShopScreenState extends State<ShopScreen> {
   Widget _orderRow(Map<String, dynamic> order) {
     final currency = AppScope.of(context).session?.currency ?? 'ETB';
     final lines = (order['lines'] as List<dynamic>?)?.length ?? 0;
-    final customer = order['customer_name'] as String? ?? 'A customer';
+    final customer = order['customer_name'] as String? ?? tr('A customer');
     return ListTile(
       key: Key('order-${order['id']}'),
       leading: Monogram(customer),
@@ -542,7 +541,8 @@ class _ShopScreenState extends State<ShopScreen> {
             ? message
             : items.isEmpty
                 ? '${row['contact_phone'] ?? ''}'
-                : 'Asked about ${countOf(items.length, 'product')}',
+                : tr('Asked about {products}',
+                    {'products': countOf(items.length, 'product')}),
         maxLines: 2,
         overflow: TextOverflow.ellipsis,
       ),
@@ -595,7 +595,7 @@ class _EnquirySheet extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(
-              enquiry['contact_name'] as String? ?? 'A customer',
+              enquiry['contact_name'] as String? ?? tr('A customer'),
               style: theme.textTheme.titleLarge,
             ),
             const SizedBox(height: 2),
@@ -604,7 +604,8 @@ class _EnquirySheet extends StatelessWidget {
                 if (phone.isNotEmpty) phone,
                 if (enquiry['company'] != null) '${enquiry['company']}',
                 if (enquiry['delivery_location'] != null)
-                  'Deliver to ${enquiry['delivery_location']}',
+                  tr('Deliver to {place}',
+                      {'place': enquiry['delivery_location']}),
                 Money.dateTime(enquiry['created_at']),
               ].join(' · '),
               style: muted,
@@ -619,21 +620,19 @@ class _EnquirySheet extends StatelessWidget {
             ],
             if (items.isNotEmpty) ...[
               const SizedBox(height: 14),
-              Text('Asked about', style: theme.textTheme.titleSmall),
+              Text(tr('Asked about'), style: theme.textTheme.titleSmall),
               const SizedBox(height: 4),
               for (final item in items)
                 Padding(
                   padding: const EdgeInsets.only(bottom: 2),
                   child: Text(
-                    '${Money.quantity(item['quantity'] ?? 1)} × '
-                    '${item['name'] ?? 'a product'}',
+                    '${Money.quantity(item['quantity'] ?? 1)} × ${item['name'] ?? tr('a product')}',
                   ),
                 ),
             ],
             const SizedBox(height: 16),
             Text(
-              'A question holds no stock. Call them back with a price; if '
-              'they want it, sell it at the till.',
+              tr('A question holds no stock. Call them back with a price; if they want it, sell it at the till.'),
               style: muted,
             ),
             const SizedBox(height: 12),
@@ -642,14 +641,14 @@ class _EnquirySheet extends StatelessWidget {
                 key: const Key('enquiryCall'),
                 onPressed: () => onCall(phone),
                 icon: const Icon(Icons.phone_outlined),
-                label: Text('Call $phone'),
+                label: Text(tr('Call {phone}', {'phone': phone})),
               ),
             if (manage && enquiry['status'] != 'closed') ...[
               const SizedBox(height: 8),
               OutlinedButton(
                 key: const Key('enquiryAnswered'),
                 onPressed: () => Navigator.of(context).pop(true),
-                child: const Text('I have answered it'),
+                child: Text(tr('I have answered it')),
               ),
             ],
           ],

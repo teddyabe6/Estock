@@ -90,7 +90,7 @@ class EstockApp extends StatelessWidget {
           // The stock list on its own, already narrowed to what is short:
           // where "see all" on the home screen leads.
           '/shop': (context) => Scaffold(
-                appBar: AppBar(title: const Text('Online shop')),
+                appBar: AppBar(title: Text(tr('Online shop'))),
                 body: SafeArea(
                   child: ShopScreen(
                     openEnquiryId:
@@ -99,7 +99,7 @@ class EstockApp extends StatelessWidget {
                 ),
               ),
           '/stock/low': (context) => Scaffold(
-                appBar: AppBar(title: const Text('Needs restocking')),
+                appBar: AppBar(title: Text(tr('Needs restocking'))),
                 body: const SafeArea(child: StockScreen(lowOnly: true)),
               ),
         },

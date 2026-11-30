@@ -10,6 +10,7 @@ import '../core/theme.dart';
 import '../models/product.dart';
 import '../widgets/common.dart';
 import 'stock_product_screen.dart';
+import '../l10n/strings.dart';
 
 /// Units a small shop sells by, for a shop with few of its own yet.
 const _commonUnits = ['pcs', 'kg', 'bag', 'litre', 'box', 'bottle', 'sack'];
@@ -31,11 +32,11 @@ double? _typed(TextEditingController field) {
 }
 
 /// One of a unit, in words: "one piece", not "one pcs".
-String oneOf(String unit) => switch (unit) {
+String oneOf(String unit) => unitLabel(switch (unit) {
       'pcs' || 'pc' => 'piece',
       '' => 'one',
       _ => unit,
-    };
+    });
 
 /// What a price leaves after what it costs, said as a sentence — or a
 /// warning, when it leaves nothing.
@@ -49,12 +50,27 @@ String? marginSentence({
   if (price <= 0 || cost <= 0) return null;
   final left = price - cost;
   if (left < 0) {
-    return 'That is less than it costs you: you lose '
-        '${Money.format(-left, currency: currency)} on each ${oneOf(unit)}.';
+    return tr(
+        'That is less than it costs you: you lose {amount} on each {unit}.', {
+      'amount': Money.format(-left, currency: currency),
+      'unit': oneOf(unit),
+    });
   }
-  return 'You make ${Money.format(left, currency: currency)} on each '
-      '${oneOf(unit)}.';
+  return tr('You make {amount} on each {unit}.', {
+    'amount': Money.format(left, currency: currency),
+    'unit': oneOf(unit),
+  });
 }
+
+/// Whether [marginSentence] is a warning: the price is below the cost.
+bool sellsAtALoss(double? price, double? cost) =>
+    price != null &&
+    cost != null &&
+    !price.isNaN &&
+    !cost.isNaN &&
+    price > 0 &&
+    cost > 0 &&
+    price < cost;
 
 /// Add a product, or change one — from the phone, where the shopkeeper is
 /// when a new line arrives or a price moves.
@@ -264,7 +280,7 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
           Product.fromJson(Map<String, dynamic>.from(fresh as Map)),
         );
         if (!mounted) return;
-        messenger.showSnackBar(const SnackBar(content: Text('Saved.')));
+        messenger.showSnackBar(SnackBar(content: Text(tr('Saved.'))));
         navigator.pop(true);
         return;
       }
@@ -294,7 +310,8 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
       await state.putProduct(product);
       unawaited(state.refresh());
       if (!mounted) return;
-      messenger.showSnackBar(SnackBar(content: Text('Added ${product.name}.')));
+      messenger.showSnackBar(SnackBar(
+          content: Text(tr('Added {name}.|product', {'name': product.name}))));
       if (widget.returnProduct) {
         navigator.pop(product);
       } else {
@@ -308,8 +325,7 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
     } on ApiException catch (exception) {
       if (!mounted) return;
       setState(() => _error = exception.isNetworkError
-          ? 'No connection. A product is not kept on the phone until the '
-              'server has it, so this has to wait until you are back online.'
+          ? tr('No connection. A product is not kept on the phone until the server has it, so this has to wait until you are back online.')
           : exception.message);
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -318,27 +334,33 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
 
   /// The button says what will happen — or what is missing.
   (String, bool) _button(AppState state) {
-    if (_name.text.trim().isEmpty) return ('Give it a name first', false);
+    if (_name.text.trim().isEmpty) return (tr('Give it a name first'), false);
     if (_otherUnitChosen && _otherUnit.text.trim().isEmpty) {
-      return ('Say what it is sold by', false);
+      return (tr('Say what it is sold by'), false);
     }
     if (_category == _newCategory && _categoryName.text.trim().isEmpty) {
-      return ('Name the new kind', false);
+      return (tr('Name the new kind'), false);
     }
-    if (!_numbersRight) return ('Check the numbers', false);
+    if (!_numbersRight) return (tr('Check the numbers'), false);
     if (_editing) {
       final (productChanges, variantChanges) = _changes(state);
       if (productChanges.isEmpty && variantChanges.isEmpty) {
-        return ('Nothing has changed', false);
+        return (tr('Nothing has changed'), false);
       }
-      return ('Save the changes', true);
+      return (tr('Save the changes'), true);
     }
     final stock = _typed(_stock) ?? 0;
-    if (_price.text.trim().isEmpty) return ('Add it without a price', true);
+    if (_price.text.trim().isEmpty) return (tr('Add it without a price'), true);
     if (widget.askStock && stock > 0) {
-      return ('Add it · ${Money.quantity(stock)} $_chosenUnit here', true);
+      return (
+        tr('Add it · {quantity} {unit} here', {
+          'quantity': Money.quantity(stock),
+          'unit': unitLabel(_chosenUnit),
+        }),
+        true,
+      );
     }
-    return ('Add it', true);
+    return (tr('Add it'), true);
   }
 
   @override
@@ -358,7 +380,8 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
       unit: unit,
       currency: currency,
     );
-    final losing = margin?.startsWith('That is less') ?? false;
+    final losing =
+        sellsAtALoss(_typed(_price), seesCost ? _typed(_cost) : null);
     final (label, ready) = _button(state);
     final muted = theme.textTheme.bodySmall
         ?.copyWith(color: theme.colorScheme.onSurfaceVariant);
@@ -367,7 +390,9 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(_editing ? 'Change ${_product!.name}' : 'A new product'),
+        title: Text(_editing
+            ? tr('Change {name}', {'name': _product!.name})
+            : tr('A new product')),
       ),
       body: SafeArea(
         child: ListView(
@@ -378,14 +403,14 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
               controller: _name,
               autofocus: !_editing && _name.text.isEmpty,
               textCapitalization: TextCapitalization.sentences,
-              decoration: const InputDecoration(
-                labelText: 'What is it called?',
-                hintText: 'Berbere 1kg, say',
+              decoration: InputDecoration(
+                labelText: tr('What is it called?'),
+                hintText: tr('Berbere 1kg, say'),
               ),
               onChanged: changed,
             ),
             const SizedBox(height: 18),
-            Text('Sold by the', style: theme.textTheme.labelLarge),
+            Text(tr('Sold by the'), style: theme.textTheme.labelLarge),
             const SizedBox(height: 6),
             Wrap(
               spacing: 8,
@@ -394,7 +419,7 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
                 for (final option in units)
                   ChoiceChip(
                     key: Key('unit-$option'),
-                    label: Text(option),
+                    label: Text(unitLabel(option)),
                     selected: !_otherUnitChosen && _unit == option,
                     onSelected: (_) => setState(() {
                       _unit = option;
@@ -403,7 +428,7 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
                   ),
                 ChoiceChip(
                   key: const Key('unit-other'),
-                  label: const Text('something else'),
+                  label: Text(tr('something else')),
                   selected: _otherUnitChosen,
                   onSelected: (_) => setState(() => _otherUnitChosen = true),
                 ),
@@ -416,9 +441,9 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
                   key: const Key('unitOther'),
                   controller: _otherUnit,
                   autofocus: true,
-                  decoration: const InputDecoration(
-                    labelText: 'What is it sold by?',
-                    hintText: 'dozen, roll, metre',
+                  decoration: InputDecoration(
+                    labelText: tr('What is it sold by?'),
+                    hintText: tr('dozen, roll, metre'),
                   ),
                   onChanged: changed,
                 ),
@@ -437,9 +462,9 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
                           decimal: true),
                       inputFormatters: [_decimal],
                       decoration: InputDecoration(
-                        labelText: 'Sells for',
+                        labelText: tr('Sells for'),
                         suffixText: currency,
-                        helperText: 'for one $unit',
+                        helperText: tr('for one {unit}', {'unit': unit}),
                       ),
                       onChanged: changed,
                     ),
@@ -455,9 +480,9 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
                             decimal: true),
                         inputFormatters: [_decimal],
                         decoration: InputDecoration(
-                          labelText: 'It costs you',
+                          labelText: tr('It costs you'),
                           suffixText: currency,
-                          helperText: 'optional',
+                          helperText: tr('optional'),
                         ),
                         onChanged: changed,
                       ),
@@ -480,8 +505,7 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
                 ),
             ] else
               Text(
-                'Each kind of this product has its own price. Change them '
-                'from the product page.',
+                tr('Each kind of this product has its own price. Change them from the product page.'),
                 style: muted,
               ),
             if (!_editing && widget.askStock) ...[
@@ -494,9 +518,9 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
                     const TextInputType.numberWithOptions(decimal: true),
                 inputFormatters: [_decimal],
                 decoration: InputDecoration(
-                  labelText: 'How many do you have now?',
+                  labelText: tr('How many do you have now?'),
                   suffixText: _chosenUnit,
-                  helperText: 'Leave it empty to count them later',
+                  helperText: tr('Leave it empty to count them later'),
                 ),
                 onChanged: changed,
               ),
@@ -507,7 +531,7 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
                     key: const Key('productBranch'),
                     isExpanded: true,
                     value: _branchId,
-                    decoration: const InputDecoration(labelText: 'At'),
+                    decoration: InputDecoration(labelText: tr('At')),
                     items: [
                       for (final branch in state.branches)
                         DropdownMenuItem(
@@ -524,20 +548,20 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
               key: const Key('productCategory'),
               isExpanded: true,
               value: _category,
-              decoration: const InputDecoration(
-                labelText: 'What kind of thing is it?',
-                helperText: 'optional — it groups the shelves',
+              decoration: InputDecoration(
+                labelText: tr('What kind of thing is it?'),
+                helperText: tr('optional — it groups the shelves'),
               ),
               items: [
-                const DropdownMenuItem<String?>(
+                DropdownMenuItem<String?>(
                   value: null,
-                  child: Text('Not grouped'),
+                  child: Text(tr('Not grouped')),
                 ),
                 for (final name in categories)
                   DropdownMenuItem<String?>(value: name, child: Text(name)),
-                const DropdownMenuItem<String?>(
+                DropdownMenuItem<String?>(
                   value: _newCategory,
-                  child: Text('A new kind…'),
+                  child: Text(tr('A new kind…')),
                 ),
               ],
               onChanged: (value) => setState(() => _category = value),
@@ -550,9 +574,9 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
                   controller: _categoryName,
                   autofocus: true,
                   textCapitalization: TextCapitalization.words,
-                  decoration: const InputDecoration(
-                    labelText: 'Name the kind',
-                    hintText: 'Spices, say',
+                  decoration: InputDecoration(
+                    labelText: tr('Name the kind'),
+                    hintText: tr('Spices, say'),
                   ),
                   onChanged: changed,
                 ),
@@ -564,7 +588,7 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
                 key: const Key('productMore'),
                 onPressed: () => setState(() => _more = !_more),
                 icon: Icon(_more ? Icons.expand_less : Icons.expand_more),
-                label: Text(_more ? 'Fewer details' : 'More details'),
+                label: Text(_more ? tr('Fewer details') : tr('More details')),
               ),
             ),
             if (_more) ...[
@@ -577,9 +601,9 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
                       const TextInputType.numberWithOptions(decimal: true),
                   inputFormatters: [_decimal],
                   decoration: InputDecoration(
-                    labelText: 'Warn me when it is down to',
+                    labelText: tr('Warn me when it is down to'),
                     suffixText: _chosenUnit,
-                    helperText: 'It shows as running low from there',
+                    helperText: tr('It shows as running low from there'),
                   ),
                   onChanged: changed,
                 ),
@@ -587,9 +611,9 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
                 TextField(
                   key: const Key('productBarcode'),
                   controller: _barcode,
-                  decoration: const InputDecoration(
-                    labelText: 'Barcode',
-                    helperText: 'the number under the stripes, if it has one',
+                  decoration: InputDecoration(
+                    labelText: tr('Barcode'),
+                    helperText: tr('the number under the stripes, if it has one'),
                   ),
                   onChanged: changed,
                 ),
@@ -598,9 +622,9 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
               TextField(
                 key: const Key('productSku'),
                 controller: _sku,
-                decoration: const InputDecoration(
-                  labelText: 'Your own code for it',
-                  helperText: 'optional',
+                decoration: InputDecoration(
+                  labelText: tr('Your own code for it'),
+                  helperText: tr('optional'),
                 ),
                 onChanged: changed,
               ),
@@ -608,7 +632,7 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
                 SwitchListTile(
                   key: const Key('productPublished'),
                   contentPadding: EdgeInsets.zero,
-                  title: const Text('Show it in your online shop'),
+                  title: Text(tr('Show it in your online shop')),
                   value: _published,
                   onChanged: (value) => setState(() => _published = value),
                 ),
@@ -681,15 +705,17 @@ Future<bool> changePrice(
         : '${product.name} — ${variant.name}';
     messenger.showSnackBar(SnackBar(
       content: Text(
-        '$name now sells for ${Money.format(price, currency: currency)}.',
+        tr('{name} now sells for {price}.', {
+          'name': name,
+          'price': Money.format(price, currency: currency),
+        }),
       ),
     ));
     return true;
   } on ApiException catch (exception) {
     messenger.showSnackBar(SnackBar(
       content: Text(exception.isNetworkError
-          ? 'No connection. The price is as it was; try again when you are '
-              'back online.'
+          ? tr('No connection. The price is as it was; try again when you are back online.')
           : exception.message),
     ));
     return false;
@@ -742,7 +768,7 @@ class _PriceDialogState extends State<_PriceDialog> {
       unit: unit,
       currency: currency,
     );
-    final losing = margin?.startsWith('That is less') ?? false;
+    final losing = sellsAtALoss(price, cost);
     final was = widget.variant.sellingPrice;
 
     return AlertDialog(
@@ -763,12 +789,15 @@ class _PriceDialogState extends State<_PriceDialog> {
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
             inputFormatters: [_decimal],
             decoration: InputDecoration(
-              labelText: 'Sells for',
+              labelText: tr('Sells for'),
               suffixText: currency,
               helperText: was == null
-                  ? 'for one ${oneOf(unit)} · no price until now'
-                  : 'for one ${oneOf(unit)} · was '
-                      '${Money.format(was, currency: currency)}',
+                  ? tr('for one {unit} · no price until now',
+                      {'unit': oneOf(unit)})
+                  : tr('for one {unit} · was {price}', {
+                      'unit': oneOf(unit),
+                      'price': Money.format(was, currency: currency),
+                    }),
             ),
             onChanged: (_) => setState(() {}),
           ),
@@ -782,7 +811,7 @@ class _PriceDialogState extends State<_PriceDialog> {
                   const TextInputType.numberWithOptions(decimal: true),
               inputFormatters: [_decimal],
               decoration: InputDecoration(
-                labelText: 'It costs you',
+                labelText: tr('It costs you'),
                 suffixText: currency,
               ),
               onChanged: (_) => setState(() {}),
@@ -807,7 +836,7 @@ class _PriceDialogState extends State<_PriceDialog> {
         DialogActions(
           back: OutlinedButton(
             onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Back'),
+            child: Text(tr('Back')),
           ),
           confirm: FilledButton(
             key: const Key('priceSave'),
@@ -819,7 +848,7 @@ class _PriceDialogState extends State<_PriceDialog> {
                           : null,
                     ))
                 : null,
-            child: const Text('Save'),
+            child: Text(tr('Save')),
           ),
         ),
       ],

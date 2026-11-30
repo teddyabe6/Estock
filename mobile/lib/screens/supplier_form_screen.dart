@@ -258,7 +258,7 @@ class _SupplierFormScreenState extends State<SupplierFormScreen> {
               decoration: InputDecoration(
                 labelText: tr('Where they are'),
                 hintText: tr('Merkato, near the bus station'),
-                helperText: 'optional',
+                helperText: tr('optional'),
               ),
               onChanged: changed,
             ),

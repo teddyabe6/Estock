@@ -4,6 +4,8 @@ import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
 
+import '../l10n/strings.dart';
+
 /// Errors the API returns, in the shape the backend uses.
 class ApiException implements Exception {
   ApiException(this.statusCode, this.code, this.message, [this.details]);
@@ -66,9 +68,9 @@ class ApiClient {
           .get(Uri.parse('$baseUrl$path'), headers: headers)
           .timeout(_timeout);
     } on TimeoutException {
-      throw ApiException(0, 'timeout', 'The server took too long to answer.');
+      throw ApiException(0, 'timeout', tr('The server took too long to answer.'));
     } catch (_) {
-      throw ApiException(0, 'network_error', 'No connection.');
+      throw ApiException(0, 'network_error', tr('No connection.'));
     }
     if (response.statusCode >= 400) {
       final dynamic payload = _tryDecode(utf8.decode(response.bodyBytes));
@@ -77,7 +79,7 @@ class ApiClient {
       throw ApiException(
         response.statusCode,
         map['code'] as String? ?? 'error',
-        map['message'] as String? ?? 'Request failed (${response.statusCode})',
+        map['message'] as String? ?? tr('Request failed ({status})', {'status': response.statusCode}),
         map['details'],
       );
     }
@@ -109,14 +111,14 @@ class ApiClient {
       final streamed = await _http.send(request).timeout(_timeout);
       response = await http.Response.fromStream(streamed);
     } on TimeoutException {
-      throw ApiException(0, 'timeout', 'The server took too long to answer.');
+      throw ApiException(0, 'timeout', tr('The server took too long to answer.'));
     } catch (_) {
       // Anything that stops the request reaching the server is a network
       // problem: the operation can be queued and retried (see Outbox).
       throw ApiException(
         0,
         'network_error',
-        'No connection. Your work is saved and will sync when you are back online.',
+        tr('No connection. Your work is saved and will sync when you are back online.'),
       );
     }
 
@@ -130,7 +132,7 @@ class ApiClient {
       throw ApiException(
         response.statusCode,
         map['code'] as String? ?? 'error',
-        map['message'] as String? ?? 'Request failed (${response.statusCode})',
+        map['message'] as String? ?? tr('Request failed ({status})', {'status': response.statusCode}),
         map['details'],
       );
     }

@@ -1528,4 +1528,380 @@ const amharic = <String, String>{
       'እዚህ {quantity} {unit} አለዎት',
   'It leaves {from} now, and goes on the shelves at {to} when somebody there says it arrived.':
       'አሁን ከ{from} ይወጣል፤ እዚያ ያለ ሰው እንደደረሰ ሲመዘግብ {to} ላይ ወደ መደርደሪያ ይገባል።',
+
+  // ------------------------------------------------------------------ //
+  // lib/screens/product_form_screen.dart
+  // ------------------------------------------------------------------ //
+  'No connection. A product is not kept on the phone until the server has it, so this has to wait until you are back online.':
+      'ኢንተርኔት የለም። ዕቃ ሰርቨሩ እስኪመዘግበው ድረስ በስልኩ ላይ አይቀመጥም፤ ስለዚህ ኢንተርኔት እስኪመለስ መጠበቅ አለበት።',
+  'Give it a name first':
+      'መጀመሪያ ስም ይስጡት',
+  'Say what it is sold by':
+      'በምን እንደሚሸጥ ይጻፉ',
+  'Name the new kind':
+      'የአዲሱን ምድብ ስም ይጻፉ',
+  'Check the numbers':
+      'ቁጥሮቹን ያረጋግጡ',
+  'Add it without a price':
+      'ያለ ዋጋ ይጨምሩት',
+  'What is it called?':
+      'ስሙ ማን ነው?',
+  'Berbere 1kg, say':
+      'ለምሳሌ፦ በርበሬ 1 ኪ.ግ',
+  'Sold by the':
+      'የሚሸጥበት መለኪያ',
+  'something else':
+      'ሌላ',
+  'What is it sold by?':
+      'በምን ይሸጣል?',
+  'dozen, roll, metre':
+      'ደርዘን፣ ጥቅል፣ ሜትር',
+  'Sells for':
+      'የመሸጫ ዋጋ',
+  'It costs you':
+      'የእርስዎ ወጪ',
+  'Each kind of this product has its own price. Change them from the product page.':
+      'የዚህ ዕቃ እያንዳንዱ ዓይነት የራሱ ዋጋ አለው። ከዕቃው ገጽ ይቀይሯቸው።',
+  'How many do you have now?':
+      'አሁን ስንት አለዎት?',
+  'Leave it empty to count them later':
+      'በኋላ ለመቁጠር ባዶ ይተዉት',
+  'At':
+      'ቅርንጫፍ',
+  'What kind of thing is it?':
+      'ምን ዓይነት ነገር ነው?',
+  'optional — it groups the shelves':
+      'ግዴታ አይደለም — መደርደሪያዎቹን ይመድባል',
+  'Not grouped':
+      'ያልተመደበ',
+  'A new kind…':
+      'አዲስ ምድብ…',
+  'Name the kind':
+      'የምድቡ ስም',
+  'Spices, say':
+      'ለምሳሌ፦ ቅመማ ቅመም',
+  'Warn me when it is down to':
+      'እዚህ ሲደርስ ያስጠንቅቁኝ',
+  'It shows as running low from there':
+      'ከዚያ ጀምሮ እያለቀ እንደሆነ ይታያል',
+  'Barcode':
+      'ባርኮድ',
+  'the number under the stripes, if it has one':
+      'ካለው፣ ከመስመሮቹ ስር ያለው ቁጥር',
+  'Your own code for it':
+      'የራስዎ መለያ ኮድ',
+  'Show it in your online shop':
+      'በኦንላይን ሱቅዎ ላይ ያሳዩት',
+  'No connection. The price is as it was; try again when you are back online.':
+      'ኢንተርኔት የለም። ዋጋው እንደነበረ ነው፤ ኢንተርኔት ሲመለስ እንደገና ይሞክሩ።',
+  'That is less than it costs you: you lose {amount} on each {unit}.':
+      'ይህ ከወጪው ያነሰ ነው፦ በእያንዳንዱ {unit} {amount} ይከስራሉ።',
+  'You make {amount} on each {unit}.':
+      'በእያንዳንዱ {unit} {amount} ያተርፋሉ።',
+  'Add it · {quantity} {unit} here':
+      'ይጨምሩት · እዚህ {quantity} {unit}',
+  'A new product':
+      'አዲስ ዕቃ',
+  'for one {unit}':
+      'ለአንድ {unit}',
+  '{name} now sells for {price}.':
+      '{name} አሁን በ{price} ይሸጣል።',
+  'for one {unit} · no price until now':
+      'ለአንድ {unit} · እስካሁን ዋጋ አልነበረውም',
+  'for one {unit} · was {price}':
+      'ለአንድ {unit} · ቀድሞ {price} ነበር',
+
+  // ------------------------------------------------------------------ //
+  // lib/screens/product_form_screen.dart
+  // ------------------------------------------------------------------ //
+  'Added {name}.|product':
+      '{name} ተጨምሯል።',
+
+  // ------------------------------------------------------------------ //
+  // lib/screens/shop_screen.dart
+  // ------------------------------------------------------------------ //
+  'Link copied. Paste it wherever your customers are.':
+      'ማስፈንጠሪያው ተቀድቷል። ደንበኞችዎ ባሉበት ቦታ ሁሉ ይለጥፉት።',
+  'Close your online shop?':
+      'የኦንላይን ሱቅዎ ይዘጋ?',
+  'Customers will not be able to see it or order from it until you open it again. Orders you already have stay as they are.':
+      'እንደገና እስኪከፍቱት ድረስ ደንበኞች ሊያዩትም ሆነ ሊያዝዙበት አይችሉም። ያሉዎት ትዕዛዞች እንዳሉ ይቆያሉ።',
+  'Keep it open':
+      'ክፍት ይሁን',
+  'Close it':
+      'ይዘጋ',
+  'Your shop is open. Customers can see it now.':
+      'ሱቅዎ ክፍት ነው። ደንበኞች አሁን ሊያዩት ይችላሉ።',
+  'Your shop is closed.':
+      'ሱቅዎ ተዘግቷል።',
+  'No connection, so the shop is as it was.':
+      'ኢንተርኔት የለም፤ ስለዚህ ሱቁ እንደነበረ ነው።',
+  'Marked as answered.':
+      'እንደተመለሰ ተመዝግቧል።',
+  'No connection — it is still open.':
+      'ኢንተርኔት የለም — አሁንም ክፍት ነው።',
+  'Not available for your role':
+      'ለእርስዎ ሚና አይገኝም',
+  'Ask an owner or manager if you need access to the online shop.':
+      'የኦንላይን ሱቁን ማግኘት ከፈለጉ ባለቤቱን ወይም ሥራ አስኪያጁን ይጠይቁ።',
+  'The shop needs a connection':
+      'ሱቁ ኢንተርኔት ያስፈልገዋል',
+  'Orders and questions from customers are kept on the server. Pull down to try again once you are back online.':
+      'የደንበኞች ትዕዛዞችና ጥያቄዎች በሰርቨሩ ላይ ይቀመጣሉ። ኢንተርኔት ሲመለስ እንደገና ለመሞከር ወደ ታች ይጎትቱ።',
+  'The shop could not be opened':
+      'ሱቁን መክፈት አልተቻለም',
+  'No connection. This is the shop as it was when last loaded.':
+      'ኢንተርኔት የለም። ይህ ለመጨረሻ ጊዜ ሲጫን የነበረው ሱቅ ነው።',
+  'No orders yet. When a customer orders from your online shop, it shows here and this tab gets a red number.':
+      'እስካሁን ትዕዛዝ የለም። ደንበኛ ከኦንላይን ሱቅዎ ሲያዝዝ እዚህ ይታያል፤ ይህ ትርም ቀይ ቁጥር ያገኛል።',
+  'Nothing is waiting for you. Every order is answered.':
+      'እርስዎን የሚጠብቅ ነገር የለም። ሁሉም ትዕዛዝ መልስ አግኝቷል።',
+  'Hide':
+      'ይደብቁ',
+  'Show':
+      'ያሳዩ',
+  'Customers cannot see your shop or order from it.':
+      'ደንበኞች ሱቅዎን ሊያዩትም ሆነ ሊያዝዙበት አይችሉም።',
+  'Open, but nothing is on show yet. Choose which products customers see from the web.':
+      'ክፍት ነው፤ ግን ገና የሚታይ ዕቃ የለም። ደንበኞች የሚያዩትን ዕቃ ከድረ-ገጹ ይምረጡ።',
+  'Copy the link':
+      'ማስፈንጠሪያውን ይቅዱ',
+  'See it as a customer':
+      'እንደ ደንበኛ ይመልከቱት',
+  'Open to customers':
+      'ለደንበኞች ክፍት',
+  'A customer':
+      'ደንበኛ',
+  'Asked about':
+      'የጠየቁት',
+  'A question holds no stock. Call them back with a price; if they want it, sell it at the till.':
+      'ጥያቄ ክምችት አይይዝም። ዋጋ ይዘው መልሰው ይደውሉላቸው፤ ከፈለጉት በሽያጭ ገጹ ይሽጡት።',
+  'I have answered it':
+      'መልሼዋለሁ',
+  'Waiting for the customer ({count})':
+      'ደንበኛውን የሚጠብቁ ({count})',
+  'Earlier orders ({count})':
+      'የቀደሙ ትዕዛዞች ({count})',
+  'Questions from customers ({count})':
+      'የደንበኞች ጥያቄዎች ({count})',
+  'open':
+      'ክፍት',
+  'closed':
+      'ዝግ',
+  '{products} on show to customers.':
+      'ለደንበኞች {products} ይታያሉ።',
+  'Asked about {products}':
+      'ስለ {products} ጠይቀዋል',
+  'Deliver to {place}':
+      '{place} ይድረስ',
+  'a product':
+      'አንድ ዕቃ',
+  'new':
+      'አዲስ',
+  'seen':
+      'ታይቷል',
+  'priced':
+      'ዋጋ ተሰጥቷል',
+  'answered':
+      'ተመልሷል',
+
+  // ------------------------------------------------------------------ //
+  // lib/screens/shop_order_screen.dart
+  // ------------------------------------------------------------------ //
+  'The customer says they have paid. Check your account, then say whether the money arrived.':
+      'ደንበኛው እንደከፈሉ ይናገራሉ። ሂሳብዎን አይተው ገንዘቡ መድረሱን ይመዝግቡ።',
+  'Paid — the money arrived. Turn it into a sale when the goods go out.':
+      'ተከፍሏል — ገንዘቡ ደርሷል። ዕቃዎቹ ሲወጡ ወደ ሽያጭ ይቀይሩት።',
+  'A new order. Check the prices, then send it to the customer.':
+      'አዲስ ትዕዛዝ። ዋጋዎቹን አይተው ለደንበኛው ይላኩት።',
+  'Not sent yet. Send it when the prices are right.':
+      'ገና አልተላከም። ዋጋዎቹ ሲስተካከሉ ይላኩት።',
+  'Sent. Waiting for the customer to say yes or pay.':
+      'ተልኳል። ደንበኛው እስኪቀበሉ ወይም እስኪከፍሉ በመጠበቅ ላይ።',
+  'The customer said yes. Turn it into a sale when they pay or collect.':
+      'ደንበኛው ተቀብለዋል። ሲከፍሉ ወይም ሲወስዱ ወደ ሽያጭ ይቀይሩት።',
+  'The customer said no.':
+      'ደንበኛው አልተቀበሉም።',
+  'It ran out before the customer answered. Send it again to give them more time.':
+      'ደንበኛው መልስ ከመስጠታቸው በፊት ጊዜው አልፏል። ተጨማሪ ጊዜ ለመስጠት እንደገና ይላኩት።',
+  'Sold. The goods are off the shelf and it is in your sales.':
+      'ተሽጧል። ዕቃዎቹ ከመደርደሪያ ወጥተዋል፤ በሽያጮችዎ ውስጥም ገብቷል።',
+  'Turned down.':
+      'ውድቅ ተደርጓል።',
+  'No connection. An order is never kept on the phone, so this has to wait until you are back online.':
+      'ኢንተርኔት የለም። ትዕዛዝ በስልኩ ላይ ፈጽሞ አይቀመጥም፤ ስለዚህ ኢንተርኔት እስኪመለስ መጠበቅ አለበት።',
+  'Sent. The customer can see your prices now.':
+      'ተልኳል። ደንበኛው አሁን ዋጋዎችዎን ማየት ይችላሉ።',
+  'Turn this order down?':
+      'ይህ ትዕዛዝ ውድቅ ይሁን?',
+  'The customer will see that it is no longer on offer. This cannot be undone.':
+      'ደንበኛው ከአሁን በኋላ እንደማይቀርብ ያያሉ። ይህ መቀልበስ አይቻልም።',
+  'Why (optional) — out of stock, say':
+      'ለምን (ግዴታ አይደለም) — ለምሳሌ ክምችት አልቋል',
+  'Changed. The customer sees the new figures on their link.':
+      'ተቀይሯል። ደንበኛው አዲሶቹን አሃዞች በማስፈንጠሪያቸው ያያሉ።',
+  'Changed. The customer sees nothing until you send it.':
+      'ተቀይሯል። እስኪልኩት ድረስ ደንበኛው ምንም አያዩም።',
+  'Sold — one thing to know':
+      'ተሽጧል — ማወቅ ያለብዎት አንድ ነገር',
+  'OK':
+      'እሺ',
+  'the money':
+      'ገንዘቡን',
+  'Their order page will say it arrived.':
+      'የትዕዛዝ ገጻቸው እንደደረሰ ያሳያል።',
+  'Yes':
+      'አዎ',
+  'The money did not arrive?':
+      'ገንዘቡ አልደረሰም?',
+  'Their order page will say it was not found, with anything you write here.':
+      'የትዕዛዝ ገጻቸው እዚህ ከሚጽፉት ጋር እንዳልተገኘ ያሳያል።',
+  'What to tell them (optional)':
+      'የሚነግሯቸው (ግዴታ አይደለም)',
+  'Marked as arrived. Turn the order into a sale to put it in your books.':
+      'እንደደረሰ ተመዝግቧል። በመዝገብዎ ውስጥ እንዲገባ ትዕዛዙን ወደ ሽያጭ ይቀይሩት።',
+  'Marked as not found.':
+      'እንዳልተገኘ ተመዝግቧል።',
+  'This slip is a document, not a picture. Open it on the web to read it.':
+      'ይህ ደረሰኝ ሰነድ እንጂ ምስል አይደለም። ለማንበብ በድረ-ገጹ ላይ ይክፈቱት።',
+  'This picture could not be shown. Open it on the web.':
+      'ይህ ምስል ሊታይ አልቻለም። በድረ-ገጹ ላይ ይክፈቱት።',
+  'Close':
+      'ይዝጉ',
+  'No connection. The slip is not kept on the phone.':
+      'ኢንተርኔት የለም። ደረሰኙ በስልኩ ላይ አይቀመጥም።',
+  'Link copied. Paste it to the customer.':
+      'ማስፈንጠሪያው ተቀድቷል። ለደንበኛው ይለጥፉት።',
+  'Order':
+      'ትዕዛዝ',
+  'Orders need a connection':
+      'ትዕዛዞች ኢንተርኔት ያስፈልጋቸዋል',
+  'An order is never kept on the phone, so it is never shown — or answered — out of date.':
+      'ትዕዛዝ በስልኩ ላይ ፈጽሞ አይቀመጥም፤ ስለዚህ ያረጀ መረጃ አይታይም — መልስም አይሰጥበትም።',
+  'This order is no longer there.':
+      'ይህ ትዕዛዝ ከአሁን በኋላ የለም።',
+  'It came through the marketplace, so other shops were asked too. A quick, fair price wins it.':
+      'በገበያ ቦታው በኩል ስለመጣ ሌሎች ሱቆችም ተጠይቀዋል። ፈጣንና ፍትሃዊ ዋጋ ያሸንፋል።',
+  'Call':
+      'ይደውሉ',
+  'Tap a line to change it. The customer sees the new figures straight away.':
+      'ለመቀየር መስመሩን ይንኩ። ደንበኛው አዲሶቹን አሃዞች ወዲያውኑ ያያሉ።',
+  'Tap a line to change its price or how many.':
+      'ዋጋውን ወይም ብዛቱን ለመቀየር መስመሩን ይንኩ።',
+  'Proof of payment':
+      'የክፍያ ማረጋገጫ',
+  'Copy the customer’s link':
+      'የደንበኛውን ማስፈንጠሪያ ይቅዱ',
+  'Give every item a price first':
+      'መጀመሪያ ለእያንዳንዱ ዕቃ ዋጋ ይስጡ',
+  'Confirm the prices and send':
+      'ዋጋዎቹን አረጋግጠው ይላኩ',
+  'Sell it':
+      'ይሽጡት',
+  'Turn it into a sale':
+      'ወደ ሽያጭ ይቀይሩት',
+  'Send it again':
+      'እንደገና ይላኩት',
+  'See the sale':
+      'ሽያጩን ይመልከቱ',
+  'Amount not given':
+      'መጠኑ አልተገለጸም',
+  'See the slip':
+      'ደረሰኙን ይመልከቱ',
+  'Line':
+      'ዕቃ',
+  'Price each':
+      'የአንዱ ዋጋ',
+  'Give it a price and how many.':
+      'ዋጋና ብዛት ይስጡት።',
+  'Sold from':
+      'የተሸጠበት',
+  'More than the goods':
+      'ከዕቃዎቹ ዋጋ ይበልጣል',
+  'That is more than the goods':
+      'ይህ ከዕቃዎቹ ዋጋ ይበልጣል',
+  'Needs the full amount':
+      'ሙሉው መጠን ያስፈልጋል',
+  'says paid':
+      'ከፍለናል ይላሉ',
+  'not sent':
+      'አልተላከም',
+  'waiting':
+      'በመጠበቅ ላይ',
+  'said yes':
+      'ተቀብለዋል',
+  'said no':
+      'አልተቀበሉም',
+  'ran out':
+      'ጊዜው አልፏል',
+  'sold':
+      'ተሸጧል',
+  'turned down':
+      'ውድቅ ተደርጓል',
+  'Sold.':
+      'ተሽጧል።',
+  'Sold · {number}.':
+      'ተሽጧል · {number}።',
+  'You found {amount} in your account?':
+      '{amount} በሂሳብዎ ውስጥ አገኙ?',
+  'ref {reference}':
+      'ማጣቀሻ {reference}',
+  'Delivery|fee':
+      'የማድረሻ ክፍያ',
+  'The price ran out on {date}.':
+      'ዋጋው {date} ላይ ጊዜው አልፏል።',
+  'The price holds until {date}.':
+      'ዋጋው እስከ {date} ይቆያል።',
+  '{quantity} wanted · no price yet':
+      '{quantity} ተፈልጓል · ገና ዋጋ የለውም',
+  'to check':
+      'የሚረጋገጥ',
+  'arrived':
+      'ደርሷል',
+  'not found':
+      'አልተገኘም',
+  'from {name}':
+      'ከ{name}',
+  'paid {date}':
+      '{date} የተከፈለ',
+  'You said: {note}':
+      'እርስዎ ያሉት፦ {note}',
+  'The goods come off the shelf now: {amount}.':
+      'ዕቃዎቹ አሁን ከመደርደሪያ ይወጣሉ፦ {amount}።',
+  'Delivery ({amount}) is not part of the sale. Collect it separately.':
+      'የማድረሻ ክፍያው ({amount}) የሽያጩ አካል አይደለም። ለብቻው ይቀበሉት።',
+  'The goods only come to {amount}.':
+      'የዕቃዎቹ ዋጋ {amount} ብቻ ነው።',
+  'You are not allowed to sell on credit, so the whole {amount} has to be paid first.':
+      'በዱቤ ለመሸጥ አልተፈቀደልዎትም፤ ስለዚህ ሙሉው {amount} አስቀድሞ መከፈል አለበት።',
+  '{amount} stays owing, on this customer’s credit.':
+      '{amount} በዚህ ደንበኛ ዱቤ ላይ ዕዳ ሆኖ ይቆያል።',
+  'Sell it · {amount} on credit':
+      'ይሽጡት · {amount} በዱቤ',
+  'Sell it · paid in full':
+      'ይሽጡት · ሙሉ በሙሉ ተከፍሏል',
+
+  // ------------------------------------------------------------------ //
+  // lib/core/api_client.dart
+  // ------------------------------------------------------------------ //
+  'The server took too long to answer.':
+      'ሰርቨሩ ለመመለስ በጣም ዘገየ።',
+  'No connection.':
+      'ኢንተርኔት የለም።',
+  'No connection. Your work is saved and will sync when you are back online.':
+      'ኢንተርኔት የለም። ስራዎ ተቀምጧል፤ ኢንተርኔት ሲመለስ ይላካል።',
+  'Request failed ({status})':
+      'ጥያቄው አልተሳካም ({status})',
+
+  // ------------------------------------------------------------------ //
+  // lib/core/app_state.dart
+  // ------------------------------------------------------------------ //
+  'Your session expired. Please sign in again.':
+      'የመግቢያ ጊዜዎ አብቅቷል። እባክዎ እንደገና ይግቡ።',
+
+  // ------------------------------------------------------------------ //
+  // lib/main.dart
+  // ------------------------------------------------------------------ //
+  'Online shop':
+      'ኦንላይን ሱቅ',
 };
