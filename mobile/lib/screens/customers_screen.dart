@@ -12,6 +12,7 @@ import '../widgets/common.dart';
 import 'credit_detail_screen.dart';
 import 'customer_form_screen.dart';
 import 'sale_detail_screen.dart';
+import '../l10n/strings.dart';
 
 /// The shop's customers: find one, see what they owe, add a new one.
 ///
@@ -103,7 +104,7 @@ class _CustomersScreenState extends State<CustomersScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Customers'),
+        title: Text(tr('Customers')),
         actions: [
           if (mayAdd)
             Padding(
@@ -112,7 +113,7 @@ class _CustomersScreenState extends State<CustomersScreen> {
                 key: const Key('addCustomer'),
                 onPressed: () => _add(),
                 icon: const Icon(Icons.person_add_alt_1_outlined),
-                label: const Text('Add'),
+                label: Text(tr('Add')),
               ),
             ),
         ],
@@ -127,7 +128,7 @@ class _CustomersScreenState extends State<CustomersScreen> {
                 controller: _search,
                 textInputAction: TextInputAction.search,
                 decoration: InputDecoration(
-                  hintText: 'Name, phone or business',
+                  hintText: tr('Name, phone or business'),
                   prefixIcon: const Icon(Icons.search),
                   isDense: true,
                   suffixIcon: typed.isEmpty
@@ -151,8 +152,7 @@ class _CustomersScreenState extends State<CustomersScreen> {
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
                 child: Text(
-                  'No connection: these are the customers saved on this '
-                  'phone, without what they owe.',
+                  tr('No connection: these are the customers saved on this phone, without what they owe.'),
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: theme.colorScheme.onSurfaceVariant,
                   ),
@@ -169,12 +169,11 @@ class _CustomersScreenState extends State<CustomersScreen> {
                                 EmptyState(
                                   icon: Icons.people_outline,
                                   title: typed.isEmpty
-                                      ? 'No customers yet'
-                                      : 'Nobody matches that',
+                                      ? tr('No customers yet')
+                                      : tr('Nobody matches that'),
                                   message: typed.isEmpty
-                                      ? 'Add the people who buy on credit, '
-                                          'or who come back often.'
-                                      : 'Try part of the name or the number.',
+                                      ? tr('Add the people who buy on credit, or who come back often.')
+                                      : tr('Try part of the name or the number.'),
                                 ),
                                 if (mayAdd)
                                   Padding(
@@ -186,8 +185,9 @@ class _CustomersScreenState extends State<CustomersScreen> {
                                           _add(typed.isEmpty ? null : typed),
                                       icon: const Icon(Icons.person_add_alt_1),
                                       label: Text(typed.isEmpty
-                                          ? 'Add a customer'
-                                          : 'Add “$typed” as a new customer'),
+                                          ? tr('Add a customer')
+                                          : tr('Add “{name}” as a new customer',
+                                              {'name': typed})),
                                     ),
                                   ),
                               ],
@@ -224,7 +224,8 @@ class _CustomersScreenState extends State<CustomersScreen> {
       trailing: owes > 0
           ? StatusChip(
               status: 'warning',
-              label: 'owes ${Money.format(owes, currency: currency)}',
+              label: tr('owes {amount}',
+                  {'amount': Money.format(owes, currency: currency)}),
             )
           : const Icon(Icons.chevron_right),
       onTap: () => _open(customer),
@@ -291,8 +292,8 @@ class _CustomerScreenState extends State<CustomerScreen> {
       opened = false;
     }
     if (!opened) {
-      messenger.showSnackBar(const SnackBar(
-        content: Text('This phone has nothing to open that with.'),
+      messenger.showSnackBar(SnackBar(
+        content: Text(tr('This phone has nothing to open that with.')),
       ));
     }
   }
@@ -321,12 +322,12 @@ class _CustomerScreenState extends State<CustomerScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(customer?.name ?? 'Customer'),
+        title: Text(customer?.name ?? tr('Customer')),
         actions: [
           if (customer != null && mayEdit && !_offline)
             IconButton(
               key: const Key('editCustomer'),
-              tooltip: 'Change their details',
+              tooltip: tr('Change their details'),
               icon: const Icon(Icons.edit_outlined),
               onPressed: () => _edit(customer),
             ),
@@ -338,10 +339,9 @@ class _CustomerScreenState extends State<CustomerScreen> {
             : customer == null
                 ? EmptyState(
                     icon: Icons.person_off_outlined,
-                    title: 'Not found',
+                    title: tr('Not found'),
                     message: _error ??
-                        'This customer is not on this phone. Try again with a '
-                            'connection.',
+                        tr('This customer is not on this phone. Try again with a connection.'),
                   )
                 : RefreshIndicator(
                     onRefresh: _load,
@@ -392,8 +392,9 @@ class _CustomerScreenState extends State<CustomerScreen> {
                 const SizedBox(height: 4),
                 Text(
                   owes > 0
-                      ? 'Owes ${Money.format(owes, currency: currency)}'
-                      : 'Owes nothing',
+                      ? tr('Owes {amount}',
+                          {'amount': Money.format(owes, currency: currency)})
+                      : tr('Owes nothing'),
                   key: const Key('customerOwes'),
                   style: theme.textTheme.headlineSmall?.copyWith(
                     fontWeight: FontWeight.w700,
@@ -406,8 +407,12 @@ class _CustomerScreenState extends State<CustomerScreen> {
                 ),
                 if (limit != null)
                   Text(
-                    'May owe up to ${Money.format(limit, currency: currency)}'
-                    '${rule == null || customer.creditLimitBehaviour == null ? '' : ' · past that: ${rule.toLowerCase()}'}',
+                    [
+                      tr('May owe up to {amount}',
+                          {'amount': Money.format(limit, currency: currency)}),
+                      if (rule != null && customer.creditLimitBehaviour != null)
+                        tr('past that: {rule}', {'rule': tr(rule).toLowerCase()}),
+                    ].join(' · '),
                     style: muted,
                   ),
               ],
@@ -428,14 +433,14 @@ class _CustomerScreenState extends State<CustomerScreen> {
                     key: const Key('callCustomer'),
                     onPressed: () => _launch(Uri(scheme: 'tel', path: phone)),
                     icon: const Icon(Icons.phone_outlined),
-                    label: Text('Call $phone'),
+                    label: Text(tr('Call {phone}', {'phone': phone})),
                   ),
                 if (telegram.isNotEmpty)
                   OutlinedButton.icon(
                     onPressed: () =>
                         _launch(Uri.parse('https://t.me/$telegram')),
                     icon: const Icon(Icons.send_outlined),
-                    label: const Text('Telegram'),
+                    label: Text(tr('Telegram')),
                   ),
               ],
             ),
@@ -462,14 +467,13 @@ class _CustomerScreenState extends State<CustomerScreen> {
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
             child: Text(
-              'No connection: what they owe and what they bought show when '
-              'you are back online.',
+              tr('No connection: what they owe and what they bought show when you are back online.'),
               style: muted,
             ),
           ),
         if (history != null && seesCredit && debts.isNotEmpty) ...[
           const Divider(height: 24),
-          const SectionTitle('What they owe'),
+          SectionTitle(tr('What they owe')),
           for (final row in debts)
             ListTile(
               key: Key('debt-${row['id']}'),
@@ -500,12 +504,12 @@ class _CustomerScreenState extends State<CustomerScreen> {
         if (history != null && (session?.can('sale:view') ?? false)) ...[
           const Divider(height: 24),
           SectionTitle(sales.isEmpty
-              ? 'What they bought'
-              : 'What they bought (${sales.length})'),
+              ? tr('What they bought')
+              : tr('What they bought ({count})', {'count': sales.length})),
           if (sales.isEmpty)
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
-              child: Text('Nothing yet.', style: muted),
+              child: Text(tr('Nothing yet.'), style: muted),
             ),
           for (final sale in shownSales)
             ListTile(
@@ -515,7 +519,8 @@ class _CustomerScreenState extends State<CustomerScreen> {
                 '${sale['number']}',
                 Money.dateTime(DateTime.tryParse('${sale['sold_at']}')),
                 if ((Money.parse(sale['balance_due']) ?? 0) > 0)
-                  '${Money.amount(sale['balance_due'])} still owing',
+                  tr('{amount} still owing',
+                      {'amount': Money.amount(sale['balance_due'])}),
               ].join(' · ')),
               trailing: const Icon(Icons.chevron_right),
               onTap: () => Navigator.of(context).push<void>(MaterialPageRoute(
@@ -526,7 +531,7 @@ class _CustomerScreenState extends State<CustomerScreen> {
             Center(
               child: TextButton(
                 onPressed: () => setState(() => _allSales = true),
-                child: Text('Show all ${sales.length}'),
+                child: Text(tr('Show all {count}', {'count': sales.length})),
               ),
             ),
         ],

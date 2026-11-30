@@ -6,6 +6,7 @@ import '../core/app_state.dart';
 import '../core/phone.dart';
 import '../models/customer.dart';
 import 'customers_screen.dart';
+import '../l10n/strings.dart';
 
 export '../core/phone.dart' show phoneKey;
 
@@ -144,18 +145,18 @@ class _CustomerFormScreenState extends State<CustomerFormScreen> {
   }
 
   (String, bool) _button(AppState state) {
-    if (_name.text.trim().isEmpty) return ('Give them a name first', false);
-    if (!_emailRight) return ('Check the email address', false);
-    if (!_limitRight) return ('Check the most they may owe', false);
+    if (_name.text.trim().isEmpty) return (tr('Give them a name first'), false);
+    if (!_emailRight) return (tr('Check the email address'), false);
+    if (!_limitRight) return (tr('Check the most they may owe'), false);
     if (_editing) {
       return _changes(state).isEmpty
-          ? ('Nothing has changed', false)
-          : ('Save the changes', true);
+          ? (tr('Nothing has changed'), false)
+          : (tr('Save the changes'), true);
     }
     if (_phone.text.trim().isEmpty) {
-      return ('Add them without a phone number', true);
+      return (tr('Add them without a phone number'), true);
     }
-    return ('Add this customer', true);
+    return (tr('Add this customer'), true);
   }
 
   Future<void> _save() async {
@@ -197,7 +198,9 @@ class _CustomerFormScreenState extends State<CustomerFormScreen> {
       await state.putCustomer(customer);
       if (!mounted) return;
       messenger.showSnackBar(SnackBar(
-        content: Text(_editing ? 'Saved.' : 'Added ${customer.name}.'),
+        content: Text(_editing
+            ? tr('Saved.')
+            : tr('Added {name}.', {'name': customer.name})),
       ));
       if (_editing || widget.returnCustomer) {
         navigator.pop(customer);
@@ -209,8 +212,7 @@ class _CustomerFormScreenState extends State<CustomerFormScreen> {
     } on ApiException catch (exception) {
       if (!mounted) return;
       setState(() => _error = exception.isNetworkError
-          ? 'No connection. A customer is not kept on the phone until the '
-              'server has them, so this has to wait until you are back online.'
+          ? tr('No connection. A customer is not kept on the phone until the server has them, so this has to wait until you are back online.')
           : exception.message);
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -230,7 +232,9 @@ class _CustomerFormScreenState extends State<CustomerFormScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(_editing ? 'Change ${_customer!.name}' : 'A new customer'),
+        title: Text(_editing
+            ? tr('Change {name}', {'name': _customer!.name})
+            : tr('A new customer')),
       ),
       body: SafeArea(
         child: ListView(
@@ -241,9 +245,9 @@ class _CustomerFormScreenState extends State<CustomerFormScreen> {
               controller: _name,
               autofocus: !_editing && _name.text.isEmpty,
               textCapitalization: TextCapitalization.words,
-              decoration: const InputDecoration(
-                labelText: 'Their name',
-                hintText: 'Yonas Alemu, say',
+              decoration: InputDecoration(
+                labelText: tr('Their name'),
+                hintText: tr('Yonas Alemu, say'),
               ),
               onChanged: changed,
             ),
@@ -255,10 +259,10 @@ class _CustomerFormScreenState extends State<CustomerFormScreen> {
               inputFormatters: [
                 FilteringTextInputFormatter.allow(RegExp(r'[0-9+ \-]')),
               ],
-              decoration: const InputDecoration(
-                labelText: 'Phone number',
+              decoration: InputDecoration(
+                labelText: tr('Phone number'),
                 hintText: '09…',
-                helperText: 'How you find them again, and call about money owed',
+                helperText: tr('How you find them again, and call about money owed'),
               ),
               onChanged: changed,
             ),
@@ -274,7 +278,7 @@ class _CustomerFormScreenState extends State<CustomerFormScreen> {
                       children: [
                         Expanded(
                           child: Text(
-                            '${same.name} already has this number.',
+                            tr('{name} already has this number.', {'name': same.name}),
                             style: TextStyle(
                               color: theme.colorScheme.onTertiaryContainer,
                             ),
@@ -288,7 +292,7 @@ class _CustomerFormScreenState extends State<CustomerFormScreen> {
                                   CustomerScreen(customerId: same.id),
                             ),
                           ),
-                          child: const Text('Open them'),
+                          child: Text(tr('Open them')),
                         ),
                       ],
                     ),
@@ -300,9 +304,9 @@ class _CustomerFormScreenState extends State<CustomerFormScreen> {
               key: const Key('customerCompany'),
               controller: _company,
               textCapitalization: TextCapitalization.words,
-              decoration: const InputDecoration(
-                labelText: 'Their business',
-                helperText: 'optional — for a shop or a company',
+              decoration: InputDecoration(
+                labelText: tr('Their business'),
+                helperText: tr('optional — for a shop or a company'),
               ),
               onChanged: changed,
             ),
@@ -311,10 +315,10 @@ class _CustomerFormScreenState extends State<CustomerFormScreen> {
               key: const Key('customerAddress'),
               controller: _address,
               textCapitalization: TextCapitalization.sentences,
-              decoration: const InputDecoration(
-                labelText: 'Where they are',
-                hintText: 'Bole, near Edna Mall',
-                helperText: 'optional — for deliveries',
+              decoration: InputDecoration(
+                labelText: tr('Where they are'),
+                hintText: tr('Bole, near Edna Mall'),
+                helperText: tr('optional — for deliveries'),
               ),
               onChanged: changed,
             ),
@@ -325,9 +329,9 @@ class _CustomerFormScreenState extends State<CustomerFormScreen> {
               minLines: 2,
               maxLines: 4,
               textCapitalization: TextCapitalization.sentences,
-              decoration: const InputDecoration(
-                labelText: 'Anything to remember',
-                hintText: 'Pays on Fridays, say',
+              decoration: InputDecoration(
+                labelText: tr('Anything to remember'),
+                hintText: tr('Pays on Fridays, say'),
                 alignLabelWithHint: true,
               ),
               onChanged: changed,
@@ -339,15 +343,15 @@ class _CustomerFormScreenState extends State<CustomerFormScreen> {
                 key: const Key('customerMore'),
                 onPressed: () => setState(() => _more = !_more),
                 icon: Icon(_more ? Icons.expand_less : Icons.expand_more),
-                label: Text(_more ? 'Fewer details' : 'More details'),
+                label: Text(_more ? tr('Fewer details') : tr('More details')),
               ),
             ),
             if (_more) ...[
               TextField(
                 key: const Key('customerTelegram'),
                 controller: _telegram,
-                decoration: const InputDecoration(
-                  labelText: 'Telegram username',
+                decoration: InputDecoration(
+                  labelText: tr('Telegram username'),
                   prefixText: '@',
                 ),
                 onChanged: changed,
@@ -358,8 +362,8 @@ class _CustomerFormScreenState extends State<CustomerFormScreen> {
                 controller: _email,
                 keyboardType: TextInputType.emailAddress,
                 decoration: InputDecoration(
-                  labelText: 'Email',
-                  errorText: _emailRight ? null : 'That is not an email address',
+                  labelText: tr('Email'),
+                  errorText: _emailRight ? null : tr('That is not an email address'),
                 ),
                 onChanged: changed,
               ),
@@ -375,9 +379,9 @@ class _CustomerFormScreenState extends State<CustomerFormScreen> {
                     FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),
                   ],
                   decoration: InputDecoration(
-                    labelText: 'The most they may owe',
+                    labelText: tr('The most they may owe'),
                     suffixText: currency,
-                    helperText: 'Leave it empty for no limit',
+                    helperText: tr('Leave it empty for no limit'),
                   ),
                   onChanged: changed,
                 ),
@@ -386,14 +390,14 @@ class _CustomerFormScreenState extends State<CustomerFormScreen> {
                   key: const Key('customerLimitRule'),
                   isExpanded: true,
                   value: _rule,
-                  decoration: const InputDecoration(
-                    labelText: 'If a sale takes them past it',
+                  decoration: InputDecoration(
+                    labelText: tr('If a sale takes them past it'),
                   ),
                   items: [
                     for (final (value, words) in creditLimitRules)
                       DropdownMenuItem<String?>(
                         value: value,
-                        child: Text(words),
+                        child: Text(tr(words)),
                       ),
                   ],
                   onChanged: (value) => setState(() => _rule = value),

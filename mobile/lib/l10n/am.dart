@@ -844,4 +844,376 @@ const amharic = <String, String>{
       '{times} ተሞክሯል',
   'Saved as {reference}':
       'እንደ {reference} ተቀምጧል',
+
+  // ------------------------------------------------------------------ //
+  // lib/screens/customers_screen.dart
+  // ------------------------------------------------------------------ //
+  'Add':
+      'ይጨምሩ',
+  'Name, phone or business':
+      'ስም፣ ስልክ ወይም ድርጅት',
+  'No connection: these are the customers saved on this phone, without what they owe.':
+      'ኢንተርኔት የለም፦ እነዚህ በዚህ ስልክ የተቀመጡ ደንበኞች ናቸው፤ ዕዳቸው አይታይም።',
+  'No customers yet':
+      'እስካሁን ደንበኛ የለም',
+  'Nobody matches that':
+      'የሚመሳሰል ሰው የለም',
+  'Add the people who buy on credit, or who come back often.':
+      'በዱቤ የሚገዙትን ወይም ደጋግመው የሚመጡትን ይጨምሩ።',
+  'Try part of the name or the number.':
+      'የስሙን ከፊል ወይም ቁጥሩን ይሞክሩ።',
+  'This phone has nothing to open that with.':
+      'ይህ ስልክ ያንን የሚከፍትበት መተግበሪያ የለውም።',
+  'Change their details':
+      'ዝርዝራቸውን ይቀይሩ',
+  'Not found':
+      'አልተገኘም',
+  'This customer is not on this phone. Try again with a connection.':
+      'ይህ ደንበኛ በዚህ ስልክ ላይ የለም። ኢንተርኔት ሲኖር እንደገና ይሞክሩ።',
+  'Telegram':
+      'ቴሌግራም',
+  'No connection: what they owe and what they bought show when you are back online.':
+      'ኢንተርኔት የለም፦ ዕዳቸውና የገዙት ኢንተርኔት ሲመለስ ይታያል።',
+  'What they owe':
+      'ያለባቸው ዕዳ',
+  'Nothing yet.':
+      'እስካሁን ምንም የለም።',
+  'owes {amount}':
+      'ዕዳ {amount}',
+  'Add a customer':
+      'ደንበኛ ይጨምሩ',
+  'Add “{name}” as a new customer':
+      '“{name}”ን እንደ አዲስ ደንበኛ ይጨምሩ',
+  'Owes {amount}':
+      '{amount} ዕዳ አለባቸው',
+  'Owes nothing':
+      'ዕዳ የለባቸውም',
+  'May owe up to {amount}':
+      'እስከ {amount} ድረስ ዕዳ መያዝ ይችላሉ',
+  'past that: {rule}':
+      'ከዚያ በላይ፦ {rule}',
+  'Call {phone}':
+      '{phone} ይደውሉ',
+  'What they bought':
+      'የገዙት',
+  'What they bought ({count})':
+      'የገዙት ({count})',
+  '{amount} still owing':
+      '{amount} ገና ያልተከፈለ',
+  'Show all {count}':
+      'ሁሉንም {count} ያሳዩ',
+  'The shop’s usual rule':
+      'የሱቁ የተለመደ ደንብ',
+  'Warn me, but let the sale go':
+      'ያስጠንቅቁኝ፣ ግን ሽያጩ ይለፍ',
+  'A manager has to allow it':
+      'ሥራ አስኪያጅ መፍቀድ አለበት',
+  'Do not allow it':
+      'አይፈቀድ',
+
+  // ------------------------------------------------------------------ //
+  // lib/screens/credit_screen.dart
+  // ------------------------------------------------------------------ //
+  'No supplier named':
+      'አቅራቢ አልተጠቀሰም',
+  'Not named':
+      'ስም አልተጠቀሰም',
+  'What you owe suppliers':
+      'ለአቅራቢዎች ያለብዎት ዕዳ',
+  'You owe':
+      'ያለብዎት ዕዳ',
+  'Owed to you':
+      'ሊከፈልዎ የሚገባ',
+  'Which supplier?':
+      'የትኛው አቅራቢ?',
+  'Who are you looking for?':
+      'ማንን ይፈልጋሉ?',
+  'Credit needs a connection':
+      'ዱቤ ኢንተርኔት ያስፈልገዋል',
+  'Balances are not stored on the phone, so they are never shown out of date.':
+      'ቀሪ ሂሳቦች በስልኩ ላይ አይቀመጡም፤ ስለዚህ ያረጀ መረጃ አይታይም።',
+  'Nothing here':
+      'እዚህ ምንም የለም',
+  'No balances match this view.':
+      'ከዚህ ምርጫ ጋር የሚሄድ ቀሪ ሂሳብ የለም።',
+  'Outstanding':
+      'ያልተከፈሉ',
+  'Due soon':
+      'በቅርቡ የሚደርሱ',
+  'Paid':
+      'የተከፈሉ',
+  'paid':
+      'ተከፍሏል',
+  'overdue':
+      'ጊዜው አልፏል',
+  'outstanding':
+      'ያልተከፈለ',
+  'partially paid':
+      'በከፊል የተከፈለ',
+
+  // ------------------------------------------------------------------ //
+  // lib/screens/credit_detail_screen.dart
+  // ------------------------------------------------------------------ //
+  'Why?':
+      'ለምን?',
+  'Taken twice by mistake, say':
+      'ለምሳሌ፦ በስህተት ሁለት ጊዜ ተወስዷል',
+  'Undo it':
+      'ይቀልበስ',
+  'When should it be paid?':
+      'መቼ መከፈል አለበት?',
+  'Due date moved.':
+      'የመክፈያ ቀኑ ተቀይሯል።',
+  'Noted. This does not change the balance.':
+      'ተመዝግቧል። ይህ ቀሪ ሂሳቡን አይቀይርም።',
+  'No connection. Money owed is never kept on the phone, so this has to wait until you are back online.':
+      'ኢንተርኔት የለም። የዕዳ መረጃ በስልኩ ላይ ፈጽሞ አይቀመጥም፤ ስለዚህ ኢንተርኔት እስኪመለስ መጠበቅ አለበት።',
+  'Their details':
+      'ዝርዝራቸው',
+  'A balance is never kept on the phone, so it is never shown — or changed — out of date.':
+      'ቀሪ ሂሳብ በስልኩ ላይ ፈጽሞ አይቀመጥም፤ ስለዚህ ያረጀ መረጃ አይታይም — አይቀየርምም።',
+  'This balance is no longer there.':
+      'ይህ ቀሪ ሂሳብ ከአሁን በኋላ የለም።',
+  'Nothing owing':
+      'ምንም ዕዳ የለም',
+  'Paid in full':
+      'ሙሉ በሙሉ ተከፍሏል',
+  'Pay them':
+      'ይክፈሏቸው',
+  'Take a payment':
+      'ክፍያ ይቀበሉ',
+  'Log a call':
+      'ጥሪ ይመዝግቡ',
+  'Change the date':
+      'ቀኑን ይቀይሩ',
+  'Paid so far':
+      'እስካሁን የተከፈለ',
+  'Nothing has been paid yet.':
+      'እስካሁን ምንም አልተከፈለም።',
+  'Undo':
+      'ይቀልብሱ',
+  'What has been said':
+      'የተባለው',
+  'Nothing logged yet.':
+      'እስካሁን የተመዘገበ የለም።',
+  'How much':
+      'ምን ያህል',
+  'More than is owed. Pay the balance, or less.':
+      'ከዕዳው ይበልጣል። ቀሪውን ወይም ከዚያ ያነሰ ይክፈሉ።',
+  'More than is owed. Take the balance, or less.':
+      'ከዕዳው ይበልጣል። ቀሪውን ወይም ከዚያ ያነሰ ይቀበሉ።',
+  'All of it':
+      'ሙሉውን',
+  'How you paid':
+      'እንዴት እንደከፈሉ',
+  'How it came':
+      'እንዴት እንደመጣ',
+  'Note':
+      'ማስታወሻ',
+  'optional — a receipt number, say':
+      'ግዴታ አይደለም — ለምሳሌ የደረሰኝ ቁጥር',
+  'Type what you paid':
+      'የከፈሉትን ይጻፉ',
+  'Type what they handed over':
+      'የሰጡትን ይጻፉ',
+  'How much did they promise':
+      'ምን ያህል ለመክፈል ቃል ገቡ',
+  'optional':
+      'ግዴታ አይደለም',
+  'optional — what they said':
+      'ግዴታ አይደለም — ያሉት',
+  'Log it':
+      'ይመዝገብ',
+  'Paid in full. Nothing left on this one.':
+      'ሙሉ በሙሉ ተከፍሏል። በዚህ ላይ የቀረ የለም።',
+  '{amount} paid':
+      '{amount} ተከፍሏል',
+  '{amount} taken':
+      '{amount} ተቀብለዋል',
+  'Undo this payment?':
+      'ይህ ክፍያ ይቀልበስ?',
+  'It goes back onto what you owe them.':
+      'ያለብዎት ዕዳ ላይ ተመልሶ ይደመራል።',
+  'It goes back onto what you owe {name}.':
+      'ለ{name} ያለብዎት ዕዳ ላይ ተመልሶ ይደመራል።',
+  'It goes back onto what they owe.':
+      'ያለባቸው ዕዳ ላይ ተመልሶ ይደመራል።',
+  'It goes back onto what {name} owes.':
+      '{name} ያለባቸው ዕዳ ላይ ተመልሶ ይደመራል።',
+  'Undone. {amount} is owing again.':
+      'ተቀልብሷል። {amount} እንደገና ዕዳ ሆኗል።',
+  '{paid} paid of {total}':
+      'ከ{total} {paid} ተከፍሏል',
+  'You owe them {amount} more on one other delivery':
+      'በሌላ አንድ ገቢ ዕቃ ተጨማሪ {amount} ዕዳ አለብዎት',
+  'You owe them {amount} more on {count} other deliveries':
+      'በሌሎች {count} ገቢ ዕቃዎች ተጨማሪ {amount} ዕዳ አለብዎት',
+  'Also owes {amount} on one other sale':
+      'በሌላ አንድ ሽያጭ ተጨማሪ {amount} ዕዳ አለባቸው',
+  'Also owes {amount} on {count} other sales':
+      'በሌሎች {count} ሽያጮች ተጨማሪ {amount} ዕዳ አለባቸው',
+  'undone — {reason}':
+      'ተቀልብሷል — {reason}',
+  'no reason given':
+      'ምክንያት አልተሰጠም',
+  'promised {amount} by {date}':
+      'እስከ {date} {amount} ለመክፈል ቃል ገብተዋል',
+  'promised {amount}':
+      '{amount} ለመክፈል ቃል ገብተዋል',
+  '{amount} owing':
+      '{amount} ዕዳ',
+  'That is more than is owed':
+      'ይህ ከዕዳው ይበልጣል',
+  'Pay {amount}':
+      '{amount} ይክፈሉ',
+  'Take {amount}':
+      '{amount} ይቀበሉ',
+  'Called them':
+      'ተደውሎላቸዋል',
+  'Sent a message':
+      'መልዕክት ተልኮላቸዋል',
+  'They promised to pay':
+      'ለመክፈል ቃል ገብተዋል',
+  'Just a note':
+      'ማስታወሻ ብቻ',
+
+  // ------------------------------------------------------------------ //
+  // lib/screens/customer_form_screen.dart
+  // ------------------------------------------------------------------ //
+  'Give them a name first':
+      'መጀመሪያ ስም ይስጧቸው',
+  'Check the email address':
+      'የኢሜይል አድራሻውን ያረጋግጡ',
+  'Check the most they may owe':
+      'የዕዳ ገደቡን ያረጋግጡ',
+  'Nothing has changed':
+      'ምንም አልተቀየረም',
+  'Save the changes':
+      'ለውጦቹን ያስቀምጡ',
+  'Add them without a phone number':
+      'ያለ ስልክ ቁጥር ይጨምሯቸው',
+  'Add this customer':
+      'ይህን ደንበኛ ይጨምሩ',
+  'No connection. A customer is not kept on the phone until the server has them, so this has to wait until you are back online.':
+      'ኢንተርኔት የለም። ደንበኛ ሰርቨሩ እስኪመዘግበው ድረስ በስልኩ ላይ አይቀመጥም፤ ስለዚህ ኢንተርኔት እስኪመለስ መጠበቅ አለበት።',
+  'Their name':
+      'ስማቸው',
+  'Yonas Alemu, say':
+      'ለምሳሌ፦ ዮናስ አለሙ',
+  'Phone number':
+      'ስልክ ቁጥር',
+  'How you find them again, and call about money owed':
+      'እንደገና ለማግኘትና ስለ ዕዳ ለመደወል',
+  'Open them':
+      'መዝገቡን ይክፈቱ',
+  'Their business':
+      'ድርጅታቸው',
+  'optional — for a shop or a company':
+      'ግዴታ አይደለም — ለሱቅ ወይም ለድርጅት',
+  'Where they are':
+      'አድራሻቸው',
+  'Bole, near Edna Mall':
+      'ቦሌ፣ ኤድና ሞል አጠገብ',
+  'optional — for deliveries':
+      'ግዴታ አይደለም — ለማድረስ',
+  'Anything to remember':
+      'የሚታወስ ነገር',
+  'Pays on Fridays, say':
+      'ለምሳሌ፦ አርብ አርብ ይከፍላሉ',
+  'Fewer details':
+      'ያነሰ ዝርዝር',
+  'More details':
+      'ተጨማሪ ዝርዝር',
+  'Telegram username':
+      'የቴሌግራም ስም',
+  'That is not an email address':
+      'ይህ የኢሜይል አድራሻ አይደለም',
+  'The most they may owe':
+      'ከፍተኛው የዕዳ ገደብ',
+  'Leave it empty for no limit':
+      'ገደብ ከሌለው ባዶ ይተዉት',
+  'If a sale takes them past it':
+      'ሽያጭ ከገደቡ ካሳለፋቸው',
+  'Saved.':
+      'ተቀምጧል።',
+  'Added {name}.':
+      '{name} ተጨምረዋል።',
+  'Change {name}':
+      '{name} — ማስተካከያ',
+  'A new customer':
+      'አዲስ ደንበኛ',
+  '{name} already has this number.':
+      'ይህ ቁጥር የ{name} ነው።',
+
+  // ------------------------------------------------------------------ //
+  // lib/screens/suppliers_screen.dart
+  // ------------------------------------------------------------------ //
+  'Name, phone or who you deal with':
+      'ስም፣ ስልክ ወይም የሚያገኟቸው ሰው',
+  'Suppliers need a connection':
+      'አቅራቢዎች ኢንተርኔት ያስፈልጋቸዋል',
+  'Pull down to try again once you are back online.':
+      'ኢንተርኔት ሲመለስ እንደገና ለመሞከር ወደ ታች ይጎትቱ።',
+  'No suppliers yet':
+      'እስካሁን አቅራቢ የለም',
+  'Add the people you buy from, so deliveries and what you owe them say who.':
+      'የሚገዙባቸውን ሰዎች ይጨምሩ፤ ገቢ ዕቃዎችና ዕዳዎች የማን እንደሆኑ እንዲታወቅ።',
+  'Supplier':
+      'አቅራቢ',
+  'This supplier is no longer there.':
+      'ይህ አቅራቢ ከአሁን በኋላ የለም።',
+  'A delivery from them arrived':
+      'ከእነሱ ዕቃ ገባ',
+  'What you owe them':
+      'ያለብዎት ዕዳ',
+  'Nothing recorded yet.':
+      'እስካሁን የተመዘገበ የለም።',
+  'you owe {amount}':
+      'ያለብዎት {amount}',
+  'Add a supplier':
+      'አቅራቢ ይጨምሩ',
+  'Add “{name}” as a new supplier':
+      '“{name}”ን እንደ አዲስ አቅራቢ ይጨምሩ',
+  'You deal with {name}':
+      'የሚያገኟቸው፦ {name}',
+  'You owe them {amount}':
+      '{amount} ዕዳ አለብዎት',
+  'You owe them nothing':
+      'ምንም ዕዳ የለብዎትም',
+  'What they delivered':
+      'ያስገቡት ዕቃ',
+  'What they delivered ({count})':
+      'ያስገቡት ዕቃ ({count})',
+  '{amount} still owed':
+      '{amount} ገና ያልተከፈለ',
+  '{first} and {rest} more':
+      '{first} እና ሌሎች {rest}',
+
+  // ------------------------------------------------------------------ //
+  // lib/screens/supplier_form_screen.dart
+  // ------------------------------------------------------------------ //
+  'Add this supplier':
+      'ይህን አቅራቢ ይጨምሩ',
+  'No connection. A supplier is not kept on the phone until the server has them, so this has to wait until you are back online.':
+      'ኢንተርኔት የለም። አቅራቢ ሰርቨሩ እስኪመዘግበው ድረስ በስልኩ ላይ አይቀመጥም፤ ስለዚህ ኢንተርኔት እስኪመለስ መጠበቅ አለበት።',
+  'What are they called?':
+      'ስማቸው ማን ነው?',
+  'Highland Grain Suppliers, say':
+      'ለምሳሌ፦ ሀይላንድ የእህል አቅራቢዎች',
+  'For a short delivery, or a payment due':
+      'ዕቃ ሲጎድል ወይም ክፍያ ሲደርስ',
+  'Who you deal with there':
+      'እዚያ የሚያገኟቸው ሰው',
+  'optional — the person who answers that phone':
+      'ግዴታ አይደለም — ያንን ስልክ የሚያነሳው ሰው',
+  'Merkato, near the bus station':
+      'መርካቶ፣ አውቶቡስ ተራ አጠገብ',
+  'Delivers on Tuesdays, say':
+      'ለምሳሌ፦ ማክሰኞ ማክሰኞ ያደርሳሉ',
+  'Their TIN':
+      'የግብር ከፋይ መለያ ቁጥራቸው (ቲን)',
+  'for tax invoices':
+      'ለታክስ ደረሰኞች',
+  'A new supplier':
+      'አዲስ አቅራቢ',
 };

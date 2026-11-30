@@ -6,6 +6,7 @@ import '../core/app_state.dart';
 import '../core/phone.dart';
 import '../models/supplier.dart';
 import 'suppliers_screen.dart';
+import '../l10n/strings.dart';
 
 /// Add a supplier, or change one, from the phone — often with the delivery
 /// van still at the door.
@@ -116,17 +117,17 @@ class _SupplierFormScreenState extends State<SupplierFormScreen> {
   }
 
   (String, bool) get _button {
-    if (_name.text.trim().isEmpty) return ('Give them a name first', false);
-    if (!_emailRight) return ('Check the email address', false);
+    if (_name.text.trim().isEmpty) return (tr('Give them a name first'), false);
+    if (!_emailRight) return (tr('Check the email address'), false);
     if (_editing) {
       return _changes.isEmpty
-          ? ('Nothing has changed', false)
-          : ('Save the changes', true);
+          ? (tr('Nothing has changed'), false)
+          : (tr('Save the changes'), true);
     }
     if (_phone.text.trim().isEmpty) {
-      return ('Add them without a phone number', true);
+      return (tr('Add them without a phone number'), true);
     }
-    return ('Add this supplier', true);
+    return (tr('Add this supplier'), true);
   }
 
   Future<void> _save() async {
@@ -156,7 +157,9 @@ class _SupplierFormScreenState extends State<SupplierFormScreen> {
       final supplier = Supplier.fromJson(Map<String, dynamic>.from(saved as Map));
       if (!mounted) return;
       messenger.showSnackBar(SnackBar(
-        content: Text(_editing ? 'Saved.' : 'Added ${supplier.name}.'),
+        content: Text(_editing
+            ? tr('Saved.')
+            : tr('Added {name}.', {'name': supplier.name})),
       ));
       if (_editing || widget.returnSupplier) {
         navigator.pop(supplier);
@@ -168,8 +171,7 @@ class _SupplierFormScreenState extends State<SupplierFormScreen> {
     } on ApiException catch (exception) {
       if (!mounted) return;
       setState(() => _error = exception.isNetworkError
-          ? 'No connection. A supplier is not kept on the phone until the '
-              'server has them, so this has to wait until you are back online.'
+          ? tr('No connection. A supplier is not kept on the phone until the server has them, so this has to wait until you are back online.')
           : exception.message);
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -186,7 +188,9 @@ class _SupplierFormScreenState extends State<SupplierFormScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(_editing ? 'Change ${_supplier!.name}' : 'A new supplier'),
+        title: Text(_editing
+            ? tr('Change {name}', {'name': _supplier!.name})
+            : tr('A new supplier')),
       ),
       body: SafeArea(
         child: ListView(
@@ -197,9 +201,9 @@ class _SupplierFormScreenState extends State<SupplierFormScreen> {
               controller: _name,
               autofocus: !_editing && _name.text.isEmpty,
               textCapitalization: TextCapitalization.words,
-              decoration: const InputDecoration(
-                labelText: 'What are they called?',
-                hintText: 'Highland Grain Suppliers, say',
+              decoration: InputDecoration(
+                labelText: tr('What are they called?'),
+                hintText: tr('Highland Grain Suppliers, say'),
               ),
               onChanged: changed,
             ),
@@ -211,10 +215,10 @@ class _SupplierFormScreenState extends State<SupplierFormScreen> {
               inputFormatters: [
                 FilteringTextInputFormatter.allow(RegExp(r'[0-9+ \-]')),
               ],
-              decoration: const InputDecoration(
-                labelText: 'Phone number',
+              decoration: InputDecoration(
+                labelText: tr('Phone number'),
                 hintText: '09…',
-                helperText: 'For a short delivery, or a payment due',
+                helperText: tr('For a short delivery, or a payment due'),
               ),
               onChanged: changed,
             ),
@@ -227,7 +231,7 @@ class _SupplierFormScreenState extends State<SupplierFormScreen> {
                   child: Padding(
                     padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
                     child: Text(
-                      '${same.name} already has this number.',
+                      tr('{name} already has this number.', {'name': same.name}),
                       style: TextStyle(
                         color: theme.colorScheme.onTertiaryContainer,
                       ),
@@ -240,9 +244,9 @@ class _SupplierFormScreenState extends State<SupplierFormScreen> {
               key: const Key('supplierContact'),
               controller: _contact,
               textCapitalization: TextCapitalization.words,
-              decoration: const InputDecoration(
-                labelText: 'Who you deal with there',
-                helperText: 'optional — the person who answers that phone',
+              decoration: InputDecoration(
+                labelText: tr('Who you deal with there'),
+                helperText: tr('optional — the person who answers that phone'),
               ),
               onChanged: changed,
             ),
@@ -251,9 +255,9 @@ class _SupplierFormScreenState extends State<SupplierFormScreen> {
               key: const Key('supplierAddress'),
               controller: _address,
               textCapitalization: TextCapitalization.sentences,
-              decoration: const InputDecoration(
-                labelText: 'Where they are',
-                hintText: 'Merkato, near the bus station',
+              decoration: InputDecoration(
+                labelText: tr('Where they are'),
+                hintText: tr('Merkato, near the bus station'),
                 helperText: 'optional',
               ),
               onChanged: changed,
@@ -265,9 +269,9 @@ class _SupplierFormScreenState extends State<SupplierFormScreen> {
               minLines: 2,
               maxLines: 4,
               textCapitalization: TextCapitalization.sentences,
-              decoration: const InputDecoration(
-                labelText: 'Anything to remember',
-                hintText: 'Delivers on Tuesdays, say',
+              decoration: InputDecoration(
+                labelText: tr('Anything to remember'),
+                hintText: tr('Delivers on Tuesdays, say'),
                 alignLabelWithHint: true,
               ),
               onChanged: changed,
@@ -279,7 +283,7 @@ class _SupplierFormScreenState extends State<SupplierFormScreen> {
                 key: const Key('supplierMore'),
                 onPressed: () => setState(() => _more = !_more),
                 icon: Icon(_more ? Icons.expand_less : Icons.expand_more),
-                label: Text(_more ? 'Fewer details' : 'More details'),
+                label: Text(_more ? tr('Fewer details') : tr('More details')),
               ),
             ),
             if (_more) ...[
@@ -287,9 +291,9 @@ class _SupplierFormScreenState extends State<SupplierFormScreen> {
                 key: const Key('supplierTin'),
                 controller: _tin,
                 keyboardType: TextInputType.number,
-                decoration: const InputDecoration(
-                  labelText: 'Their TIN',
-                  helperText: 'for tax invoices',
+                decoration: InputDecoration(
+                  labelText: tr('Their TIN'),
+                  helperText: tr('for tax invoices'),
                 ),
                 onChanged: changed,
               ),
@@ -297,8 +301,8 @@ class _SupplierFormScreenState extends State<SupplierFormScreen> {
               TextField(
                 key: const Key('supplierTelegram'),
                 controller: _telegram,
-                decoration: const InputDecoration(
-                  labelText: 'Telegram username',
+                decoration: InputDecoration(
+                  labelText: tr('Telegram username'),
                   prefixText: '@',
                 ),
                 onChanged: changed,
@@ -309,8 +313,8 @@ class _SupplierFormScreenState extends State<SupplierFormScreen> {
                 controller: _email,
                 keyboardType: TextInputType.emailAddress,
                 decoration: InputDecoration(
-                  labelText: 'Email',
-                  errorText: _emailRight ? null : 'That is not an email address',
+                  labelText: tr('Email'),
+                  errorText: _emailRight ? null : tr('That is not an email address'),
                 ),
                 onChanged: changed,
               ),

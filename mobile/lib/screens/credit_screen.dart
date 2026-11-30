@@ -7,6 +7,7 @@ import '../core/app_state.dart';
 import '../core/money.dart';
 import '../widgets/common.dart';
 import 'credit_detail_screen.dart';
+import '../l10n/strings.dart';
 import 'home_screen.dart' show owedBy;
 
 /// Who owes what, and what is overdue — or, with [payables], what the shop
@@ -114,7 +115,7 @@ class _CreditScreenState extends State<CreditScreen> {
 
     return ListTile(
       title: Text(row['counterparty_name'] as String? ??
-          (widget.payables ? 'No supplier named' : 'Not named')),
+          (widget.payables ? tr('No supplier named') : tr('Not named'))),
       subtitle: Text(
         '${row['reference']} · '
         '${Money.dueLabel(row['due_date'] as String?, overdue, row['days_overdue'] as int?)}',
@@ -136,11 +137,11 @@ class _CreditScreenState extends State<CreditScreen> {
                 : overdue
                     ? 'critical'
                     : 'warning',
-            label: settled
+            label: tr(settled
                 ? 'paid'
                 : overdue
                     ? 'overdue'
-                    : status.replaceAll('_', ' '),
+                    : status.replaceAll('_', ' ')),
           ),
         ],
       ),
@@ -164,7 +165,7 @@ class _CreditScreenState extends State<CreditScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(widget.payables ? 'What you owe suppliers' : 'Credit'),
+        title: Text(widget.payables ? tr('What you owe suppliers') : tr('Credit')),
       ),
       body: RefreshIndicator(
         onRefresh: _load,
@@ -177,7 +178,7 @@ class _CreditScreenState extends State<CreditScreen> {
                   children: [
                     Expanded(
                       child: StatTile(
-                        label: widget.payables ? 'You owe' : 'Owed to you',
+                        label: widget.payables ? tr('You owe') : tr('Owed to you'),
                         value: Money.format(_summary!['total_outstanding'],
                             currency: currency),
                         note: owedBy(_summary!, toSuppliers: widget.payables),
@@ -185,7 +186,7 @@ class _CreditScreenState extends State<CreditScreen> {
                     ),
                     Expanded(
                       child: StatTile(
-                        label: 'Overdue',
+                        label: tr('Overdue'),
                         value:
                             Money.format(_summary!['overdue'], currency: currency),
                         tone: (Money.parse(_summary!['overdue']) ?? 0) > 0
@@ -203,8 +204,8 @@ class _CreditScreenState extends State<CreditScreen> {
                 textInputAction: TextInputAction.search,
                 decoration: InputDecoration(
                   hintText: widget.payables
-                      ? 'Which supplier?'
-                      : 'Who are you looking for?',
+                      ? tr('Which supplier?')
+                      : tr('Who are you looking for?'),
                   prefixIcon: const Icon(Icons.search),
                   isDense: true,
                   suffixIcon: _search.text.isEmpty
@@ -232,7 +233,7 @@ class _CreditScreenState extends State<CreditScreen> {
                     .map((entry) => Padding(
                           padding: const EdgeInsets.only(right: 8),
                           child: ChoiceChip(
-                            label: Text(entry.$2),
+                            label: Text(tr(entry.$2)),
                             selected: _search.text.trim().isEmpty &&
                                 _view == entry.$1,
                             onSelected: (_) {
@@ -253,18 +254,17 @@ class _CreditScreenState extends State<CreditScreen> {
                 child: Center(child: CircularProgressIndicator()),
               )
             else if (_offline)
-              const EmptyState(
+              EmptyState(
                 icon: Icons.cloud_off,
-                title: 'Credit needs a connection',
+                title: tr('Credit needs a connection'),
                 message:
-                    'Balances are not stored on the phone, so they are never '
-                    'shown out of date.',
+                    tr('Balances are not stored on the phone, so they are never shown out of date.'),
               )
             else if (_items.isEmpty)
-              const EmptyState(
+              EmptyState(
                 icon: Icons.receipt_long_outlined,
-                title: 'Nothing here',
-                message: 'No balances match this view.',
+                title: tr('Nothing here'),
+                message: tr('No balances match this view.'),
               )
             else
               ..._items.map((row) => _row(context, row, currency)),

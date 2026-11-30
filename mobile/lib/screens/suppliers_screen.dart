@@ -12,6 +12,7 @@ import '../widgets/common.dart';
 import 'credit_detail_screen.dart';
 import 'stock_receive_screen.dart';
 import 'supplier_form_screen.dart';
+import '../l10n/strings.dart';
 
 /// Who the shop buys from: find one, see what is owed to them, add one.
 ///
@@ -100,7 +101,7 @@ class _SuppliersScreenState extends State<SuppliersScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Suppliers'),
+        title: Text(tr('Suppliers')),
         actions: [
           if (mayAdd)
             Padding(
@@ -109,7 +110,7 @@ class _SuppliersScreenState extends State<SuppliersScreen> {
                 key: const Key('addSupplier'),
                 onPressed: () => _add(),
                 icon: const Icon(Icons.add_business_outlined),
-                label: const Text('Add'),
+                label: Text(tr('Add')),
               ),
             ),
         ],
@@ -124,7 +125,7 @@ class _SuppliersScreenState extends State<SuppliersScreen> {
                 controller: _search,
                 textInputAction: TextInputAction.search,
                 decoration: InputDecoration(
-                  hintText: 'Name, phone or who you deal with',
+                  hintText: tr('Name, phone or who you deal with'),
                   prefixIcon: const Icon(Icons.search),
                   isDense: true,
                   suffixIcon: typed.isEmpty
@@ -148,11 +149,10 @@ class _SuppliersScreenState extends State<SuppliersScreen> {
               child: _loading
                   ? const Center(child: CircularProgressIndicator())
                   : _offline
-                      ? const EmptyState(
+                      ? EmptyState(
                           icon: Icons.cloud_off,
-                          title: 'Suppliers need a connection',
-                          message: 'Pull down to try again once you are back '
-                              'online.',
+                          title: tr('Suppliers need a connection'),
+                          message: tr('Pull down to try again once you are back online.'),
                         )
                       : RefreshIndicator(
                           onRefresh: _load,
@@ -162,14 +162,11 @@ class _SuppliersScreenState extends State<SuppliersScreen> {
                                     EmptyState(
                                       icon: Icons.local_shipping_outlined,
                                       title: typed.isEmpty
-                                          ? 'No suppliers yet'
-                                          : 'Nobody matches that',
+                                          ? tr('No suppliers yet')
+                                          : tr('Nobody matches that'),
                                       message: typed.isEmpty
-                                          ? 'Add the people you buy from, so '
-                                              'deliveries and what you owe '
-                                              'them say who.'
-                                          : 'Try part of the name or the '
-                                              'number.',
+                                          ? tr('Add the people you buy from, so deliveries and what you owe them say who.')
+                                          : tr('Try part of the name or the number.'),
                                     ),
                                     if (mayAdd)
                                       Padding(
@@ -183,8 +180,9 @@ class _SuppliersScreenState extends State<SuppliersScreen> {
                                           icon: const Icon(
                                               Icons.add_business_outlined),
                                           label: Text(typed.isEmpty
-                                              ? 'Add a supplier'
-                                              : 'Add “$typed” as a new supplier'),
+                                              ? tr('Add a supplier')
+                                              : tr('Add “{name}” as a new supplier',
+                                                  {'name': typed})),
                                         ),
                                       ),
                                   ],
@@ -221,7 +219,8 @@ class _SuppliersScreenState extends State<SuppliersScreen> {
       trailing: owed > 0
           ? StatusChip(
               status: 'warning',
-              label: 'you owe ${Money.format(owed, currency: currency)}',
+              label: tr('you owe {amount}',
+                  {'amount': Money.format(owed, currency: currency)}),
             )
           : const Icon(Icons.chevron_right),
       onTap: () => _open(supplier),
@@ -329,8 +328,8 @@ class _SupplierScreenState extends State<SupplierScreen> {
       opened = false;
     }
     if (!opened) {
-      messenger.showSnackBar(const SnackBar(
-        content: Text('This phone has nothing to open that with.'),
+      messenger.showSnackBar(SnackBar(
+        content: Text(tr('This phone has nothing to open that with.')),
       ));
     }
   }
@@ -353,12 +352,12 @@ class _SupplierScreenState extends State<SupplierScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(supplier?.name ?? 'Supplier'),
+        title: Text(supplier?.name ?? tr('Supplier')),
         actions: [
           if (supplier != null && mayEdit)
             IconButton(
               key: const Key('editSupplier'),
-              tooltip: 'Change their details',
+              tooltip: tr('Change their details'),
               icon: const Icon(Icons.edit_outlined),
               onPressed: () => _edit(supplier),
             ),
@@ -371,11 +370,11 @@ class _SupplierScreenState extends State<SupplierScreen> {
                 ? EmptyState(
                     icon: _offline ? Icons.cloud_off : Icons.search_off,
                     title: _offline
-                        ? 'Suppliers need a connection'
-                        : 'Not found',
+                        ? tr('Suppliers need a connection')
+                        : tr('Not found'),
                     message: _offline
-                        ? 'Pull down to try again once you are back online.'
-                        : _error ?? 'This supplier is no longer there.',
+                        ? tr('Pull down to try again once you are back online.')
+                        : _error ?? tr('This supplier is no longer there.'),
                   )
                 : RefreshIndicator(
                     onRefresh: _load,
@@ -412,15 +411,16 @@ class _SupplierScreenState extends State<SupplierScreen> {
             children: [
               if ((supplier.contactPerson ?? '').isNotEmpty)
                 Text(
-                  'You deal with ${supplier.contactPerson}',
+                  tr('You deal with {name}', {'name': supplier.contactPerson}),
                   style: theme.textTheme.titleMedium,
                 ),
               if (seesOwed) ...[
                 const SizedBox(height: 4),
                 Text(
                   owed > 0
-                      ? 'You owe them ${Money.format(owed, currency: currency)}'
-                      : 'You owe them nothing',
+                      ? tr('You owe them {amount}',
+                          {'amount': Money.format(owed, currency: currency)})
+                      : tr('You owe them nothing'),
                   key: const Key('supplierOwed'),
                   style: theme.textTheme.headlineSmall?.copyWith(
                     fontWeight: FontWeight.w700,
@@ -447,14 +447,14 @@ class _SupplierScreenState extends State<SupplierScreen> {
                     key: const Key('callSupplier'),
                     onPressed: () => _launch(Uri(scheme: 'tel', path: phone)),
                     icon: const Icon(Icons.phone_outlined),
-                    label: Text('Call $phone'),
+                    label: Text(tr('Call {phone}', {'phone': phone})),
                   ),
                 if (telegram.isNotEmpty)
                   OutlinedButton.icon(
                     onPressed: () =>
                         _launch(Uri.parse('https://t.me/$telegram')),
                     icon: const Icon(Icons.send_outlined),
-                    label: const Text('Telegram'),
+                    label: Text(tr('Telegram')),
                   ),
               ],
             ),
@@ -473,7 +473,7 @@ class _SupplierScreenState extends State<SupplierScreen> {
                 if (mounted) await _load();
               },
               icon: const Icon(Icons.inventory_outlined),
-              label: const Text('A delivery from them arrived'),
+              label: Text(tr('A delivery from them arrived')),
             ),
           ),
         if ((supplier.address ?? '').isNotEmpty)
@@ -486,7 +486,7 @@ class _SupplierScreenState extends State<SupplierScreen> {
           ListTile(
             dense: true,
             leading: const Icon(Icons.badge_outlined),
-            title: Text('TIN ${supplier.tin}'),
+            title: Text(tr('TIN {tin}', {'tin': supplier.tin})),
           ),
         if ((supplier.email ?? '').isNotEmpty)
           ListTile(
@@ -502,7 +502,7 @@ class _SupplierScreenState extends State<SupplierScreen> {
           ),
         if (seesOwed && _owed.isNotEmpty) ...[
           const Divider(height: 24),
-          const SectionTitle('What you owe them'),
+          SectionTitle(tr('What you owe them')),
           for (final row in _owed)
             ListTile(
               key: Key('owed-${row['id']}'),
@@ -535,12 +535,13 @@ class _SupplierScreenState extends State<SupplierScreen> {
             (session?.can('cost:view') ?? false)) ...[
           const Divider(height: 24),
           SectionTitle(_deliveries.isEmpty
-              ? 'What they delivered'
-              : 'What they delivered (${_deliveries.length})'),
+              ? tr('What they delivered')
+              : tr('What they delivered ({count})',
+                  {'count': _deliveries.length})),
           if (_deliveries.isEmpty)
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
-              child: Text('Nothing recorded yet.', style: muted),
+              child: Text(tr('Nothing recorded yet.'), style: muted),
             ),
           for (final delivery in shown)
             ListTile(
@@ -553,14 +554,15 @@ class _SupplierScreenState extends State<SupplierScreen> {
                 '${delivery['number']}',
                 Money.dateTime(DateTime.tryParse('${delivery['received_at']}')),
                 if ((Money.parse(delivery['balance_due']) ?? 0) > 0)
-                  '${Money.amount(delivery['balance_due'])} still owed',
+                  tr('{amount} still owed',
+                      {'amount': Money.amount(delivery['balance_due'])}),
               ].where((part) => part.isNotEmpty).join(' · ')),
             ),
           if (_deliveries.length > shown.length)
             Center(
               child: TextButton(
                 onPressed: () => setState(() => _allDeliveries = true),
-                child: Text('Show all ${_deliveries.length}'),
+                child: Text(tr('Show all {count}', {'count': _deliveries.length})),
               ),
             ),
         ],
@@ -579,6 +581,8 @@ class _SupplierScreenState extends State<SupplierScreen> {
         .map((line) =>
             '${line['description']} × ${Money.quantity(line['quantity'])}')
         .join(', ');
-    return lines.length > 2 ? '$named and ${lines.length - 2} more' : named;
+    return lines.length > 2
+        ? tr('{first} and {rest} more', {'first': named, 'rest': lines.length - 2})
+        : named;
   }
 }

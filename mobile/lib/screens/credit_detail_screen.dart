@@ -10,6 +10,7 @@ import '../core/theme.dart';
 import '../widgets/common.dart';
 import 'customers_screen.dart';
 import 'suppliers_screen.dart';
+import '../l10n/strings.dart';
 
 const _methods = <(String, String)>[
   ('cash', 'Cash'),
@@ -179,11 +180,14 @@ class _CreditDetailScreenState extends State<CreditDetailScreen> {
       {...taken, 'idempotency_key': Outbox.newId()},
       (body) {
         final left = Money.parse(body['balance']) ?? 0;
-        return left <= 0
-            ? 'Paid in full. Nothing left on this one.'
-            : '${Money.amount(taken['amount'])} '
-                '${_payable ? 'paid' : 'taken'} · '
-                '${Money.amount(left)} still owing';
+        if (left <= 0) return tr('Paid in full. Nothing left on this one.');
+        final amount = Money.amount(taken['amount']);
+        return [
+          _payable
+              ? tr('{amount} paid', {'amount': amount})
+              : tr('{amount} taken', {'amount': amount}),
+          tr('{amount} still owing', {'amount': Money.amount(left)}),
+        ].join(' · ');
       },
     );
   }
@@ -199,19 +203,18 @@ class _CreditDetailScreenState extends State<CreditDetailScreen> {
     final when = Money.dateTime(DateTime.tryParse('${payment['paid_at']}'));
     final reason = await askForReason(
       context,
-      title: 'Undo this payment?',
-      body: '$amount, $method, $when. '
-          '${_payable ? 'It goes back onto what you owe ${who ?? 'them'}.' : 'It goes back onto what ${who ?? 'they'} ${who == null ? 'owe' : 'owes'}.'}',
-      label: 'Why?',
-      hint: 'Taken twice by mistake, say',
-      confirm: 'Undo it',
+      title: tr('Undo this payment?'),
+      body: '$amount, $method, $when. ${_payable ? (who == null ? tr('It goes back onto what you owe them.') : tr('It goes back onto what you owe {name}.', {'name': who})) : (who == null ? tr('It goes back onto what they owe.') : tr('It goes back onto what {name} owes.', {'name': who}))}',
+      label: tr('Why?'),
+      hint: tr('Taken twice by mistake, say'),
+      confirm: tr('Undo it'),
       minLength: 3,
     );
     if (reason == null || !mounted) return;
     await _post(
       '/credit/payments/${payment['id']}/reverse',
       {'reason': reason},
-      (_) => 'Undone. $amount is owing again.',
+      (_) => tr('Undone. {amount} is owing again.', {'amount': amount}),
     );
   }
 
@@ -229,7 +232,7 @@ class _CreditDetailScreenState extends State<CreditDetailScreen> {
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 0, 20, 4),
               child: Text(
-                'When should it be paid?',
+                tr('When should it be paid?'),
                 style: Theme.of(sheet).textTheme.titleMedium,
               ),
             ),
@@ -239,7 +242,7 @@ class _CreditDetailScreenState extends State<CreditDetailScreen> {
                 children: [
                   for (final entry in _duePresets)
                     ListTile(
-                      title: Text(entry.$2),
+                      title: Text(tr(entry.$2)),
                       onTap: () => Navigator.of(sheet).pop(entry.$1),
                     ),
                 ],
@@ -253,7 +256,7 @@ class _CreditDetailScreenState extends State<CreditDetailScreen> {
     await _post(
       '/credit/transactions/${widget.transactionId}/due-date',
       {'due_date_preset': preset},
-      (_) => 'Due date moved.',
+      (_) => tr('Due date moved.'),
       method: 'PATCH',
     );
   }
@@ -269,7 +272,7 @@ class _CreditDetailScreenState extends State<CreditDetailScreen> {
     await _post(
       '/credit/transactions/${widget.transactionId}/activities',
       logged,
-      (_) => 'Noted. This does not change the balance.',
+      (_) => tr('Noted. This does not change the balance.'),
     );
   }
 
@@ -296,8 +299,7 @@ class _CreditDetailScreenState extends State<CreditDetailScreen> {
     } on ApiException catch (exception) {
       if (!mounted) return;
       setState(() => _error = exception.isNetworkError
-          ? 'No connection. Money owed is never kept on the phone, so this '
-              'has to wait until you are back online.'
+          ? tr('No connection. Money owed is never kept on the phone, so this has to wait until you are back online.')
           : exception.message);
     }
   }
@@ -308,7 +310,8 @@ class _CreditDetailScreenState extends State<CreditDetailScreen> {
     final messenger = ScaffoldMessenger.of(context);
     final uri = Uri(scheme: 'tel', path: number);
     if (!await launchUrl(uri)) {
-      messenger.showSnackBar(SnackBar(content: Text('Call $number')));
+      messenger.showSnackBar(
+          SnackBar(content: Text(tr('Call {phone}', {'phone': number}))));
     }
   }
 
@@ -325,7 +328,7 @@ class _CreditDetailScreenState extends State<CreditDetailScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(_row?['counterparty_name'] as String? ?? 'Credit'),
+        title: Text(_row?['counterparty_name'] as String? ?? tr('Credit')),
         actions: [
           // Who they are, everything they owe and what they have bought —
           // a debt is one sale, and the decision is about the person.
@@ -333,7 +336,7 @@ class _CreditDetailScreenState extends State<CreditDetailScreen> {
               (state.session?.can('customer:view') ?? false))
             IconButton(
               key: const Key('openCustomer'),
-              tooltip: 'Their details',
+              tooltip: tr('Their details'),
               icon: const Icon(Icons.person_outline),
               onPressed: () => Navigator.of(context).push<void>(
                 MaterialPageRoute(
@@ -345,7 +348,7 @@ class _CreditDetailScreenState extends State<CreditDetailScreen> {
               (state.session?.can('supplier:view') ?? false))
             IconButton(
               key: const Key('openSupplier'),
-              tooltip: 'Their details',
+              tooltip: tr('Their details'),
               icon: const Icon(Icons.local_shipping_outlined),
               onPressed: () => Navigator.of(context).push<void>(
                 MaterialPageRoute(
@@ -359,18 +362,17 @@ class _CreditDetailScreenState extends State<CreditDetailScreen> {
         child: _loading
             ? const Center(child: CircularProgressIndicator())
             : _offline
-                ? const EmptyState(
+                ? EmptyState(
                     icon: Icons.cloud_off,
-                    title: 'Credit needs a connection',
+                    title: tr('Credit needs a connection'),
                     message:
-                        'A balance is never kept on the phone, so it is '
-                        'never shown — or changed — out of date.',
+                        tr('A balance is never kept on the phone, so it is never shown — or changed — out of date.'),
                   )
                 : _row == null
-                    ? const EmptyState(
+                    ? EmptyState(
                         icon: Icons.search_off,
-                        title: 'Not found',
-                        message: 'This balance is no longer there.',
+                        title: tr('Not found'),
+                        message: tr('This balance is no longer there.'),
                       )
                     : _body(context, currency, mayTake),
       ),
@@ -403,7 +405,7 @@ class _CreditDetailScreenState extends State<CreditDetailScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  _settled ? 'Nothing owing' : Money.format(_balance, currency: currency),
+                  _settled ? tr('Nothing owing') : Money.format(_balance, currency: currency),
                   style: theme.textTheme.displaySmall?.copyWith(
                     fontWeight: FontWeight.w700,
                     color: _settled
@@ -415,7 +417,7 @@ class _CreditDetailScreenState extends State<CreditDetailScreen> {
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  _settled ? 'Paid in full' : due,
+                  _settled ? tr('Paid in full') : due,
                   style: theme.textTheme.titleSmall?.copyWith(
                     color: overdue && !_settled
                         ? theme.colorScheme.error
@@ -427,8 +429,7 @@ class _CreditDetailScreenState extends State<CreditDetailScreen> {
                 Text(
                   // Where it came from and how far along it is, so the
                   // balance is not a figure out of nowhere.
-                  '${row['reference']} · '
-                  '${Money.amount(paid)} paid of ${Money.amount(original)}',
+                  '${row['reference']} · ${tr('{paid} paid of {total}', {'paid': Money.amount(paid), 'total': Money.amount(original)})}',
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: theme.colorScheme.onSurfaceVariant,
                   ),
@@ -443,12 +444,20 @@ class _CreditDetailScreenState extends State<CreditDetailScreen> {
                   const SizedBox(height: 8),
                   Text(
                     _payable
-                        ? 'You owe them ${Money.format(_elsewhere, currency: currency)} '
-                            'more on '
-                            '${_alsoOwes.length == 1 ? 'one other delivery' : '${_alsoOwes.length} other deliveries'}'
+                        ? _alsoOwes.length == 1
+                            ? tr('You owe them {amount} more on one other delivery',
+                                {'amount': Money.format(_elsewhere, currency: currency)})
+                            : tr('You owe them {amount} more on {count} other deliveries', {
+                                'amount': Money.format(_elsewhere, currency: currency),
+                                'count': _alsoOwes.length,
+                              })
                         : _alsoOwes.length == 1
-                            ? 'Also owes ${Money.format(_elsewhere, currency: currency)} on one other sale'
-                            : 'Also owes ${Money.format(_elsewhere, currency: currency)} on ${_alsoOwes.length} other sales',
+                            ? tr('Also owes {amount} on one other sale',
+                                {'amount': Money.format(_elsewhere, currency: currency)})
+                            : tr('Also owes {amount} on {count} other sales', {
+                                'amount': Money.format(_elsewhere, currency: currency),
+                                'count': _alsoOwes.length,
+                              }),
                     style: theme.textTheme.bodyMedium?.copyWith(
                       fontWeight: FontWeight.w600,
                     ),
@@ -473,7 +482,7 @@ class _CreditDetailScreenState extends State<CreditDetailScreen> {
                 key: const Key('takePayment'),
                 onPressed: _takePayment,
                 icon: const Icon(Icons.payments_outlined),
-                label: Text(_payable ? 'Pay them' : 'Take a payment'),
+                label: Text(_payable ? tr('Pay them') : tr('Take a payment')),
               ),
             ),
           Padding(
@@ -498,21 +507,21 @@ class _CreditDetailScreenState extends State<CreditDetailScreen> {
                   TextButton.icon(
                     onPressed: _logFollowUp,
                     icon: const Icon(Icons.edit_note_outlined),
-                    label: const Text('Log a call'),
+                    label: Text(tr('Log a call')),
                   ),
                 if (!_settled && (session?.can('credit:duedate') ?? false))
                   TextButton.icon(
                     onPressed: _changeDueDate,
                     icon: const Icon(Icons.event_outlined),
-                    label: const Text('Change the date'),
+                    label: Text(tr('Change the date')),
                   ),
               ],
             ),
           ),
           const Divider(height: 1),
-          _section(context, 'Paid so far'),
+          _section(context, tr('Paid so far')),
           if (_payments.isEmpty)
-            _muted(context, 'Nothing has been paid yet.')
+            _muted(context, tr('Nothing has been paid yet.'))
           else
             for (final payment in _payments)
               ListTile(
@@ -539,7 +548,9 @@ class _CreditDetailScreenState extends State<CreditDetailScreen> {
                     Money.dateTime(DateTime.tryParse('${payment['paid_at']}')),
                     if (payment['reference'] != null) '${payment['reference']}',
                     if (payment['is_reversed'] as bool? ?? false)
-                      'undone — ${payment['reversal_reason'] ?? 'no reason given'}',
+                      tr('undone — {reason}', {
+                        'reason': payment['reversal_reason'] ?? tr('no reason given'),
+                      }),
                   ].join(' · '),
                 ),
                 // Undoing is the same permission as taking: whoever may
@@ -548,7 +559,7 @@ class _CreditDetailScreenState extends State<CreditDetailScreen> {
                     ? TextButton(
                         key: Key('undoPayment-${payment['id']}'),
                         onPressed: () => _undoPayment(payment),
-                        child: const Text('Undo'),
+                        child: Text(tr('Undo')),
                       )
                     : null,
               ),
@@ -556,10 +567,10 @@ class _CreditDetailScreenState extends State<CreditDetailScreen> {
           // shop owes has none, and an empty heading about them is noise.
           if (!_payable || _activities.isNotEmpty) ...[
             const Divider(height: 1),
-            _section(context, 'What has been said'),
+            _section(context, tr('What has been said')),
           ],
           if (_activities.isEmpty && !_payable)
-            _muted(context, 'Nothing logged yet.')
+            _muted(context, tr('Nothing logged yet.'))
           else
             for (final activity in _activities)
               ListTile(
@@ -570,8 +581,14 @@ class _CreditDetailScreenState extends State<CreditDetailScreen> {
                     Money.dateTime(
                         DateTime.tryParse('${activity['occurred_at']}')),
                     if (activity['promised_amount'] != null)
-                      'promised ${Money.amount(activity['promised_amount'])}'
-                          '${activity['promised_date'] != null ? ' by ${activity['promised_date']}' : ''}',
+                      activity['promised_date'] != null
+                          ? tr('promised {amount} by {date}', {
+                              'amount': Money.amount(activity['promised_amount']),
+                              'date': activity['promised_date'],
+                            })
+                          : tr('promised {amount}', {
+                              'amount': Money.amount(activity['promised_amount']),
+                            }),
                     if ((activity['note'] as String?)?.isNotEmpty ?? false)
                       '${activity['note']}',
                   ].join(' · '),
@@ -597,17 +614,17 @@ class _CreditDetailScreenState extends State<CreditDetailScreen> {
         ),
       );
 
-  static String _methodLabel(String? method) => _methods
-      .where((entry) => entry.$1 == method)
-      .map((entry) => entry.$2)
-      .firstOrNull ??
-      (method ?? '');
+  static String _methodLabel(String? method) => tr(_methods
+          .where((entry) => entry.$1 == method)
+          .map((entry) => entry.$2)
+          .firstOrNull ??
+      (method ?? '').replaceAll('_', ' '));
 
-  static String _followUpLabel(String? kind) => _followUps
-      .where((entry) => entry.$1 == kind)
-      .map((entry) => entry.$2)
-      .firstOrNull ??
-      (kind ?? '').replaceAll('_', ' ');
+  static String _followUpLabel(String? kind) => tr(_followUps
+          .where((entry) => entry.$1 == kind)
+          .map((entry) => entry.$2)
+          .firstOrNull ??
+      (kind ?? '').replaceAll('_', ' '));
 }
 
 /// Money across the counter: how much, and how it came.
@@ -680,10 +697,13 @@ class _PaymentSheetState extends State<_PaymentSheet> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(widget.paying ? 'Pay them' : 'Take a payment',
+                    Text(widget.paying ? tr('Pay them') : tr('Take a payment'),
                         style: theme.textTheme.titleMedium),
                     Text(
-                      '${Money.format(widget.balance, currency: widget.currency)} owing',
+                      tr('{amount} owing', {
+                        'amount': Money.format(widget.balance,
+                            currency: widget.currency),
+                      }),
                       style: theme.textTheme.bodySmall?.copyWith(
                         color: theme.colorScheme.onSurfaceVariant,
                       ),
@@ -702,12 +722,12 @@ class _PaymentSheetState extends State<_PaymentSheet> {
                   FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),
                 ],
                 decoration: InputDecoration(
-                  labelText: 'How much',
+                  labelText: tr('How much'),
                   suffixText: widget.currency,
                   errorText: over
                       ? widget.paying
-                          ? 'More than is owed. Pay the balance, or less.'
-                          : 'More than is owed. Take the balance, or less.'
+                          ? tr('More than is owed. Pay the balance, or less.')
+                          : tr('More than is owed. Take the balance, or less.')
                       : null,
                 ),
                 onChanged: (_) => setState(() {}),
@@ -725,7 +745,7 @@ class _PaymentSheetState extends State<_PaymentSheet> {
                         ),
                       ),
                     ActionChip(
-                      label: const Text('All of it'),
+                      label: Text(tr('All of it')),
                       onPressed: () => setState(
                         () => _amount.text = Money.plain(widget.balance),
                       ),
@@ -738,11 +758,11 @@ class _PaymentSheetState extends State<_PaymentSheet> {
                 isExpanded: true,
                 value: _method,
                 decoration: InputDecoration(
-                  labelText: widget.paying ? 'How you paid' : 'How it came',
+                  labelText: widget.paying ? tr('How you paid') : tr('How it came'),
                 ),
                 items: [
                   for (final entry in _methods)
-                    DropdownMenuItem(value: entry.$1, child: Text(entry.$2)),
+                    DropdownMenuItem(value: entry.$1, child: Text(tr(entry.$2))),
                 ],
                 onChanged: (value) =>
                     setState(() => _method = value ?? 'cash'),
@@ -750,9 +770,9 @@ class _PaymentSheetState extends State<_PaymentSheet> {
               const SizedBox(height: 12),
               TextField(
                 controller: _note,
-                decoration: const InputDecoration(
-                  labelText: 'Note',
-                  hintText: 'optional — a receipt number, say',
+                decoration: InputDecoration(
+                  labelText: tr('Note'),
+                  hintText: tr('optional — a receipt number, say'),
                 ),
               ),
               const SizedBox(height: 16),
@@ -769,12 +789,19 @@ class _PaymentSheetState extends State<_PaymentSheet> {
                 child: Text(
                   _typed <= 0
                       ? widget.paying
-                          ? 'Type what you paid'
-                          : 'Type what they handed over'
+                          ? tr('Type what you paid')
+                          : tr('Type what they handed over')
                       : over
-                          ? 'That is more than is owed'
-                          : '${widget.paying ? 'Pay' : 'Take'} '
-                              '${Money.format(_typed, currency: widget.currency)}',
+                          ? tr('That is more than is owed')
+                          : widget.paying
+                              ? tr('Pay {amount}', {
+                                  'amount': Money.format(_typed,
+                                      currency: widget.currency),
+                                })
+                              : tr('Take {amount}', {
+                                  'amount': Money.format(_typed,
+                                      currency: widget.currency),
+                                }),
                 ),
               ),
             ],
@@ -824,7 +851,7 @@ class _FollowUpSheetState extends State<_FollowUpSheet> {
               Padding(
                 padding: const EdgeInsets.fromLTRB(4, 0, 4, 12),
                 child: Text(
-                  'What happened?',
+                  tr('What happened?'),
                   style: theme.textTheme.titleMedium,
                 ),
               ),
@@ -833,7 +860,7 @@ class _FollowUpSheetState extends State<_FollowUpSheet> {
                 children: [
                   for (final entry in _followUps)
                     ChoiceChip(
-                      label: Text(entry.$2),
+                      label: Text(tr(entry.$2)),
                       selected: _kind == entry.$1,
                       showCheckmark: false,
                       onSelected: (_) => setState(() => _kind = entry.$1),
@@ -849,18 +876,18 @@ class _FollowUpSheetState extends State<_FollowUpSheet> {
                   inputFormatters: [
                     FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),
                   ],
-                  decoration: const InputDecoration(
-                    labelText: 'How much did they promise',
-                    hintText: 'optional',
+                  decoration: InputDecoration(
+                    labelText: tr('How much did they promise'),
+                    hintText: tr('optional'),
                   ),
                 ),
               ],
               const SizedBox(height: 12),
               TextField(
                 controller: _note,
-                decoration: const InputDecoration(
-                  labelText: 'Note',
-                  hintText: 'optional — what they said',
+                decoration: InputDecoration(
+                  labelText: tr('Note'),
+                  hintText: tr('optional — what they said'),
                 ),
               ),
               const SizedBox(height: 16),
@@ -872,7 +899,7 @@ class _FollowUpSheetState extends State<_FollowUpSheet> {
                   if (promising && _promised.text.trim().isNotEmpty)
                     'promised_amount': _promised.text.trim(),
                 }),
-                child: const Text('Log it'),
+                child: Text(tr('Log it')),
               ),
             ],
           ),
