@@ -85,6 +85,16 @@ void main() {
       currentLanguage = AppLanguage.am;
       expect(tr('Nobody has translated this'), 'Nobody has translated this');
     });
+
+    test('never shows a |context, which only tells two Amharic words apart',
+        () {
+      expect(tr('Change|money'), 'Change');
+      expect(tr('Untranslated|anything'), 'Untranslated');
+      currentLanguage = AppLanguage.am;
+      expect(tr('Change|money'), 'መልስ', reason: 'the money handed back');
+      expect(tr('Change'), 'ይቀይሩ', reason: 'the button');
+      expect(tr('Untranslated|anything'), 'Untranslated');
+    });
   });
 
   test('dates use Amharic month names in Amharic', () async {

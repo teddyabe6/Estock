@@ -35,10 +35,16 @@ AppLanguage currentLanguage = AppLanguage.en;
 ///
 /// The English is the key, which keeps the code readable and makes a
 /// missing translation fall back to English rather than to nothing.
+///
+/// Where one English word is two in Amharic, a `|context` after it tells
+/// them apart — `tr('Change|money')` is the money handed back, መልስ, where
+/// `tr('Change')` is the button, ይቀይሩ. English shows only the word.
 String tr(String english, [Map<String, Object?> args = const {}]) {
+  final bar = english.indexOf('|');
+  final plain = bar == -1 ? english : english.substring(0, bar);
   var text = currentLanguage == AppLanguage.am
-      ? (amharic[english] ?? english)
-      : english;
+      ? (amharic[english] ?? plain)
+      : plain;
   args.forEach((name, value) {
     text = text.replaceAll('{$name}', '${value ?? ''}');
   });

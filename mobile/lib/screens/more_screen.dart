@@ -6,6 +6,7 @@ import '../core/server_address.dart';
 import '../core/theme.dart';
 import '../widgets/common.dart';
 import 'sales_history_screen.dart';
+import '../l10n/strings.dart';
 
 /// Everything that does not earn a place in the bottom bar (PRD 7).
 class MoreScreen extends StatelessWidget {
@@ -22,11 +23,11 @@ class MoreScreen extends StatelessWidget {
     final shop = <Widget>[
       ListTile(
         leading: IconBadge(Icons.notifications_none, colour: palette.warn),
-        title: const Text('Notifications'),
+        title: Text(tr('Notifications')),
         subtitle: Text(
           state.unreadNotifications > 0
-              ? '${state.unreadNotifications} waiting'
-              : 'Requests, questions and low-stock warnings',
+              ? tr('{count} waiting', {'count': state.unreadNotifications})
+              : tr('Requests, questions and low-stock warnings'),
         ),
         trailing: state.unreadNotifications > 0
             ? Badge.count(count: state.unreadNotifications)
@@ -41,8 +42,8 @@ class MoreScreen extends StatelessWidget {
             Icons.receipt_long_outlined,
             colour: theme.colorScheme.primary,
           ),
-          title: const Text('Sales'),
-          subtitle: const Text('Find a sale, its receipt or a refund'),
+          title: Text(tr('Sales')),
+          subtitle: Text(tr('Find a sale, its receipt or a refund')),
           trailing: const Icon(Icons.chevron_right),
           onTap: () => Navigator.of(context).push(
             MaterialPageRoute(builder: (_) => const SalesHistoryScreen()),
@@ -52,8 +53,8 @@ class MoreScreen extends StatelessWidget {
         ListTile(
           key: const Key('moreCustomers'),
           leading: IconBadge(Icons.people_outline, colour: palette.info),
-          title: const Text('Customers'),
-          subtitle: const Text('Who they are, what they bought, what they owe'),
+          title: Text(tr('Customers')),
+          subtitle: Text(tr('Who they are, what they bought, what they owe')),
           trailing: const Icon(Icons.chevron_right),
           onTap: () => Navigator.of(context).pushNamed('/customers'),
         ),
@@ -61,8 +62,8 @@ class MoreScreen extends StatelessWidget {
         ListTile(
           key: const Key('moreSuppliers'),
           leading: const IconBadge(Icons.local_shipping_outlined, colour: violet),
-          title: const Text('Suppliers'),
-          subtitle: const Text('Who you buy from, and what you owe them'),
+          title: Text(tr('Suppliers')),
+          subtitle: Text(tr('Who you buy from, and what you owe them')),
           trailing: const Icon(Icons.chevron_right),
           onTap: () => Navigator.of(context).pushNamed('/suppliers'),
         ),
@@ -70,26 +71,38 @@ class MoreScreen extends StatelessWidget {
 
     final device = <Widget>[
       ListTile(
+        key: const Key('moreLanguage'),
+        leading: IconBadge(Icons.translate, colour: theme.colorScheme.primary),
+        title: Text(tr('Language')),
+        subtitle: Text(state.language.name),
+        trailing: const Icon(Icons.chevron_right),
+        onTap: () => _chooseLanguage(context, state),
+      ),
+      ListTile(
         leading: IconBadge(
           state.sync.isOnline ? Icons.cloud_done_outlined : Icons.cloud_off,
           colour: state.sync.hasUnsyncedWork ? palette.warn : palette.good,
         ),
-        title: const Text('Waiting to sync'),
+        title: Text(tr('Waiting to sync')),
         subtitle: Text(
           state.sync.hasUnsyncedWork
-              ? '${state.sync.pendingCount} waiting, ${state.sync.rejectedCount} need attention'
-              : 'Everything is synced',
+              ? tr('{waiting} waiting, {attention} need attention', {
+                  'waiting': state.sync.pendingCount,
+                  'attention': state.sync.rejectedCount,
+                })
+              : tr('Everything is synced'),
         ),
         trailing: const Icon(Icons.chevron_right),
         onTap: () => Navigator.of(context).pushNamed('/pending'),
       ),
       ListTile(
         leading: IconBadge(Icons.download_outlined, colour: palette.info),
-        title: const Text('Update offline catalogue'),
+        title: Text(tr('Update offline catalogue')),
         subtitle: Text(
           state.catalogueFetchedAt == null
-              ? 'Never updated'
-              : 'Last updated ${Money.dateTime(state.catalogueFetchedAt)}',
+              ? tr('Never updated')
+              : tr('Last updated {when}',
+                  {'when': Money.dateTime(state.catalogueFetchedAt)}),
         ),
         onTap: () async {
           final messenger = ScaffoldMessenger.of(context);
@@ -98,8 +111,8 @@ class MoreScreen extends StatelessWidget {
             SnackBar(
               content: Text(
                 state.sync.isOnline
-                    ? 'Catalogue updated.'
-                    : 'Still offline — the saved catalogue is unchanged.',
+                    ? tr('Catalogue updated.')
+                    : tr('Still offline — the saved catalogue is unchanged.'),
               ),
             ),
           );
@@ -112,9 +125,10 @@ class MoreScreen extends StatelessWidget {
         ListTile(
           key: const Key('moreServer'),
           leading: IconBadge(Icons.dns_outlined, colour: palette.muted),
-          title: const Text('Server'),
+          title: Text(tr('Server')),
           subtitle: Text(
-            '${serverLabel(state.server)} · sign out to use another',
+            tr('{server} · sign out to use another',
+                {'server': serverLabel(state.server)}),
           ),
         ),
     ];
@@ -139,7 +153,7 @@ class MoreScreen extends StatelessWidget {
                       children: [
                         Text(session.fullName, style: theme.textTheme.titleMedium),
                         Text(
-                          '${session.role.replaceAll('_', ' ')} · ${session.tenantName}',
+                          '${tr(session.role.replaceAll('_', ' '))} · ${session.tenantName}',
                           style: theme.textTheme.bodySmall,
                         ),
                       ],
@@ -149,10 +163,10 @@ class MoreScreen extends StatelessWidget {
               ),
             ),
           ),
-        const SectionTitle('Your shop'),
+        SectionTitle(tr('Your shop')),
         TileGroup(dividerIndent: 70, children: shop),
         if (session?.can('credit:view') ?? false) ...[
-          const SectionTitle('Credit'),
+          SectionTitle(tr('Credit')),
           TileGroup(
             dividerIndent: 70,
             children: [
@@ -161,15 +175,15 @@ class MoreScreen extends StatelessWidget {
                   Icons.account_balance_wallet_outlined,
                   colour: palette.good,
                 ),
-                title: const Text('Receivables'),
-                subtitle: const Text('What customers owe you'),
+                title: Text(tr('Receivables')),
+                subtitle: Text(tr('What customers owe you')),
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () => Navigator.of(context).pushNamed('/credit'),
               ),
             ],
           ),
         ],
-        const SectionTitle('This device'),
+        SectionTitle(tr('This device')),
         TileGroup(dividerIndent: 70, children: device),
         const SizedBox(height: 12),
         TileGroup(
@@ -177,11 +191,11 @@ class MoreScreen extends StatelessWidget {
             ListTile(
               leading: IconBadge(Icons.logout, colour: theme.colorScheme.error),
               title: Text(
-                'Sign out',
+                tr('Sign out'),
                 style: TextStyle(color: theme.colorScheme.error),
               ),
               subtitle: state.sync.hasUnsyncedWork
-                  ? const Text('Unsynced work is kept on this device')
+                  ? Text(tr('Unsynced work is kept on this device'))
                   : null,
               onTap: () => _confirmSignOut(context, state),
             ),
@@ -191,27 +205,62 @@ class MoreScreen extends StatelessWidget {
     );
   }
 
+  /// English or Amharic, each named in itself so whoever cannot read the
+  /// one on screen can still find their own.
+  Future<void> _chooseLanguage(BuildContext context, AppState state) async {
+    final chosen = await showModalBottomSheet<AppLanguage>(
+      context: context,
+      showDragHandle: true,
+      builder: (sheet) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+              child: Text(
+                tr('Choose a language'),
+                style: Theme.of(sheet).textTheme.titleMedium,
+              ),
+            ),
+            for (final language in AppLanguage.values)
+              RadioListTile<AppLanguage>(
+                key: Key('language-${language.locale.languageCode}'),
+                value: language,
+                groupValue: state.language,
+                title: Text(language.name),
+                onChanged: (picked) => Navigator.of(sheet).pop(picked),
+              ),
+            const SizedBox(height: 8),
+          ],
+        ),
+      ),
+    );
+    if (chosen != null && chosen != state.language) {
+      await state.setLanguage(chosen);
+    }
+  }
+
   Future<void> _confirmSignOut(BuildContext context, AppState state) async {
     final unsynced = state.sync.hasUnsyncedWork;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Sign out?'),
+        title: Text(tr('Sign out?')),
         content: Text(
           unsynced
-              ? 'You have work that has not synced yet. It stays on this device '
-                  'and will sync after you sign in again.'
-              : 'You will need a connection to sign back in.',
+              ? tr('You have work that has not synced yet. It stays on this device and will sync after you sign in again.')
+              : tr('You will need a connection to sign back in.'),
         ),
         actions: [
           DialogActions(
             back: OutlinedButton(
               onPressed: () => Navigator.of(context).pop(false),
-              child: const Text('Cancel'),
+              child: Text(tr('Cancel')),
             ),
             confirm: FilledButton(
               onPressed: () => Navigator.of(context).pop(true),
-              child: const Text('Sign out'),
+              child: Text(tr('Sign out')),
             ),
           ),
         ],

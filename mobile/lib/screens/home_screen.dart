@@ -8,6 +8,7 @@ import '../models/stock.dart';
 import '../widgets/common.dart';
 import 'sales_history_screen.dart';
 import 'stock_product_screen.dart';
+import '../l10n/strings.dart';
 
 /// Today's figures and what needs attention.
 ///
@@ -85,10 +86,13 @@ class _HomeScreenState extends State<HomeScreen> {
         const Key('homeOrders'),
         Icons.storefront_outlined,
         palette.warn,
-        '${countOf(orders, 'online order')} ${orders == 1 ? 'needs' : 'need'} you',
+        orders == 1
+            ? tr('1 online order needs you')
+            : tr('{count} online orders need you', {'count': orders}),
         slips > 0
-            ? '${countOf(slips, 'customer')} ${slips == 1 ? 'says' : 'say'} '
-                'they have paid'
+            ? (slips == 1
+                ? tr('1 customer says they have paid')
+                : tr('{count} customers say they have paid', {'count': slips}))
             : null,
         '/shop',
       );
@@ -98,7 +102,8 @@ class _HomeScreenState extends State<HomeScreen> {
         const Key('homeQuestions'),
         Icons.help_outline,
         palette.info,
-        '${countOf(state.shopQuestions, 'question')} from customers',
+        tr('{questions} from customers',
+            {'questions': countOf(state.shopQuestions, 'question')}),
         null,
         '/shop',
       );
@@ -108,14 +113,15 @@ class _HomeScreenState extends State<HomeScreen> {
         const Key('homeTransfers'),
         Icons.move_down_outlined,
         theme.colorScheme.primary,
-        '${countOf(state.transfersNeedingMe, 'stock transfer')} to answer',
+        tr('{transfers} to answer',
+            {'transfers': countOf(state.transfersNeedingMe, 'stock transfer')}),
         null,
         '/stock/transfers',
       );
     }
     if (rows.isEmpty) return const [];
     return [
-      const SectionTitle('Waiting for you'),
+      SectionTitle(tr('Waiting for you')),
       TileGroup(dividerIndent: 70, children: rows),
     ];
   }
@@ -152,26 +158,25 @@ class _HomeScreenState extends State<HomeScreen> {
           if (_loading)
             const SizedBox.shrink()
           else if (_offline && _dashboard == null)
-            const EmptyState(
+            EmptyState(
               icon: Icons.cloud_off,
-              title: 'Today\'s figures need a connection',
+              title: tr('Today\'s figures need a connection'),
               message:
-                  'You can still record sales and look up stock. Figures update '
-                  'when you are back online.',
+                  tr('You can still record sales and look up stock. Figures update when you are back online.'),
             )
           else ...[
             if (receivables != null) ...[
               SectionTitle(
-                'Money owed',
+                tr('Money owed'),
                 trailing: TextButton(
                   onPressed: () => Navigator.of(context).pushNamed('/credit'),
-                  child: const Text('See all'),
+                  child: Text(tr('See all')),
                 ),
               ),
               _grid(context, [
                 StatTile(
                   icon: Icons.account_balance_wallet_outlined,
-                  label: 'Customers owe you',
+                  label: tr('Customers owe you'),
                   value: Money.format(receivables['total_outstanding'],
                       currency: currency),
                   note: owedBy(receivables),
@@ -182,7 +187,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   accent: (Money.parse(receivables['overdue']) ?? 0) > 0
                       ? Theme.of(context).colorScheme.error
                       : context.palette.muted,
-                  label: 'Overdue',
+                  label: tr('Overdue'),
                   value: Money.format(receivables['overdue'], currency: currency),
                   tone: (Money.parse(receivables['overdue']) ?? 0) > 0
                       ? Theme.of(context).colorScheme.error
@@ -197,7 +202,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     key: const Key('homePayables'),
                     icon: Icons.local_shipping_outlined,
                     accent: context.palette.warn,
-                    label: 'You owe suppliers',
+                    label: tr('You owe suppliers'),
                     value: Money.format(payables['total_outstanding'],
                         currency: currency),
                     note: owedBy(payables, toSuppliers: true),
@@ -207,13 +212,13 @@ class _HomeScreenState extends State<HomeScreen> {
               ]),
             ],
             SectionTitle(
-              'Low stock',
+              tr('Low stock'),
               trailing: lowStock.isEmpty || !maySeeStock
                   ? null
                   : TextButton(
                       onPressed: () =>
                           Navigator.of(context).pushNamed('/stock/low'),
-                      child: const Text('See all'),
+                      child: Text(tr('See all')),
                     ),
             ),
             if (lowStock.isEmpty)
@@ -224,7 +229,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       Icons.check_rounded,
                       colour: context.palette.good,
                     ),
-                    title: const Text('Nothing needs restocking right now.'),
+                    title: Text(tr('Nothing needs restocking right now.')),
                   ),
                 ],
               )
@@ -257,8 +262,10 @@ class _HomeScreenState extends State<HomeScreen> {
                   subtitle: Text(
                     [
                       if (state.hasManyBranches && branch != null) branch,
-                      '${Money.quantity(row['quantity'])} '
-                          '${unit ?? ''} left'.replaceAll('  ', ' '),
+                      tr('{quantity} {unit} left', {
+                        'quantity': Money.quantity(row['quantity']),
+                        'unit': unit ?? '',
+                      }).replaceAll('  ', ' '),
                     ].join(' · '),
                   ),
                   trailing: StatusChip(
@@ -304,10 +311,10 @@ class _HomeScreenState extends State<HomeScreen> {
     final firstName = (session?.fullName ?? '').trim().split(' ').first;
     final hour = DateTime.now().hour;
     final greeting = hour < 12
-        ? 'Good morning'
+        ? tr('Good morning')
         : hour < 17
-            ? 'Good afternoon'
-            : 'Good evening';
+            ? tr('Good afternoon')
+            : tr('Good evening');
     final soft = Colors.white.withValues(alpha: 0.78);
 
     Widget figure(String value, String label) => Expanded(
@@ -346,12 +353,12 @@ class _HomeScreenState extends State<HomeScreen> {
     final figures = today == null
         ? const <Widget>[]
         : [
-            figure('${today['sale_count'] ?? 0}', 'sales made'),
-            figure(Money.quantity(today['items_sold']), 'items sold'),
+            figure('${today['sale_count'] ?? 0}', tr('sales made')),
+            figure(Money.quantity(today['items_sold']), tr('items sold')),
             if (today['gross_profit'] != null)
               figure(
                 Money.format(today['gross_profit'], currency: currency),
-                'profit',
+                tr('profit'),
               ),
           ];
 
@@ -383,7 +390,10 @@ class _HomeScreenState extends State<HomeScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  firstName.isEmpty ? greeting : '$greeting, $firstName',
+                  firstName.isEmpty
+                      ? greeting
+                      : tr('{greeting}, {name}',
+                          {'greeting': greeting, 'name': firstName}),
                   style: theme.textTheme.labelMedium?.copyWith(color: soft),
                 ),
                 const SizedBox(height: 2),
@@ -394,13 +404,13 @@ class _HomeScreenState extends State<HomeScreen> {
                   style: theme.textTheme.titleLarge?.copyWith(color: Colors.white),
                 ),
                 Text(
-                  'Today, ${Money.date(DateTime.now())}',
+                  tr('Today, {date}', {'date': Money.date(DateTime.now())}),
                   style: theme.textTheme.bodySmall?.copyWith(color: soft),
                 ),
                 if (today != null) ...[
                   const SizedBox(height: 18),
                   Text(
-                    'SALES TODAY',
+                    tr('SALES TODAY'),
                     style: theme.textTheme.labelSmall?.copyWith(
                       color: soft,
                       letterSpacing: 0.8,
@@ -486,14 +496,22 @@ String owedBy(Map<String, dynamic> summary, {bool toSuppliers = false}) {
   final sales = (summary['transaction_count'] as num?)?.toInt() ?? 0;
   if (toSuppliers) {
     if (people > 0) {
-      return people == 1 ? 'to 1 supplier' : 'to $people suppliers';
+      return people == 1
+          ? tr('to 1 supplier')
+          : tr('to {count} suppliers', {'count': people});
     }
-    return sales == 1 ? '1 unpaid delivery' : '$sales unpaid deliveries';
+    return sales == 1
+        ? tr('1 unpaid delivery')
+        : tr('{count} unpaid deliveries', {'count': sales});
   }
   if (people > 0) {
-    return people == 1 ? 'from 1 customer' : 'from $people customers';
+    return people == 1
+        ? tr('from 1 customer')
+        : tr('from {count} customers', {'count': people});
   }
-  return sales == 1 ? '1 unpaid sale' : '$sales unpaid sales';
+  return sales == 1
+      ? tr('1 unpaid sale')
+      : tr('{count} unpaid sales', {'count': sales});
 }
 
 extension _FirstOrNull<T> on Iterable<T> {

@@ -31,7 +31,11 @@ class Money {
   static String format(Object? value, {String currency = 'ETB'}) {
     final parsed = parse(value);
     if (parsed == null) return '—';
-    return '${_amount.format(parsed)} $currency';
+    // Birr is ብር to somebody reading Amharic.
+    final unit = currentLanguage == AppLanguage.am && currency == 'ETB'
+        ? 'ብር'
+        : currency;
+    return '${_amount.format(parsed)} $unit';
   }
 
   /// "1,234.00" — for tables where the currency is stated once in the header.
@@ -81,19 +85,21 @@ class Money {
   /// A balance with no due date is outstanding but never overdue (PRD 11.3),
   /// so it must not read as late.
   static String dueLabel(String? dueDate, bool isOverdue, int? daysOverdue) {
-    if (dueDate == null || dueDate.isEmpty) return 'No due date';
+    if (dueDate == null || dueDate.isEmpty) return tr('No due date');
     if (isOverdue) {
       final days = daysOverdue ?? 0;
-      return days == 1 ? '1 day overdue' : '$days days overdue';
+      return days == 1
+          ? tr('1 day overdue')
+          : tr('{days} days overdue', {'days': days});
     }
     final due = DateTime.tryParse(dueDate);
-    if (due == null) return 'No due date';
+    if (due == null) return tr('No due date');
     final today = DateTime.now();
     final days = DateTime(due.year, due.month, due.day)
         .difference(DateTime(today.year, today.month, today.day))
         .inDays;
-    if (days == 0) return 'Due today';
-    if (days == 1) return 'Due tomorrow';
-    return 'Due in $days days';
+    if (days == 0) return tr('Due today');
+    if (days == 1) return tr('Due tomorrow');
+    return tr('Due in {days} days', {'days': days});
   }
 }

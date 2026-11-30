@@ -12,6 +12,7 @@ import '../models/product.dart';
 import '../widgets/common.dart';
 import 'sale_detail_screen.dart';
 import 'sales_history_screen.dart';
+import '../l10n/strings.dart';
 
 class _CartLine {
   _CartLine({
@@ -57,7 +58,7 @@ List<Widget> salesTabActions(BuildContext context, AppState state) {
   if (!(state.session?.can('sale:view') ?? false)) return const [];
   return [
     IconButton(
-      tooltip: 'Sales already made',
+      tooltip: tr('Sales already made'),
       icon: const Icon(Icons.receipt_long_outlined),
       onPressed: () => Navigator.of(context).push(
         MaterialPageRoute(builder: (_) => const SalesHistoryScreen()),
@@ -161,8 +162,8 @@ class _SaleScreenState extends State<SaleScreen> {
     final navigator = Navigator.of(context);
 
     if (_balance > 0 && _customer == null) {
-      messenger.showSnackBar(const SnackBar(
-        content: Text('Choose a customer before selling on credit.'),
+      messenger.showSnackBar(SnackBar(
+        content: Text(tr('Choose a customer before selling on credit.')),
       ));
       await _pickCustomer();
       return;
@@ -190,7 +191,9 @@ class _SaleScreenState extends State<SaleScreen> {
       final result = await state.sync.submit(
         path: '/sales',
         body: body,
-        summary: 'Sale · ${Money.format(_total, currency: state.session?.currency ?? 'ETB')}',
+        summary: tr('Sale · {amount}', {
+          'amount': Money.format(_total, currency: state.session?.currency ?? 'ETB'),
+        }),
       );
 
       if (!mounted) return;
@@ -205,7 +208,7 @@ class _SaleScreenState extends State<SaleScreen> {
         setState(() {});
         messenger.showSnackBar(SnackBar(
           duration: const Duration(seconds: 8),
-          content: Text(result.reason ?? 'The sale was not accepted.'),
+          content: Text(result.reason ?? tr('The sale was not accepted.')),
         ));
         return;
       }
@@ -215,17 +218,20 @@ class _SaleScreenState extends State<SaleScreen> {
       final saleId = (result.body?['sale'] as Map?)?['id'] as String?;
       messenger.showSnackBar(SnackBar(
         content: Text(result.isQueued
-            ? 'Saved on this phone. It will sync when you are back online.'
+            ? tr('Saved on this phone. It will sync when you are back online.')
             : change > 0
-                ? 'Sale $number recorded. '
-                    'Change ${Money.format(change, currency: state.session?.currency ?? 'ETB')}.'
-                : 'Sale $number recorded.'),
+                ? tr('Sale {number} recorded. Change {change}.', {
+                    'number': number,
+                    'change': Money.format(change,
+                        currency: state.session?.currency ?? 'ETB'),
+                  })
+                : tr('Sale {number} recorded.', {'number': number})),
         // The customer standing there usually wants the receipt, and this is
         // the one moment the app knows exactly which sale they mean.
         action: saleId == null || !(state.session?.can('sale:view') ?? false)
             ? null
             : SnackBarAction(
-                label: 'Receipt',
+                label: tr('Receipt'),
                 onPressed: () => navigator.push(
                   MaterialPageRoute(
                     builder: (_) => SaleDetailScreen(saleId: saleId),
@@ -275,7 +281,7 @@ class _SaleScreenState extends State<SaleScreen> {
             key: const Key('productSearch'),
             controller: _search,
             decoration: InputDecoration(
-              hintText: 'Search or scan a product',
+              hintText: tr('Search or scan a product'),
               prefixIcon: const Icon(Icons.search),
               suffixIcon: _search.text.isEmpty
                   ? null
@@ -306,8 +312,11 @@ class _SaleScreenState extends State<SaleScreen> {
                         title: Text(product.name),
                         subtitle: Text(
                           product.trackStock
-                              ? '${Money.quantity(product.quantityOnHand)} on hand'
-                              : 'Not stocked',
+                              ? tr('{quantity} on hand', {
+                                  'quantity':
+                                      Money.quantity(product.quantityOnHand),
+                                })
+                              : tr('Not stocked'),
                         ),
                         trailing: Text(
                           Money.format(product.defaultVariant?.sellingPrice,
@@ -321,10 +330,10 @@ class _SaleScreenState extends State<SaleScreen> {
         const Divider(height: 1),
         Expanded(
           child: _lines.isEmpty
-              ? const EmptyState(
+              ? EmptyState(
                   icon: Icons.shopping_basket_outlined,
-                  title: 'Nothing added yet',
-                  message: 'Search above, or scan a barcode.',
+                  title: tr('Nothing added yet'),
+                  message: tr('Search above, or scan a barcode.'),
                 )
               : ListView.builder(
                   itemCount: _lines.length,
@@ -366,7 +375,8 @@ class _SaleScreenState extends State<SaleScreen> {
             const SizedBox(width: 8),
             StatusChip(
               status: 'warning',
-              label: 'only ${Money.quantity(line.available)} known',
+              label: tr('only {quantity} known',
+                  {'quantity': Money.quantity(line.available)}),
             ),
           ],
         ],
@@ -452,14 +462,14 @@ class _SaleScreenState extends State<SaleScreen> {
                     child: DropdownButtonFormField<String>(
                       isExpanded: true,
                       value: _method,
-                      decoration: const InputDecoration(
-                        labelText: 'Payment',
+                      decoration: InputDecoration(
+                        labelText: tr('Payment'),
                         isDense: true,
                       ),
                       items: _paymentMethods
                           .map((entry) => DropdownMenuItem(
                                 value: entry.$1,
-                                child: Text(entry.$2),
+                                child: Text(tr(entry.$2)),
                               ))
                           .toList(),
                       onChanged: (value) =>
@@ -473,8 +483,8 @@ class _SaleScreenState extends State<SaleScreen> {
                       controller: _paid,
                       keyboardType:
                           const TextInputType.numberWithOptions(decimal: true),
-                      decoration: const InputDecoration(
-                        labelText: 'Received',
+                      decoration: InputDecoration(
+                        labelText: tr('Received'),
                         isDense: true,
                       ),
                       onChanged: (_) => setState(() {}),
@@ -505,16 +515,16 @@ class _SaleScreenState extends State<SaleScreen> {
                 contentPadding: EdgeInsets.zero,
                 dense: true,
                 leading: const Icon(Icons.person_outline),
-                title: Text(_customer?.name ?? 'Walk-in customer'),
+                title: Text(_customer?.name ?? tr('Walk-in customer')),
                 subtitle: Text(
                   _customer?.phone ??
                       (_balance > 0
-                          ? 'A customer is needed for credit'
-                          : 'Optional for a cash sale'),
+                          ? tr('A customer is needed for credit')
+                          : tr('Optional for a cash sale')),
                 ),
                 trailing: TextButton(
                   onPressed: _pickCustomer,
-                  child: Text(_customer == null ? 'Choose' : 'Change'),
+                  child: Text(_customer == null ? tr('Choose') : tr('Change')),
                 ),
               ),
               if (_balance > 0) ...[
@@ -522,14 +532,14 @@ class _SaleScreenState extends State<SaleScreen> {
                 DropdownButtonFormField<String?>(
                   isExpanded: true,
                   value: _duePreset,
-                  decoration: const InputDecoration(
-                    labelText: 'Payment due',
+                  decoration: InputDecoration(
+                    labelText: tr('Payment due'),
                     isDense: true,
                   ),
                   items: _duePresets
                       .map((entry) => DropdownMenuItem(
                             value: entry.$1,
-                            child: Text(entry.$2),
+                            child: Text(tr(entry.$2)),
                           ))
                       .toList(),
                   onChanged: (value) => setState(() => _duePreset = value),
@@ -537,8 +547,8 @@ class _SaleScreenState extends State<SaleScreen> {
                 const SizedBox(height: 4),
                 Text(
                   _duePreset == null
-                      ? 'Without a due date this stays outstanding, but is never marked overdue.'
-                      : 'A reminder is scheduled for staff. Nothing is sent to the customer.',
+                      ? tr('Without a due date this stays outstanding, but is never marked overdue.')
+                      : tr('A reminder is scheduled for staff. Nothing is sent to the customer.'),
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: theme.colorScheme.onSurfaceVariant,
                   ),
@@ -548,7 +558,7 @@ class _SaleScreenState extends State<SaleScreen> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text('Total', style: theme.textTheme.titleMedium),
+                  Text(tr('Total'), style: theme.textTheme.titleMedium),
                   Text(
                     Money.format(_total, currency: currency),
                     style: theme.textTheme.titleLarge
@@ -562,7 +572,7 @@ class _SaleScreenState extends State<SaleScreen> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text('Change', style: theme.textTheme.titleMedium),
+                    Text(tr('Change|money'), style: theme.textTheme.titleMedium),
                     Text(
                       Money.format(_change, currency: currency),
                       style: theme.textTheme.titleLarge?.copyWith(
@@ -577,7 +587,7 @@ class _SaleScreenState extends State<SaleScreen> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text('On credit', style: theme.textTheme.bodyMedium),
+                    Text(tr('On credit'), style: theme.textTheme.bodyMedium),
                     Text(
                       Money.format(_balance, currency: currency),
                       style: theme.textTheme.titleMedium?.copyWith(
@@ -592,12 +602,12 @@ class _SaleScreenState extends State<SaleScreen> {
                 key: const Key('completeSale'),
                 onPressed: _busy ? null : _complete,
                 child: Text(_busy
-                    ? 'Saving…'
+                    ? tr('Saving…')
                     : _change > 0
-                        ? 'Complete sale · '
-                            '${Money.format(_change, currency: currency)} change'
-                        : 'Complete sale · '
-                            '${Money.format(_total, currency: currency)}'),
+                        ? tr('Complete sale · {change} change',
+                            {'change': Money.format(_change, currency: currency)})
+                        : tr('Complete sale · {total}',
+                            {'total': Money.format(_total, currency: currency)})),
               ),
             ],
           ),
@@ -645,18 +655,18 @@ class _QuantityDialogState extends State<_QuantityDialog> {
         autofocus: true,
         textAlign: TextAlign.right,
         keyboardType: const TextInputType.numberWithOptions(decimal: true),
-        decoration: const InputDecoration(labelText: 'How many?'),
+        decoration: InputDecoration(labelText: tr('How many?')),
         onSubmitted: (_) => _done(),
       ),
       actions: [
         DialogActions(
           back: OutlinedButton(
             onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Cancel'),
+            child: Text(tr('Cancel')),
           ),
           confirm: FilledButton(
             onPressed: _done,
-            child: const Text('Set'),
+            child: Text(tr('Set')),
           ),
         ),
       ],
@@ -708,8 +718,7 @@ class _CustomerPickerState extends State<CustomerPicker> {
       if (mounted) Navigator.of(context).pop(customer);
     } on ApiException catch (exception) {
       setState(() => _error = exception.isNetworkError
-          ? 'Adding a customer needs a connection. Pick an existing one, or '
-              'take cash for now.'
+          ? tr('Adding a customer needs a connection. Pick an existing one, or take cash for now.')
           : exception.message);
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -731,13 +740,13 @@ class _CustomerPickerState extends State<CustomerPicker> {
               child: Row(
                 children: [
                   Expanded(
-                    child: Text('Customer', style: theme.textTheme.titleMedium),
+                    child: Text(tr('Customer'), style: theme.textTheme.titleMedium),
                   ),
                   TextButton(
                     onPressed: () => Navigator.of(context).pop(
-                      const Customer(id: '', name: 'Walk-in customer'),
+                      Customer(id: '', name: tr('Walk-in customer')),
                     ),
-                    child: const Text('Walk-in'),
+                    child: Text(tr('Walk-in')),
                   ),
                 ],
               ),
@@ -758,7 +767,7 @@ class _CustomerPickerState extends State<CustomerPicker> {
                       key: const Key('newCustomerName'),
                       controller: _newName,
                       autofocus: true,
-                      decoration: const InputDecoration(labelText: 'Name'),
+                      decoration: InputDecoration(labelText: tr('Name')),
                     ),
                     const SizedBox(height: 8),
                     TextField(
@@ -766,7 +775,7 @@ class _CustomerPickerState extends State<CustomerPicker> {
                       controller: _newPhone,
                       keyboardType: TextInputType.phone,
                       decoration:
-                          const InputDecoration(labelText: 'Phone (optional)'),
+                          InputDecoration(labelText: tr('Phone (optional)')),
                     ),
                     const SizedBox(height: 12),
                     Row(
@@ -774,7 +783,7 @@ class _CustomerPickerState extends State<CustomerPicker> {
                         Expanded(
                           child: OutlinedButton(
                             onPressed: () => setState(() => _adding = false),
-                            child: const Text('Back'),
+                            child: Text(tr('Back')),
                           ),
                         ),
                         const SizedBox(width: 8),
@@ -782,7 +791,7 @@ class _CustomerPickerState extends State<CustomerPicker> {
                           child: FilledButton(
                             key: const Key('saveCustomer'),
                             onPressed: _busy ? null : _create,
-                            child: Text(_busy ? 'Saving…' : 'Save'),
+                            child: Text(_busy ? tr('Saving…') : tr('Save')),
                           ),
                         ),
                       ],
@@ -797,8 +806,8 @@ class _CustomerPickerState extends State<CustomerPicker> {
                   key: const Key('customerSearch'),
                   controller: _query,
                   autofocus: true,
-                  decoration: const InputDecoration(
-                    hintText: 'Search by name or phone',
+                  decoration: InputDecoration(
+                    hintText: tr('Search by name or phone'),
                     prefixIcon: Icon(Icons.search),
                   ),
                   onChanged: (_) => setState(() {}),
@@ -806,19 +815,19 @@ class _CustomerPickerState extends State<CustomerPicker> {
               ),
               ListTile(
                 leading: const Icon(Icons.person_add_outlined),
-                title: const Text('Add a new customer'),
+                title: Text(tr('Add a new customer')),
                 subtitle: widget.state.sync.isOnline
                     ? null
-                    : const Text('Needs a connection'),
+                    : Text(tr('Needs a connection')),
                 onTap: () => setState(() => _adding = true),
               ),
               const Divider(height: 1),
               Expanded(
                 child: matches.isEmpty
-                    ? const EmptyState(
+                    ? EmptyState(
                         icon: Icons.person_search_outlined,
-                        title: 'No matching customer',
-                        message: 'Try another name, or add them.',
+                        title: tr('No matching customer'),
+                        message: tr('Try another name, or add them.'),
                       )
                     : ListView.builder(
                         itemCount: matches.length,
