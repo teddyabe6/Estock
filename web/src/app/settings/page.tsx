@@ -19,7 +19,7 @@ import {
   type Role,
   type Subscription,
 } from "@/lib/api";
-import { money, shortDate } from "@/lib/format";
+import { dateTime, money, shortDate } from "@/lib/format";
 import { describeError, useSession } from "@/lib/session";
 
 export default function SettingsPage() {
@@ -311,9 +311,9 @@ function TeamSection() {
   const [team, setTeam] = useState<Membership[]>([]);
   const [roles, setRoles] = useState<Role[]>([]);
   const [branches, setBranches] = useState<Branch[]>([]);
-  const [form, setForm] = useState({ email: "", full_name: "", role_name: "salesperson", all_branches: false, branch_ids: [] as string[] });
+  const [form, setForm] = useState({ phone: "", email: "", full_name: "", role_name: "salesperson", all_branches: false, branch_ids: [] as string[] });
   const [error, setError] = useState<string | null>(null);
-  const [notice, setNotice] = useState<{ text: string; link?: string } | null>(null);
+  const [notice, setNotice] = useState<{ text: string; link?: string; code?: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const manage = canWrite && can("user:manage");
 
@@ -344,26 +344,57 @@ function TeamSection() {
 
   async function invite(event: React.FormEvent) {
     event.preventDefault();
+    if (!form.phone.trim() && !form.email.trim()) {
+      setError("Give their phone number or email");
+      return;
+    }
     setBusy(true);
     setError(null);
     try {
       const created = await api.invite({
-        email: form.email,
+        phone: form.phone.trim() || undefined,
+        email: form.email.trim() || undefined,
         full_name: form.full_name,
         role_name: form.role_name,
         all_branches: form.all_branches,
         branch_ids: form.all_branches ? [] : form.branch_ids,
       });
-      setNotice({
-        text: `${form.full_name} has been invited. Give them this link to finish setting up:`,
-        link: created.invitation_url ?? undefined,
-      });
-      setForm((f) => ({ ...f, email: "", full_name: "" }));
+      setNotice(
+        created.access_code
+          ? {
+              text: `${form.full_name} has been invited.${created.user.phone ? " Give them this code — they open the Estock app, tap “I have a code”, and type their phone number and the code. It works for 7 days." : " They can join with this code once their phone number is added, or with the link."}`,
+              code: created.access_code,
+              link: created.invitation_url ?? undefined,
+            }
+          : {
+              text: `${form.full_name} has been invited. Give them this link to finish setting up:`,
+              link: created.invitation_url ?? undefined,
+            },
+      );
+      setForm((f) => ({ ...f, phone: "", email: "", full_name: "" }));
       await load();
     } catch (cause) {
       setError(describeError(cause, "Could not invite"));
     } finally {
       setBusy(false);
+    }
+  }
+
+  /** A new code: to join for somebody invited, to reset a password otherwise. */
+  async function giveCode(member: Membership) {
+    setError(null);
+    try {
+      const given = await api.giveAccessCode(member.id);
+      setNotice({
+        text:
+          given.access_code_purpose === "reset"
+            ? `A code for ${member.user.full_name} to choose a new password. They open the Estock app, tap “I have a code”, and type their phone number, this code and a new password. It works until ${dateTime(given.access_code_expires_at)}.`
+            : `A new code for ${member.user.full_name} to join. It works until ${dateTime(given.access_code_expires_at)}.`,
+        code: given.access_code ?? undefined,
+      });
+      await load();
+    } catch (cause) {
+      setError(describeError(cause, "Could not give a code"));
     }
   }
 
@@ -383,14 +414,21 @@ function TeamSection() {
       {notice && (
         <Alert kind="ok">
           {notice.text}
+          {notice.code && (
+            <div style={{ margin: "8px 0" }}>
+              <strong style={{ fontSize: "1.5rem", letterSpacing: "0.12em" }} data-testid="access-code">
+                {spaced(notice.code)}
+              </strong>
+            </div>
+          )}
           {notice.link && (
-            <>
-              {" "}
+            <div style={notice.code ? { fontSize: "0.88rem" } : undefined}>
+              {notice.code ? "Or, if they use the website, send them this link: " : " "}
               <code style={{ wordBreak: "break-all" }}>{notice.link}</code>{" "}
               <button type="button" className="link" onClick={() => copy(notice.link!)}>
                 Copy
               </button>
-            </>
+            </div>
           )}
         </Alert>
       )}
@@ -416,7 +454,9 @@ function TeamSection() {
                 <tr key={member.id}>
                   <td>
                     {member.user.full_name}
-                    <div className="muted" style={{ fontSize: "0.82rem" }}>{member.user.email}</div>
+                    <div className="muted" style={{ fontSize: "0.82rem" }}>
+                      {[member.user.phone, member.user.email].filter(Boolean).join(" · ")}
+                    </div>
                   </td>
                   <td>
                     {manage && !isMe ? (
@@ -439,6 +479,17 @@ function TeamSection() {
                   </td>
                   {manage && (
                     <td className="num">
+                      {member.access_code && (
+                        <span className="muted nowrap" title={`Good until ${dateTime(member.access_code_expires_at)}`}>
+                          {member.access_code_purpose === "reset" ? "Reset code" : "Code"}{" "}
+                          <strong>{spaced(member.access_code)}</strong>{" "}
+                        </span>
+                      )}
+                      {!isMe && member.status !== "disabled" && (member.status === "invited" || member.role_name !== "owner") && (
+                        <button type="button" className="link" onClick={() => void giveCode(member)}>
+                          {member.status === "invited" ? "New code" : "Code for a new password"}
+                        </button>
+                      )}{" "}
                       {member.invitation_url && (
                         <button type="button" className="link" onClick={() => copy(member.invitation_url!)}>
                           Copy invite link
@@ -470,8 +521,11 @@ function TeamSection() {
             <Field label="Name">
               <input value={form.full_name} onChange={(e) => setForm({ ...form, full_name: e.target.value })} required />
             </Field>
-            <Field label="Email">
-              <input type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} required />
+            <Field label="Phone number" hint="they join with it and a code">
+              <input value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} inputMode="tel" placeholder="0911 22 33 44" />
+            </Field>
+            <Field label="Email" hint="optional if you gave a phone number">
+              <input type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
             </Field>
             <Field label="Role">
               <select value={form.role_name} onChange={(e) => setForm({ ...form, role_name: e.target.value })}>
@@ -509,6 +563,11 @@ function TeamSection() {
       )}
     </section>
   );
+}
+
+/** A six-digit code as it is read out: two groups of three. */
+function spaced(code: string): string {
+  return code.length === 6 ? `${code.slice(0, 3)} ${code.slice(3)}` : code;
 }
 
 // --------------------------------------------------------------------------- //

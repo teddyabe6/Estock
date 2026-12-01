@@ -52,7 +52,12 @@ export default function ForgotPasswordPage() {
             </button>
           </form>
         )}
-        <p className="sub" style={{ marginTop: 16, marginBottom: 0 }}>
+        <p className="sub" style={{ marginTop: 16 }}>
+          No email on your account? If you work in a shop, ask the owner for a code and
+          type it into the Estock app under “I have a code”. If you are the owner, call
+          Estock support and they will give you one.
+        </p>
+        <p className="sub" style={{ marginBottom: 0 }}>
           <Link href="/sign-in">Back to sign in</Link>
         </p>
       </div>

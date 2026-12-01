@@ -10,7 +10,7 @@ import { Alert, Field } from "@/components/ui";
 export default function SignInPage() {
   const { signIn, session } = useSession();
   const router = useRouter();
-  const [email, setEmail] = useState("");
+  const [who, setWho] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -24,7 +24,7 @@ export default function SignInPage() {
     setBusy(true);
     setError(null);
     try {
-      await signIn(email, password);
+      await signIn(who, password);
       router.replace("/");
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Could not sign in");
@@ -42,12 +42,12 @@ export default function SignInPage() {
         <Alert>{error}</Alert>
 
         <form onSubmit={onSubmit}>
-          <Field label="Email">
+          <Field label="Email or phone number">
             <input
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              autoComplete="email"
+              value={who}
+              onChange={(e) => setWho(e.target.value)}
+              autoComplete="username"
+              placeholder="you@example.com or 0911 22 33 44"
               required
             />
           </Field>

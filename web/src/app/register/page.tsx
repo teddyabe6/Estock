@@ -9,8 +9,9 @@ import { useSession } from "@/lib/session";
 import { Alert, Field } from "@/components/ui";
 
 /**
- * Registration collects only what is needed to start: the business, the owner
- * and a password. The first branch is created automatically (PRD 6).
+ * Registration collects only what is needed to start: the business, the owner,
+ * a phone number or an email to sign in with, and a password. The first
+ * branch is created automatically (PRD 6).
  */
 export default function RegisterPage() {
   const router = useRouter();
@@ -32,12 +33,17 @@ export default function RegisterPage() {
 
   async function onSubmit(event: React.FormEvent) {
     event.preventDefault();
+    if (!form.phone.trim() && !form.email.trim()) {
+      setError("Give a phone number or an email to sign in with");
+      return;
+    }
     setBusy(true);
     setError(null);
     try {
       const result = await api.register({
         ...form,
-        phone: form.phone || undefined,
+        phone: form.phone.trim() || undefined,
+        email: form.email.trim() || undefined,
       });
       setToken(result.access_token);
       await refresh();
@@ -67,21 +73,21 @@ export default function RegisterPage() {
           <Field label="Your name">
             <input value={form.full_name} onChange={update("full_name")} required />
           </Field>
-          <Field label="Email">
+          <Field label="Phone number" hint="you can sign in with it">
+            <input
+              value={form.phone}
+              onChange={update("phone")}
+              placeholder="0911 22 33 44"
+              inputMode="tel"
+              autoComplete="tel"
+            />
+          </Field>
+          <Field label="Email" hint="optional if you gave a phone number">
             <input
               type="email"
               value={form.email}
               onChange={update("email")}
               autoComplete="email"
-              required
-            />
-          </Field>
-          <Field label="Phone" hint="optional">
-            <input
-              value={form.phone}
-              onChange={update("phone")}
-              placeholder="0911234567"
-              inputMode="tel"
             />
           </Field>
           <Field label="Password" hint="at least 8 characters">

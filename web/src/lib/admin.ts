@@ -305,6 +305,19 @@ export const adminApi = {
       body: { tenant_id: tenantId, reason, minutes },
     }),
 
+  /** A one-day code for an owner who forgot their password and has no email. */
+  ownerResetCode: (tenantId: string, phone: string, reason: string) =>
+    call<{
+      full_name: string;
+      phone: string;
+      access_code: string;
+      expires_at: string;
+      notice: string;
+    }>(`/platform/tenants/${tenantId}/owner-reset-code`, {
+      method: "POST",
+      body: { phone, reason },
+    }),
+
   auditEvents: (params: { tenant_id?: string; limit?: number; offset?: number } = {}) =>
     call<AdminPage<AuditRow>>(`/platform/audit-events${qs(params)}`),
 

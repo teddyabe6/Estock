@@ -386,6 +386,28 @@ export default function AdminShopPage() {
         />
       </section>
 
+      {/* ------------------------------------------------------------------ */}
+      <section className="card">
+        <div className="card-title">Owner forgot their password</div>
+        <p className="muted" style={{ marginTop: 0 }}>
+          An owner who signed up with an email resets it themselves from the sign-in page.
+          One with only a phone number calls support: check it is them first — the shop&apos;s
+          name, what it sells, a recent sale — then give them a code. They type it into the
+          app with their phone number and choose a new password. It works for one day, and the
+          shop sees in its audit log that support gave it.
+        </p>
+        <OwnerResetCode
+          busy={busy}
+          onGive={(phone, reason) =>
+            act(async () => {
+              const given = await adminApi.ownerResetCode(tenantId, phone, reason);
+              const code = `${given.access_code.slice(0, 3)} ${given.access_code.slice(3)}`;
+              return `Code for ${given.full_name} (${given.phone}): ${code} — good until ${shortDate(given.expires_at)}. ${given.notice}`;
+            })
+          }
+        />
+      </section>
+
       <p className="muted" style={{ marginTop: 16 }}>
         <Link href={`/admin/audit?tenant_id=${tenantId}`}>
           See everything recorded about this shop →
@@ -666,6 +688,50 @@ function SupportAccess({
       </div>
       <button type="submit" className="secondary" disabled={busy}>
         Grant myself read-only access
+      </button>
+    </form>
+  );
+}
+
+function OwnerResetCode({
+  busy,
+  onGive,
+}: {
+  busy: boolean;
+  onGive: (phone: string, reason: string) => void;
+}) {
+  const [phone, setPhone] = useState("");
+  const [reason, setReason] = useState("");
+  return (
+    <form
+      onSubmit={(event) => {
+        event.preventDefault();
+        onGive(phone, reason);
+        setReason("");
+      }}
+    >
+      <div className="grid">
+        <Field label="The owner's phone number" hint="the one they sign in with">
+          <input
+            value={phone}
+            onChange={(e) => setPhone(e.target.value)}
+            inputMode="tel"
+            placeholder="0911 22 33 44"
+            required
+          />
+        </Field>
+        <Field label="How you checked it is them" hint="at least 10 characters; the shop sees this">
+          <input
+            value={reason}
+            onChange={(e) => setReason(e.target.value)}
+            minLength={10}
+            required
+            placeholder="e.g. Called from their number, confirmed shop name and last sale"
+          />
+        </Field>
+      </div>
+      <button type="submit" className="secondary" disabled={busy}>
+        Give the owner a code
       </button>
     </form>
   );

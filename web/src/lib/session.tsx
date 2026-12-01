@@ -19,7 +19,7 @@ type SessionState = {
   session: Session | null;
   loading: boolean;
   error: string | null;
-  signIn: (email: string, password: string) => Promise<void>;
+  signIn: (who: string, password: string) => Promise<void>;
   signOut: () => void;
   refresh: () => Promise<void>;
   /** Permission check mirroring the server's; the server still decides. */
@@ -62,8 +62,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   }, [refresh]);
 
   const signIn = useCallback(
-    async (email: string, password: string) => {
-      const result = await api.login(email, password);
+    async (who: string, password: string) => {
+      const result = await api.login(who, password);
       setToken(result.access_token);
       setSession(await api.session());
       setError(null);

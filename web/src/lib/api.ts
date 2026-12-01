@@ -87,7 +87,10 @@ type RequestOptions = {
 };
 
 function authHeaders(anonymous: boolean, token?: string | null): Record<string, string> {
-  const headers: Record<string, string> = { Accept: "application/json" };
+  // The web is in English. Without this the browser sends its own language,
+  // and a browser set to Amharic would get the server's messages in Amharic
+  // inside English pages — the server says Amharic to whoever asks for it.
+  const headers: Record<string, string> = { Accept: "application/json", "Accept-Language": "en" };
   if (!anonymous) {
     // undefined means "use the shop session"; null means "no token at all".
     const bearer = token === undefined ? getToken() : token;
@@ -192,7 +195,8 @@ function safeParse(text: string): unknown {
 
 export type User = {
   id: string;
-  email: string;
+  /** Empty for somebody who signed up, or joined, with only a phone number. */
+  email: string | null;
   full_name: string;
   phone: string | null;
 };
@@ -867,6 +871,13 @@ export type Membership = {
   branch_ids: string[];
   /** Present while an invitation is pending, for the inviter to pass on. */
   invitation_url?: string | null;
+  /**
+   * The six-digit code to hand over in person while it is good — to join,
+   * or to choose a new password. Shown only to people who manage the team.
+   */
+  access_code?: string | null;
+  access_code_purpose?: "join" | "reset" | null;
+  access_code_expires_at?: string | null;
 };
 
 export type Role = {
@@ -984,15 +995,20 @@ export type ReportPeriod = "today" | "yesterday" | "7d" | "30d" | "month" | "yea
 
 export const api = {
   // Auth
-  login: (email: string, password: string) =>
+  /** By email or phone number, whichever was typed. */
+  login: (who: string, password: string) =>
     request<{ access_token: string; user: User; tenant_id: string | null }>(
       "/auth/login",
-      { method: "POST", body: { email, password }, anonymous: true },
+      {
+        method: "POST",
+        body: { [who.includes("@") ? "email" : "phone"]: who.trim(), password },
+        anonymous: true,
+      },
     ),
   register: (body: {
     business_name: string;
     full_name: string;
-    email: string;
+    email?: string;
     password: string;
     phone?: string;
   }) =>
@@ -1308,6 +1324,9 @@ export const api = {
   team: () => request<Membership[]>("/team"),
   invite: (body: Record<string, unknown>) =>
     request<Membership>("/team/invite", { method: "POST", body }),
+  /** A fresh code: to join for an invitation, to reset a password otherwise. */
+  giveAccessCode: (id: string) =>
+    request<Membership>(`/team/${id}/access-code`, { method: "POST" }),
   updateMembership: (id: string, body: Record<string, unknown>) =>
     request<Membership>(`/team/${id}`, { method: "PATCH", body }),
   roles: () => request<Role[]>("/roles"),
