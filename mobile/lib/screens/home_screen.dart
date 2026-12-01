@@ -32,8 +32,38 @@ class _HomeScreenState extends State<HomeScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) => _load());
   }
 
-  Future<void> _load() async {
+  /// The figures as they were when last fetched, and how many sales were
+  /// still waiting to be sent then.
+  int? _loadedVersion;
+  int _pendingSeen = 0;
+  Future<void>? _inFlight;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
     final state = AppScope.of(context);
+    final pending = state.sync.pendingCount;
+    // Home stays alive behind the other tabs, so a sale at the till, a
+    // delivery, or sales sent after a spell offline would otherwise leave
+    // this morning's figures here: fetch them again when they move.
+    final moved = _loadedVersion != null && state.dataVersion != _loadedVersion;
+    final sent = pending < _pendingSeen;
+    _pendingSeen = pending;
+    if (moved || sent) _load();
+  }
+
+  /// One fetch at a time; asking again while one is on its way waits for it,
+  /// and figures that moved meanwhile are fetched once more after.
+  Future<void> _load() => _inFlight ??= _fetch().whenComplete(() {
+        _inFlight = null;
+        if (mounted && AppScope.of(context).dataVersion != _loadedVersion) {
+          _load();
+        }
+      });
+
+  Future<void> _fetch() async {
+    final state = AppScope.of(context);
+    _loadedVersion = state.dataVersion;
     try {
       final dynamic data = await state.api.get('/dashboard');
       if (!mounted) return;

@@ -305,10 +305,12 @@ Future<String?> askForReason(
 ///
 /// In Amharic a number is followed by the noun as it is — ሶስት ዕቃ, not a
 /// plural — so there the word is only translated.
-String countOf(int number, String one, [String? many]) =>
-    currentLanguage == AppLanguage.am
-        ? '$number ${tr(one)}'
-        : '$number ${number == 1 ? one : (many ?? '${one}s')}';
+String countOf(int number, String one, [String? many]) {
+  if (currentLanguage == AppLanguage.am) return '$number ${tr(one)}';
+  // tr() leaves the English word, without any |context after it.
+  final word = tr(one);
+  return '$number ${number == 1 ? word : (many ?? '${word}s')}';
+}
 
 /// Section heading inside a scrolling screen.
 class SectionTitle extends StatelessWidget {

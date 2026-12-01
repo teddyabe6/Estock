@@ -794,10 +794,29 @@ class _StockScreenState extends State<StockScreen> {
         ],
       );
     }
-    return EmptyState(
-      icon: Icons.inventory_2_outlined,
-      title: tr('No products'),
-      message: tr('Products appear here once they are added.'),
+    final mayAdd = state.session?.can('product:manage') ?? false;
+    return Column(
+      children: [
+        EmptyState(
+          icon: Icons.inventory_2_outlined,
+          title: tr('No products'),
+          message: mayAdd
+              ? tr('Add the first thing you sell, and it appears here.')
+              : tr('Products appear here once they are added.'),
+        ),
+        // A new shop's first job, right where it is missing — not behind
+        // "Update stock", which does not say that it adds products.
+        if (mayAdd)
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 24),
+            child: FilledButton.icon(
+              key: const Key('addFirstProduct'),
+              onPressed: () => Navigator.of(context).pushNamed('/products/new'),
+              icon: const Icon(Icons.add),
+              label: Text(tr('Add your first product')),
+            ),
+          ),
+      ],
     );
   }
 

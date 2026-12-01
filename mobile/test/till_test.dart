@@ -114,6 +114,33 @@ void main() {
 
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
+  group('finding something to sell', () {
+    testWidgets('a word nothing matches is said, not left blank',
+        (tester) async {
+      final (state, _) = await signedIn();
+      await openTill(tester, state);
+      await tester.enterText(find.byKey(const Key('productSearch')), 'teff');
+      await tester.pump();
+      expect(find.text('No product called “teff”.'), findsOneWidget);
+
+      await tester.enterText(find.byKey(const Key('productSearch')), 'coffee');
+      await tester.pump();
+      expect(find.textContaining('No product called'), findsNothing);
+    });
+
+    testWidgets('a shop with nothing to sell is told where things come from',
+        (tester) async {
+      final (state, _) = await signedIn();
+      state.products = [];
+      await openTill(tester, state);
+      expect(
+        find.text('There is nothing to sell yet. '
+            'Add what you sell under Stock first.'),
+        findsOneWidget,
+      );
+    });
+  });
+
   group('taking the money', () {
     testWidgets('a note bigger than the sale is change, not a failed sale',
         (tester) async {

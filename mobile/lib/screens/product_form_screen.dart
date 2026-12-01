@@ -463,7 +463,7 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
                       inputFormatters: [_decimal],
                       decoration: InputDecoration(
                         labelText: tr('Sells for'),
-                        suffixText: currency,
+                        suffixText: Money.symbol(currency),
                         helperText: tr('for one {unit}', {'unit': unit}),
                       ),
                       onChanged: changed,
@@ -481,7 +481,7 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
                         inputFormatters: [_decimal],
                         decoration: InputDecoration(
                           labelText: tr('It costs you'),
-                          suffixText: currency,
+                          suffixText: Money.symbol(currency),
                           helperText: tr('optional'),
                         ),
                         onChanged: changed,
@@ -519,7 +519,7 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
                 inputFormatters: [_decimal],
                 decoration: InputDecoration(
                   labelText: tr('How many do you have now?'),
-                  suffixText: _chosenUnit,
+                  suffixText: unitLabel(_chosenUnit),
                   helperText: tr('Leave it empty to count them later'),
                 ),
                 onChanged: changed,
@@ -602,7 +602,7 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
                   inputFormatters: [_decimal],
                   decoration: InputDecoration(
                     labelText: tr('Warn me when it is down to'),
-                    suffixText: _chosenUnit,
+                    suffixText: unitLabel(_chosenUnit),
                     helperText: tr('It shows as running low from there'),
                   ),
                   onChanged: changed,
@@ -790,7 +790,7 @@ class _PriceDialogState extends State<_PriceDialog> {
             inputFormatters: [_decimal],
             decoration: InputDecoration(
               labelText: tr('Sells for'),
-              suffixText: currency,
+              suffixText: Money.symbol(currency),
               helperText: was == null
                   ? tr('for one {unit} · no price until now',
                       {'unit': oneOf(unit)})
@@ -812,7 +812,7 @@ class _PriceDialogState extends State<_PriceDialog> {
               inputFormatters: [_decimal],
               decoration: InputDecoration(
                 labelText: tr('It costs you'),
-                suffixText: currency,
+                suffixText: Money.symbol(currency),
               ),
               onChanged: (_) => setState(() {}),
             ),

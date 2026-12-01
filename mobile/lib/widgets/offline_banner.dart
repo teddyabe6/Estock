@@ -28,7 +28,7 @@ class OfflineBanner extends StatelessWidget {
           Icons.error_outline,
           scheme.error,
           tr('{items} could not be saved. Tap to see why.',
-              {'items': countOf(sync.rejectedCount, 'item')}),
+              {'items': countOf(sync.rejectedCount, 'item|queued')}),
         ),
       (false, false, 0) => (
           Icons.cloud_off,
@@ -39,15 +39,15 @@ class OfflineBanner extends StatelessWidget {
           Icons.cloud_off,
           const Color(0xFF9A6200),
           tr('No connection. {items} saved on this phone, waiting to be sent.',
-              {'items': countOf(pending, 'item')}),
+              {'items': countOf(pending, 'item|queued')}),
         ),
       (true, false, final pending) => (
           sync.isSyncing ? Icons.sync : Icons.cloud_upload_outlined,
           const Color(0xFF9A6200),
           sync.isSyncing
-              ? tr('Sending {items}…', {'items': countOf(pending, 'item')})
+              ? tr('Sending {items}…', {'items': countOf(pending, 'item|queued')})
               : tr('{items} waiting to be sent.',
-                  {'items': countOf(pending, 'item')}),
+                  {'items': countOf(pending, 'item|queued')}),
         ),
     };
 

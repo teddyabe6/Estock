@@ -266,6 +266,36 @@ void main() {
 
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
+  testWidgets('a new shop is offered its first product where it is missing',
+      (tester) async {
+    final state = await signedIn(products: const []);
+    final session = state.session!;
+    state.session = UserSession(
+      userId: session.userId,
+      fullName: session.fullName,
+      email: session.email,
+      tenantId: session.tenantId,
+      tenantName: session.tenantName,
+      currency: session.currency,
+      role: session.role,
+      permissions: [...session.permissions, 'product:view', 'product:manage'],
+      branches: session.branches,
+    );
+    await openStock(tester, state);
+
+    await tester.tap(find.byKey(const Key('addFirstProduct')));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text('A new product'), findsOneWidget);
+  });
+
+  testWidgets('somebody who may not add products is not offered to',
+      (tester) async {
+    await openStock(tester, await signedIn(products: const []));
+    expect(find.text('No products'), findsOneWidget);
+    expect(find.byKey(const Key('addFirstProduct')), findsNothing);
+  });
+
   group('the branch picture', () {
     final stock = StockByBranch.fromJson(Map<String, dynamic>.from(_overview()));
 

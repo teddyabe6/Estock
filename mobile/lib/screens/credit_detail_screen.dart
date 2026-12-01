@@ -723,7 +723,7 @@ class _PaymentSheetState extends State<_PaymentSheet> {
                 ],
                 decoration: InputDecoration(
                   labelText: tr('How much'),
-                  suffixText: widget.currency,
+                  suffixText: Money.symbol(widget.currency),
                   errorText: over
                       ? widget.paying
                           ? tr('More than is owed. Pay the balance, or less.')

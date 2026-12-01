@@ -31,12 +31,13 @@ class Money {
   static String format(Object? value, {String currency = 'ETB'}) {
     final parsed = parse(value);
     if (parsed == null) return '—';
-    // Birr is ብር to somebody reading Amharic.
-    final unit = currentLanguage == AppLanguage.am && currency == 'ETB'
-        ? 'ብር'
-        : currency;
-    return '${_amount.format(parsed)} $unit';
+    return '${_amount.format(parsed)} ${symbol(currency)}';
   }
+
+  /// The currency as its reader says it: birr is ብር to somebody reading
+  /// Amharic, on a price and in the box a price is typed into.
+  static String symbol(String currency) =>
+      currentLanguage == AppLanguage.am && currency == 'ETB' ? 'ብር' : currency;
 
   /// "1,234.00" — for tables where the currency is stated once in the header.
   static String amount(Object? value) {

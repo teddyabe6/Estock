@@ -8,6 +8,7 @@ import 'package:estock_mobile/core/offline/outbox.dart';
 import 'package:estock_mobile/l10n/am.dart';
 import 'package:estock_mobile/l10n/strings.dart';
 import 'package:estock_mobile/main.dart';
+import 'package:estock_mobile/widgets/common.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -98,6 +99,29 @@ void main() {
       expect(tr('Change'), 'ይቀይሩ', reason: 'the button');
       expect(tr('Untranslated|anything'), 'Untranslated');
     });
+  });
+
+  test('a count keeps its context out of the English', () {
+    expect(countOf(1, 'item|queued'), '1 item');
+    expect(countOf(3, 'item|queued'), '3 items');
+    currentLanguage = AppLanguage.am;
+    expect(countOf(3, 'item|queued'), '3 መዝገብ',
+        reason: 'a record waiting to be sent, not three products');
+  });
+
+  test('birr is ብር in Amharic, in the box a price is typed into too', () {
+    expect(Money.symbol('ETB'), 'ETB');
+    currentLanguage = AppLanguage.am;
+    expect(Money.symbol('ETB'), 'ብር');
+    expect(Money.symbol('USD'), 'USD');
+  });
+
+  test('every role the server hands out has an Amharic name', () {
+    // backend/app/core/permissions.py RoleName, as More shows it.
+    for (final role in ['owner', 'manager', 'salesperson', 'stock_user']) {
+      expect(amharic.containsKey(role.replaceAll('_', ' ')), isTrue,
+          reason: '$role has no Amharic');
+    }
   });
 
   test('units are said in Amharic, and a shop\'s own unit as typed', () {

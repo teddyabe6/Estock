@@ -20,11 +20,15 @@ Map<String, dynamic> _owed(String total, int parties) => {
     };
 
 /// A phone whose server answers Home's one question and nothing else.
-Future<AppState> signedIn({String suppliersOwed = '9000.00'}) async {
+Future<AppState> signedIn({
+  String suppliersOwed = '9000.00',
+  void Function()? onDashboard,
+}) async {
   final prefs = await SharedPreferences.getInstance();
   final client = MockClient((request) async {
     final path = request.url.path;
     if (path.endsWith('/dashboard')) {
+      onDashboard?.call();
       return http.Response(
         jsonEncode({
           'today': {
@@ -98,6 +102,21 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(seconds: 1));
     expect(find.text('What you owe suppliers'), findsOneWidget);
+  });
+
+  testWidgets('the figures are fetched again once a sale has moved them',
+      (tester) async {
+    // Home stays alive behind the till, so a sale used to leave this
+    // morning's figures on it until somebody thought to pull it down.
+    var asked = 0;
+    final state = await signedIn(onDashboard: () => asked++);
+    await openHome(tester, state);
+    expect(asked, 1);
+
+    state.figuresChanged();
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(asked, 2);
   });
 
   testWidgets('a shop that owes nothing is not told so', (tester) async {

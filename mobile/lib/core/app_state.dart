@@ -104,6 +104,18 @@ class AppState extends ChangeNotifier {
   /// app can catch up without asking again every time a call is answered.
   DateTime? _refreshedAt;
 
+  /// Goes up each time the figures are fetched afresh, so a screen kept
+  /// alive behind another one — Home, behind the till — knows that what it
+  /// shows may be out of date.
+  int dataVersion = 0;
+
+  /// Say that the shop's figures have moved, so screens showing them —
+  /// Home, kept alive behind the till — fetch them again.
+  void figuresChanged() {
+    dataVersion++;
+    notifyListeners();
+  }
+
   int _unreadNotifications = 0;
 
   /// How many notices are waiting, for the badge on the More tab.
@@ -264,6 +276,7 @@ class AppState extends ChangeNotifier {
           await api.get('/notifications', query: {'unread_only': 'true', 'limit': '1'});
       _unreadNotifications = ((notices as Map<String, dynamic>)['unread'] as num?)?.toInt() ?? 0;
       error = null;
+      dataVersion++;
     } on ApiException catch (exception) {
       if (exception.isAuthError) {
         await signOut();

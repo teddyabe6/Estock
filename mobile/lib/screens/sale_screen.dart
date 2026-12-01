@@ -302,6 +302,16 @@ class _SaleScreenState extends State<SaleScreen> {
             },
           ),
         ),
+        // Typing and seeing nothing come up reads as a broken screen; say
+        // that nothing has that name, so the next try is another word.
+        if (matches.isEmpty && _search.text.trim().isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+            child: Text(
+              tr('No product called “{typed}”.', {'typed': _search.text.trim()}),
+              style: TextStyle(color: Theme.of(context).colorScheme.error),
+            ),
+          ),
         if (matches.isNotEmpty)
           SizedBox(
             height: 160,
@@ -333,7 +343,11 @@ class _SaleScreenState extends State<SaleScreen> {
               ? EmptyState(
                   icon: Icons.shopping_basket_outlined,
                   title: tr('Nothing added yet'),
-                  message: tr('Search above, or scan a barcode.'),
+                  // With nothing in the catalogue there is nothing to search
+                  // for; say where the things to sell come from.
+                  message: state.products.isEmpty
+                      ? tr('There is nothing to sell yet. Add what you sell under Stock first.')
+                      : tr('Search above, or scan a barcode.'),
                 )
               : ListView.builder(
                   itemCount: _lines.length,

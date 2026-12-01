@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 
 import '../core/api_client.dart';
 import '../core/app_state.dart';
+import '../core/money.dart';
 import '../core/phone.dart';
 import '../models/customer.dart';
 import 'customers_screen.dart';
@@ -380,7 +381,7 @@ class _CustomerFormScreenState extends State<CustomerFormScreen> {
                   ],
                   decoration: InputDecoration(
                     labelText: tr('The most they may owe'),
-                    suffixText: currency,
+                    suffixText: Money.symbol(currency),
                     helperText: tr('Leave it empty for no limit'),
                   ),
                   onChanged: changed,
