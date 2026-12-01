@@ -111,7 +111,7 @@ def client(db) -> TestClient:
 class Business:
     """A registered business with helpers for building test scenarios."""
 
-    def __init__(self, db: Session, name: str, email: str):
+    def __init__(self, db: Session, name: str, email: str, phone: str = "0911223344"):
         self.db = db
         result = register_business(
             db,
@@ -119,7 +119,7 @@ class Business:
             full_name=f"Owner of {name}",
             email=email,
             password="test-password-123",
-            phone="0911223344",
+            phone=phone,
         )
         db.flush()
         self.tenant = result.tenant
@@ -345,7 +345,7 @@ def business(db) -> Business:
 @pytest.fixture
 def other_business(db) -> Business:
     """A second, unrelated business used to prove tenant isolation."""
-    return Business(db, "Bahir Dar Traders", "owner@bahirdar.et")
+    return Business(db, "Bahir Dar Traders", "owner@bahirdar.et", phone="0922334455")
 
 
 @pytest.fixture

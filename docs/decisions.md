@@ -169,6 +169,11 @@ open, because it only asked for subscription *state*, not subscription money:
 | The customer's link is issued at request time | One link shows the request, then the priced proforma, then the outcome, so the customer has one thing to keep and the seller has nothing to send twice. |
 | Product photos are public assets by unguessable id | The storefront serves them without a token; only assets flagged public are ever served that way, and a new upload gets a new id so caches never go stale. |
 | Sale numbers restart per business and per year | `S-2026-000001`. A business should not be able to infer platform volume from its own numbering. |
+| An account can be a phone number alone; email is optional | Many people who work in a shop have a phone and no email. Sign-up, sign-in and invitations take a phone number, stored once in `+251…` form and unique per account; an email still works for those who have one. |
+| Joining and password resets use a six-digit code the owner hands over | There is no SMS provider, so nothing can be texted. The owner gets the code on screen and gives it in person or reads it out. A code to join lasts 7 days, one to reset a password 1 day; five wrong tries void it, and the reply never says whether a number has an account. A code is never given for an owner, for oneself, or for somebody who also works in another business — a code from one shop must not open an account used in another. |
+| An owner with no email gets back in through Estock support | Nobody inside a business may reset an owner. Support checks who is calling, then gives a one-day code from the operator console; the reason is kept in the business's audit log. |
+| The server answers in Amharic when asked with `Accept-Language: am` | The phone app sends its language with every request, so refusals and notifications read in the language of the screen. Messages are written in English in the code and looked up in one catalogue; anything missing stays English rather than blank, and a test fails when a message the phone can meet has no Amharic. The website sends `Accept-Language: en`, so a browser set to Amharic does not get Amharic messages inside English pages. |
+| Passwords stay at least 8 characters | Kept as it was while phone accounts arrived; a shorter PIN is a separate decision. |
 
 ## Deliberately not built
 
@@ -180,9 +185,11 @@ Listed here so the boundary is explicit rather than an oversight. See
   the rest each need their own conflict answer.
 - **Payment gateway integration.** Local methods are recorded, not processed —
   the PRD asks for exactly this in MVP.
-- **Amharic translations.** Ethiopic text renders correctly end to end —
-  database, API, web and mobile — and the mobile app bundles the font for it.
-  The interface strings themselves have not been translated.
+- **Amharic on the website.** The phone app and the server's messages to it
+  are in Amharic; the web app is still English only. Ethiopic text renders
+  correctly end to end either way.
+- **Text messages.** Codes to join or reset are handed over in person; there
+  is no SMS provider to send them.
 - **PDF rendering of proformas and receipts.** Both pages are print-to-PDF
   ready; a server-side renderer was not added.
 - **Reserving stock for an accepted proforma.** PRD 13 forbids a request

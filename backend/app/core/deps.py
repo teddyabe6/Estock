@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 from app.core.config import settings
 from app.core.db import get_db
 from app.core.errors import AuthenticationError, PermissionDenied, SubscriptionInactive
+from app.core.language import language_of
 from app.core.permissions import Permission
 from app.core.ratelimit import RateLimiter
 from app.core.security import decode_access_token
@@ -72,6 +73,14 @@ def get_auth_context(
 
 
 Ctx = Annotated[AuthContext, Depends(get_auth_context)]
+
+
+def request_language(request: Request) -> str:
+    """The language the client asked to be answered in: ``am`` or ``en``."""
+    return language_of(request.headers.get("accept-language"))
+
+
+Language = Annotated[str, Depends(request_language)]
 
 
 def require_permissions(*permissions: Permission):

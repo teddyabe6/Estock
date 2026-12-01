@@ -10,8 +10,9 @@ from sqlalchemy import func, or_, select
 
 from app.api.v1.serializers import sale_out, sale_return_out
 from app.core.clock import day_end, day_start
-from app.core.deps import Ctx, DbSession, WritableCtx
+from app.core.deps import Ctx, DbSession, Language, WritableCtx
 from app.core.errors import ValidationError
+from app.core.language import say
 from app.core.permissions import Permission
 from app.core.tenancy import get_tenant_object, tenant_query
 from app.models.contacts import Customer
@@ -42,7 +43,9 @@ router = APIRouter(prefix="/sales", tags=["sales"])
 
 
 @router.post("", response_model=SaleResponse, status_code=status.HTTP_201_CREATED)
-def record_sale(payload: SaleIn, ctx: WritableCtx, db: DbSession) -> SaleResponse:
+def record_sale(
+    payload: SaleIn, ctx: WritableCtx, db: DbSession, language: Language
+) -> SaleResponse:
     """Post a sale.  Lines, stock, payments and any receivable happen together."""
     result = create_sale(
         db,
@@ -81,7 +84,7 @@ def record_sale(payload: SaleIn, ctx: WritableCtx, db: DbSession) -> SaleRespons
         credit_transaction_id=(
             result.credit_transaction.id if result.credit_transaction else None
         ),
-        warnings=result.warnings,
+        warnings=[say(warning, language) for warning in result.warnings],
     )
 
 

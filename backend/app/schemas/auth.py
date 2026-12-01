@@ -2,18 +2,37 @@
 
 from __future__ import annotations
 
+import re
 import uuid
+from datetime import datetime
 
-from pydantic import BaseModel, EmailStr, Field, field_validator
+from pydantic import BaseModel, EmailStr, Field, field_validator, model_validator
 
 from app.core.phone import ET_PHONE_RE, normalise_et_phone  # noqa: F401  (re-exported)
 from app.schemas.common import Schema
+
+#: A whole phone number once spaces are gone: an optional + and 9 to 15 digits.
+_WHOLE_NUMBER = re.compile(r"^\+?\d{9,15}$")
+
+
+def sign_in_phone(value: str | None) -> str | None:
+    """A phone number somebody will sign in with, in the one stored form.
+
+    Anything that is not a whole number is refused here rather than saved,
+    because a number that cannot be typed again cannot be signed in with.
+    """
+    normal = normalise_et_phone(value)
+    if normal is not None and not _WHOLE_NUMBER.match(normal):
+        raise ValueError("Type the whole phone number, like 0911 22 33 44")
+    return normal
 
 
 class RegisterRequest(BaseModel):
     business_name: str = Field(min_length=2, max_length=120)
     full_name: str = Field(min_length=2, max_length=120)
-    email: EmailStr
+    #: A phone number or an email, or both: a shop with no email signs up,
+    #: and later signs in, with its phone.
+    email: EmailStr | None = None
     password: str = Field(min_length=8, max_length=72)
     phone: str | None = None
     branch_name: str | None = Field(None, max_length=120)
@@ -22,12 +41,35 @@ class RegisterRequest(BaseModel):
     @field_validator("phone")
     @classmethod
     def _phone(cls, value: str | None) -> str | None:
-        return normalise_et_phone(value)
+        return sign_in_phone(value)
+
+    @model_validator(mode="after")
+    def _something_to_sign_in_with(self) -> RegisterRequest:
+        if not self.email and not self.phone:
+            raise ValueError("Give a phone number or an email to sign in with")
+        return self
 
 
 class LoginRequest(BaseModel):
-    email: EmailStr
+    """An email, or a phone number — in its own field, or typed into the
+    email box, which is where somebody used to the old form will put it."""
+
+    email: str | None = Field(None, max_length=255)
+    phone: str | None = Field(None, max_length=32)
     password: str = Field(min_length=1, max_length=72)
+
+    @model_validator(mode="after")
+    def _someone(self) -> LoginRequest:
+        if not (self.email or "").strip() and not (self.phone or "").strip():
+            raise ValueError("Give the phone number or email you signed up with")
+        return self
+
+    def identity(self) -> tuple[str, str]:
+        """``("email", address)`` or ``("phone", "+251...")``."""
+        typed = (self.phone or self.email or "").strip()
+        if "@" in typed:
+            return "email", typed.lower()
+        return "phone", normalise_et_phone(typed) or typed
 
 
 class TokenResponse(BaseModel):
@@ -40,7 +82,7 @@ class TokenResponse(BaseModel):
 
 class UserOut(Schema):
     id: uuid.UUID
-    email: str
+    email: str | None = None
     full_name: str
     phone: str | None = None
     locale: str = "en"
@@ -65,6 +107,11 @@ class MembershipOut(Schema):
     branch_ids: list[uuid.UUID] = []
     #: Present while an invitation is pending, for the inviter to pass on.
     invitation_url: str | None = None
+    #: The short code to hand over in person while it is good — to join, or
+    #: to choose a new password — shown only to people who manage the team.
+    access_code: str | None = None
+    access_code_purpose: str | None = None
+    access_code_expires_at: datetime | None = None
 
 
 class SessionOut(BaseModel):
@@ -86,11 +133,34 @@ class SessionOut(BaseModel):
 
 
 class InviteRequest(BaseModel):
-    email: EmailStr
+    #: Their phone number or email: somebody with no email joins with their
+    #: phone and the code the inviter hands them.
+    email: EmailStr | None = None
+    phone: str | None = None
     full_name: str = Field(min_length=2, max_length=120)
     role_name: str
     branch_ids: list[uuid.UUID] = []
     all_branches: bool = False
+
+    @field_validator("phone")
+    @classmethod
+    def _phone(cls, value: str | None) -> str | None:
+        return sign_in_phone(value)
+
+    @model_validator(mode="after")
+    def _reachable(self) -> InviteRequest:
+        if not self.email and not self.phone:
+            raise ValueError("Give their phone number or email")
+        return self
+
+
+class RedeemCodeRequest(BaseModel):
+    """The code a shop owner handed over: to join, or to choose a new password."""
+
+    phone: str = Field(min_length=6, max_length=32)
+    code: str = Field(min_length=4, max_length=12)
+    password: str = Field(min_length=8, max_length=72)
+    full_name: str | None = Field(None, max_length=120)
 
 
 class AcceptInviteRequest(BaseModel):

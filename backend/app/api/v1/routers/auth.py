@@ -19,6 +19,7 @@ from app.schemas.auth import (
     LoginRequest,
     PasswordResetConfirm,
     PasswordResetRequest,
+    RedeemCodeRequest,
     RegisterRequest,
     SessionOut,
     TokenResponse,
@@ -28,7 +29,10 @@ from app.schemas.common import Message
 from app.services import platform_settings
 from app.services import subscription as subscription_service
 from app.services.onboarding import (
+    WrongAccessCode,
     accept_invitation,
+    live_access_code,
+    redeem_access_code,
     register_business,
     request_password_reset,
     reset_password,
@@ -72,14 +76,31 @@ def register(payload: RegisterRequest, db: DbSession, request: Request) -> Token
 
 @router.post("/login", response_model=TokenResponse)
 def login(payload: LoginRequest, db: DbSession, request: Request) -> TokenResponse:
+    """Sign in with an email or a phone number, and the password."""
+    kind, who = payload.identity()
     # Per address and per account, so a guessing run is stopped early (PRD 20).
-    login_limiter.check(client_ip(request), payload.email.strip().lower())
-    user = db.execute(
-        select(User).where(User.email == payload.email.strip().lower())
-    ).scalar_one_or_none()
-    # Same message either way, so the endpoint never confirms an email exists.
+    login_limiter.check(client_ip(request), who)
+    column = User.email if kind == "email" else User.phone
+    user = db.execute(select(User).where(column == who)).scalar_one_or_none()
+    # Somebody invited by phone who has not yet used their code has no
+    # password to type; saying so beats a wrong-password message they cannot
+    # do anything about.
+    if (
+        user is not None
+        and user.password_hash is None
+        and any(live_access_code(m) for m in user.memberships)
+    ):
+        raise AuthenticationError(
+            "You have not finished joining yet. Use the code your shop owner gave you.",
+            code="join_with_code",
+        )
+    # Same message either way, so the endpoint never confirms an account exists.
     if user is None or not user.password_hash or not verify_password(payload.password, user.password_hash):
-        raise AuthenticationError("Email or password is incorrect")
+        raise AuthenticationError(
+            "Email or password is incorrect"
+            if kind == "email"
+            else "Phone number or password is incorrect"
+        )
     if not user.is_active:
         raise AuthenticationError("This account has been disabled")
 
@@ -110,6 +131,31 @@ def accept_invite(payload: AcceptInviteRequest, db: DbSession) -> TokenResponse:
     token = create_access_token(
         subject=membership.user_id, tenant_id=membership.tenant_id
     )
+    return TokenResponse(
+        access_token=token,
+        expires_in_minutes=settings.access_token_ttl_minutes,
+        tenant_id=membership.tenant_id,
+        user=UserOut.model_validate(membership.user),
+    )
+
+
+@router.post("/redeem-code", response_model=TokenResponse)
+def redeem_code(payload: RedeemCodeRequest, db: DbSession, request: Request) -> TokenResponse:
+    """Join a business, or choose a new password, with a code from its owner."""
+    login_limiter.check(client_ip(request), "code", payload.phone.strip())
+    try:
+        membership = redeem_access_code(
+            db,
+            phone=payload.phone,
+            code=payload.code,
+            password=payload.password,
+            full_name=payload.full_name,
+        )
+    except WrongAccessCode:
+        # Keep the count of wrong tries, which the error would otherwise undo.
+        db.commit()
+        raise
+    token = create_access_token(subject=membership.user_id, tenant_id=membership.tenant_id)
     return TokenResponse(
         access_token=token,
         expires_in_minutes=settings.access_token_ttl_minutes,

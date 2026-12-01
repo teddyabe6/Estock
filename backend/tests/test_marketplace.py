@@ -599,7 +599,7 @@ def test_too_many_shops_in_one_basket_is_refused(db):
 
     items = []
     for i in range(MAX_REQUEST_SHOPS + 1):
-        shop = Business(db, f"Shop {i}", f"owner{i}@shop.et")
+        shop = Business(db, f"Shop {i}", f"owner{i}@shop.et", phone=f"09330000{i:02d}")
         _join_marketplace(shop, slug=f"shop-{i}", name=f"Shop {i}")
         product = _list(shop, shop.add_product("Teff", selling_price="10"))
         items.append(MarketplaceBasketItem(product.default_variant.id, Decimal("1")))

@@ -17,6 +17,7 @@ from app.api.v1 import api_router
 from app.core.config import settings
 from app.core.db import engine
 from app.core.errors import DomainError
+from app.core.language import language_of, say
 
 logging.basicConfig(
     level=logging.DEBUG if settings.debug else logging.INFO,
@@ -71,27 +72,47 @@ def create_app() -> FastAPI:
         )
         return response
 
+    def asked(request: Request) -> str:
+        """The language the client wants its messages in (PRD 16)."""
+        return language_of(request.headers.get("accept-language"))
+
     @app.exception_handler(DomainError)
     async def domain_error_handler(request: Request, exc: DomainError):
         return JSONResponse(
             status_code=exc.status_code,
-            content={"code": exc.code, "message": exc.message, "details": exc.details},
+            content={
+                "code": exc.code,
+                "message": say(exc.message, asked(request)),
+                "details": exc.details,
+            },
         )
 
     @app.exception_handler(RequestValidationError)
     async def validation_error_handler(request: Request, exc: RequestValidationError):
+        language = asked(request)
+        details = [
+            {
+                "field": ".".join(str(part) for part in error["loc"][1:]),
+                # A rule of ours reads "Value error, <our sentence>".
+                "message": say(error["msg"].removeprefix("Value error, "), language),
+            }
+            for error in exc.errors()
+        ]
+        # One of our own sentences says more than the general one does.
+        ours = next(
+            (
+                detail["message"]
+                for detail, error in zip(details, exc.errors(), strict=True)
+                if error["msg"].startswith("Value error, ")
+            ),
+            None,
+        )
         return JSONResponse(
             status_code=422,
             content={
                 "code": "validation_error",
-                "message": "Some of the information provided is not valid",
-                "details": [
-                    {
-                        "field": ".".join(str(part) for part in error["loc"][1:]),
-                        "message": error["msg"],
-                    }
-                    for error in exc.errors()
-                ],
+                "message": ours or say("Some of the information provided is not valid", language),
+                "details": details,
             },
         )
 
@@ -104,7 +125,10 @@ def create_app() -> FastAPI:
             status_code=409,
             content={
                 "code": "conflict",
-                "message": "That change conflicts with existing data. Refresh and try again.",
+                "message": say(
+                    "That change conflicts with existing data. Refresh and try again.",
+                    asked(request),
+                ),
             },
         )
 

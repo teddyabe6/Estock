@@ -21,7 +21,13 @@ from app.models.platform import AuditEvent, Subscription
 from app.schemas.auth import BranchOut, InviteRequest, MembershipOut, UserOut, normalise_et_phone
 from app.services import billing
 from app.services import subscription as subscription_service
-from app.services.onboarding import invitation_link, invite_user, setup_progress
+from app.services.onboarding import (
+    invitation_link,
+    invite_user,
+    issue_access_code,
+    live_access_code,
+    setup_progress,
+)
 
 router = APIRouter(tags=["business"])
 
@@ -217,10 +223,12 @@ def list_team(ctx: Ctx, db: DbSession) -> list[MembershipOut]:
     memberships = db.execute(
         tenant_query(TenantMembership, ctx.tenant_id)
     ).scalars().all()
-    return [_membership_out(m) for m in memberships]
+    managing = ctx.has(Permission.USER_MANAGE)
+    return [_membership_out(m, show_code=managing) for m in memberships]
 
 
-def _membership_out(m: TenantMembership) -> MembershipOut:
+def _membership_out(m: TenantMembership, *, show_code: bool = True) -> MembershipOut:
+    code = live_access_code(m) if show_code else None
     return MembershipOut(
         id=m.id,
         user=UserOut.model_validate(m.user),
@@ -229,6 +237,9 @@ def _membership_out(m: TenantMembership) -> MembershipOut:
         has_all_branches=m.has_all_branches,
         branch_ids=sorted(m.branch_ids()),
         invitation_url=invitation_link(m),
+        access_code=code,
+        access_code_purpose=m.access_code_purpose if code else None,
+        access_code_expires_at=m.access_code_expires_at if code else None,
     )
 
 
@@ -238,12 +249,22 @@ def invite(payload: InviteRequest, ctx: Ctx, db: DbSession) -> MembershipOut:
         db,
         ctx,
         email=payload.email,
+        phone=payload.phone,
         full_name=payload.full_name,
         role_name=payload.role_name,
         branch_ids=payload.branch_ids,
         all_branches=payload.all_branches,
     )
     return _membership_out(membership)
+
+
+@router.post("/team/{membership_id}/access-code", response_model=MembershipOut)
+def give_access_code(membership_id: uuid.UUID, ctx: Ctx, db: DbSession) -> MembershipOut:
+    """A new code for the owner to hand over: to join, or to choose a new password."""
+    membership = get_tenant_object(
+        db, TenantMembership, membership_id, ctx.tenant_id, label="Team member"
+    )
+    return _membership_out(issue_access_code(db, ctx, membership))
 
 
 class MembershipUpdate(BaseModel):
@@ -303,7 +324,7 @@ def update_membership(
             actor_user_id=ctx.user_id,
             entity_type="tenant_membership",
             entity_id=membership.id,
-            summary=f"Disabled {membership.user.email}",
+            summary=f"Disabled {membership.user.email or membership.user.phone or membership.user.full_name}",
         )
     elif payload.status == "active":
         membership.status = MembershipStatus.ACTIVE

@@ -38,6 +38,7 @@ from app.models.sales import PaymentMethod, Sale
 from app.schemas.common import Page
 from app.services import billing, platform_settings
 from app.services import subscription as subscription_service
+from app.services.onboarding import support_reset_code
 
 router = APIRouter(prefix="/platform", tags=["platform admin"])
 
@@ -433,6 +434,45 @@ def grant_support_access(
         "expires_in_minutes": payload.minutes,
         "notice": (
             "This access is read-only, time-bound and recorded in the business's audit log."
+        ),
+    }
+
+
+class OwnerResetCodeIn(BaseModel):
+    phone: str = Field(min_length=9, max_length=32)
+    reason: str = Field(min_length=10, max_length=500)
+
+
+@router.post("/tenants/{tenant_id}/owner-reset-code")
+def owner_reset_code(
+    tenant_id: uuid.UUID, payload: OwnerResetCodeIn, admin: PlatformAdminUser, db: DbSession
+) -> dict:
+    """A one-day code for an owner who forgot their password and has no email.
+
+    Support reads it to the owner on the phone after checking who is
+    calling; the owner types it into the app with their phone number and
+    chooses a new password.  Recorded, with the reason, in the business's
+    audit log.
+    """
+    tenant = db.get(Tenant, tenant_id)
+    if tenant is None:
+        raise NotFoundError("Business not found")
+    membership = support_reset_code(
+        db,
+        tenant_id=tenant.id,
+        phone=payload.phone,
+        reason=payload.reason,
+        admin_id=admin.id,
+        admin_label=admin.email,
+    )
+    return {
+        "full_name": membership.user.full_name,
+        "phone": membership.user.phone,
+        "access_code": membership.access_code,
+        "expires_at": membership.access_code_expires_at.isoformat(),
+        "notice": (
+            "Read this code only to the owner, once you are sure it is them. It works "
+            "for one day, and giving it is recorded in the business's audit log."
         ),
     }
 

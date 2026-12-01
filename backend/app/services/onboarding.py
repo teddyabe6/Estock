@@ -7,8 +7,10 @@ subscription — so the first product or sale needs no further configuration.
 
 from __future__ import annotations
 
+import hmac
 import logging
 import re
+import secrets
 import uuid
 from dataclasses import dataclass
 from datetime import timedelta
@@ -20,14 +22,15 @@ from app.core.audit import AuditAction, record_audit
 from app.core.clock import local_today
 from app.core.config import settings
 from app.core.db import utcnow
-from app.core.errors import ConflictError, ValidationError
+from app.core.errors import ConflictError, NotFoundError, PermissionDenied, ValidationError
 from app.core.permissions import (
     DEFAULT_ROLE_PERMISSIONS,
     ROLE_DESCRIPTIONS,
     Permission,
     RoleName,
 )
-from app.core.security import generate_share_token, hash_password
+from app.core.phone import normalise_et_phone
+from app.core.security import generate_share_token, hash_password, verify_password
 from app.core.tenancy import AuthContext, build_auth_context, tenant_query
 from app.models.access import (
     BranchAssignment,
@@ -49,6 +52,8 @@ from app.models.platform import (
 from app.services.subscription import check_limit
 
 DEFAULT_BRANCH_NAME = "Main Branch"
+#: The first branch of a business that registered in Amharic.
+DEFAULT_BRANCH_NAMES = {"am": "ዋና ቅርንጫፍ"}
 DEFAULT_TIMEZONE = "Africa/Addis_Ababa"
 SLUG_RE = re.compile(r"[^a-z0-9]+")
 
@@ -106,18 +111,24 @@ def register_business(
     *,
     business_name: str,
     full_name: str,
-    email: str,
+    email: str | None,
     password: str,
     phone: str | None = None,
     branch_name: str | None = None,
     locale: str = "en",
     trial_days: int | None = None,
 ) -> RegistrationResult:
-    email = email.strip().lower()
+    """Register with an email, a phone number, or both: either signs in."""
+    email = email.strip().lower() if email else None
+    phone = normalise_et_phone(phone)
     if not business_name.strip():
         raise ValidationError("Business name is required")
-    if db.execute(select(User).where(User.email == email)).scalar_one_or_none():
+    if not email and not phone:
+        raise ValidationError("Give a phone number or an email to sign in with")
+    if email and db.execute(select(User).where(User.email == email)).scalar_one_or_none():
         raise ConflictError("An account with this email already exists")
+    if phone and db.execute(select(User).where(User.phone == phone)).scalar_one_or_none():
+        raise ConflictError("An account with this phone number already exists")
 
     tenant = Tenant(
         name=business_name.strip(),
@@ -157,7 +168,7 @@ def register_business(
 
     branch = Branch(
         tenant_id=tenant.id,
-        name=(branch_name or DEFAULT_BRANCH_NAME).strip(),
+        name=(branch_name or DEFAULT_BRANCH_NAMES.get(locale, DEFAULT_BRANCH_NAME)).strip(),
         is_default=True,
         is_active=True,
         phone=phone,
@@ -202,7 +213,7 @@ def register_business(
         action=AuditAction.TENANT_REGISTERED,
         tenant_id=tenant.id,
         actor_user_id=user.id,
-        actor_label=user.email,
+        actor_label=user.email or user.phone,
         entity_type="tenant",
         entity_id=tenant.id,
         summary=f"Registered {tenant.name} with a {days}-day trial",
@@ -306,29 +317,52 @@ def invite_user(
     db: Session,
     ctx: AuthContext,
     *,
-    email: str,
+    email: str | None = None,
+    phone: str | None = None,
     full_name: str,
     role_name: str,
     branch_ids: list[uuid.UUID] | None = None,
     all_branches: bool = False,
 ) -> TenantMembership:
-    """Invite a staff member to this business (PRD 6)."""
+    """Invite a staff member to this business (PRD 6).
+
+    By email, phone number, or both.  Either way the invitation carries a
+    short code for the inviter to hand over in person: somebody with no
+    email joins in the app with their phone number and that code.
+    """
     ctx.require(Permission.USER_MANAGE)
     # Checked before the invitation is written, because an outstanding
     # invitation holds a seat on the plan.
     check_limit(db, ctx.tenant_id, "users")
-    email = email.strip().lower()
+    email = email.strip().lower() if email else None
+    phone = normalise_et_phone(phone)
+    if not email and not phone:
+        raise ValidationError("Give their phone number or email")
     role = db.execute(
         tenant_query(Role, ctx.tenant_id).where(Role.name == role_name)
     ).scalar_one_or_none()
     if role is None:
         raise ValidationError(f"Unknown role '{role_name}'")
 
-    user = db.execute(select(User).where(User.email == email)).scalar_one_or_none()
+    by_email = (
+        db.execute(select(User).where(User.email == email)).scalar_one_or_none()
+        if email
+        else None
+    )
+    by_phone = (
+        db.execute(select(User).where(User.phone == phone)).scalar_one_or_none()
+        if phone
+        else None
+    )
+    if by_email and by_phone and by_email.id != by_phone.id:
+        raise ConflictError("That phone number and that email belong to two different people")
+    user = by_email or by_phone
     if user is None:
-        user = User(email=email, full_name=full_name.strip(), is_active=True)
+        user = User(email=email, phone=phone, full_name=full_name.strip(), is_active=True)
         db.add(user)
         db.flush()
+    elif phone and not user.phone:
+        user.phone = phone
 
     existing = db.execute(
         tenant_query(TenantMembership, ctx.tenant_id).where(
@@ -347,6 +381,7 @@ def invite_user(
         invited_at=utcnow(),
         invitation_token=generate_share_token(),
     )
+    _issue_code(membership, CODE_TO_JOIN)
     db.add(membership)
     db.flush()
 
@@ -365,22 +400,236 @@ def invite_user(
         actor_user_id=ctx.user_id,
         entity_type="tenant_membership",
         entity_id=membership.id,
-        summary=f"Invited {email} as {role_name}",
+        summary=f"Invited {email or phone} as {role_name}",
     )
     db.flush()
 
-    from app.services.notifications import send_email
+    if email:
+        from app.services.notifications import send_email
 
-    send_email(
-        to=email,
-        subject=f"You have been invited to {ctx.tenant.name} on Estock",
-        body=(
-            f"Hello {full_name.strip()},\n\n{ctx.user.full_name} has invited you to work in "
-            f"{ctx.tenant.name} as {role.label}. Open this link to accept:\n\n"
-            f"{invitation_link(membership)}\n"
-        ),
-    )
+        send_email(
+            to=email,
+            subject=f"You have been invited to {ctx.tenant.name} on Estock",
+            body=(
+                f"Hello {full_name.strip()},\n\n{ctx.user.full_name} has invited you to work in "
+                f"{ctx.tenant.name} as {role.label}. Open this link to accept:\n\n"
+                f"{invitation_link(membership)}\n"
+            ),
+        )
     return membership
+
+
+# --------------------------------------------------------------------------- #
+# Access codes: joining, and a new password, without an email
+# --------------------------------------------------------------------------- #
+
+CODE_TO_JOIN = "join"
+CODE_TO_RESET = "reset"
+#: How long each kind of code stays good: a new worker may start next week,
+#: but a forgotten password is sorted out the same day.
+CODE_LIFETIME = {CODE_TO_JOIN: timedelta(days=7), CODE_TO_RESET: timedelta(days=1)}
+#: Wrong tries before a code stops working and the owner must give a new one.
+#: Six digits and five tries leave a guesser one chance in two hundred thousand.
+CODE_TRIES = 5
+
+
+def _issue_code(membership: TenantMembership, purpose: str) -> None:
+    membership.access_code = f"{secrets.randbelow(10**6):06d}"
+    membership.access_code_purpose = purpose
+    membership.access_code_expires_at = utcnow() + CODE_LIFETIME[purpose]
+    membership.access_code_attempts = 0
+
+
+def _void_code(membership: TenantMembership) -> None:
+    membership.access_code = None
+    membership.access_code_purpose = None
+    membership.access_code_expires_at = None
+    membership.access_code_attempts = 0
+
+
+def live_access_code(membership: TenantMembership) -> str | None:
+    """The membership's code while it can still be used, else None."""
+    expires = membership.access_code_expires_at
+    if not membership.access_code or expires is None or expires <= utcnow():
+        return None
+    return membership.access_code
+
+
+def issue_access_code(
+    db: Session, ctx: AuthContext, membership: TenantMembership
+) -> TenantMembership:
+    """A new code for a team member, for the owner to hand over.
+
+    For an invitation not yet taken up, a fresh code to join.  For somebody
+    already working here, a code to choose a new password — the way a
+    worker with no email gets back in after forgetting it.  Never for an
+    owner, for oneself, or for somebody who also works in another business:
+    a code from this shop must not open an account used somewhere else.
+    """
+    ctx.require(Permission.USER_MANAGE)
+    if membership.status == MembershipStatus.DISABLED:
+        raise ValidationError("Turn this person's access back on first")
+    if membership.status == MembershipStatus.INVITED:
+        _issue_code(membership, CODE_TO_JOIN)
+    else:
+        if membership.user_id == ctx.user_id:
+            raise ValidationError("You cannot give yourself a code")
+        if membership.role.is_owner_role:
+            raise PermissionDenied("An owner's password cannot be reset with a code")
+        elsewhere = db.execute(
+            select(func.count())
+            .select_from(TenantMembership)
+            .where(
+                TenantMembership.user_id == membership.user_id,
+                TenantMembership.tenant_id != membership.tenant_id,
+                TenantMembership.status != MembershipStatus.DISABLED,
+            )
+        ).scalar_one()
+        if elsewhere:
+            raise PermissionDenied(
+                "This person also works in another business, so only they can change "
+                "their password"
+            )
+        if not membership.user.phone:
+            raise ValidationError("Add their phone number first: the code works with it")
+        _issue_code(membership, CODE_TO_RESET)
+
+    record_audit(
+        db,
+        action=AuditAction.ACCESS_CODE_ISSUED,
+        tenant_id=ctx.tenant_id,
+        actor_user_id=ctx.user_id,
+        entity_type="tenant_membership",
+        entity_id=membership.id,
+        summary=f"Gave {membership.user.full_name} a code to {membership.access_code_purpose}",
+    )
+    db.flush()
+    return membership
+
+
+def support_reset_code(
+    db: Session,
+    *,
+    tenant_id: uuid.UUID,
+    phone: str,
+    reason: str,
+    admin_id: uuid.UUID,
+    admin_label: str,
+) -> TenantMembership:
+    """A code for an owner who forgot their password and has no email.
+
+    Nobody inside a business may reset an owner, and there is no text
+    message to send, so this is the owner's way back in: they call Estock
+    support, who check it is them and read them the code.  Only for an
+    active owner of this business, found by the phone number they sign in
+    with; the reason is kept in the business's audit log, and the code
+    works for one day.
+    """
+    number = normalise_et_phone(phone)
+    user = (
+        db.execute(select(User).where(User.phone == number)).scalar_one_or_none()
+        if number
+        else None
+    )
+    membership = (
+        db.execute(
+            select(TenantMembership).where(
+                TenantMembership.tenant_id == tenant_id,
+                TenantMembership.user_id == user.id,
+                TenantMembership.status == MembershipStatus.ACTIVE,
+            )
+        ).scalar_one_or_none()
+        if user is not None
+        else None
+    )
+    if membership is None or not membership.role.is_owner_role:
+        raise NotFoundError("No owner of this business signs in with that phone number")
+    _issue_code(membership, CODE_TO_RESET)
+    record_audit(
+        db,
+        action=AuditAction.ACCESS_CODE_ISSUED,
+        tenant_id=tenant_id,
+        actor_platform_admin_id=admin_id,
+        actor_label=admin_label,
+        entity_type="tenant_membership",
+        entity_id=membership.id,
+        summary=f"Estock support gave {membership.user.full_name} a code to reset their password",
+        payload={"reason": reason},
+    )
+    db.flush()
+    return membership
+
+
+class WrongAccessCode(ValidationError):
+    """Raised after the wrong try has been counted; the caller keeps the count."""
+
+    code = "access_code_invalid"
+
+
+def redeem_access_code(
+    db: Session,
+    *,
+    phone: str,
+    code: str,
+    password: str,
+    full_name: str | None = None,
+) -> TenantMembership:
+    """Join a business, or choose a new password, with a code from its owner.
+
+    The same answer for an unknown number as for a wrong code, so the form
+    never says which numbers have accounts.  A wrong try counts against
+    every live code on that number, and the caller must keep that count
+    even though this raises.
+    """
+    wrong = WrongAccessCode(
+        "That code is not right, or it has run out. Ask the shop owner for a new one."
+    )
+    number = normalise_et_phone(phone)
+    user = (
+        db.execute(select(User).where(User.phone == number)).scalar_one_or_none()
+        if number
+        else None
+    )
+    if user is None or not user.is_active:
+        raise wrong
+
+    live = [
+        m
+        for m in user.memberships
+        if live_access_code(m) and m.status != MembershipStatus.DISABLED
+    ]
+    typed = code.strip()
+    match = next((m for m in live if hmac.compare_digest(m.access_code, typed)), None)
+    if match is None:
+        for membership in live:
+            membership.access_code_attempts += 1
+            if membership.access_code_attempts >= CODE_TRIES:
+                _void_code(membership)
+        db.flush()
+        raise wrong
+
+    now = utcnow()
+    if match.access_code_purpose == CODE_TO_JOIN:
+        if user.password_hash is None:
+            user.password_hash = hash_password(password)
+            if full_name and full_name.strip():
+                user.full_name = full_name.strip()
+        elif not verify_password(password, user.password_hash):
+            # Joining a second business is not a way to replace a password.
+            raise ValidationError(
+                "This phone number already has a password. Type that password to join."
+            )
+        match.status = MembershipStatus.ACTIVE
+        match.accepted_at = now
+        match.invitation_token = None
+    else:
+        user.password_hash = hash_password(password)
+        user.password_reset_token = None
+        user.password_reset_expires_at = None
+    _void_code(match)
+    user.last_login_at = now
+    db.flush()
+    return match
 
 
 def invitation_link(membership: TenantMembership) -> str | None:
@@ -421,6 +670,7 @@ def accept_invitation(
     membership.status = MembershipStatus.ACTIVE
     membership.accepted_at = utcnow()
     membership.invitation_token = None
+    _void_code(membership)
     db.flush()
     return membership
 

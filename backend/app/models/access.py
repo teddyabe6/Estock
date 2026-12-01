@@ -6,7 +6,7 @@ import uuid
 from datetime import datetime
 from enum import StrEnum
 
-from sqlalchemy import Boolean, ForeignKey, String, Text, UniqueConstraint
+from sqlalchemy import Boolean, ForeignKey, Integer, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.db import GUID, Base, UTCDateTime
@@ -33,8 +33,12 @@ class User(UUIDPrimaryKey, Timestamped, Base):
 
     __tablename__ = "users"
 
-    email: Mapped[str] = mapped_column(MediumText, nullable=False, unique=True)
-    phone: Mapped[str | None] = mapped_column(String(32))
+    #: Optional: many people who work in a shop have a phone and no email,
+    #: and sign in with the phone number instead.
+    email: Mapped[str | None] = mapped_column(MediumText, unique=True)
+    #: ``+251...`` as :func:`app.core.phone.normalise_et_phone` writes it.
+    #: Unique, because it is something to sign in with.
+    phone: Mapped[str | None] = mapped_column(String(32), unique=True)
     full_name: Mapped[str] = mapped_column(ShortText, nullable=False)
     password_hash: Mapped[str | None] = mapped_column(String(255))
     locale: Mapped[str] = mapped_column(String(8), default="en", nullable=False)
@@ -110,6 +114,13 @@ class TenantMembership(UUIDPrimaryKey, Timestamped, TenantScoped, Base):
     invited_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
     invitation_token: Mapped[str | None] = mapped_column(String(64), index=True)
     accepted_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
+    #: A short number the owner hands over in person — to join the business
+    #: (``join``) or to choose a new password (``reset``) — for someone with
+    #: no email to send a link to.  Single use; a few wrong tries void it.
+    access_code: Mapped[str | None] = mapped_column(String(12))
+    access_code_purpose: Mapped[str | None] = mapped_column(String(16))
+    access_code_expires_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
+    access_code_attempts: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
 
     user: Mapped[User] = relationship(back_populates="memberships", lazy="joined")
     role: Mapped[Role] = relationship(lazy="joined")

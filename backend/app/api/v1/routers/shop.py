@@ -11,8 +11,9 @@ from sqlalchemy import and_, func, or_, select
 from app.api.v1.serializers import quotation_out, sale_out
 from app.core.config import settings
 from app.core.db import utcnow
-from app.core.deps import Ctx, DbSession, WritableCtx
+from app.core.deps import Ctx, DbSession, Language, WritableCtx
 from app.core.errors import ConflictError
+from app.core.language import say
 from app.core.permissions import Permission
 from app.core.tenancy import get_tenant_object, tenant_query
 from app.models.commerce import (
@@ -397,7 +398,11 @@ def send(quotation_id: uuid.UUID, ctx: WritableCtx, db: DbSession) -> QuotationO
 
 @router.post("/quotations/{quotation_id}/convert", response_model=SaleResponse)
 def convert(
-    quotation_id: uuid.UUID, payload: ConvertQuotationIn, ctx: WritableCtx, db: DbSession
+    quotation_id: uuid.UUID,
+    payload: ConvertQuotationIn,
+    ctx: WritableCtx,
+    db: DbSession,
+    language: Language,
 ) -> SaleResponse:
     """The explicit step that posts the sale and deducts stock (PRD 14)."""
     result = convert_to_sale(
@@ -418,7 +423,7 @@ def convert(
         credit_transaction_id=(
             result.credit_transaction.id if result.credit_transaction else None
         ),
-        warnings=result.warnings,
+        warnings=[say(warning, language) for warning in result.warnings],
     )
 
 

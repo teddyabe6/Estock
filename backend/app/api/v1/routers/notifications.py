@@ -7,7 +7,8 @@ import uuid
 from fastapi import APIRouter, Query
 from sqlalchemy import func, select
 
-from app.core.deps import Ctx, DbSession
+from app.core.deps import Ctx, DbSession, Language
+from app.core.language import say, say_parts
 from app.models.system import Notification
 from app.services.notifications import mark_read
 
@@ -18,6 +19,7 @@ router = APIRouter(prefix="/notifications", tags=["notifications"])
 def list_notifications(
     ctx: Ctx,
     db: DbSession,
+    language: Language,
     unread_only: bool = False,
     limit: int = Query(30, ge=1, le=100),
     offset: int = Query(0, ge=0),
@@ -49,8 +51,8 @@ def list_notifications(
             {
                 "id": str(n.id),
                 "kind": str(n.kind),
-                "title": n.title,
-                "body": n.body,
+                "title": say(n.title, language),
+                "body": say_parts(n.body, language),
                 "link": n.link,
                 "created_at": n.created_at.isoformat(),
                 "read": n.read_at is not None,

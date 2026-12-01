@@ -22,6 +22,8 @@ class AuditAction:
     USER_INVITED = "user.invited"
     USER_ROLE_CHANGED = "user.role_changed"
     USER_DISABLED = "user.disabled"
+    #: A code handed over in person, to join or to choose a new password.
+    ACCESS_CODE_ISSUED = "user.access_code_issued"
     BRANCH_CREATED = "branch.created"
     PRODUCT_IMPORTED = "product.imported"
     #: A selling price changed.  Prices are now changed from phones on the
