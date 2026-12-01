@@ -67,6 +67,16 @@ class MoreScreen extends StatelessWidget {
           trailing: const Icon(Icons.chevron_right),
           onTap: () => Navigator.of(context).pushNamed('/suppliers'),
         ),
+      // Adding a worker, and a new code for one who forgot their password.
+      if (session?.can('user:view') ?? false)
+        ListTile(
+          key: const Key('moreTeam'),
+          leading: IconBadge(Icons.badge_outlined, colour: palette.good),
+          title: Text(tr('Staff')),
+          subtitle: Text(tr('Add a worker, or give a code for a forgotten password')),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => Navigator.of(context).pushNamed('/team'),
+        ),
     ];
 
     final device = <Widget>[

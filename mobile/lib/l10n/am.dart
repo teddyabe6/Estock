@@ -1934,4 +1934,138 @@ const amharic = <String, String>{
       'የሚሸጡትን የመጀመሪያ ዕቃ ይጨምሩ፤ እዚህ ይታያል።',
   'Add your first product':
       'የመጀመሪያ ዕቃዎን ይጨምሩ',
+
+  // ------------------------------------------------------------------ //
+  // lib/screens/sign_in_screen.dart, register_screen.dart, join_screen.dart
+  // ------------------------------------------------------------------ //
+  'Phone number or email':
+      'ስልክ ቁጥር ወይም ኢሜይል',
+  'Type your phone number or email':
+      'ስልክ ቁጥርዎን ወይም ኢሜይልዎን ይጻፉ',
+  'Forgot your password?':
+      'የይለፍ ቃልዎን ረሱ?',
+  'If you work in a shop: ask the owner for a new code, then tap “I have a code”.':
+      'በሱቅ ውስጥ የሚሰሩ ከሆነ፦ ከባለቤቱ አዲስ ኮድ ይጠይቁ፣ ከዚያ «ኮድ አለኝ» የሚለውን ይንኩ።',
+  'If you are the owner: with an email, open Estock on the web and choose “Forgot password”. Without one, call Estock support and they give you a code.':
+      'ባለቤቱ ከሆኑ፦ ኢሜይል ካለዎት Estockን በድረ-ገጽ ይክፈቱ እና «የይለፍ ቃል ረሳሁ» የሚለውን ይምረጡ። ኢሜይል ከሌለዎት ወደ Estock እርዳታ ይደውሉ፤ ኮድ ይሰጥዎታል።',
+  'I have a code':
+      'ኮድ አለኝ',
+  'Open a new shop':
+      'አዲስ ሱቅ ይክፈቱ',
+  'Open the shop':
+      'ሱቁን ይክፈቱ',
+  'Opening a shop needs a connection.':
+      'ሱቅ ለመክፈት ኢንተርኔት ያስፈልጋል።',
+  'It takes a minute. Try it free for 14 days.':
+      'አንድ ደቂቃ ብቻ ይወስዳል። ለ14 ቀናት በነጻ ይሞክሩት።',
+  'Name of the shop':
+      'የሱቁ ስም',
+  'Abebe General Store, say':
+      'ለምሳሌ፦ አበበ ሸቀጣሸቀጥ',
+  'Type the name of the shop':
+      'የሱቁን ስም ይጻፉ',
+  'Your name':
+      'ስምዎ',
+  'Type your name':
+      'ስምዎን ይጻፉ',
+  'You sign in with this number':
+      'በዚህ ቁጥር ይገባሉ',
+  'Type the whole phone number, like 0911 22 33 44':
+      'ሙሉውን ስልክ ቁጥር ይጻፉ፣ ለምሳሌ 0911 22 33 44',
+  'Choose a password':
+      'የይለፍ ቃል ይምረጡ',
+  'At least 8 letters or numbers':
+      'ቢያንስ 8 ፊደል ወይም ቁጥር',
+  'Use at least 8 letters or numbers':
+      'ቢያንስ 8 ፊደል ወይም ቁጥር ይጠቀሙ',
+  'Email (optional)':
+      'ኢሜይል (ካለዎት)',
+  'Only if you have one':
+      'ካለዎት ብቻ',
+  'Using a code needs a connection.':
+      'ኮድ ለመጠቀም ኢንተርኔት ያስፈልጋል።',
+  'Type your phone number and the 6-digit code the shop owner gave you. It works for a new worker, and for a forgotten password.':
+      'ስልክ ቁጥርዎን እና የሱቁ ባለቤት የሰጠዎትን ባለ 6 አሃዝ ኮድ ይጻፉ። ለአዲስ ሰራተኛም፣ የይለፍ ቃሉን ለረሳም ያገለግላል።',
+  'Your phone number':
+      'ስልክ ቁጥርዎ',
+  'The code':
+      'ኮዱ',
+  'The code has 6 digits':
+      'ኮዱ 6 አሃዝ ነው',
+  'Only if you are new':
+      'አዲስ ከሆኑ ብቻ',
+  'Choose one of at least 8 letters or numbers. If you already have a password, type that one.':
+      'ቢያንስ 8 ፊደል ወይም ቁጥር ያለው ይምረጡ። የይለፍ ቃል ቀድሞ ካለዎት እሱኑ ይጻፉ።',
+  'Continue':
+      'ይቀጥሉ',
+
+  // ------------------------------------------------------------------ //
+  // lib/screens/team_screen.dart, more_screen.dart
+  // ------------------------------------------------------------------ //
+  'Staff':
+      'ሰራተኞች',
+  'Add a worker, or give a code for a forgotten password':
+      'ሰራተኛ ይጨምሩ፣ ወይም የይለፍ ቃል ለረሳ ኮድ ይስጡ',
+  'Staff needs a connection':
+      'የሰራተኞች ዝርዝር ኢንተርኔት ያስፈልገዋል',
+  'Add a worker with their phone number. You get a 6-digit code to give them; they type it into Estock on their phone.':
+      'ሰራተኛን በስልክ ቁጥራቸው ይጨምሩ። ባለ 6 አሃዝ ኮድ ያገኛሉ፤ ኮዱን ይስጧቸው፣ እነሱም በስልካቸው Estock ውስጥ ይጽፉታል።',
+  'Add a worker':
+      'ሰራተኛ ይጨምሩ',
+  'People who work here':
+      'እዚህ የሚሰሩ ሰዎች',
+  'not joined yet':
+      'ገና አልገቡም',
+  'turned off':
+      'ታግዷል',
+  'They have not joined yet.':
+      'ገና አልገቡም።',
+  'If they forgot their password, give them a new code.':
+      'የይለፍ ቃላቸውን ከረሱ፣ አዲስ ኮድ ይስጧቸው።',
+  'Show the code again':
+      'ኮዱን እንደገና ያሳዩ',
+  'Give a new code':
+      'አዲስ ኮድ ይስጡ',
+  'Giving a code needs a connection.':
+      'ኮድ ለመስጠት ኢንተርኔት ያስፈልጋል።',
+  'Give {name} this code':
+      'ይህን ኮድ ለ{name} ይስጡ',
+  'On their phone they open Estock, tap “I have a code”, and type their phone number and this code. It works for 7 days.':
+      'በስልካቸው Estockን ይከፍታሉ፣ «ኮድ አለኝ» የሚለውን ይነካሉ፣ ስልክ ቁጥራቸውን እና ይህን ኮድ ይጽፋሉ። ኮዱ ለ7 ቀናት ያገለግላል።',
+  'They open Estock, tap “I have a code”, type their phone number and this code, and choose a new password. It works until tomorrow.':
+      'Estockን ይከፍታሉ፣ «ኮድ አለኝ» የሚለውን ይነካሉ፣ ስልክ ቁጥራቸውን እና ይህን ኮድ ይጽፋሉ፣ ከዚያ አዲስ የይለፍ ቃል ይመርጣሉ። ኮዱ እስከ ነገ ያገለግላል።',
+  'Estock code for {shop}: {code}. Open Estock, tap “I have a code”, then type your phone number and this code.':
+      'የ{shop} Estock ኮድ፦ {code}። Estockን ይክፈቱ፣ «ኮድ አለኝ» የሚለውን ይንኩ፣ ከዚያ ስልክ ቁጥርዎን እና ይህን ኮድ ይጻፉ።',
+  'Copy the message':
+      'መልዕክቱን ይቅዱ',
+  'Copied. Paste it into a message to send it.':
+      'ተቀድቷል። ለመላክ በመልዕክት ውስጥ ይለጥፉት።',
+  'Type their name':
+      'ስማቸውን ይጻፉ',
+  'Their phone number':
+      'ስልክ ቁጥራቸው',
+  'What they do':
+      'ስራቸው',
+  'Every branch':
+      'ሁሉም ቅርንጫፎች',
+  'Choose at least one branch':
+      'ቢያንስ አንድ ቅርንጫፍ ይምረጡ',
+  'Adding a worker needs a connection.':
+      'ሰራተኛ ለመጨመር ኢንተርኔት ያስፈልጋል።',
+  'Add, and get the code':
+      'ይጨምሩ፣ ኮዱንም ያግኙ',
+  'Owner':
+      'ባለቤት',
+  'Salesperson':
+      'ሻጭ',
+  'Stock keeper':
+      'ዕቃ ጠባቂ',
+  'Manager':
+      'ስራ አስኪያጅ',
+  'Sells and looks after customers. Does not see costs or profit.':
+      'ይሸጣሉ፣ ደንበኞችን ያስተናግዳሉ። የግዢ ዋጋንና ትርፍን አያዩም።',
+  'Receives deliveries, counts and moves stock. Does not sell.':
+      'የሚመጣ ዕቃ ይቀበላሉ፣ ዕቃ ይቆጥራሉ፣ ያዘዋውራሉ። አይሸጡም።',
+  'Runs the shop day to day, and sees the reports.':
+      'የሱቁን የዕለት ስራ ይመራሉ፣ ሪፖርቶችንም ያያሉ።',
 };

@@ -23,7 +23,7 @@ class UserSession {
   const UserSession({
     required this.userId,
     required this.fullName,
-    required this.email,
+    this.email,
     required this.tenantId,
     required this.tenantName,
     required this.currency,
@@ -36,7 +36,9 @@ class UserSession {
 
   final String userId;
   final String fullName;
-  final String email;
+
+  /// Empty for somebody who signed up, or joined, with only a phone number.
+  final String? email;
   final String tenantId;
   final String tenantName;
   final String currency;
@@ -55,7 +57,7 @@ class UserSession {
     return UserSession(
       userId: user['id'] as String,
       fullName: user['full_name'] as String,
-      email: user['email'] as String,
+      email: user['email'] as String?,
       tenantId: json['tenant_id'] as String,
       tenantName: json['tenant_name'] as String,
       currency: json['currency'] as String? ?? 'ETB',

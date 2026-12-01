@@ -5,6 +5,13 @@ import '../core/app_state.dart';
 import '../core/server_address.dart';
 import '../core/theme.dart';
 import '../l10n/strings.dart';
+import 'join_screen.dart';
+import 'register_screen.dart';
+
+/// Whether [typed] is a whole phone number: nine digits or more once the
+/// spaces, dashes and the plus are gone.
+bool looksLikePhone(String typed) =>
+    RegExp(r'^\d{9,15}$').hasMatch(typed.replaceAll(RegExp(r'[\s\-+()]'), ''));
 
 class SignInScreen extends StatefulWidget {
   const SignInScreen({super.key});
@@ -14,7 +21,9 @@ class SignInScreen extends StatefulWidget {
 }
 
 class _SignInScreenState extends State<SignInScreen> {
-  final _email = TextEditingController();
+  /// A phone number or an email: most people who work in a shop have the
+  /// first and not the second.
+  final _who = TextEditingController();
   final _password = TextEditingController();
 
   /// Where the server is, in a copy of the app built without one; null in a
@@ -42,7 +51,7 @@ class _SignInScreenState extends State<SignInScreen> {
 
   @override
   void dispose() {
-    _email.dispose();
+    _who.dispose();
     _password.dispose();
     _server?.dispose();
     super.dispose();
@@ -58,7 +67,7 @@ class _SignInScreenState extends State<SignInScreen> {
     try {
       final server = _server;
       if (server != null) await state.useServer(server.text);
-      await state.signIn(_email.text.trim(), _password.text);
+      await state.signIn(_who.text.trim(), _password.text);
     } on ApiException catch (exception) {
       setState(() => _error = exception.isNetworkError && _server != null
           ? _unreachable(serverLabel(state.server))
@@ -68,6 +77,65 @@ class _SignInScreenState extends State<SignInScreen> {
     } finally {
       if (mounted) setState(() => _busy = false);
     }
+  }
+
+  /// Where the server is, for a copy of the app that asks: used before
+  /// opening a new shop or using a code, which need the server as much as
+  /// signing in does.  False, with the reason shown, when it is not right.
+  Future<bool> _serverReady() async {
+    final server = _server;
+    if (server == null) return true;
+    if (apiBaseFor(server.text) == null) {
+      setState(() =>
+          _error = tr('Enter the server address, like 192.168.1.20:8000'));
+      return false;
+    }
+    await AppScope.of(context).useServer(server.text);
+    return true;
+  }
+
+  Future<void> _open(Widget screen) async {
+    if (!await _serverReady() || !mounted) return;
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute(builder: (_) => screen),
+    );
+  }
+
+  /// What to do about a forgotten password, which depends on who you are.
+  Future<void> _forgotPassword() async {
+    await showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      builder: (sheet) {
+        final theme = Theme.of(sheet);
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(tr('Forgot your password?'),
+                    style: theme.textTheme.titleMedium),
+                const SizedBox(height: 12),
+                Text(tr('If you work in a shop: ask the owner for a new code, then tap “I have a code”.')),
+                const SizedBox(height: 10),
+                Text(tr('If you are the owner: with an email, open Estock on the web and choose “Forgot password”. Without one, call Estock support and they give you a code.')),
+                const SizedBox(height: 18),
+                FilledButton(
+                  key: const Key('forgotHaveCode'),
+                  onPressed: () {
+                    Navigator.of(sheet).pop();
+                    _open(const JoinScreen());
+                  },
+                  child: Text(tr('I have a code')),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
   }
 
   /// The language this screen is not in, offered to switch to.
@@ -168,12 +236,19 @@ class _SignInScreenState extends State<SignInScreen> {
                             ],
                             TextFormField(
                               key: const Key('email'),
-                              controller: _email,
-                              decoration: InputDecoration(labelText: tr('Email')),
+                              controller: _who,
+                              decoration: InputDecoration(
+                                labelText: tr('Phone number or email'),
+                                hintText: '0911 22 33 44',
+                              ),
                               keyboardType: TextInputType.emailAddress,
                               autocorrect: false,
-                              validator: (value) =>
-                                  (value ?? '').contains('@') ? null : tr('Enter your email'),
+                              validator: (value) {
+                                final typed = (value ?? '').trim();
+                                return typed.contains('@') || looksLikePhone(typed)
+                                    ? null
+                                    : tr('Type your phone number or email');
+                              },
                             ),
                             const SizedBox(height: 12),
                             TextFormField(
@@ -212,9 +287,30 @@ class _SignInScreenState extends State<SignInScreen> {
                                     )
                                   : Text(tr('Sign in')),
                             ),
+                            TextButton(
+                              key: const Key('forgotPassword'),
+                              onPressed: _forgotPassword,
+                              child: Text(tr('Forgot your password?')),
+                            ),
                           ],
                         ),
                       ),
+                    ),
+                    const SizedBox(height: 16),
+                    // The two ways in for somebody without an account yet:
+                    // a worker with a code from the owner, and a new shop.
+                    OutlinedButton.icon(
+                      key: const Key('haveCode'),
+                      onPressed: () => _open(const JoinScreen()),
+                      icon: const Icon(Icons.pin_outlined),
+                      label: Text(tr('I have a code')),
+                    ),
+                    const SizedBox(height: 8),
+                    OutlinedButton.icon(
+                      key: const Key('newShop'),
+                      onPressed: () => _open(const RegisterScreen()),
+                      icon: const Icon(Icons.add_business_outlined),
+                      label: Text(tr('Open a new shop')),
                     ),
                     const SizedBox(height: 18),
                     Text(

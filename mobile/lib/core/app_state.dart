@@ -203,12 +203,70 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> signIn(String email, String password) async {
+  /// Sign in with a phone number or an email, and the password.
+  Future<void> signIn(String who, String password) async {
+    final typed = who.trim();
     final dynamic response = await api.post(
       '/auth/login',
-      body: {'email': email, 'password': password},
+      body: {
+        typed.contains('@') ? 'email' : 'phone': typed,
+        'password': password,
+      },
       anonymous: true,
     );
+    await _begin(response);
+  }
+
+  /// Open a new business, and be signed in to it.
+  ///
+  /// Its language is the app's, so a shop that signs up in Amharic gets its
+  /// first branch named in Amharic too.
+  Future<void> register({
+    required String businessName,
+    required String fullName,
+    required String phone,
+    required String password,
+    String? email,
+  }) async {
+    final dynamic response = await api.post(
+      '/auth/register',
+      body: {
+        'business_name': businessName.trim(),
+        'full_name': fullName.trim(),
+        'phone': phone.trim(),
+        'password': password,
+        if (email != null && email.trim().isNotEmpty) 'email': email.trim(),
+        'locale': currentLanguage.locale.languageCode,
+      },
+      anonymous: true,
+    );
+    await _begin(response);
+  }
+
+  /// Join a business, or choose a new password, with the code its owner
+  /// handed over — and be signed in.
+  Future<void> redeemCode({
+    required String phone,
+    required String code,
+    required String password,
+    String? fullName,
+  }) async {
+    final dynamic response = await api.post(
+      '/auth/redeem-code',
+      body: {
+        'phone': phone.trim(),
+        'code': code.trim(),
+        'password': password,
+        if (fullName != null && fullName.trim().isNotEmpty)
+          'full_name': fullName.trim(),
+      },
+      anonymous: true,
+    );
+    await _begin(response);
+  }
+
+  /// Keep the token the server answered with, and load what it opens.
+  Future<void> _begin(dynamic response) async {
     final token = (response as Map<String, dynamic>)['access_token'] as String;
     api.token = token;
     final prefs = await SharedPreferences.getInstance();

@@ -55,7 +55,7 @@ void main() {
     await tester.tap(find.byKey(const Key('signIn')));
     await tester.pump();
 
-    expect(find.text('Enter your email'), findsOneWidget);
+    expect(find.text('Type your phone number or email'), findsOneWidget);
     expect(find.text('Enter your password'), findsOneWidget);
     expect(requests, 0);
   });

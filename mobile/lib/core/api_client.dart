@@ -46,6 +46,10 @@ class ApiClient {
 
   static const _timeout = Duration(seconds: 20);
 
+  /// The language the app is in, so the server answers in it too: a refusal
+  /// or a notice from the server reads in Amharic on a phone set to Amharic.
+  static String get _language => currentLanguage.locale.languageCode;
+
   /// A query value may be a string or a list of them; a list becomes one
   /// parameter per entry, which is what the API reads as a list.
   Future<dynamic> get(String path, {Map<String, dynamic>? query, bool anonymous = false}) =>
@@ -60,7 +64,7 @@ class ApiClient {
   /// slip, say, which is a stranger's banking document and has no public
   /// link on purpose.  Returns its bytes and what kind of thing they are.
   Future<(Uint8List, String)> getBytes(String path) async {
-    final headers = <String, String>{};
+    final headers = <String, String>{'Accept-Language': _language};
     if (token != null) headers['Authorization'] = 'Bearer $token';
     late http.Response response;
     try {
@@ -100,7 +104,10 @@ class ApiClient {
       queryParameters: query?.isEmpty ?? true ? null : query,
     );
 
-    final headers = <String, String>{'Accept': 'application/json'};
+    final headers = <String, String>{
+      'Accept': 'application/json',
+      'Accept-Language': _language,
+    };
     if (body != null) headers['Content-Type'] = 'application/json';
     if (!anonymous && token != null) headers['Authorization'] = 'Bearer $token';
 
