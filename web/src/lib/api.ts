@@ -332,7 +332,7 @@ export type Dashboard = {
   }>;
   /** Branches with no stock recorded against them yet. */
   stock_setup?: Array<{ branch_id: string; branch_name: string; product_count: number }>;
-  setup?: Array<{ key: string; label: string; done: boolean; action_url: string | null }>;
+  setup?: Array<{ key: string; label: string; why?: string; done: boolean; action_url: string | null }>;
   setup_complete?: boolean;
 };
 
@@ -515,6 +515,8 @@ export type Customer = {
   credit_limit?: string | null;
   credit_limit_behaviour?: string | null;
   is_active?: boolean;
+  /** The customer every new shop starts with, for people who buy and go. */
+  is_walk_in?: boolean;
   outstanding_balance: string | null;
 };
 
@@ -901,7 +903,14 @@ export type PricingRule = {
   is_active: boolean;
 };
 
-export type Category = { id: string; name: string; parent_id: string | null; is_active: boolean };
+export type Category = {
+  id: string;
+  name: string;
+  parent_id: string | null;
+  is_active: boolean;
+  /** How many products are in it. */
+  product_count?: number;
+};
 
 export type Subscription = {
   tenant_status: string;
@@ -1088,6 +1097,15 @@ export const api = {
   lookupBarcode: (barcode: string) =>
     request<Variant>(`/products/lookup/barcode/${encodeURIComponent(barcode)}`),
   categories: () => request<Category[]>("/categories"),
+  createCategory: (name: string) =>
+    request<Category>("/categories", { method: "POST", body: { name } }),
+  renameCategory: (id: string, name: string) =>
+    request<Category>(`/categories/${id}`, { method: "PATCH", body: { name } }),
+  /** Its products stay, with no category. */
+  removeCategory: (id: string) =>
+    request<{ removed: boolean; products_ungrouped: number }>(`/categories/${id}`, {
+      method: "DELETE",
+    }),
   pricingRules: () => request<PricingRule[]>("/pricing-rules"),
   savePricingRule: (body: Record<string, unknown>) =>
     request<PricingRule>("/pricing-rules", { method: "PUT", body }),

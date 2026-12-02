@@ -191,6 +191,12 @@ function Home() {
                   ) : (
                     <Link href={step.action_url}>{step.label}</Link>
                   )}
+                  {/* Why it matters, until it is done. */}
+                  {!step.done && step.why && (
+                    <span className="muted" style={{ display: "block", fontSize: "0.85rem" }}>
+                      {step.why}
+                    </span>
+                  )}
                 </span>
               </li>
             ))}

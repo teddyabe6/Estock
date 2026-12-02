@@ -92,15 +92,20 @@ function Products() {
   const [adding, setAdding] = useState(params.get("add") === "1");
   const [importing, setImporting] = useState(false);
   const [editing, setEditing] = useState<Product | null>(null);
+  const [managingCategories, setManagingCategories] = useState(false);
 
   const chosen = ordering(ORDERS, order);
 
-  useEffect(() => {
+  const loadCategories = useCallback(() => {
     api
       .categories()
       .then((all) => setCategories(all.filter((c) => c.is_active)))
       .catch(() => setCategories([]));
   }, []);
+
+  useEffect(() => {
+    loadCategories();
+  }, [loadCategories]);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -165,6 +170,9 @@ function Products() {
                   {importing ? "Close import" : "Import spreadsheet"}
                 </button>
               )}
+              <button type="button" className="secondary" onClick={() => setManagingCategories(true)}>
+                Categories
+              </button>
               <button type="button" onClick={() => setAdding((value) => !value)}>
                 {adding ? "Cancel" : "Add product"}
               </button>
@@ -174,6 +182,23 @@ function Products() {
       />
 
       <Alert>{error}</Alert>
+
+      {/* The shop's categories, offered in both product forms as they type. */}
+      <datalist id="category-names">
+        {categories.map((category) => (
+          <option key={category.id} value={category.name} />
+        ))}
+      </datalist>
+
+      {managingCategories && (
+        <CategoriesDrawer
+          onClose={() => setManagingCategories(false)}
+          onChanged={() => {
+            loadCategories();
+            void load();
+          }}
+        />
+      )}
 
       {adding && (
         <AddProduct
@@ -397,6 +422,138 @@ function Products() {
  * Quick add: a name is all that is required. Cost, price and opening stock are
  * offered because they are the usual next questions, but stay optional (PRD A1).
  */
+/**
+ * Rename, remove or add categories.  Every new shop starts with a few, in
+ * the language it signed up in; they are a start, not a rule.
+ */
+function CategoriesDrawer({ onClose, onChanged }: { onClose: () => void; onChanged: () => void }) {
+  const [items, setItems] = useState<Category[]>([]);
+  const [names, setNames] = useState<Record<string, string>>({});
+  const [adding, setAdding] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const refresh = useCallback(async () => {
+    try {
+      const all = await api.categories();
+      setItems(all);
+      setNames(Object.fromEntries(all.map((category) => [category.id, category.name])));
+      setError(null);
+    } catch (cause) {
+      setError(describeError(cause, "Could not load the categories"));
+    }
+  }, []);
+
+  useEffect(() => {
+    void refresh();
+  }, [refresh]);
+
+  async function run(work: () => Promise<unknown>, failure: string) {
+    setBusy(true);
+    try {
+      await work();
+      await refresh();
+      onChanged();
+    } catch (cause) {
+      setError(describeError(cause, failure));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function remove(category: Category) {
+    const count = category.product_count ?? 0;
+    const sure = window.confirm(
+      count === 0
+        ? `Remove "${category.name}"? No product is in it.`
+        : `Remove "${category.name}"? Its ${count} product${count === 1 ? "" : "s"} stay, with no category.`,
+    );
+    if (sure) void run(() => api.removeCategory(category.id), "Could not remove the category");
+  }
+
+  return (
+    <Drawer title="Categories" onClose={onClose}>
+      <p className="muted">
+        Categories group your goods, like drinks or clothes, so lists can show one kind at a time.
+        Rename them, remove them, or add your own.
+      </p>
+      <Alert>{error}</Alert>
+      {items.length === 0 ? (
+        <Empty title="No categories yet" />
+      ) : (
+        <div className="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Name</th>
+                <th className="num">Products</th>
+                <th />
+              </tr>
+            </thead>
+            <tbody>
+              {items.map((category) => {
+                const typed = (names[category.id] ?? "").trim();
+                const changed = typed !== "" && typed !== category.name;
+                return (
+                  <tr key={category.id}>
+                    <td>
+                      <input
+                        aria-label={`Name of ${category.name}`}
+                        value={names[category.id] ?? ""}
+                        onChange={(e) => setNames((all) => ({ ...all, [category.id]: e.target.value }))}
+                      />
+                    </td>
+                    <td className="num">{category.product_count ?? 0}</td>
+                    <td className="num nowrap">
+                      {changed && (
+                        <button
+                          type="button"
+                          className="link"
+                          disabled={busy}
+                          onClick={() =>
+                            void run(() => api.renameCategory(category.id, typed), "Could not rename the category")
+                          }
+                        >
+                          Save
+                        </button>
+                      )}{" "}
+                      <button type="button" className="link" disabled={busy} onClick={() => remove(category)}>
+                        Remove
+                      </button>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
+      <form
+        className="row"
+        style={{ marginTop: 16, alignItems: "flex-end" }}
+        onSubmit={(event) => {
+          event.preventDefault();
+          const name = adding.trim();
+          if (!name) return;
+          void run(async () => {
+            await api.createCategory(name);
+            setAdding("");
+          }, "Could not add the category");
+        }}
+      >
+        <div style={{ flex: 1 }}>
+          <Field label="New category">
+            <input value={adding} onChange={(e) => setAdding(e.target.value)} placeholder="Spices" />
+          </Field>
+        </div>
+        <button type="submit" disabled={busy || !adding.trim()}>
+          Add
+        </button>
+      </form>
+    </Drawer>
+  );
+}
+
 function AddProduct({ onDone }: { onDone: () => void }) {
   const { can } = useSession();
   const [form, setForm] = useState({
@@ -467,7 +624,7 @@ function AddProduct({ onDone }: { onDone: () => void }) {
             <input value={form.opening_stock} onChange={update("opening_stock")} inputMode="decimal" />
           </Field>
           <Field label="Category" hint="optional">
-            <input value={form.category_name} onChange={update("category_name")} />
+            <input value={form.category_name} onChange={update("category_name")} list="category-names" />
           </Field>
         </div>
         {more ? (
@@ -628,7 +785,7 @@ function EditProduct({
         </Field>
         <div className="grid">
           <Field label="Category">
-            <input value={form.category_name} onChange={update("category_name")} />
+            <input value={form.category_name} onChange={update("category_name")} list="category-names" />
           </Field>
           <Field label="Unit">
             <input value={form.unit_of_measure} onChange={update("unit_of_measure")} />

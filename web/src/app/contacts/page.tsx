@@ -3,7 +3,8 @@
 /** Customers and suppliers: lightweight records with history and balances (PRD 12). */
 
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { Suspense, useCallback, useEffect, useState } from "react";
 
 import { AppShell } from "@/components/AppShell";
 import { Alert, Badge, Drawer, Empty, Field, PageHead, Tabs } from "@/components/ui";
@@ -33,7 +34,12 @@ function Contacts() {
     <>
       <PageHead title="Customers & suppliers" subtitle="Who you sell to and who you buy from" />
       <Tabs value={tab} options={tabs} onChange={setTab} />
-      {tab === "customers" && <Customers />}
+      {/* ?add=1 — the home checklist's "Add your customers" — opens the form. */}
+      {tab === "customers" && (
+        <Suspense fallback={<p className="muted">Loading…</p>}>
+          <Customers />
+        </Suspense>
+      )}
       {tab === "suppliers" && <Suppliers />}
     </>
   );
@@ -45,9 +51,17 @@ function Customers() {
   const [items, setItems] = useState<Customer[]>([]);
   const [search, setSearch] = useState("");
   const [error, setError] = useState<string | null>(null);
-  const [editing, setEditing] = useState<Customer | "new" | null>(null);
-  const [history, setHistory] = useState<CustomerHistory | null>(null);
+  const params = useSearchParams();
   const manage = canWrite && can("customer:manage");
+  const wantsNew = params.get("add") === "1";
+  const [editing, setEditing] = useState<Customer | "new" | null>(null);
+  // Once the session says this person may add customers.
+  useEffect(() => {
+    if (wantsNew && manage) setEditing((current) => current ?? "new");
+  }, [wantsNew, manage]);
+  const [history, setHistory] = useState<CustomerHistory | null>(null);
+  // A new shop has only the walk-in customer it started with.
+  const onlyWalkIn = items.length > 0 && items.every((c) => c.is_walk_in) && !search;
 
   const load = useCallback(async (q: string) => {
     try {
@@ -109,6 +123,11 @@ function Customers() {
                       <button type="button" className="link" onClick={() => void openHistory(customer)}>
                         {customer.name}
                       </button>
+                      {customer.is_walk_in && (
+                        <div className="muted" style={{ fontSize: "0.82rem" }}>
+                          For people who buy and go. Sales with no customer chosen go here; it never buys on credit.
+                        </div>
+                      )}
                       {customer.company && <div className="muted" style={{ fontSize: "0.82rem" }}>{customer.company}</div>}
                     </td>
                     <td className="muted nowrap">{customer.phone ?? "—"}</td>
@@ -129,6 +148,11 @@ function Customers() {
               </tbody>
             </table>
           </div>
+        )}
+        {onlyWalkIn && (
+          <p className="muted" style={{ marginTop: 12 }}>
+            Add the people who buy on credit, or who come back often, so you know who owes you.
+          </p>
         )}
       </div>
 

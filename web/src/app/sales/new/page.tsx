@@ -173,6 +173,9 @@ function NewSale() {
     }
   }
 
+  /** The customer every new shop starts with: the "nobody chosen" choice. */
+  const walkIn = customers.find((customer) => customer.is_walk_in);
+
   async function submit(event: React.FormEvent) {
     event.preventDefault();
     if (cart.length === 0) return;
@@ -188,7 +191,8 @@ function NewSale() {
         })),
         payments,
         branch_id: branchId || undefined,
-        customer_id: customerId || undefined,
+        // Nobody chosen is the walk-in customer, where the shop has one.
+        customer_id: customerId || walkIn?.id || undefined,
         due_date_preset: balance > 0 && duePreset ? duePreset : undefined,
         credit_note: balance > 0 && creditNote ? creditNote : undefined,
         idempotency_key: idempotencyKey,
@@ -386,8 +390,8 @@ function NewSale() {
                   }}
                   required={balance > 0}
                 >
-                  <option value="">Walk-in customer</option>
-                  {customers.map((customer) => (
+                  <option value="">{walkIn?.name ?? "Walk-in customer"}</option>
+                  {customers.filter((customer) => !customer.is_walk_in).map((customer) => (
                     <option key={customer.id} value={customer.id}>
                       {customer.name}
                       {customer.phone ? ` · ${customer.phone}` : ""}
