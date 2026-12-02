@@ -45,6 +45,7 @@ from app.models.inventory import (
 )
 from app.models.organisation import Branch, StockLocation
 from app.services.numbering import next_number
+from app.services.product_search import name_matches
 
 ZERO = Decimal("0.000")
 
@@ -1403,7 +1404,7 @@ def opening_sheet(
         .where(*catalogue)
     )
     if q and q.strip():
-        matching = matching.where(func.lower(Product.name).like(f"%{q.strip().lower()}%"))
+        matching = matching.where(name_matches(f"%{q.strip().lower()}%"))
 
     total_rows = db.execute(
         select(func.count()).select_from(matching.subquery())
@@ -1579,7 +1580,7 @@ def _overview_scope(
     """What counts as a stocked product for the overview."""
     conditions = [Product.tenant_id == tenant_id, Product.track_stock.is_(True)]
     if q and q.strip():
-        conditions.append(func.lower(Product.name).like(f"%{q.strip().lower()}%"))
+        conditions.append(name_matches(f"%{q.strip().lower()}%"))
     if category_id is not None:
         conditions.append(Product.category_id == category_id)
     return conditions

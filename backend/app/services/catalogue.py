@@ -31,6 +31,7 @@ from app.models.commerce import OnlineStore
 from app.models.inventory import MovementReason, StockBalance
 from app.services.inventory import StockPosting, post_movement
 from app.services.pricing import quantize_money
+from app.services.product_search import name_matches
 from app.services.subscription import check_limit
 
 ZERO = Decimal("0.00")
@@ -64,6 +65,7 @@ class VariantInput:
 @dataclass(slots=True)
 class ProductInput:
     name: str
+    local_name: str | None = None
     sku: str | None = None
     description: str | None = None
     brand: str | None = None
@@ -147,6 +149,7 @@ def create_product(db: Session, ctx: AuthContext, data: ProductInput) -> Product
     product = Product(
         tenant_id=ctx.tenant_id,
         name=data.name.strip(),
+        local_name=(data.local_name or "").strip() or None,
         sku=data.sku,
         description=data.description,
         brand=data.brand,
@@ -295,6 +298,8 @@ def update_product(
     product = get_tenant_object(db, Product, product_id, ctx.tenant_id, label="Product")
     changes = dict(changes)
 
+    if "local_name" in changes:
+        changes["local_name"] = (changes["local_name"] or "").strip() or None
     if "category_name" in changes:
         category = get_or_create_category(db, ctx, changes.pop("category_name"))
         product.category_id = category.id if category else None
@@ -445,7 +450,7 @@ def search_products(
         )
         stmt = stmt.where(
             or_(
-                func.lower(Product.name).like(pattern),
+                name_matches(pattern),
                 func.lower(Product.sku).like(pattern),
                 func.lower(Product.brand).like(pattern),
                 Product.id.in_(variant_match),

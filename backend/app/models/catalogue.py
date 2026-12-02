@@ -69,6 +69,9 @@ class Product(UUIDPrimaryKey, Timestamped, TenantScoped, Base):
     )
 
     name: Mapped[str] = mapped_column(ShortText, nullable=False)
+    #: The name in Amharic — ጤፍ ዱቄት for "Teff flour" — so a search in either
+    #: language finds it, and an Amharic screen can lead with it (PRD 16).
+    local_name: Mapped[str | None] = mapped_column(ShortText)
     sku: Mapped[str | None] = mapped_column(CodeText)
     description: Mapped[str | None] = mapped_column(Text)
     brand: Mapped[str | None] = mapped_column(ShortText)

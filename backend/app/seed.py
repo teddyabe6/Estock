@@ -72,11 +72,33 @@ CATALOGUE = [
     ("በርበሬ", "ቅመማ ቅመም", "kg", "320", "450", "40", "10", "20"),
 ]
 
+#: Each demo product's name in the other language, so a search for ጤፍ finds
+#: "Teff flour 25kg" and a search for "berbere" finds በርበሬ (PRD 16).
+OTHER_NAMES = {
+    "Teff flour 25kg": "ጤፍ ዱቄት 25 ኪሎ",
+    "Berbere 1kg": "በርበሬ 1 ኪሎ",
+    "Shiro powder 1kg": "ሽሮ 1 ኪሎ",
+    "Sunflower oil 5L": "የሱፍ ዘይት 5 ሊትር",
+    "Sugar 50kg": "ስኳር 50 ኪሎ",
+    "Coffee beans 1kg": "ቡና 1 ኪሎ",
+    "Macchiato cup": "ማኪያቶ ስኒ",
+    "Cement bag 50kg": "ሲሚንቶ 50 ኪሎ",
+    "Steel bar 12mm": "ፌሮ ብረት 12 ሚሜ",
+    "Exercise book A4": "ደብተር A4",
+    "ቡና (የአቢሲኒያ)": "Abyssinian coffee",
+    "በርበሬ": "Berbere",
+}
+
 
 def seed() -> None:
     with SessionLocal() as db:
         if db.execute(select(User).where(User.email == DEMO_EMAIL)).scalar_one_or_none():
-            logger.info("Demo data already present; nothing to do.")
+            named = _name_demo_products(db)
+            db.commit()
+            logger.info(
+                "Demo data already present; %s",
+                f"gave {named} product(s) their other name." if named else "nothing to do.",
+            )
             return
 
         _seed_platform(db)
@@ -212,6 +234,27 @@ def _add_staff(db, tenant_id, main_branch_id, second_branch_id) -> None:
     db.flush()
 
 
+def _name_demo_products(db) -> int:
+    """Give the demo's products their other name where it is missing.
+
+    A demo set up before products had one keeps everything else as it was.
+    """
+    from app.models.access import TenantMembership
+    from app.models.catalogue import Product
+
+    owner = db.execute(select(User).where(User.email == DEMO_EMAIL)).scalar_one()
+    tenant_ids = select(TenantMembership.tenant_id).where(TenantMembership.user_id == owner.id)
+    named = 0
+    for product in db.execute(
+        select(Product).where(Product.tenant_id.in_(tenant_ids), Product.local_name.is_(None))
+    ).scalars():
+        other = OTHER_NAMES.get(product.name)
+        if other:
+            product.local_name = other
+            named += 1
+    return named
+
+
 def _add_products(db, ctx) -> list:
     products = []
     for name, category, unit, cost, price, stock, min_stock, reorder in CATALOGUE:
@@ -221,6 +264,7 @@ def _add_products(db, ctx) -> list:
                 ctx,
                 ProductInput(
                     name=name,
+                    local_name=OTHER_NAMES.get(name),
                     category_name=category,
                     unit_of_measure=unit,
                     purchase_price=Decimal(cost),

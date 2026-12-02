@@ -104,6 +104,7 @@ def add_product(payload: ProductIn, ctx: Ctx, db: DbSession) -> ProductOut:
     """Add a product.  Name is the only required field (PRD A1)."""
     data = ProductInput(
         name=payload.name,
+        local_name=payload.local_name,
         sku=payload.sku,
         barcode=payload.barcode,
         description=payload.description,

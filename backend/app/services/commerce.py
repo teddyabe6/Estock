@@ -51,6 +51,7 @@ from app.models.system import FileAsset, NotificationKind
 from app.services.marketplace import UNAVAILABLE_STATUSES, taking_part
 from app.services.numbering import next_number
 from app.services.pricing import quantize_money
+from app.services.product_search import name_matches
 from app.services.storage import (
     get_storage,
     public_file_url,
@@ -185,7 +186,7 @@ def list_public_products(
     if query:
         pattern = f"%{query.strip().lower()}%"
         stmt = stmt.where(
-            or_(func.lower(Product.name).like(pattern), func.lower(Product.brand).like(pattern))
+            or_(name_matches(pattern), func.lower(Product.brand).like(pattern))
         )
     if category:
         stmt = stmt.join(Category, Product.category_id == Category.id).where(

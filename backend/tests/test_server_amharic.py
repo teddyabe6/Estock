@@ -216,6 +216,8 @@ def test_every_amharic_sentence_is_short_and_plain():
 
     One short sentence at a time — at most twelve words — that says what to
     do, not how the system works inside: no server, no ledger, no audit.
+    And the everyday word where a formal one exists: ሊንክ, not ማስፈንጠሪያ;
+    ዓይነት, not ምድብ.
     """
     long = [
         amharic
@@ -225,7 +227,7 @@ def test_every_amharic_sentence_is_short_and_plain():
     jargon = [
         amharic
         for amharic in MESSAGES.values()
-        if re.search("ሰርቨር|ኦዲት|በመዝገቡ ላይ", amharic)
+        if re.search("ሰርቨር|ኦዲት|በመዝገቡ ላይ|ማስፈንጠሪያ|ማጣቀሻ|ምድብ|ያዘምኑ", amharic)
     ]
     assert not long, "Too long:\n" + "\n".join(long)
     assert not jargon, "Says how it works, not what to do:\n" + "\n".join(jargon)

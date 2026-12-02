@@ -35,6 +35,7 @@ from app.services.subscription import check_limit
 #: Fields an uploaded column can be mapped to, and whether they are required.
 IMPORTABLE_FIELDS: dict[str, dict] = {
     "name": {"label": "Product name", "required": True},
+    "local_name": {"label": "Name in Amharic", "required": False},
     "sku": {"label": "SKU / code", "required": False},
     "barcode": {"label": "Barcode", "required": False},
     "category_name": {"label": "Category", "required": False},
@@ -57,6 +58,11 @@ HEADER_SYNONYMS: dict[str, str] = {
     "item": "name",
     "item name": "name",
     "name": "name",
+    "amharic name": "local_name",
+    "name in amharic": "local_name",
+    "local name": "local_name",
+    "የአማርኛ ስም": "local_name",
+    "ስም በአማርኛ": "local_name",
     "sku": "sku",
     "code": "sku",
     "product code": "sku",
@@ -495,6 +501,7 @@ def commit_import(
             ctx,
             ProductInput(
                 name=fields["name"],
+                local_name=fields.get("local_name"),
                 sku=fields.get("sku"),
                 description=fields.get("description"),
                 brand=fields.get("brand"),

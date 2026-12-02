@@ -93,6 +93,7 @@ def product_out(
     return ProductOut(
         id=product.id,
         name=product.name,
+        local_name=product.local_name,
         sku=product.sku,
         description=product.description,
         brand=product.brand,

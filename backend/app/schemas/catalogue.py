@@ -44,6 +44,8 @@ class ProductIn(BaseModel):
     """Only ``name`` is required; everything else is progressive disclosure."""
 
     name: str = Field(min_length=1, max_length=120)
+    #: The name in Amharic, searched alongside the name.
+    local_name: str | None = Field(None, max_length=120)
     sku: str | None = Field(None, max_length=64)
     barcode: str | None = Field(None, max_length=64)
     description: str | None = None
@@ -77,6 +79,7 @@ class ProductIn(BaseModel):
 
 class ProductUpdate(BaseModel):
     name: str | None = Field(None, min_length=1, max_length=120)
+    local_name: str | None = Field(None, max_length=120)
     sku: str | None = Field(None, max_length=64)
     #: For a simple product this is its one variant's barcode.
     barcode: str | None = Field(None, max_length=64)
@@ -134,6 +137,7 @@ class VariantOut(BaseModel):
 class ProductOut(BaseModel):
     id: uuid.UUID
     name: str
+    local_name: str | None = None
     sku: str | None = None
     description: str | None = None
     brand: str | None = None

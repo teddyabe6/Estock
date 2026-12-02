@@ -44,6 +44,7 @@ from app.models.commerce import OnlineStore
 from app.models.inventory import StockBalance
 from app.models.platform import Tenant, TenantStatus
 from app.services import platform_settings
+from app.services.product_search import name_matches
 from app.services.storage import public_file_url
 
 #: Shops in these states cannot post anything, so they cannot answer a
@@ -293,7 +294,7 @@ def marketplace_products(
         term = f"%{query.strip()}%"
         stmt = stmt.where(
             or_(
-                Product.name.ilike(term),
+                name_matches(term.lower()),
                 Product.brand.ilike(term),
                 Product.description.ilike(term),
             )

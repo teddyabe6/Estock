@@ -121,7 +121,7 @@ MESSAGES: dict[str, str] = {
     "No pricing rule is set yet. Add a default rule in settings first.": (
         "ገና የዋጋ ደንብ አልተቀመጠም። መጀመሪያ በቅንብሮች ውስጥ ይጨምሩ።"
     ),
-    "A category rule needs a category": "የምድብ ደንብ ምድብ ያስፈልገዋል።",
+    "A category rule needs a category": "የዓይነት ደንብ ዓይነት ያስፈልገዋል።",
     "A product rule needs a product": "የዕቃ ደንብ ዕቃ ያስፈልገዋል።",
     "Margin cannot be negative": "ትርፍ ከዜሮ በታች ሊሆን አይችልም።",
     "Markup cannot be negative": "ጭማሪ ከዜሮ በታች ሊሆን አይችልም።",

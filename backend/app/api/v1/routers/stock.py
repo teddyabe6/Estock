@@ -73,6 +73,7 @@ from app.services.inventory import (
     transfer_branches,
     visible_transfers,
 )
+from app.services.product_search import name_matches
 
 router = APIRouter(prefix="/stock", tags=["stock"])
 
@@ -171,7 +172,7 @@ def _levels(
         )
     )
     if q:
-        stmt = stmt.where(func.lower(Product.name).like(f"%{q.strip().lower()}%"))
+        stmt = stmt.where(name_matches(f"%{q.strip().lower()}%"))
     if category_id is not None:
         stmt = stmt.where(Product.category_id == category_id)
 
