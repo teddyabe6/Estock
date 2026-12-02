@@ -166,6 +166,37 @@ class EmptyState extends StatelessWidget {
   }
 }
 
+/// A screen that could not load for want of a connection, with a button
+/// to try again — a screen with nothing to pull down cannot be refreshed
+/// by pulling.
+class NeedsConnection extends StatelessWidget {
+  const NeedsConnection({super.key, required this.onRetry});
+
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          EmptyState(
+            icon: Icons.cloud_off,
+            title: tr('This needs a connection'),
+            message: tr('Connect to the internet, then try again.'),
+          ),
+          OutlinedButton.icon(
+            key: const Key('tryAgain'),
+            onPressed: onRetry,
+            icon: const Icon(Icons.refresh),
+            label: Text(tr('Try again')),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 /// The two answers to a dialog's question, side by side.
 ///
 /// Material stacks a dialog's actions when they will not fit on one line, and

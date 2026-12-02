@@ -45,15 +45,15 @@ const amharic = <String, String>{
   'Signing in needs a connection. After that you can keep working offline.':
       'ለመግባት ኢንተርኔት ያስፈልጋል። ከገቡ በኋላ ያለ ኢንተርኔትም መስራት ይችላሉ።',
   'Could not reach {server}. Check the address, that Estock is running on that computer, and that this phone is on the same Wi-Fi.':
-      'ከ{server} ጋር መገናኘት አልተቻለም። አድራሻውን፣ Estock በዚያ ኮምፒውተር ላይ እየሰራ መሆኑን፣ እና ይህ ስልክ በተመሳሳይ Wi-Fi ላይ መሆኑን ያረጋግጡ።',
+      '{server} አልተገኘም። አድራሻውን ይፈትሹ። ኮምፒውተሩ ላይ Estock መከፈቱን፣ ስልኩም በዚያው Wi-Fi መሆኑን ይፈትሹ።',
   'Could not reach {server}. Check the address (it usually ends in :8000), that Estock is running on that computer, and that this phone is on the same Wi-Fi.':
-      'ከ{server} ጋር መገናኘት አልተቻለም። አድራሻውን (ብዙውን ጊዜ በ:8000 ያበቃል)፣ Estock በዚያ ኮምፒውተር ላይ እየሰራ መሆኑን፣ እና ይህ ስልክ በተመሳሳይ Wi-Fi ላይ መሆኑን ያረጋግጡ።',
+      '{server} አልተገኘም። አድራሻው ብዙ ጊዜ በ:8000 ያበቃል። ኮምፒውተሩ ላይ Estock መከፈቱን፣ ስልኩም በዚያው Wi-Fi መሆኑን ይፈትሹ።',
 
   // ------------------------------------------------------------------ //
   // lib/screens/shell_screen.dart
   // ------------------------------------------------------------------ //
   'This account is read-only. Your data is safe — subscribe to record new transactions.':
-      'ይህ መለያ ለንባብ ብቻ ነው። መረጃዎ ደህና ነው — አዲስ ግብይት ለመመዝገብ ይመዝገቡ (ይክፈሉ)።',
+      'ለማየት ብቻ ይቻላል። መረጃዎ ደህና ነው። እንደገና ለመሸጥ ይክፈሉ።',
   'Home':
       'መነሻ',
   'Sales':
@@ -445,11 +445,11 @@ const amharic = <String, String>{
   'This receipt needs a connection':
       'ይህ ደረሰኝ ኢንተርኔት ያስፈልገዋል',
   'The sale is safe on the server; the phone just cannot fetch it right now.':
-      'ሽያጩ በሰርቨሩ ላይ በሰላም አለ፤ ስልኩ ብቻ አሁን ሊያመጣው አልቻለም።',
+      'ሽያጩ አልጠፋም። ኢንተርኔት ሲመጣ እንደገና ይሞክሩ።',
   'Could not open this sale':
       'ይህን ሽያጭ መክፈት አልተቻለም',
   'This sale was voided. Its stock went back and the record is kept for the audit trail.':
-      'ይህ ሽያጭ ተሰርዟል። ዕቃዎቹ ተመልሰዋል፤ መዝገቡ ለኦዲት ይቀመጣል።',
+      'ይህ ሽያጭ ተሰርዟል። ዕቃዎቹ ተመልሰዋል፤ መረጃው ግን ተቀምጧል።',
   'Discount':
       'ቅናሽ',
   'Tax':
@@ -509,7 +509,7 @@ const amharic = <String, String>{
   'Sales history needs a connection':
       'የሽያጭ ታሪክ ኢንተርኔት ያስፈልገዋል',
   'You can still sell: anything recorded offline waits on this phone and joins the history once it syncs.':
-      'አሁንም መሸጥ ይችላሉ፤ ያለ ኢንተርኔት የተመዘገበው በዚህ ስልክ ይቆያል፣ ሲላክም ወደ ታሪኩ ይገባል።',
+      'አሁንም መሸጥ ይችላሉ። የሸጡት በስልኩ ይቆያል፤ ኢንተርኔት ሲመጣ ይላካል።',
   'No sales yet':
       'እስካሁን ሽያጭ የለም',
   'Nothing sold in this period':
@@ -539,17 +539,17 @@ const amharic = <String, String>{
   // lib/screens/sale_return_screen.dart
   // ------------------------------------------------------------------ //
   'No connection. A return moves stock and money, so it cannot wait in the outbox.':
-      'ኢንተርኔት የለም። መመለስ ዕቃንና ገንዘብን አብሮ ስለሚያንቀሳቅስ በስልኩ ላይ ቆይቶ መላክ አይችልም።',
+      'ኢንተርኔት የለም። ተመላሽ ለመመዝገብ ኢንተርኔት ያስፈልጋል።',
   'A return needs a connection':
       'መመለስ ኢንተርኔት ያስፈልገዋል',
   'It moves stock and money together, so it cannot wait in the outbox the way a sale can.':
-      'ዕቃንና ገንዘብን አብሮ ስለሚያንቀሳቅስ እንደ ሽያጭ በስልኩ ላይ ቆይቶ መላክ አይችልም።',
+      'ተመላሽ ለመመዝገብ ኢንተርኔት ያስፈልጋል።',
   'Nothing left to come back':
       'የሚመለስ ምንም የለም',
   'Every line of this sale has already been returned.':
       'የዚህ ሽያጭ ዕቃዎች በሙሉ ተመልሰዋል።',
   'Type how many of each are coming back. Anything not fit to sell again still comes back on the ledger and is then written off, so the loss has a reason.':
-      'ከእያንዳንዱ ስንት እንደሚመለስ ይጻፉ። ዳግም ለሽያጭ የማይሆን ዕቃም በመዝገቡ ላይ ይመለሳል፤ ከዚያም እንደ ኪሳራ ይመዘገባል፣ ስለዚህ ኪሳራው ምክንያት ይኖረዋል።',
+      'ስንት እንደሚመለስ ይጻፉ። ለሽያጭ የማይሆን ዕቃም ይመለሳል፤ ከዚያ እንደ ኪሳራ ይያዛል።',
   'Why it is coming back':
       'የሚመለስበት ምክንያት',
   'e.g. wrong size':
@@ -681,7 +681,7 @@ const amharic = <String, String>{
   'Something broke or went missing':
       'የተሰበረ ወይም የጠፋ ዕቃ',
   'Take it off the books, with a reason':
-      'ከምክንያቱ ጋር ከመዝገብ ያስወጡት',
+      'እንደ ኪሳራ ይመዝግቡት፤ ምክንያቱን ይጻፉ',
   'Move between branches':
       'በቅርንጫፎች መካከል ማዘዋወር',
   'Ask another branch, or take up what is waiting':
@@ -809,7 +809,7 @@ const amharic = <String, String>{
   'No connection':
       'ኢንተርኔት የለም',
   'Notices are kept on the server. Pull down to try again once you are back online.':
-      'ማሳወቂያዎቹ በሰርቨሩ ላይ ይቀመጣሉ። ኢንተርኔት ሲመለስ እንደገና ለመሞከር ወደ ታች ይጎትቱ።',
+      'ማሳወቂያዎችን ለማየት ኢንተርኔት ያስፈልጋል። ኢንተርኔት ሲመጣ ወደ ታች ይጎትቱ።',
   'Nothing yet':
       'እስካሁን ምንም የለም',
   'Requests from your shop page, questions from buyers and low-stock warnings land here.':
@@ -825,15 +825,15 @@ const amharic = <String, String>{
   'Needs your attention':
       'የእርስዎን ትኩረት የሚሹ',
   'These could not be saved. Nothing has been posted to your records, and nothing has been thrown away.':
-      'እነዚህ ሊቀመጡ አልቻሉም። ወደ መዝገብዎ የገባ ነገር የለም፤ የተጣለም ነገር የለም።',
+      'እነዚህ አልተመዘገቡም። ምንም ነገር አልጠፋም።',
   'Waiting for a connection':
       'ኢንተርኔት በመጠበቅ ላይ',
   'Recently synced':
       'በቅርቡ የተላኩ',
   'Saved to your records':
-      'በመዝገብዎ ተቀምጧል',
+      'ተመዝግቧል',
   'The server refused this.':
-      'ሰርቨሩ ይህን አልተቀበለም።',
+      'ይህ ተቀባይነት አላገኘም።',
   'Discard':
       'ይጣል',
   'Try again':
@@ -1095,7 +1095,7 @@ const amharic = <String, String>{
   'Add this customer':
       'ይህን ደንበኛ ይጨምሩ',
   'No connection. A customer is not kept on the phone until the server has them, so this has to wait until you are back online.':
-      'ኢንተርኔት የለም። ደንበኛ ሰርቨሩ እስኪመዘግበው ድረስ በስልኩ ላይ አይቀመጥም፤ ስለዚህ ኢንተርኔት እስኪመለስ መጠበቅ አለበት።',
+      'ኢንተርኔት የለም። አዲስ ደንበኛ ለመጨመር ኢንተርኔት ያስፈልጋል።',
   'Their name':
       'ስማቸው',
   'Yonas Alemu, say':
@@ -1195,7 +1195,7 @@ const amharic = <String, String>{
   'Add this supplier':
       'ይህን አቅራቢ ይጨምሩ',
   'No connection. A supplier is not kept on the phone until the server has them, so this has to wait until you are back online.':
-      'ኢንተርኔት የለም። አቅራቢ ሰርቨሩ እስኪመዘግበው ድረስ በስልኩ ላይ አይቀመጥም፤ ስለዚህ ኢንተርኔት እስኪመለስ መጠበቅ አለበት።',
+      'ኢንተርኔት የለም። አዲስ አቅራቢ ለመጨመር ኢንተርኔት ያስፈልጋል።',
   'What are they called?':
       'ስማቸው ማን ነው?',
   'Highland Grain Suppliers, say':
@@ -1235,11 +1235,11 @@ const amharic = <String, String>{
   'Add it':
       'ይጨመር',
   'No connection. A delivery changes stock and cost together, so it cannot wait in the outbox — what you typed is still here.':
-      'ኢንተርኔት የለም። ገቢ ዕቃ ክምችትንና ወጪን አብሮ ስለሚቀይር በስልኩ ላይ ቆይቶ መላክ አይችልም — የጻፉት ግን እዚሁ አለ።',
+      'ኢንተርኔት የለም። ገቢ ዕቃ ለመመዝገብ ኢንተርኔት ያስፈልጋል። የጻፉት አልጠፋም።',
   'Receiving needs a connection':
       'ዕቃ ለመቀበል ኢንተርኔት ያስፈልጋል',
   'A delivery changes stock and cost together, so it cannot wait in the outbox the way a sale can.':
-      'ገቢ ዕቃ ክምችትንና ወጪን አብሮ ስለሚቀይር እንደ ሽያጭ በስልኩ ላይ ቆይቶ መላክ አይችልም።',
+      'ገቢ ዕቃ ለመመዝገብ ኢንተርኔት ያስፈልጋል።',
   'No branch to receive at':
       'ዕቃ የሚቀበሉበት ቅርንጫፍ የለም',
   'You are not assigned to a branch that holds stock.':
@@ -1321,7 +1321,7 @@ const amharic = <String, String>{
   'Counting needs a connection':
       'ቆጠራ ኢንተርኔት ያስፈልገዋል',
   'The count is written straight to the ledger, so it cannot wait in the outbox. Try again when you are back online.':
-      'ቆጠራው በቀጥታ በመዝገቡ ላይ ስለሚጻፍ በስልኩ ላይ ቆይቶ መላክ አይችልም። ኢንተርኔት ሲመለስ እንደገና ይሞክሩ።',
+      'ቆጠራ ለመመዝገብ ኢንተርኔት ያስፈልጋል። ኢንተርኔት ሲመጣ እንደገና ይሞክሩ።',
   'No products to count':
       'የሚቆጠር ዕቃ የለም',
   'Add products to your catalogue first.':
@@ -1335,7 +1335,7 @@ const amharic = <String, String>{
   '{count} quantities to change':
       '{count} ብዛቶች ይቀየራሉ',
   'At {branch}. The difference goes on the ledger; nothing already there is removed.':
-      '{branch} ላይ። ልዩነቱ በመዝገቡ ላይ ይጻፋል፤ ቀድሞ ያለው ምንም አይሰረዝም።',
+      '{branch} ላይ። ልዩነቱ ብቻ ይመዘገባል።',
   'Recorded {products} at {branch}.':
       '{branch} ላይ {products} ተመዝግቧል።',
   'Save 1 quantity':
@@ -1361,11 +1361,11 @@ const amharic = <String, String>{
   // lib/screens/stock_adjust_screen.dart
   // ------------------------------------------------------------------ //
   'No connection. This goes straight on the ledger, so it cannot wait in the outbox.':
-      'ኢንተርኔት የለም። ይህ በቀጥታ በመዝገቡ ላይ ስለሚጻፍ በስልኩ ላይ ቆይቶ መላክ አይችልም።',
+      'ኢንተርኔት የለም። ይህን ለማድረግ ኢንተርኔት ያስፈልጋል።',
   'This needs a connection':
       'ይህ ኢንተርኔት ያስፈልገዋል',
   'A write-off goes straight on the ledger, so it cannot wait in the outbox.':
-      'ኪሳራ በቀጥታ በመዝገቡ ላይ ስለሚጻፍ በስልኩ ላይ ቆይቶ መላክ አይችልም።',
+      'ኪሳራ ለመመዝገብ ኢንተርኔት ያስፈልጋል።',
   'No branch to change':
       'የሚቀየር ቅርንጫፍ የለም',
   'Where':
@@ -1391,13 +1391,13 @@ const amharic = <String, String>{
   'There is more here than the books say.':
       'መዝገቡ ከሚለው በላይ እዚህ አለ።',
   '{quantity} {unit} of {product} taken off the books.':
-      '{quantity} {unit} {product} ከመዝገብ ወጥቷል።',
+      '{quantity} {unit} {product} እንደ ኪሳራ ተመዝግቧል።',
   'On record here: {quantity} {unit}':
       'እዚህ በመዝገቡ፦ {quantity} {unit}',
   'Only {quantity} {unit} on record here.':
-      'እዚህ በመዝገቡ ላይ ያለው {quantity} {unit} ብቻ ነው።',
+      'እዚህ ያለው {quantity} {unit} ብቻ ነው።',
   'Take {quantity} {unit} off the books':
-      '{quantity} {unit} ከመዝገብ ያስወጡ',
+      '{quantity} {unit} እንደ ኪሳራ ይመዝገብ',
   'Add {quantity} {unit}':
       '{quantity} {unit} ይጨምሩ',
 
@@ -1409,7 +1409,7 @@ const amharic = <String, String>{
   'Transfers need a connection':
       'ዝውውሮች ኢንተርኔት ያስፈልጋቸዋል',
   'Asking for stock and answering a request both go straight to the ledger, so neither can wait in the outbox.':
-      'ክምችት መጠየቅም ሆነ ለጥያቄ መልስ መስጠት በቀጥታ በመዝገቡ ላይ ስለሚጻፉ አንዳቸውም በስልኩ ላይ ቆይተው መላክ አይችሉም።',
+      'ክምችት ለመጠየቅም ጥያቄ ለመመለስም ኢንተርኔት ያስፈልጋል።',
   'Allowing it does not move anything yet — the branch that asked still has to take it up.':
       'መፍቀድ ገና ምንም አያንቀሳቅስም — የጠየቀው ቅርንጫፍ መቀበል አለበት።',
   'Taking it up moves the stock now: it leaves the other branch and arrives at yours.':
@@ -1479,11 +1479,11 @@ const amharic = <String, String>{
   // lib/screens/stock_request_screen.dart
   // ------------------------------------------------------------------ //
   'No connection. A request has to reach the other branch, so it cannot wait in the outbox.':
-      'ኢንተርኔት የለም። ጥያቄው ሌላው ቅርንጫፍ መድረስ ስላለበት በስልኩ ላይ ቆይቶ መላክ አይችልም።',
+      'ኢንተርኔት የለም። ጥያቄ ለመላክ ኢንተርኔት ያስፈልጋል።',
   'Asking needs a connection':
       'መጠየቅ ኢንተርኔት ያስፈልገዋል',
   'A request has to reach the branch you are asking, so it cannot wait in the outbox.':
-      'ጥያቄው የሚጠይቁት ቅርንጫፍ መድረስ ስላለበት በስልኩ ላይ ቆይቶ መላክ አይችልም።',
+      'ጥያቄ ለመላክ ኢንተርኔት ያስፈልጋል።',
   'Only one branch':
       'አንድ ቅርንጫፍ ብቻ',
   'Sending needs two branches you work at. Ask the other branch for stock instead.':
@@ -1527,13 +1527,13 @@ const amharic = <String, String>{
   'You have {quantity} {unit} here':
       'እዚህ {quantity} {unit} አለዎት',
   'It leaves {from} now, and goes on the shelves at {to} when somebody there says it arrived.':
-      'አሁን ከ{from} ይወጣል፤ እዚያ ያለ ሰው እንደደረሰ ሲመዘግብ {to} ላይ ወደ መደርደሪያ ይገባል።',
+      'አሁን ከ{from} ይወጣል። {to} ያለ ሰው ሲቀበለው መደርደሪያ ላይ ይገባል።',
 
   // ------------------------------------------------------------------ //
   // lib/screens/product_form_screen.dart
   // ------------------------------------------------------------------ //
   'No connection. A product is not kept on the phone until the server has it, so this has to wait until you are back online.':
-      'ኢንተርኔት የለም። ዕቃ ሰርቨሩ እስኪመዘግበው ድረስ በስልኩ ላይ አይቀመጥም፤ ስለዚህ ኢንተርኔት እስኪመለስ መጠበቅ አለበት።',
+      'ኢንተርኔት የለም። አዲስ ዕቃ ለመጨመር ኢንተርኔት ያስፈልጋል።',
   'Give it a name first':
       'መጀመሪያ ስም ይስጡት',
   'Say what it is sold by':
@@ -1647,7 +1647,7 @@ const amharic = <String, String>{
   'The shop needs a connection':
       'ሱቁ ኢንተርኔት ያስፈልገዋል',
   'Orders and questions from customers are kept on the server. Pull down to try again once you are back online.':
-      'የደንበኞች ትዕዛዞችና ጥያቄዎች በሰርቨሩ ላይ ይቀመጣሉ። ኢንተርኔት ሲመለስ እንደገና ለመሞከር ወደ ታች ይጎትቱ።',
+      'ትዕዛዞችንና ጥያቄዎችን ለማየት ኢንተርኔት ያስፈልጋል። ኢንተርኔት ሲመጣ ወደ ታች ይጎትቱ።',
   'The shop could not be opened':
       'ሱቁን መክፈት አልተቻለም',
   'No connection. This is the shop as it was when last loaded.':
@@ -1759,7 +1759,7 @@ const amharic = <String, String>{
   'What to tell them (optional)':
       'የሚነግሯቸው (ግዴታ አይደለም)',
   'Marked as arrived. Turn the order into a sale to put it in your books.':
-      'እንደደረሰ ተመዝግቧል። በመዝገብዎ ውስጥ እንዲገባ ትዕዛዙን ወደ ሽያጭ ይቀይሩት።',
+      'እንደደረሰ ተመዝግቧል። አሁን ትዕዛዙን ወደ ሽያጭ ይቀይሩ።',
   'Marked as not found.':
       'እንዳልተገኘ ተመዝግቧል።',
   'This slip is a document, not a picture. Open it on the web to read it.':
@@ -1885,7 +1885,7 @@ const amharic = <String, String>{
   // lib/core/api_client.dart
   // ------------------------------------------------------------------ //
   'The server took too long to answer.':
-      'ሰርቨሩ ለመመለስ በጣም ዘገየ።',
+      'መልሱ በጣም ዘገየ። እንደገና ይሞክሩ።',
   'No connection.':
       'ኢንተርኔት የለም።',
   'No connection. Your work is saved and will sync when you are back online.':
@@ -1945,9 +1945,9 @@ const amharic = <String, String>{
   'Forgot your password?':
       'የይለፍ ቃልዎን ረሱ?',
   'If you work in a shop: ask the owner for a new code, then tap “I have a code”.':
-      'በሱቅ ውስጥ የሚሰሩ ከሆነ፦ ከባለቤቱ አዲስ ኮድ ይጠይቁ፣ ከዚያ «ኮድ አለኝ» የሚለውን ይንኩ።',
+      'ሰራተኛ ከሆኑ፦ ከባለቤቱ አዲስ ኮድ ይጠይቁ። ከዚያ «ኮድ አለኝ» ይንኩ።',
   'If you are the owner: with an email, open Estock on the web and choose “Forgot password”. Without one, call Estock support and they give you a code.':
-      'ባለቤቱ ከሆኑ፦ ኢሜይል ካለዎት Estockን በድረ-ገጽ ይክፈቱ እና «የይለፍ ቃል ረሳሁ» የሚለውን ይምረጡ። ኢሜይል ከሌለዎት ወደ Estock እርዳታ ይደውሉ፤ ኮድ ይሰጥዎታል።',
+      'ባለቤት ከሆኑና ኢሜይል ካለዎት፦ በድረ-ገጹ «የይለፍ ቃል ረሳሁ» ይጫኑ። ኢሜይል ከሌለዎት ወደ Estock ይደውሉ፤ ኮድ ይሰጥዎታል።',
   'I have a code':
       'ኮድ አለኝ',
   'Open a new shop':
@@ -2031,11 +2031,11 @@ const amharic = <String, String>{
   'Give {name} this code':
       'ይህን ኮድ ለ{name} ይስጡ',
   'On their phone they open Estock, tap “I have a code”, and type their phone number and this code. It works for 7 days.':
-      'በስልካቸው Estockን ይከፍታሉ፣ «ኮድ አለኝ» የሚለውን ይነካሉ፣ ስልክ ቁጥራቸውን እና ይህን ኮድ ይጽፋሉ። ኮዱ ለ7 ቀናት ያገለግላል።',
+      'በስልካቸው Estock ከፍተው «ኮድ አለኝ» ይነካሉ። ስልክ ቁጥራቸውንና ይህን ኮድ ይጽፋሉ። ለ7 ቀን ያገለግላል።',
   'They open Estock, tap “I have a code”, type their phone number and this code, and choose a new password. It works until tomorrow.':
-      'Estockን ይከፍታሉ፣ «ኮድ አለኝ» የሚለውን ይነካሉ፣ ስልክ ቁጥራቸውን እና ይህን ኮድ ይጽፋሉ፣ ከዚያ አዲስ የይለፍ ቃል ይመርጣሉ። ኮዱ እስከ ነገ ያገለግላል።',
+      'Estock ከፍተው «ኮድ አለኝ» ይነካሉ። ስልክ ቁጥራቸውንና ይህን ኮድ ይጽፋሉ። አዲስ የይለፍ ቃል ይመርጣሉ። እስከ ነገ ያገለግላል።',
   'Estock code for {shop}: {code}. Open Estock, tap “I have a code”, then type your phone number and this code.':
-      'የ{shop} Estock ኮድ፦ {code}። Estockን ይክፈቱ፣ «ኮድ አለኝ» የሚለውን ይንኩ፣ ከዚያ ስልክ ቁጥርዎን እና ይህን ኮድ ይጻፉ።',
+      'የ{shop} Estock ኮድ፦ {code}። Estock ከፍተው «ኮድ አለኝ» ይንኩ። ስልክ ቁጥርዎንና ይህን ኮድ ይጻፉ።',
   'Copy the message':
       'መልዕክቱን ይቅዱ',
   'Copied. Paste it into a message to send it.':
@@ -2068,4 +2068,244 @@ const amharic = <String, String>{
       'የሚመጣ ዕቃ ይቀበላሉ፣ ዕቃ ይቆጥራሉ፣ ያዘዋውራሉ። አይሸጡም።',
   'Runs the shop day to day, and sees the reports.':
       'የሱቁን የዕለት ስራ ይመራሉ፣ ሪፖርቶችንም ያያሉ።',
+
+  // ------------------------------------------------------------------ //
+  // lib/core/calendar.dart, lib/screens/more_screen.dart: the calendar
+  // ------------------------------------------------------------------ //
+  'morning|clock':
+      'ጠዋት',
+  'midday|clock':
+      'ቀን',
+  'afternoon|clock':
+      'ከሰዓት',
+  'evening|clock':
+      'ማታ',
+  'night|clock':
+      'ሌሊት',
+  'Calendar':
+      'የቀን አቆጣጠር',
+  'Choose a calendar':
+      'የቀን አቆጣጠር ይምረጡ',
+  'Ethiopian':
+      'የኢትዮጵያ',
+  'Gregorian':
+      'የፈረንጅ (ግሪጎሪያን)',
+
+  // ------------------------------------------------------------------ //
+  // lib/screens/business_screen.dart: the shop's details and rules
+  // ------------------------------------------------------------------ //
+  'Shop details':
+      'የሱቅ መረጃ',
+  'Name, phone, TIN and rules':
+      'ስም፣ ስልክ፣ TIN እና ደንቦች',
+  'Only the owner can change these.':
+      'እነዚህን መቀየር የሚችለው ባለቤቱ ብቻ ነው።',
+  'Address':
+      'አድራሻ',
+  'TIN':
+      'የግብር ከፋይ ቁጥር (TIN)',
+  'Printed on receipts':
+      'በደረሰኝ ላይ ይታተማል',
+  'What you sell':
+      'የሚሸጡት ዓይነት',
+  'Clothes, phones, groceries…':
+      'ልብስ፣ ስልክ፣ ሸቀጣሸቀጥ…',
+  'Tax (%)':
+      'ታክስ (%)',
+  'Leave it empty if you charge no tax':
+      'ታክስ ካላስከፈሉ ባዶ ይተዉት',
+  'Type a number from 0 to 100':
+      'ከ0 እስከ 100 ቁጥር ይጻፉ',
+  'Remind staff, days before a due date':
+      'ከመክፈያ ቀን ስንት ቀን በፊት ሰራተኞች ይታወሱ',
+  'Type a number from 0 to 60':
+      'ከ0 እስከ 60 ቁጥር ይጻፉ',
+  'Rules':
+      'ደንቦች',
+  'A credit sale needs a customer':
+      'የዱቤ ሽያጭ የደንበኛ ስም ይፈልጋል',
+  'Without a name, nobody can be asked to pay.':
+      'ስም ከሌለ ማንንም ክፍያ መጠየቅ አይቻልም።',
+  'Hide sold-out items in the online shop':
+      'ያለቁ ዕቃዎችን በኦንላይን ሱቁ ይደብቁ',
+  'Connect to the internet, then try again.':
+      'ኢንተርኔት ያገናኙ፣ ከዚያ እንደገና ይሞክሩ።',
+
+  // ------------------------------------------------------------------ //
+  // lib/screens/branches_screen.dart
+  // ------------------------------------------------------------------ //
+  'Branches':
+      'ቅርንጫፎች',
+  'Open, rename or close a branch':
+      'ቅርንጫፍ ይክፈቱ፣ ስሙን ይቀይሩ ወይም ይዝጉ',
+  'Add a branch':
+      'ቅርንጫፍ ይጨምሩ',
+  'Change the branch':
+      'ቅርንጫፉን ይቀይሩ',
+  'Name of the branch':
+      'የቅርንጫፉ ስም',
+  'Type the name of the branch':
+      'የቅርንጫፉን ስም ይጻፉ',
+  'Phone number (optional)':
+      'ስልክ ቁጥር (ካለ)',
+  'Address (optional)':
+      'አድራሻ (ካለ)',
+  'Open the branch':
+      'ቅርንጫፉን ይክፈቱ',
+  'Open it again':
+      'እንደገና ይክፈቱት',
+  'Close this branch':
+      'ይህን ቅርንጫፍ ይዝጉ',
+  'Close {name}?':
+      '{name} ይዘጋ?',
+  'Nobody can sell there until it opens again.':
+      'እንደገና እስኪከፈት ድረስ እዚያ መሸጥ አይቻልም።',
+  '{name} is open':
+      '{name} ተከፍቷል',
+  'Every product is there, with none in stock. Count what is on its shelves.':
+      'ሁሉም ዕቃ እዚያ አለ፣ ብዛቱ ግን 0 ነው። በመደርደሪያው ያለውን ይቁጠሩ።',
+  'Count now':
+      'አሁን ይቁጠሩ',
+  'Later':
+      'በኋላ',
+  'main|branch':
+      'ዋና',
+  'closed|branch':
+      'ተዘግቷል',
+
+  // ------------------------------------------------------------------ //
+  // lib/screens/pricing_screen.dart
+  // ------------------------------------------------------------------ //
+  'Price rule':
+      'የዋጋ ደንብ',
+  'How much to add to the cost':
+      'በግዢ ዋጋ ላይ ምን ያህል እንደሚጨመር',
+  'Estock suggests selling prices with this rule. You can still change any price.':
+      'Estock በዚህ ደንብ የመሸጫ ዋጋ ይጠቁማል። ማንኛውንም ዋጋ መቀየር ይችላሉ።',
+  'Add a share of the cost':
+      'በግዢ ዋጋው ላይ ይጨምሩ',
+  'Cost 100, add 25%: sells for 125':
+      'ግዢ 100፣ 25% ይጨመራል፦ በ125 ይሸጣል',
+  'Keep a share of the price':
+      'ከመሸጫ ዋጋው ትርፍ ያስቀሩ',
+  'Cost 100, keep 25%: sells for 133.33':
+      'ግዢ 100፣ 25% ትርፍ ይቀራል፦ በ133.33 ይሸጣል',
+  'Percent':
+      'መቶኛ',
+  'Round prices to':
+      'ዋጋውን ያጠጋጉ',
+  'No rounding':
+      'አይጠጋጋ',
+  'Bought for {cost}: sells for {price}':
+      'በ{cost} የተገዛ፣ በ{price} ይሸጣል',
+  'Type a number, like 25':
+      'ቁጥር ይጻፉ፤ ለምሳሌ 25',
+  'Type a number below 100':
+      'ከ100 በታች ቁጥር ይጻፉ',
+  '{count} products or kinds have a rule of their own.':
+      '{count} ዕቃዎች ወይም ዓይነቶች የራሳቸው ደንብ አላቸው።',
+
+  // ------------------------------------------------------------------ //
+  // lib/screens/reports_screen.dart
+  // ------------------------------------------------------------------ //
+  'Reports':
+      'ሪፖርቶች',
+  'Sales, profit, stock and money owed':
+      'ሽያጭ፣ ትርፍ፣ ክምችት እና ዱቤ',
+  'Yesterday':
+      'ትናንት',
+  'Last 7 days':
+      'ያለፉት 7 ቀናት',
+  'Last 30 days':
+      'ያለፉት 30 ቀናት',
+  'This month':
+      'ይህ ወር',
+  'This year':
+      'ይህ ዓመት',
+  'Items sold':
+      'የተሸጡ ዕቃዎች',
+  'Profit':
+      'ትርፍ',
+  'after what the goods cost':
+      'የዕቃው ግዢ ከተቀነሰ በኋላ',
+  'Discounts given: {amount}':
+      'የተሰጠ ቅናሽ፦ {amount}',
+  'How they paid':
+      'እንዴት እንደከፈሉ',
+  'Day by day':
+      'በየቀኑ',
+  'Sold the most':
+      'በብዛት የተሸጡ',
+  '{count} sold':
+      '{count} ተሽጧል',
+  'Stock now':
+      'ያለው ክምችት',
+  'Worth, at cost':
+      'ዋጋው በግዢ ዋጋ',
+  'Worth, at selling price':
+      'ዋጋው በመሸጫ ዋጋ',
+  'Running low':
+      'እያለቀ ያለ',
+  'tap to see them':
+      'ለማየት ይንኩ',
+  'Customers owe':
+      'ደንበኞች ያለባቸው',
+  'Late':
+      'ጊዜው ያለፈ',
+  'Due in 7 days: {amount}':
+      'በ7 ቀን የሚደርስ፦ {amount}',
+
+  // ------------------------------------------------------------------ //
+  // lib/screens/subscription_screen.dart
+  // ------------------------------------------------------------------ //
+  'Subscription':
+      'የEstock ክፍያ',
+  'Your plan, bills and what is owed':
+      'ጥቅልዎ፣ ሂሳቦች እና ቀሪ ክፍያ',
+  'Your Estock':
+      'የእርስዎ Estock',
+  'On trial':
+      'በሙከራ ላይ',
+  'Active':
+      'እየሰራ',
+  'View only':
+      'ለማየት ብቻ',
+  'Stopped':
+      'ቆሟል',
+  'The trial ends {date}':
+      'ሙከራው {date} ያልቃል',
+  'day left':
+      'ቀን ቀርቷል',
+  'days left':
+      'ቀን ቀርቷል',
+  'Paid until {date}':
+      'እስከ {date} ተከፍሏል',
+  'To pay: {amount}':
+      'የሚከፈል፦ {amount}',
+  'What your plan allows':
+      'ጥቅልዎ የሚፈቅደው',
+  'Products':
+      'ዕቃዎች',
+  '{used} of {allowed}':
+      '{used} ከ{allowed}',
+  '{used} · no limit':
+      '{used} · ገደብ የለም',
+  'Bills':
+      'ሂሳቦች',
+  'Paid|bill':
+      'ተከፍሏል',
+  'Part paid':
+      'በከፊል ተከፍሏል',
+  'Not paid yet':
+      'ገና አልተከፈለም',
+  'Late|bill':
+      'ጊዜው አልፏል',
+  'Cancelled|bill':
+      'ተሰርዟል',
+
+  // ------------------------------------------------------------------ //
+  // lib/screens/more_screen.dart: running the shop
+  // ------------------------------------------------------------------ //
+  'Running the shop':
+      'ሱቁን ማስተዳደር',
 };

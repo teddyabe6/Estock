@@ -6,11 +6,15 @@ import 'core/api_client.dart';
 import 'core/app_state.dart';
 import 'core/theme.dart';
 import 'l10n/strings.dart';
+import 'screens/branches_screen.dart';
+import 'screens/business_screen.dart';
 import 'screens/credit_screen.dart';
 import 'screens/customers_screen.dart';
 import 'screens/notifications_screen.dart';
 import 'screens/pending_screen.dart';
+import 'screens/pricing_screen.dart';
 import 'screens/product_form_screen.dart';
+import 'screens/reports_screen.dart';
 import 'screens/shell_screen.dart';
 import 'screens/shop_screen.dart';
 import 'screens/sign_in_screen.dart';
@@ -20,6 +24,7 @@ import 'screens/stock_receive_screen.dart';
 import 'screens/stock_request_screen.dart';
 import 'screens/stock_screen.dart';
 import 'screens/stock_transfers_screen.dart';
+import 'screens/subscription_screen.dart';
 import 'screens/suppliers_screen.dart';
 import 'screens/team_screen.dart';
 
@@ -53,12 +58,12 @@ class EstockApp extends StatelessWidget {
       // Rebuilt from the top when the language changes — keyed on it, so
       // every screen is built again in the new one rather than only those
       // that happen to depend on it.
-      child: ValueListenableBuilder<AppLanguage>(
-        valueListenable: state.languageChanges,
-        builder: (context, language, _) => MaterialApp(
-        key: ValueKey(language),
+      child: ListenableBuilder(
+        listenable: Listenable.merge([state.languageChanges, state.calendarChanges]),
+        builder: (context, _) => MaterialApp(
+        key: ValueKey('${state.language.name}/${state.calendar.name}'),
         title: 'Estock',
-        locale: language.locale,
+        locale: state.language.locale,
         supportedLocales: [for (final each in AppLanguage.values) each.locale],
         localizationsDelegates: GlobalMaterialLocalizations.delegates,
         debugShowCheckedModeBanner: false,
@@ -69,6 +74,11 @@ class EstockApp extends StatelessWidget {
           '/customers': (_) => const CustomersScreen(),
           '/suppliers': (_) => const SuppliersScreen(),
           '/team': (_) => const TeamScreen(),
+          '/reports': (_) => const ReportsScreen(),
+          '/branches': (_) => const BranchesScreen(),
+          '/pricing': (_) => const PricingScreen(),
+          '/business': (_) => const BusinessScreen(),
+          '/subscription': (_) => const SubscriptionScreen(),
           '/credit/payables': (_) => const CreditScreen(payables: true),
           '/notifications': (_) => const NotificationsScreen(),
           '/pending': (_) => const PendingScreen(),

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../core/app_state.dart';
+import '../core/calendar.dart';
 import '../core/money.dart';
 import '../core/server_address.dart';
 import '../core/theme.dart';
@@ -67,8 +68,22 @@ class MoreScreen extends StatelessWidget {
           trailing: const Icon(Icons.chevron_right),
           onTap: () => Navigator.of(context).pushNamed('/suppliers'),
         ),
+    ];
+
+    bool may(String permission) => session?.can(permission) ?? false;
+    // What an owner sets up and checks on: once only on the web, in English.
+    final running = <Widget>[
+      if (may('report:sales') || may('report:inventory') || may('report:credit'))
+        ListTile(
+          key: const Key('moreReports'),
+          leading: IconBadge(Icons.bar_chart, colour: theme.colorScheme.primary),
+          title: Text(tr('Reports')),
+          subtitle: Text(tr('Sales, profit, stock and money owed')),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => Navigator.of(context).pushNamed('/reports'),
+        ),
       // Adding a worker, and a new code for one who forgot their password.
-      if (session?.can('user:view') ?? false)
+      if (may('user:view'))
         ListTile(
           key: const Key('moreTeam'),
           leading: IconBadge(Icons.badge_outlined, colour: palette.good),
@@ -76,6 +91,42 @@ class MoreScreen extends StatelessWidget {
           subtitle: Text(tr('Add a worker, or give a code for a forgotten password')),
           trailing: const Icon(Icons.chevron_right),
           onTap: () => Navigator.of(context).pushNamed('/team'),
+        ),
+      if (may('branch:view'))
+        ListTile(
+          key: const Key('moreBranches'),
+          leading: const IconBadge(Icons.storefront_outlined, colour: violet),
+          title: Text(tr('Branches')),
+          subtitle: Text(tr('Open, rename or close a branch')),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => Navigator.of(context).pushNamed('/branches'),
+        ),
+      if (may('pricing:manage'))
+        ListTile(
+          key: const Key('morePricing'),
+          leading: IconBadge(Icons.sell_outlined, colour: palette.warn),
+          title: Text(tr('Price rule')),
+          subtitle: Text(tr('How much to add to the cost')),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => Navigator.of(context).pushNamed('/pricing'),
+        ),
+      if (may('business:view'))
+        ListTile(
+          key: const Key('moreBusiness'),
+          leading: IconBadge(Icons.store_outlined, colour: palette.info),
+          title: Text(tr('Shop details')),
+          subtitle: Text(tr('Name, phone, TIN and rules')),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => Navigator.of(context).pushNamed('/business'),
+        ),
+      if (may('business:view'))
+        ListTile(
+          key: const Key('moreSubscription'),
+          leading: IconBadge(Icons.workspace_premium_outlined, colour: palette.good),
+          title: Text(tr('Subscription')),
+          subtitle: Text(tr('Your plan, bills and what is owed')),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => Navigator.of(context).pushNamed('/subscription'),
         ),
     ];
 
@@ -87,6 +138,14 @@ class MoreScreen extends StatelessWidget {
         subtitle: Text(state.language.name),
         trailing: const Icon(Icons.chevron_right),
         onTap: () => _chooseLanguage(context, state),
+      ),
+      ListTile(
+        key: const Key('moreCalendar'),
+        leading: IconBadge(Icons.calendar_month_outlined, colour: palette.info),
+        title: Text(tr('Calendar')),
+        subtitle: Text(_calendarExample(state.calendar)),
+        trailing: const Icon(Icons.chevron_right),
+        onTap: () => _chooseCalendar(context, state),
       ),
       ListTile(
         leading: IconBadge(
@@ -193,6 +252,10 @@ class MoreScreen extends StatelessWidget {
             ],
           ),
         ],
+        if (running.isNotEmpty) ...[
+          SectionTitle(tr('Running the shop')),
+          TileGroup(dividerIndent: 70, children: running),
+        ],
         SectionTitle(tr('This device')),
         TileGroup(dividerIndent: 70, children: device),
         const SizedBox(height: 12),
@@ -248,6 +311,56 @@ class MoreScreen extends StatelessWidget {
     );
     if (chosen != null && chosen != state.language) {
       await state.setLanguage(chosen);
+    }
+  }
+
+  /// Today in [choice], the way it would be shown: what to choose by.
+  static String _calendarExample(CalendarChoice choice) {
+    final before = chosenCalendar;
+    chosenCalendar = choice;
+    try {
+      final now = DateTime.now();
+      return '${Money.date(now)} · ${Money.time(now)}';
+    } finally {
+      chosenCalendar = before;
+    }
+  }
+
+  Future<void> _chooseCalendar(BuildContext context, AppState state) async {
+    final chosen = await showModalBottomSheet<CalendarChoice>(
+      context: context,
+      showDragHandle: true,
+      builder: (sheet) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+              child: Text(
+                tr('Choose a calendar'),
+                style: Theme.of(sheet).textTheme.titleMedium,
+              ),
+            ),
+            for (final (choice, label) in [
+              (CalendarChoice.ethiopian, tr('Ethiopian')),
+              (CalendarChoice.gregorian, tr('Gregorian')),
+            ])
+              RadioListTile<CalendarChoice>(
+                key: Key('calendar-${choice.name}'),
+                value: choice,
+                groupValue: state.calendar,
+                title: Text(label),
+                subtitle: Text(_calendarExample(choice)),
+                onChanged: (picked) => Navigator.of(sheet).pop(picked),
+              ),
+            const SizedBox(height: 8),
+          ],
+        ),
+      ),
+    );
+    if (chosen != null && chosen != state.calendar) {
+      await state.setCalendar(chosen);
     }
   }
 

@@ -60,6 +60,8 @@ class ApiClient {
 
   Future<dynamic> patch(String path, {Object? body}) => _send('PATCH', path, body: body);
 
+  Future<dynamic> put(String path, {Object? body}) => _send('PUT', path, body: body);
+
   /// A file the server will only hand to somebody signed in — a payment
   /// slip, say, which is a stranger's banking document and has no public
   /// link on purpose.  Returns its bytes and what kind of thing they are.

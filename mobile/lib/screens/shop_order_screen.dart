@@ -1320,7 +1320,7 @@ class _SellSheetState extends State<_SellSheet> {
                     for (final entry in _duePresets)
                       DropdownMenuItem(
                         value: entry.$1,
-                        child: Text(tr(entry.$2)),
+                        child: Text(Money.dueChoice(entry.$1, entry.$2)),
                       ),
                   ],
                   onChanged: (value) => setState(() => _duePreset = value),

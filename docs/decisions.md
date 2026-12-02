@@ -174,6 +174,11 @@ open, because it only asked for subscription *state*, not subscription money:
 | An owner with no email gets back in through Estock support | Nobody inside a business may reset an owner. Support checks who is calling, then gives a one-day code from the operator console; the reason is kept in the business's audit log. |
 | The server answers in Amharic when asked with `Accept-Language: am` | The phone app sends its language with every request, so refusals and notifications read in the language of the screen. Messages are written in English in the code and looked up in one catalogue; anything missing stays English rather than blank, and a test fails when a message the phone can meet has no Amharic. The website sends `Accept-Language: en`, so a browser set to Amharic does not get Amharic messages inside English pages. |
 | Passwords stay at least 8 characters | Kept as it was while phone accounts arrived; a shorter PIN is a separate decision. |
+| In Amharic the phone shows the Ethiopian calendar and clock | Most people count dates as ህዳር 22, 2019 and time from dawn (ጠዋት 3:56 for 09:56); a credit due date read in the wrong calendar costs money. It is a choice under More, shown with today's date in each calendar; English stays Gregorian unless chosen. The server keeps ISO dates; only the phone converts, so a date in a server sentence is converted on the phone too. |
+| A due-date choice shows the day it lands on | "In 7 days · ህዳር 30" — a count of days is easy to misjudge, the day itself is not. |
+| Reports' "this month" and "this year" follow the phone's calendar | In the Ethiopian calendar this month starts on the 1st of the Ethiopian month, so the phone asks for those days rather than the Gregorian month. |
+| The owner's jobs are on the phone, in Amharic | Reports, staff, branches, the price rule, shop details and the subscription each have a screen under More, shown only to roles that may use them. Letting stock go below zero stays on the web: it is rare, and costly when switched on by mistake. |
+| Amharic sentences are at most twelve words, and say what to do | Tests in the phone and the server fail on a longer sentence, or on one that explains the server, the ledger or the audit trail instead of the next step. |
 
 ## Deliberately not built
 

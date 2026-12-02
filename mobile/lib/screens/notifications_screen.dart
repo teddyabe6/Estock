@@ -238,7 +238,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                 : Theme.of(context).colorScheme.onSurfaceVariant,
           ),
           title: Text(
-            item['title'] as String? ?? '',
+            Money.datesIn(item['title'] as String? ?? ''),
             style: TextStyle(
               fontWeight: unread ? FontWeight.w600 : FontWeight.w400,
             ),
@@ -247,7 +247,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               if ((item['body'] as String?)?.isNotEmpty ?? false)
-                Text(item['body'] as String),
+                Text(Money.datesIn(item['body'] as String)),
               Text(
                 Money.dateTime(item['created_at']),
                 style: Theme.of(context).textTheme.bodySmall?.copyWith(

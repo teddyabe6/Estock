@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:estock_mobile/core/api_client.dart';
 import 'package:estock_mobile/core/app_state.dart';
+import 'package:estock_mobile/core/calendar.dart';
 import 'package:estock_mobile/core/money.dart';
 import 'package:estock_mobile/core/offline/catalogue_cache.dart';
 import 'package:estock_mobile/core/offline/outbox.dart';
@@ -133,10 +134,36 @@ void main() {
     expect(unitLabel(''), '');
   });
 
+  test('every Amharic sentence is short, and says what to do', () {
+    // Read at a counter by someone with grade-10 schooling: one sentence of
+    // at most twelve words at a time, about what to do rather than how the
+    // app works inside — no server, no ledger, no audit trail.  The server
+    // address a tester types into a build without one is the exception.
+    final tooLong = <String>[];
+    final jargon = <String>[];
+    amharic.forEach((english, value) {
+      final plain = value.replaceAll(RegExp(r'\{\w+\}'), 'X');
+      for (final sentence in plain.split(RegExp('[።?!]'))) {
+        final words = sentence.trim().split(RegExp(r'\s+')).where((w) => w.isNotEmpty);
+        if (words.length > 12) tooLong.add(value);
+      }
+      final aboutTheAddress = english == 'Server' || english.contains('server address');
+      if (!aboutTheAddress && RegExp('ሰርቨር|ኦዲት|በመዝገቡ ላይ').hasMatch(value)) {
+        jargon.add(value);
+      }
+    });
+    expect(tooLong, isEmpty, reason: 'too long:\n${tooLong.join('\n')}');
+    expect(jargon, isEmpty, reason: 'how it works, not what to do:\n${jargon.join('\n')}');
+  });
+
   test('dates use Amharic month names in Amharic', () async {
     await initializeDateFormatting('am');
     expect(Money.date(DateTime(2026, 11, 30)), '30 Nov 2026');
     currentLanguage = AppLanguage.am;
+    expect(Money.date(DateTime(2026, 11, 30)), 'ህዳር 21, 2019',
+        reason: 'Amharic counts in the Ethiopian calendar unless told not to');
+    chosenCalendar = CalendarChoice.gregorian;
+    addTearDown(() => chosenCalendar = null);
     expect(Money.date(DateTime(2026, 11, 30)), contains('ኖቬም'));
   });
 

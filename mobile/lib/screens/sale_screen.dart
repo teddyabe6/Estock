@@ -553,7 +553,7 @@ class _SaleScreenState extends State<SaleScreen> {
                   items: _duePresets
                       .map((entry) => DropdownMenuItem(
                             value: entry.$1,
-                            child: Text(tr(entry.$2)),
+                            child: Text(Money.dueChoice(entry.$1, entry.$2)),
                           ))
                       .toList(),
                   onChanged: (value) => setState(() => _duePreset = value),

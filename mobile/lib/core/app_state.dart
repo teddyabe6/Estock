@@ -10,6 +10,7 @@ import '../models/product.dart';
 import '../models/session.dart';
 import '../models/stock.dart';
 import 'api_client.dart';
+import 'calendar.dart';
 import 'offline/catalogue_cache.dart';
 import 'offline/outbox.dart';
 import 'offline/sync_service.dart';
@@ -32,6 +33,7 @@ class AppState extends ChangeNotifier {
   static const _sessionKey = 'estock.session.v1';
   static const _serverKey = 'estock.server.v1';
   static const _languageKey = 'estock.language.v1';
+  static const _calendarKey = 'estock.calendar.v1';
 
   /// The language the app speaks. The app is rebuilt from the top when it
   /// changes, so it listens to this rather than to every change of state.
@@ -45,6 +47,24 @@ class AppState extends ChangeNotifier {
     languageChanges.value = language;
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_languageKey, language.locale.languageCode);
+    notifyListeners();
+  }
+
+  /// The calendar dates are shown in, once somebody has chosen one; until
+  /// then it follows the language.  Rebuilds the app like a new language.
+  final calendarChanges = ValueNotifier<CalendarChoice?>(chosenCalendar);
+
+  /// The calendar in use now, chosen or not.
+  CalendarChoice get calendar => usesEthiopianCalendar
+      ? CalendarChoice.ethiopian
+      : CalendarChoice.gregorian;
+
+  /// Show dates in [calendar] from now on, and remember it on this phone.
+  Future<void> setCalendar(CalendarChoice calendar) async {
+    chosenCalendar = calendar;
+    calendarChanges.value = calendar;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_calendarKey, calendar.name);
     notifyListeners();
   }
 
@@ -159,6 +179,11 @@ class AppState extends ChangeNotifier {
         WidgetsBinding.instance.platformDispatcher.locale.languageCode;
     currentLanguage = AppLanguage.fromCode(saved ?? phone);
     languageChanges.value = currentLanguage;
+    final calendar = prefs.getString(_calendarKey);
+    chosenCalendar = CalendarChoice.values
+        .where((each) => each.name == calendar)
+        .firstOrNull;
+    calendarChanges.value = chosenCalendar;
     // The server first: the saved session belongs to it.
     if (asksForServer) api.baseUrl = prefs.getString(_serverKey) ?? '';
     api.token = prefs.getString(_tokenKey);

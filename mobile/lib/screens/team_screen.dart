@@ -184,11 +184,10 @@ class _TeamScreenState extends State<TeamScreen> {
         child: _loading
             ? const Center(child: CircularProgressIndicator())
             : _offline
-                ? EmptyState(
-                    icon: Icons.cloud_off,
-                    title: tr('Staff needs a connection'),
-                    message: tr('Pull down to try again once you are back online.'),
-                  )
+                ? NeedsConnection(onRetry: () {
+                    setState(() => _loading = true);
+                    _load();
+                  })
                 : RefreshIndicator(
                     onRefresh: _load,
                     child: ListView(

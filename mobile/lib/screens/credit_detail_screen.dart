@@ -242,7 +242,7 @@ class _CreditDetailScreenState extends State<CreditDetailScreen> {
                 children: [
                   for (final entry in _duePresets)
                     ListTile(
-                      title: Text(tr(entry.$2)),
+                      title: Text(Money.dueChoice(entry.$1, entry.$2)),
                       onTap: () => Navigator.of(sheet).pop(entry.$1),
                     ),
                 ],
@@ -384,11 +384,12 @@ class _CreditDetailScreenState extends State<CreditDetailScreen> {
     final session = AppScope.of(context).session;
     final row = _row!;
     final overdue = row['is_overdue'] as bool? ?? false;
-    final due = Money.dueLabel(
-      row['due_date'] as String?,
-      overdue,
-      row['days_overdue'] as int?,
-    );
+    final dueDate = row['due_date'] as String?;
+    // The day itself beside "in 5 days": the day is what gets agreed.
+    final due = [
+      Money.dueLabel(dueDate, overdue, row['days_overdue'] as int?),
+      if (dueDate != null && dueDate.isNotEmpty) Money.date(dueDate),
+    ].join(' · ');
     final original = Money.parse(row['original_amount']) ?? 0;
     final paid = Money.parse(row['amount_paid']) ?? 0;
 

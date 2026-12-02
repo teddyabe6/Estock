@@ -707,7 +707,7 @@ void main() {
 
       await tester.tap(find.byKey(const Key('sellDue')));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('In 7 days').last);
+      await tester.tap(find.textContaining('In 7 days · ').last);
       await tester.pumpAndSettle();
 
       await tester.tap(find.byKey(const Key('sellConfirm')));

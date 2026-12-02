@@ -1,6 +1,7 @@
 import 'package:intl/intl.dart';
 
 import '../l10n/strings.dart';
+import 'calendar.dart';
 
 /// Formatting for ETB amounts, quantities and dates (PRD 16).
 ///
@@ -26,6 +27,7 @@ class Money {
 
   static DateFormat get _shortDate => _dates('d MMM yyyy');
   static DateFormat get _dateTime => _dates('d MMM, HH:mm');
+  static DateFormat get _dayMonth => _dates('d MMM');
 
   /// "1,234.00 ETB", or an em dash when there is no value.
   static String format(Object? value, {String currency = 'ETB'}) {
@@ -65,20 +67,71 @@ class Money {
     return double.tryParse(text);
   }
 
+  /// "ህዳር 22, 2019" in the Ethiopian calendar, "1 Dec 2026" otherwise.
   static String date(Object? value) {
-    final parsed = _parseDate(value);
-    return parsed == null ? '—' : _shortDate.format(parsed);
+    final parsed = _parseDate(value)?.toLocal();
+    if (parsed == null) return '—';
+    if (!usesEthiopianCalendar) return _shortDate.format(parsed);
+    final day = EthiopianDate.fromGregorian(parsed);
+    return '${day.monthName} ${day.day}, ${day.year}';
   }
 
+  /// "ህዳር 22, ጠዋት 3:56" in the Ethiopian calendar, "1 Dec, 09:56" otherwise.
   static String dateTime(Object? value) {
-    final parsed = _parseDate(value);
-    return parsed == null ? '—' : _dateTime.format(parsed.toLocal());
+    final parsed = _parseDate(value)?.toLocal();
+    if (parsed == null) return '—';
+    if (!usesEthiopianCalendar) return _dateTime.format(parsed);
+    final day = EthiopianDate.fromGregorian(parsed);
+    return '${day.monthName} ${day.day}, ${ethiopianClock(parsed)}';
   }
+
+  /// "ጠዋት 3:56" on the Ethiopian clock, "09:56" otherwise.
+  static String time(Object? value) {
+    final parsed = _parseDate(value)?.toLocal();
+    if (parsed == null) return '—';
+    return usesEthiopianCalendar
+        ? ethiopianClock(parsed)
+        : DateFormat('HH:mm').format(parsed);
+  }
+
+  /// "ታህሳስ 1", or "8 Dec": a day close enough that its year goes unsaid.
+  static String dayMonth(Object? value) {
+    final parsed = _parseDate(value)?.toLocal();
+    if (parsed == null) return '—';
+    if (!usesEthiopianCalendar) return _dayMonth.format(parsed);
+    final day = EthiopianDate.fromGregorian(parsed);
+    return '${day.monthName} ${day.day}';
+  }
+
+  static final _isoDate = RegExp(r'\b(\d{4})-(\d{2})-(\d{2})\b');
+
+  /// [text] with every "2026-12-08" in it said as [date] says a day — for
+  /// sentences the server writes, which carry dates as the computer keeps them.
+  static String datesIn(String text) =>
+      text.replaceAllMapped(_isoDate, (found) => date(found[0]));
 
   static DateTime? _parseDate(Object? value) {
     if (value == null) return null;
     if (value is DateTime) return value;
     return DateTime.tryParse(value.toString());
+  }
+
+  /// How many days each due-date choice is from today, as the server counts.
+  static const _dueDays = {
+    'today': 0,
+    'tomorrow': 1,
+    '7_days': 7,
+    '15_days': 15,
+    '30_days': 30,
+  };
+
+  /// A due-date choice with the day it lands on: "In 7 days · ታህሳስ 1".
+  /// A choice of days is easy to misjudge; the day itself is not.
+  static String dueChoice(String? preset, String label, {DateTime? today}) {
+    final days = _dueDays[preset];
+    if (days == null) return tr(label);
+    final now = today ?? DateTime.now();
+    return '${tr(label)} · ${dayMonth(DateTime(now.year, now.month, now.day + days))}';
   }
 
   /// Plain-language due-date text.

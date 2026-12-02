@@ -253,7 +253,8 @@ void main() {
       await open(tester, state, const CreditDetailScreen(transactionId: 'c1'));
 
       expect(find.text('8,200.00 ETB'), findsOneWidget);
-      expect(find.text('23 days overdue'), findsOneWidget);
+      expect(find.textContaining('23 days overdue · '), findsOneWidget,
+          reason: 'the day it was due, beside how late it is');
       expect(find.textContaining('CR-2026-000003'), findsOneWidget);
       expect(find.textContaining('0.00 paid of 8,200.00'), findsOneWidget);
       expect(find.text('Was due last week; follow up.'), findsOneWidget);
@@ -436,7 +437,7 @@ void main() {
 
       await tester.tap(find.text('Change the date'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('In 7 days'));
+      await tester.tap(find.textContaining('In 7 days · '));
       await tester.pumpAndSettle();
 
       expect(posted.single.$1, endsWith('/credit/transactions/c1/due-date'));
