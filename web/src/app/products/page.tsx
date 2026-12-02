@@ -312,6 +312,9 @@ function Products() {
                         ) : (
                           product.name
                         )}
+                        {product.local_name && (
+                          <div className="muted" lang="am" style={{ fontSize: "0.85rem" }}>{product.local_name}</div>
+                        )}
                         {product.is_published && (
                           <>
                             {" "}
@@ -398,6 +401,7 @@ function AddProduct({ onDone }: { onDone: () => void }) {
   const { can } = useSession();
   const [form, setForm] = useState({
     name: "",
+    local_name: "",
     selling_price: "",
     purchase_price: "",
     opening_stock: "",
@@ -422,6 +426,7 @@ function AddProduct({ onDone }: { onDone: () => void }) {
     try {
       await api.createProduct({
         name: form.name,
+        local_name: form.local_name.trim() || undefined,
         selling_price: form.selling_price || undefined,
         purchase_price: form.purchase_price || undefined,
         opening_stock: form.opening_stock || undefined,
@@ -445,6 +450,9 @@ function AddProduct({ onDone }: { onDone: () => void }) {
       <form onSubmit={onSubmit}>
         <Field label="Product name">
           <input value={form.name} onChange={update("name")} required autoFocus />
+        </Field>
+        <Field label="Name in Amharic" hint="optional — a search in either language finds it">
+          <input value={form.local_name} onChange={update("local_name")} placeholder="ጤፍ ዱቄት" lang="am" />
         </Field>
         <div className="grid">
           <Field label="Selling price" hint="optional">
@@ -504,6 +512,7 @@ function EditProduct({
   const variant = product.variants[0];
   const [form, setForm] = useState({
     name: product.name,
+    local_name: product.local_name ?? "",
     category_name: product.category_name ?? "",
     sku: product.sku ?? "",
     barcode: variant?.barcode ?? "",
@@ -576,6 +585,7 @@ function EditProduct({
     try {
       await api.updateProduct(product.id, {
         name: form.name,
+        local_name: form.local_name.trim() || null,
         category_name: form.category_name || null,
         sku: form.sku || null,
         barcode: form.barcode,
@@ -612,6 +622,9 @@ function EditProduct({
       <form onSubmit={save}>
         <Field label="Product name">
           <input value={form.name} onChange={update("name")} required />
+        </Field>
+        <Field label="Name in Amharic" hint="optional — a search in either language finds it">
+          <input value={form.local_name} onChange={update("local_name")} placeholder="ጤፍ ዱቄት" lang="am" />
         </Field>
         <div className="grid">
           <Field label="Category">

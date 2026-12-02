@@ -257,6 +257,8 @@ export type Variant = {
 export type Product = {
   id: string;
   name: string;
+  /** Its name in Amharic, searched alongside the name. */
+  local_name?: string | null;
   sku: string | null;
   description?: string | null;
   brand?: string | null;
