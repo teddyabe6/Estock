@@ -170,4 +170,6 @@ mobile/             Flutter app for the shop floor, works offline
   lib/core/offline/ Outbox, sync service and catalogue cache
   test/             35 tests
 docs/               Architecture, decisions and roadmap
+scripts/            The demo, phone helpers, and how-to-video/: records the
+                    Amharic how-to-use video from the real app
 ```
