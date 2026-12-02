@@ -42,7 +42,9 @@ class SubscriptionState:
     is_read_only: bool
     message: str | None = None
 
-    def as_dict(self) -> dict:
+    def as_dict(self, language: str = "en") -> dict:
+        from app.core.language import say
+
         return {
             "tenant_status": str(self.status),
             "subscription_status": (
@@ -51,7 +53,7 @@ class SubscriptionState:
             "trial_ends_on": self.trial_ends_on.isoformat() if self.trial_ends_on else None,
             "days_remaining": self.days_remaining,
             "read_only": self.is_read_only,
-            "message": self.message,
+            "message": say(self.message, language),
         }
 
 
@@ -69,7 +71,9 @@ def describe(db: Session, tenant: Tenant, *, today: date | None = None) -> Subsc
             "Your trial has ended. Your data is safe and still visible; "
             "subscribe to record new sales and stock again."
         )
-    elif days is not None and 0 <= days <= 7:
+    elif tenant.status == TenantStatus.TRIAL and days is not None and 0 <= days <= 7:
+        # Only while on trial: a shop that has paid keeps its old trial date,
+        # and must not be told its trial is ending.
         message = f"Your trial ends in {count_of(days, 'day')}."
 
     return SubscriptionState(

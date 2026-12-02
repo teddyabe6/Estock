@@ -7,7 +7,7 @@ from sqlalchemy import select
 
 from app.core.config import settings
 from app.core.db import utcnow
-from app.core.deps import Ctx, CurrentUser, DbSession, client_ip, login_limiter
+from app.core.deps import Ctx, CurrentUser, DbSession, Language, client_ip, login_limiter
 from app.core.errors import AuthenticationError, RegistrationClosed
 from app.core.security import create_access_token, verify_password
 from app.core.tenancy import tenant_query
@@ -185,7 +185,7 @@ def password_reset_confirm(payload: PasswordResetConfirm, db: DbSession, request
 
 
 @router.get("/session", response_model=SessionOut)
-def current_session(ctx: Ctx, db: DbSession) -> SessionOut:
+def current_session(ctx: Ctx, db: DbSession, language: Language) -> SessionOut:
     """Everything the client needs to render only what this user may see."""
     branches = db.execute(
         tenant_query(Branch, ctx.tenant_id).order_by(Branch.is_default.desc(), Branch.name)
@@ -203,7 +203,7 @@ def current_session(ctx: Ctx, db: DbSession) -> SessionOut:
         permissions=sorted(str(p) for p in ctx.permissions),
         all_branches=ctx.all_branches,
         branches=[BranchOut.model_validate(b) for b in branches],
-        subscription=subscription_service.describe(db, ctx.tenant).as_dict(),
+        subscription=subscription_service.describe(db, ctx.tenant).as_dict(language),
         timezone=ctx.tenant.timezone,
         is_support=ctx.is_support,
     )

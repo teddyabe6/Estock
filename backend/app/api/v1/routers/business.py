@@ -11,7 +11,7 @@ from sqlalchemy import select
 
 from app.core.audit import AuditAction, record_audit
 from app.core.db import ZERO_MONEY
-from app.core.deps import Ctx, DbSession
+from app.core.deps import Ctx, DbSession, Language
 from app.core.errors import ValidationError
 from app.core.permissions import Permission
 from app.core.tenancy import get_tenant_object, tenant_query
@@ -375,9 +375,9 @@ def get_setup_progress(ctx: Ctx, db: DbSession) -> list[dict]:
 
 
 @router.get("/subscription")
-def get_subscription(ctx: Ctx, db: DbSession) -> dict:
+def get_subscription(ctx: Ctx, db: DbSession, language: Language) -> dict:
     ctx.require(Permission.BUSINESS_VIEW)
-    payload = subscription_service.describe(db, ctx.tenant).as_dict()
+    payload = subscription_service.describe(db, ctx.tenant).as_dict(language)
     # What the plan allows and what is used, so a business can see a ceiling
     # coming instead of meeting it when a branch or product is refused.
     payload["limits"] = [

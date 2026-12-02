@@ -84,7 +84,7 @@ MESSAGES: dict[str, str] = {
         "በዚህ ስልክ ቁጥር የሚገባ የዚህ ንግድ ባለቤት የለም።"
     ),
     "This person also works in another business, so only they can change their password": (
-        "ይህ ሰው በሌላ ሱቅም ይሰራል፤ ስለዚህ የይለፍ ቃሉን መቀየር የሚችሉት ራሳቸው ብቻ ናቸው።"
+        "ይህ ሰው በሌላ ሱቅም ይሰራል። የይለፍ ቃሉን መቀየር የሚችሉት ራሳቸው ናቸው።"
     ),
     "Add their phone number first: the code works with it": (
         "መጀመሪያ ስልክ ቁጥራቸውን ይጨምሩ፤ ኮዱ የሚሰራው ከስልክ ቁጥሩ ጋር ነው።"
@@ -155,13 +155,13 @@ MESSAGES: dict[str, str] = {
         "{name} {projected} ዕዳ ይኖርባቸዋል፤ ይህ ከዕዳ ገደባቸው {limit} ይበልጣል።"
     ),
     "This account is read-only. Renew the subscription to record new sales.": (
-        "ይህ መለያ ለማየት ብቻ ነው። አዲስ ሽያጭ ለመመዝገብ ክፍያዎን ያድሱ።"
+        "ለማየት ብቻ ይቻላል። ለመሸጥ ክፍያዎን ያድሱ።"
     ),
     "This account is read-only. Renew the subscription to record returns.": (
-        "ይህ መለያ ለማየት ብቻ ነው። ተመላሽ ለመመዝገብ ክፍያዎን ያድሱ።"
+        "ለማየት ብቻ ይቻላል። ተመላሽ ለመመዝገብ ክፍያዎን ያድሱ።"
     ),
     "This account is read-only. Your data is safe — subscribe to continue recording new transactions.": (
-        "ይህ መለያ ለማየት ብቻ ነው። መረጃዎ ደህና ነው — መመዝገብ ለመቀጠል ይክፈሉ።"
+        "ለማየት ብቻ ይቻላል። መረጃዎ ደህና ነው። ለመቀጠል ይክፈሉ።"
     ),
     # Voids and returns
     "A reason is required to void a sale": "ሽያጭን ለመሰረዝ ምክንያት ያስፈልጋል።",
@@ -250,7 +250,7 @@ MESSAGES: dict[str, str] = {
     ),
     "Say why the request is being refused": "ጥያቄው ለምን ውድቅ እንደተደረገ ይጻፉ።",
     "Ask a different branch — stock already in your own branch needs a transfer, not a request": (
-        "ሌላ ቅርንጫፍ ይጠይቁ — በራስዎ ቅርንጫፍ ያለ ዕቃ ጥያቄ ሳይሆን ዝውውር ነው የሚያስፈልገው።"
+        "ይህ ዕቃ በራስዎ ቅርንጫፍ አለ። ሌላ ቅርንጫፍ ይጠይቁ።"
     ),
     "{source_name} has {available} of {display_name} left, and the request is for {quantity_sent}": (
         "{source_name} ላይ {display_name} {available} ብቻ ቀርቷል፤ የተጠየቀው {quantity_sent} ነው።"
@@ -367,6 +367,11 @@ MESSAGES: dict[str, str] = {
     ),
     "Your trial ends in {day}": "የሙከራ ጊዜዎ በ{day} ውስጥ ያልቃል",
     "Your trial has ended": "የሙከራ ጊዜዎ አልቋል",
+    "Your trial has ended. Your data is safe and still visible; "
+    "subscribe to record new sales and stock again.": (
+        "የሙከራ ጊዜዎ አልቋል። መረጃዎ ደህና ነው። እንደገና ለመሸጥ ይክፈሉ።"
+    ),
+    "Your trial ends in {day}.": "የሙከራ ጊዜዎ በ{day} ውስጥ ያልቃል።",
     "Your subscription has ended": "የደንበኝነት ክፍያዎ ጊዜ አልቋል",
     "Subscribe to keep recording sales, stock and credit without interruption.": (
         "ሽያጭ፣ ክምችትና ዱቤ ሳይቋረጥ መመዝገብ ለመቀጠል ይክፈሉ።"

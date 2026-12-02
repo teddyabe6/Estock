@@ -13,16 +13,14 @@ APP = pathlib.Path(__file__).resolve().parents[1] / "app"
 AMHARIC = {"Accept-Language": "am"}
 
 #: Where the phone app never goes: the platform's own admin, billing between
-#: the platform and a shop, spreadsheet imports, file storage, reports on
-#: the web, and the public shop a customer browses in a web browser.
+#: the platform and a shop, spreadsheet imports, file storage, and the public
+#: shop a customer browses in a web browser.
 WEB_ONLY = (
     "services/billing.py",
     "services/imports.py",
     "services/storage.py",
     "routers/platform_admin.py",
     "services/platform_settings.py",
-    "routers/reports.py",
-    "services/reports.py",
     "routers/public.py",
     "routers/market.py",
     "services/marketplace.py",
@@ -183,3 +181,68 @@ def test_a_body_is_said_piece_by_piece():
     assert say_parts("Request TR-1 · 3 items · bring it today", "am") == (
         "ጥያቄ TR-1 · 3 ዕቃ · bring it today"
     )
+
+
+def test_how_long_the_trial_has_left_is_said_in_amharic(client, business):
+    from datetime import date, timedelta
+
+    from app.models.platform import Subscription
+
+    subscription = (
+        business.db.query(Subscription).filter_by(tenant_id=business.tenant.id).one()
+    )
+    subscription.trial_ends_on = date.today() + timedelta(days=3)
+    business.db.flush()
+
+    english = client.get("/api/v1/subscription", headers=business.headers()).json()
+    amharic = client.get(
+        "/api/v1/subscription", headers={**business.headers(), **AMHARIC}
+    ).json()
+    session = client.get(
+        "/api/v1/auth/session", headers={**business.headers(), **AMHARIC}
+    ).json()
+    assert english["message"] == "Your trial ends in 3 days."
+    assert amharic["message"] == "የሙከራ ጊዜዎ በ3 ቀን ውስጥ ያልቃል።"
+    assert session["subscription"]["message"] == amharic["message"]
+
+
+def _sentences(text: str) -> list[str]:
+    plain = re.sub(r"\{\w+\}", "X", text)
+    return [part.strip() for part in re.split(r"[።?!]", plain) if part.strip()]
+
+
+def test_every_amharic_sentence_is_short_and_plain():
+    """Read at a counter by someone with grade-10 schooling (PRD 16).
+
+    One short sentence at a time — at most twelve words — that says what to
+    do, not how the system works inside: no server, no ledger, no audit.
+    """
+    long = [
+        amharic
+        for amharic in MESSAGES.values()
+        if any(len(sentence.split()) > 12 for sentence in _sentences(amharic))
+    ]
+    jargon = [
+        amharic
+        for amharic in MESSAGES.values()
+        if re.search("ሰርቨር|ኦዲት|በመዝገቡ ላይ", amharic)
+    ]
+    assert not long, "Too long:\n" + "\n".join(long)
+    assert not jargon, "Says how it works, not what to do:\n" + "\n".join(jargon)
+
+
+def test_a_shop_that_has_paid_is_not_told_its_trial_is_ending(client, business):
+    from datetime import date, timedelta
+
+    from app.models.platform import Subscription, TenantStatus
+
+    subscription = (
+        business.db.query(Subscription).filter_by(tenant_id=business.tenant.id).one()
+    )
+    subscription.trial_ends_on = date.today() + timedelta(days=3)
+    business.tenant.status = TenantStatus.ACTIVE
+    business.db.flush()
+
+    answer = client.get("/api/v1/subscription", headers=business.headers()).json()
+    assert answer["tenant_status"] == "active"
+    assert answer["message"] is None
