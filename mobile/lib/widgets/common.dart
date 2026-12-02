@@ -167,7 +167,14 @@ class EmptyState extends StatelessWidget {
 }
 
 /// Ideas somebody new to a shop's books may not know yet (PRD 16).
-enum HelpTopic { creditLimit, writeOff, paymentSlip, priceOffer }
+enum HelpTopic {
+  creditLimit,
+  writeOff,
+  paymentSlip,
+  priceOffer,
+  productGroups,
+  walkIn,
+}
 
 /// A topic's title, and two or three short sentences about it — each a
 /// literal, so the Amharic is checked like every other string.
@@ -202,6 +209,22 @@ enum HelpTopic { creditLimit, writeOff, paymentSlip, priceOffer }
             tr('You send the customer the price of what they asked for.'),
             tr('It is not a sale yet, and stock does not move.'),
             tr('When they pay or agree, turn it into a sale.'),
+          ],
+        ),
+      HelpTopic.productGroups => (
+          tr('Kinds of goods'),
+          [
+            tr('A kind groups your goods, like drinks or clothes.'),
+            tr('Then the stock list can show one kind at a time.'),
+            tr('Rename them, remove them, or add your own.'),
+          ],
+        ),
+      HelpTopic.walkIn => (
+          tr('The walk-in customer'),
+          [
+            tr('It stands for people who buy and go.'),
+            tr('When you choose nobody at the till, the sale goes here.'),
+            tr('It cannot buy on credit: credit needs a name and phone.'),
           ],
         ),
     };

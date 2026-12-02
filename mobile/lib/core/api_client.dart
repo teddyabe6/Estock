@@ -62,6 +62,8 @@ class ApiClient {
 
   Future<dynamic> put(String path, {Object? body}) => _send('PUT', path, body: body);
 
+  Future<dynamic> delete(String path) => _send('DELETE', path);
+
   /// A file the server will only hand to somebody signed in — a payment
   /// slip, say, which is a stranger's banking document and has no public
   /// link on purpose.  Returns its bytes and what kind of thing they are.

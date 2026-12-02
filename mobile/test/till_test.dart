@@ -4,6 +4,7 @@ import 'package:estock_mobile/core/api_client.dart';
 import 'package:estock_mobile/core/app_state.dart';
 import 'package:estock_mobile/core/offline/catalogue_cache.dart';
 import 'package:estock_mobile/core/offline/outbox.dart';
+import 'package:estock_mobile/models/customer.dart';
 import 'package:estock_mobile/models/product.dart';
 import 'package:estock_mobile/models/session.dart';
 import 'package:estock_mobile/screens/sale_screen.dart';
@@ -280,6 +281,65 @@ void main() {
 
       expect((posted.single['lines'] as List).single,
           {'variant_id': 'v-coffee', 'quantity': '12.0'});
+    });
+  });
+
+  group('the walk-in customer', () {
+    const walkIn = Customer(id: 'c-walk', name: 'Walk-in customer', isWalkIn: true);
+    const hana = Customer(id: 'c-hana', name: 'Hana Tesfaye', phone: '+251911000111');
+
+    testWidgets('is who a sale goes to when nobody is chosen', (tester) async {
+      final (state, posted) = await signedIn();
+      state.customers = [walkIn, hana];
+      await openTill(tester, state);
+      await addCoffee(tester);
+      expect(find.text('Walk-in customer'), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('completeSale')));
+      await tester.pumpAndSettle();
+      expect(posted.single['customer_id'], 'c-walk');
+    });
+
+    testWidgets('never buys on credit: the till asks who is buying', (tester) async {
+      tester.view.physicalSize = const Size(390 * 3, 844 * 3);
+      tester.view.devicePixelRatio = 3;
+      addTearDown(tester.view.reset);
+      final (state, posted) = await signedIn();
+      state.customers = [walkIn, hana];
+      await openTill(tester, state);
+      await addCoffee(tester);
+      await received(tester, '500');
+
+      await tester.tap(find.byKey(const Key('completeSale')));
+      await tester.pumpAndSettle();
+      expect(posted, isEmpty);
+      expect(find.text('Choose a customer before selling on credit.'), findsOneWidget);
+      // The picker: the walk-in customer is the button at the top, not a
+      // row in the list as well.
+      expect(find.byKey(const Key('walkInButton')), findsOneWidget);
+      expect(find.text('Hana Tesfaye'), findsOneWidget);
+      expect(find.text('Walk-in customer'), findsOneWidget,
+          reason: 'only on the till behind the picker');
+
+      await tester.tap(find.text('Hana Tesfaye'));
+      await tester.pumpAndSettle();
+      // The message about credit sits over the button until it goes.
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('completeSale')));
+      await tester.pumpAndSettle();
+      expect(posted.single['customer_id'], 'c-hana');
+    });
+
+    testWidgets('a shop without one sells to nobody, as before', (tester) async {
+      final (state, posted) = await signedIn();
+      state.customers = [hana];
+      await openTill(tester, state);
+      await addCoffee(tester);
+
+      await tester.tap(find.byKey(const Key('completeSale')));
+      await tester.pumpAndSettle();
+      expect(posted.single.containsKey('customer_id'), isFalse);
     });
   });
 }

@@ -6,6 +6,7 @@ import '../core/money.dart';
 import '../core/theme.dart';
 import '../models/stock.dart';
 import '../widgets/common.dart';
+import '../widgets/getting_started.dart';
 import 'sales_history_screen.dart';
 import 'stock_product_screen.dart';
 import '../l10n/strings.dart';
@@ -32,6 +33,25 @@ class _HomeScreenState extends State<HomeScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) => _load());
   }
 
+  /// Whether the guide had something left to do while this screen has been
+  /// up, so finishing the last step says so instead of just vanishing.
+  bool _guideHadWork = false;
+
+  /// A shop opened on this phone a moment ago is greeted once: what it was
+  /// given to start with, and what to do first.
+  ///
+  /// Only once Home is the screen on top.  The new shop's Home is built
+  /// while the sign-up form is still closing over it, and a welcome opened
+  /// then would close with the form.
+  void _welcome() {
+    if (!mounted) return;
+    final state = AppScope.of(context);
+    if (!state.justOpenedShop) return;
+    if (!(ModalRoute.of(context)?.isCurrent ?? true)) return;
+    state.justOpenedShop = false;
+    showWelcome(context);
+  }
+
   /// The figures as they were when last fetched, and how many sales were
   /// still waiting to be sent then.
   int? _loadedVersion;
@@ -50,6 +70,12 @@ class _HomeScreenState extends State<HomeScreen> {
     final sent = pending < _pendingSeen;
     _pendingSeen = pending;
     if (moved || sent) _load();
+    // Asking whether Home is on top also asks to hear when that changes:
+    // the welcome waits for the sign-up form to close.
+    final onTop = ModalRoute.of(context)?.isCurrent ?? true;
+    if (state.justOpenedShop && onTop) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _welcome());
+    }
   }
 
   /// One fetch at a time; asking again while one is on its way waits for it,
@@ -171,6 +197,15 @@ class _HomeScreenState extends State<HomeScreen> {
     final lowStock = (_dashboard?['low_stock'] as List<dynamic>?) ?? const [];
     final maySeeSales = session?.can('sale:view') ?? false;
     final maySeeStock = session?.can('stock:view') ?? false;
+    // Only once the server has said what is done: guessing from the phone
+    // alone would tell a shop open for years to make its first sale.
+    final setup = _dashboard?['setup'] as List<dynamic>?;
+    final guideWork = setup != null && guideHasWork(state, setup);
+    if (guideWork) _guideHadWork = true;
+    final showGuide = setup != null &&
+        !state.guideHidden &&
+        (session?.can('business:manage') ?? false) &&
+        (guideWork || _guideHadWork);
 
     return RefreshIndicator(
       onRefresh: () async {
@@ -182,6 +217,9 @@ class _HomeScreenState extends State<HomeScreen> {
         children: [
           // Who and where, and how today is going, in one place at the top.
           _hero(context, state, today, currency, maySeeSales),
+          // A new shop's next step, straight under the greeting: until the
+          // basics are in, nothing else on this screen means much.
+          if (showGuide) GettingStartedCard(setup: setup),
           // What is waiting on whoever holds the phone, straight after: the
           // figures say how the day went, this says what to do next.
           ..._waiting(context, state),

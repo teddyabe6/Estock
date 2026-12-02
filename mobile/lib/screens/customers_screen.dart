@@ -101,6 +101,10 @@ class _CustomersScreenState extends State<CustomersScreen> {
     final mayAdd = state.session?.can('customer:manage') ?? false;
     final currency = state.session?.currency ?? 'ETB';
     final typed = _search.text.trim();
+    // A new shop has only the walk-in customer it started with: say what
+    // the list is for, where an empty list would have said it.
+    final onlyWalkIn =
+        typed.isEmpty && _rows.isNotEmpty && _rows.every((c) => c.isWalkIn);
 
     return Scaffold(
       appBar: AppBar(
@@ -194,13 +198,16 @@ class _CustomersScreenState extends State<CustomersScreen> {
                             )
                           : ListView.builder(
                               padding: const EdgeInsets.only(top: 4, bottom: 16),
-                              itemCount: _rows.length,
-                              itemBuilder: (context, index) => GroupedRow(
-                                first: index == 0,
-                                last: index == _rows.length - 1,
-                                dividerIndent: 72,
-                                child: _row(context, _rows[index], currency),
-                              ),
+                              itemCount: _rows.length + (onlyWalkIn ? 1 : 0),
+                              itemBuilder: (context, index) => index ==
+                                      _rows.length
+                                  ? _firstCustomerHint(context, mayAdd)
+                                  : GroupedRow(
+                                      first: index == 0,
+                                      last: index == _rows.length - 1,
+                                      dividerIndent: 72,
+                                      child: _row(context, _rows[index], currency),
+                                    ),
                             ),
                     ),
             ),
@@ -210,7 +217,46 @@ class _CustomersScreenState extends State<CustomersScreen> {
     );
   }
 
+  Widget _firstCustomerHint(BuildContext context, bool mayAdd) {
+    final theme = Theme.of(context);
+    return Padding(
+      key: const Key('firstCustomerHint'),
+      padding: const EdgeInsets.fromLTRB(24, 20, 24, 0),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            tr('Add the people who buy on credit, or who come back often.'),
+            textAlign: TextAlign.center,
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+          if (mayAdd) ...[
+            const SizedBox(height: 12),
+            FilledButton.tonalIcon(
+              key: const Key('addFirstCustomer'),
+              onPressed: () => _add(),
+              icon: const Icon(Icons.person_add_alt_1),
+              label: Text(tr('Add a customer')),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
   Widget _row(BuildContext context, Customer customer, String currency) {
+    if (customer.isWalkIn) {
+      return ListTile(
+        key: Key('customer-${customer.id}'),
+        leading: IconBadge(Icons.directions_walk, colour: context.palette.good),
+        title: Text(customer.name),
+        subtitle: Text(tr('For people who buy and go')),
+        trailing: const Icon(Icons.chevron_right),
+        onTap: () => _open(customer),
+      );
+    }
     final owes = Money.parse(customer.outstandingBalance) ?? 0;
     final details = [
       if ((customer.phone ?? '').isNotEmpty) customer.phone!,
@@ -381,6 +427,37 @@ class _CustomerScreenState extends State<CustomerScreen> {
     return ListView(
       padding: const EdgeInsets.only(bottom: 32),
       children: [
+        if (customer.isWalkIn)
+          Card(
+            key: const Key('walkInNote'),
+            margin: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 8, 12),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  IconBadge(Icons.directions_walk, colour: context.palette.good),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          tr('The till uses this customer when you choose nobody.'),
+                          style: theme.textTheme.bodyMedium,
+                        ),
+                        Text(
+                          tr('It cannot buy on credit.'),
+                          style: muted,
+                        ),
+                      ],
+                    ),
+                  ),
+                  const HelpButton(HelpTopic.walkIn),
+                ],
+              ),
+            ),
+          ),
         Padding(
           padding: const EdgeInsets.fromLTRB(20, 16, 20, 4),
           child: Column(

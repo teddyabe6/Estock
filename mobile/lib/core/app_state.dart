@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../l10n/strings.dart';
 import '../models/customer.dart';
 import '../models/product.dart';
+import '../models/product_group.dart';
 import '../models/session.dart';
 import '../models/stock.dart';
 import 'api_client.dart';
@@ -34,6 +35,8 @@ class AppState extends ChangeNotifier {
   static const _serverKey = 'estock.server.v1';
   static const _languageKey = 'estock.language.v1';
   static const _calendarKey = 'estock.calendar.v1';
+  static const _guideHiddenKey = 'estock.guide.hidden.v1';
+  static const _guideSkippedKey = 'estock.guide.skipped.v1';
 
   /// The language the app speaks. The app is rebuilt from the top when it
   /// changes, so it listens to this rather than to every change of state.
@@ -84,6 +87,38 @@ class AppState extends ChangeNotifier {
   UserSession? session;
   List<Product> products = const [];
   List<Customer> customers = const [];
+
+  /// The kinds of goods products are grouped under — the few a new shop
+  /// starts with, and its own.
+  List<ProductGroup> groups = const [];
+
+  /// The customer the till uses when nobody is chosen.  Null for a shop
+  /// made before every new shop started with one.
+  Customer? get walkInCustomer {
+    for (final customer in customers) {
+      if (customer.isWalkIn) return customer;
+    }
+    return null;
+  }
+
+  /// Set when this phone has just opened a new shop, for Home to welcome
+  /// it, once.
+  bool justOpenedShop = false;
+
+  /// A bottom tab somebody asked for from inside a screen — "make your
+  /// first sale" opens the till.  The shell listens and goes there.
+  final tabRequests = ValueNotifier<String?>(null);
+
+  void showTab(String label) {
+    // Cleared first, so asking for the same tab twice is heard twice.
+    tabRequests.value = null;
+    tabRequests.value = label;
+  }
+
+  /// The getting-started guide on Home: put away for now, and the steps
+  /// somebody said they do not need — kept per shop, on this phone.
+  bool guideHidden = false;
+  Set<String> guideSkipped = const {};
 
   /// What each branch holds, kept on the device so a lookup on the shop floor
   /// does not need a connection.  Empty for a business with one branch, where
@@ -201,6 +236,8 @@ class AppState extends ChangeNotifier {
 
     products = await catalogue.load();
     customers = await catalogue.loadCustomers();
+    groups = await catalogue.loadGroups();
+    await _loadGuide();
     branchStock = await catalogue.loadStock();
     catalogueFetchedAt = await catalogue.fetchedAt();
     loading = false;
@@ -265,6 +302,8 @@ class AppState extends ChangeNotifier {
       },
       anonymous: true,
     );
+    // Before the first screen of the new shop is drawn, so Home sees it.
+    justOpenedShop = true;
     await _begin(response);
   }
 
@@ -312,6 +351,10 @@ class AppState extends ChangeNotifier {
     _unreadNotifications = 0;
     products = const [];
     customers = const [];
+    groups = const [];
+    justOpenedShop = false;
+    guideHidden = false;
+    guideSkipped = const {};
     branchStock = const StockByBranch.empty();
     branchesToCount = const [];
     transfersNeedingMe = 0;
@@ -353,6 +396,8 @@ class AppState extends ChangeNotifier {
             .toList();
         await catalogue.saveCustomers(customers);
       }
+      await _loadGuide();
+      if (session!.can('product:view')) await refreshGroups();
       if (session!.can('stock:view')) await _refreshStock();
       await refreshShopWaiting();
       final dynamic notices =
@@ -537,6 +582,69 @@ class AppState extends ChangeNotifier {
 
   /// One customer as the server now has them, into the list on the phone,
   /// so somebody just added or just changed is at the till straight away.
+  /// Fetch the kinds of goods.  Quietly keeps the phone's copy when the
+  /// server cannot be reached: they only label things.
+  Future<void> refreshGroups() async {
+    try {
+      final dynamic rows = await api.get('/categories');
+      groups = (rows as List<dynamic>)
+          .map((row) => ProductGroup.fromJson(Map<String, dynamic>.from(row as Map)))
+          .toList();
+      await catalogue.saveGroups(groups);
+    } on ApiException {
+      return;
+    }
+  }
+
+  /// A new kind of goods.  Needs a connection.
+  Future<void> addGroup(String name) async {
+    await api.post('/categories', body: {'name': name.trim()});
+    await refreshGroups();
+    notifyListeners();
+  }
+
+  /// A new name for a kind.  Its products move with it, so they are
+  /// fetched again.
+  Future<void> renameGroup(ProductGroup group, String name) async {
+    await api.patch('/categories/${group.id}', body: {'name': name.trim()});
+    await refresh();
+  }
+
+  /// Remove a kind; its products stay, in no kind.
+  Future<void> removeGroup(ProductGroup group) async {
+    await api.delete('/categories/${group.id}');
+    await refresh();
+  }
+
+  String get _guideScope => session?.tenantId ?? '';
+
+  Future<void> _loadGuide() async {
+    final prefs = await SharedPreferences.getInstance();
+    guideHidden = prefs.getBool('$_guideHiddenKey.$_guideScope') ?? false;
+    guideSkipped =
+        (prefs.getStringList('$_guideSkippedKey.$_guideScope') ?? const []).toSet();
+  }
+
+  /// Put the guide away, or bring it back with every skipped step.
+  Future<void> hideGuide(bool hidden) async {
+    final prefs = await SharedPreferences.getInstance();
+    guideHidden = hidden;
+    await prefs.setBool('$_guideHiddenKey.$_guideScope', hidden);
+    if (!hidden) {
+      guideSkipped = const {};
+      await prefs.remove('$_guideSkippedKey.$_guideScope');
+    }
+    notifyListeners();
+  }
+
+  /// A step somebody does not need — "I work alone".
+  Future<void> skipGuideStep(String key) async {
+    final prefs = await SharedPreferences.getInstance();
+    guideSkipped = {...guideSkipped, key};
+    await prefs.setStringList('$_guideSkippedKey.$_guideScope', guideSkipped.toList());
+    notifyListeners();
+  }
+
   Future<void> putCustomer(Customer customer) async {
     final others = customers.where((c) => c.id != customer.id);
     customers = [...others, customer]
@@ -559,6 +667,7 @@ class AppState extends ChangeNotifier {
   void dispose() {
     sync.removeListener(notifyListeners);
     sync.dispose();
+    tabRequests.dispose();
     super.dispose();
   }
 }

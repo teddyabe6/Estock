@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../models/customer.dart';
 import '../../models/product.dart';
+import '../../models/product_group.dart';
 import '../../models/stock.dart';
 
 /// Local copy of the catalogue and the customer list, so a sale — cash or
@@ -17,6 +18,7 @@ class CatalogueCache {
 
   static const _productsKey = 'estock.catalogue.products.v1';
   static const _customersKey = 'estock.catalogue.customers.v1';
+  static const _groupsKey = 'estock.catalogue.groups.v1';
   static const _stockKey = 'estock.catalogue.branch_stock.v1';
   static const _fetchedAtKey = 'estock.catalogue.fetched_at.v1';
 
@@ -54,6 +56,21 @@ class CatalogueCache {
   Future<List<Customer>> loadCustomers() async {
     final prefs = await _prefs;
     return _decode(prefs.getString(_customersKey), Customer.fromJson);
+  }
+
+  /// The kinds of goods, so a product added with no connection can still
+  /// be put in one.
+  Future<void> saveGroups(List<ProductGroup> groups) async {
+    final prefs = await _prefs;
+    await prefs.setString(
+      _groupsKey,
+      jsonEncode(groups.map((group) => group.toJson()).toList()),
+    );
+  }
+
+  Future<List<ProductGroup>> loadGroups() async {
+    final prefs = await _prefs;
+    return _decode(prefs.getString(_groupsKey), ProductGroup.fromJson);
   }
 
   /// Keep the cross-branch picture beside the catalogue.
@@ -103,6 +120,7 @@ class CatalogueCache {
     final prefs = await _prefs;
     await prefs.remove(_productsKey);
     await prefs.remove(_customersKey);
+    await prefs.remove(_groupsKey);
     await prefs.remove(_stockKey);
     await prefs.remove(_fetchedAtKey);
   }

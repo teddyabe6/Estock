@@ -9,6 +9,7 @@ import '../core/money.dart';
 import '../core/theme.dart';
 import '../models/product.dart';
 import '../widgets/common.dart';
+import 'product_groups_screen.dart';
 import 'stock_product_screen.dart';
 import '../l10n/strings.dart';
 
@@ -192,17 +193,33 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
     return units;
   }
 
+  /// The shop's kinds of goods — those it started with and its own — and
+  /// any a product carries that the phone has not heard of yet.
   List<String> _categories(AppState state) {
-    final names = state.products
-        .map((product) => product.categoryName)
-        .whereType<String>()
-        .toSet()
-        .toList()
+    final names = {
+      for (final group in state.groups) group.name,
+      ...state.products.map((product) => product.categoryName).whereType<String>(),
+    }.toList()
       ..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
     if (_product?.categoryName != null && !names.contains(_product!.categoryName)) {
       names.add(_product!.categoryName!);
     }
     return names;
+  }
+
+  Future<void> _editGroups(AppState state) async {
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute(builder: (_) => const ProductGroupsScreen()),
+    );
+    if (!mounted) return;
+    // A kind renamed or removed there cannot stay chosen here.
+    setState(() {
+      if (_category != null &&
+          _category != _newCategory &&
+          !_categories(state).contains(_category)) {
+        _category = null;
+      }
+    });
   }
 
   String get _chosenUnit =>
@@ -561,27 +578,45 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
                 ),
             ],
             const SizedBox(height: 18),
-            DropdownButtonFormField<String?>(
-              key: const Key('productCategory'),
-              isExpanded: true,
-              value: _category,
-              decoration: InputDecoration(
-                labelText: tr('What kind of thing is it?'),
-                helperText: tr('optional — it groups the shelves'),
-              ),
-              items: [
-                DropdownMenuItem<String?>(
-                  value: null,
-                  child: Text(tr('Not grouped')),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: DropdownButtonFormField<String?>(
+                    key: const Key('productCategory'),
+                    isExpanded: true,
+                    value: _category,
+                    decoration: InputDecoration(
+                      labelText: tr('What kind of thing is it?'),
+                      helperText: tr('optional — it groups the shelves'),
+                    ),
+                    items: [
+                      DropdownMenuItem<String?>(
+                        value: null,
+                        child: Text(tr('Not grouped')),
+                      ),
+                      for (final name in categories)
+                        DropdownMenuItem<String?>(value: name, child: Text(name)),
+                      DropdownMenuItem<String?>(
+                        value: _newCategory,
+                        child: Text(tr('A new kind…')),
+                      ),
+                    ],
+                    onChanged: (value) => setState(() => _category = value),
+                  ),
                 ),
-                for (final name in categories)
-                  DropdownMenuItem<String?>(value: name, child: Text(name)),
-                DropdownMenuItem<String?>(
-                  value: _newCategory,
-                  child: Text(tr('A new kind…')),
+                // Where the kinds are chosen is where somebody looks to
+                // change them.
+                Padding(
+                  padding: const EdgeInsets.only(top: 4),
+                  child: IconButton(
+                    key: const Key('editGroups'),
+                    tooltip: tr('Change the kinds'),
+                    icon: const Icon(Icons.edit_note),
+                    onPressed: () => _editGroups(state),
+                  ),
                 ),
               ],
-              onChanged: (value) => setState(() => _category = value),
             ),
             if (_category == _newCategory)
               Padding(

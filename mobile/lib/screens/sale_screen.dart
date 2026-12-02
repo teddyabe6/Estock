@@ -161,13 +161,20 @@ class _SaleScreenState extends State<SaleScreen> {
     final messenger = ScaffoldMessenger.of(context);
     final navigator = Navigator.of(context);
 
-    if (_balance > 0 && _customer == null) {
+    // Credit needs somebody who can be asked to pay: not nobody, and not
+    // the walk-in customer, who is nobody with a name.
+    if (_balance > 0 && (_customer == null || _customer!.isWalkIn)) {
       messenger.showSnackBar(SnackBar(
-        content: Text(tr('Choose a customer before selling on credit.')),
+        content: Text(_customer == null
+            ? tr('Choose a customer before selling on credit.')
+            : tr('A walk-in customer cannot buy on credit. Choose who is buying.')),
       ));
       await _pickCustomer();
       return;
     }
+    // Nobody chosen is the walk-in customer, where the shop has one, so
+    // its page shows the sales nobody else was named on.
+    final customer = _customer ?? state.walkInCustomer;
 
     setState(() => _busy = true);
     try {
@@ -183,7 +190,7 @@ class _SaleScreenState extends State<SaleScreen> {
                 {'method': _method, 'amount': _paidAmount.toStringAsFixed(2)}
               ]
             : <Map<String, dynamic>>[],
-        if (_customer != null) 'customer_id': _customer!.id,
+        if (customer != null) 'customer_id': customer.id,
         if (_balance > 0 && _duePreset != null) 'due_date_preset': _duePreset,
         'idempotency_key': _idempotencyKey,
       };
@@ -460,6 +467,7 @@ class _SaleScreenState extends State<SaleScreen> {
 
   Widget _paymentPanel(BuildContext context, String currency) {
     final theme = Theme.of(context);
+    final state = AppScope.of(context);
     return Material(
       elevation: 8,
       color: theme.colorScheme.surface,
@@ -530,7 +538,9 @@ class _SaleScreenState extends State<SaleScreen> {
                 contentPadding: EdgeInsets.zero,
                 dense: true,
                 leading: const Icon(Icons.person_outline),
-                title: Text(_customer?.name ?? tr('Walk-in customer')),
+                title: Text(_customer?.name ??
+                    state.walkInCustomer?.name ??
+                    tr('Walk-in customer')),
                 subtitle: Text(
                   _customer?.phone ??
                       (_balance > 0
@@ -742,7 +752,13 @@ class _CustomerPickerState extends State<CustomerPicker> {
 
   @override
   Widget build(BuildContext context) {
-    final matches = widget.state.searchCustomers(_query.text).take(30).toList();
+    // The walk-in customer is the button at the top, not a row as well.
+    final walkIn = widget.state.walkInCustomer;
+    final matches = widget.state
+        .searchCustomers(_query.text)
+        .where((customer) => !customer.isWalkIn)
+        .take(30)
+        .toList();
     final theme = Theme.of(context);
     return Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
@@ -758,8 +774,9 @@ class _CustomerPickerState extends State<CustomerPicker> {
                     child: Text(tr('Customer'), style: theme.textTheme.titleMedium),
                   ),
                   TextButton(
+                    key: const Key('walkInButton'),
                     onPressed: () => Navigator.of(context).pop(
-                      Customer(id: '', name: tr('Walk-in customer')),
+                      Customer(id: '', name: walkIn?.name ?? tr('Walk-in customer')),
                     ),
                     child: Text(tr('Walk-in')),
                   ),

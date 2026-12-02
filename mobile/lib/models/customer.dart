@@ -13,6 +13,7 @@ class Customer {
     this.notes,
     this.creditLimit,
     this.creditLimitBehaviour,
+    this.isWalkIn = false,
   });
 
   final String id;
@@ -37,6 +38,11 @@ class Customer {
   /// always asks the server, never the cache.
   final String? outstandingBalance;
 
+  /// The customer every new shop starts with, for people who buy and go.
+  /// The till uses it when nobody is chosen; it never buys on credit,
+  /// because nobody could be asked to pay.
+  final bool isWalkIn;
+
   String get label => phone == null || phone!.isEmpty ? name : '$name · $phone';
 
   factory Customer.fromJson(Map<String, dynamic> json) => Customer(
@@ -51,6 +57,7 @@ class Customer {
         notes: json['notes'] as String?,
         creditLimit: json['credit_limit']?.toString(),
         creditLimitBehaviour: json['credit_limit_behaviour'] as String?,
+        isWalkIn: json['is_walk_in'] as bool? ?? false,
       );
 
   Map<String, dynamic> toJson() => {
@@ -65,5 +72,6 @@ class Customer {
         'notes': notes,
         'credit_limit': creditLimit,
         'credit_limit_behaviour': creditLimitBehaviour,
+        'is_walk_in': isWalkIn,
       };
 }

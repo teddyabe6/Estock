@@ -138,6 +138,7 @@ class _ShellScreenState extends State<ShellScreen>
   /// An index into the tabs on screen, not into [_tabs]: which of those are
   /// shown depends on the role.
   int _index = 0;
+  AppState? _state;
 
   @override
   void initState() {
@@ -146,9 +147,36 @@ class _ShellScreenState extends State<ShellScreen>
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final state = AppScope.of(context);
+    if (!identical(state, _state)) {
+      _state?.tabRequests.removeListener(_showRequestedTab);
+      _state = state..tabRequests.addListener(_showRequestedTab);
+    }
+  }
+
+  @override
   void dispose() {
+    _state?.tabRequests.removeListener(_showRequestedTab);
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
+  }
+
+  /// Go to the tab a screen asked for, closing whatever was opened on top
+  /// of the tabs on the way.
+  void _showRequestedTab() {
+    final label = _state?.tabRequests.value;
+    final session = _state?.session;
+    if (label == null || !mounted) return;
+    final tabs = _tabs
+        .where((tab) =>
+            tab.permission == null || (session?.can(tab.permission!) ?? false))
+        .toList();
+    final index = tabs.indexWhere((tab) => tab.label == label);
+    if (index < 0) return;
+    Navigator.of(context).popUntil((route) => route.isFirst);
+    setState(() => _index = index);
   }
 
   /// Coming back to the app is the moment its counts matter most, and the

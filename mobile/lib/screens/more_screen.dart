@@ -6,6 +6,8 @@ import '../core/money.dart';
 import '../core/server_address.dart';
 import '../core/theme.dart';
 import '../widgets/common.dart';
+import 'getting_started_screen.dart';
+import 'product_groups_screen.dart';
 import 'sales_history_screen.dart';
 import '../l10n/strings.dart';
 
@@ -73,6 +75,29 @@ class MoreScreen extends StatelessWidget {
     bool may(String permission) => session?.can(permission) ?? false;
     // What an owner sets up and checks on: once only on the web, in English.
     final running = <Widget>[
+      // The first steps of a new shop, for whoever put the card on Home away.
+      if (may('business:manage'))
+        ListTile(
+          key: const Key('moreGettingStarted'),
+          leading: IconBadge(Icons.flag_outlined, colour: palette.good),
+          title: Text(tr('Getting started')),
+          subtitle: Text(tr('What to do first, step by step')),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => Navigator.of(context).push(
+            MaterialPageRoute(builder: (_) => const GettingStartedScreen()),
+          ),
+        ),
+      if (may('product:manage'))
+        ListTile(
+          key: const Key('moreGroups'),
+          leading: IconBadge(Icons.category_outlined, colour: palette.info),
+          title: Text(tr('Kinds of goods')),
+          subtitle: Text(tr('Groups for your goods, like drinks or clothes')),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => Navigator.of(context).push(
+            MaterialPageRoute(builder: (_) => const ProductGroupsScreen()),
+          ),
+        ),
       if (may('report:sales') || may('report:inventory') || may('report:credit'))
         ListTile(
           key: const Key('moreReports'),

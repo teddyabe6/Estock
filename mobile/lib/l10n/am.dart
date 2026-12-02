@@ -317,7 +317,7 @@ const amharic = <String, String>{
   'Received':
       'የተቀበሉት',
   'Walk-in customer':
-      'ያልተመዘገበ ደንበኛ',
+      'አላፊ ደንበኛ',
   'A customer is needed for credit':
       'ለዱቤ ደንበኛ ያስፈልጋል',
   'Optional for a cash sale':
@@ -343,7 +343,7 @@ const amharic = <String, String>{
   'Customer':
       'ደንበኛ',
   'Walk-in':
-      'ያልተመዘገበ',
+      'አላፊ',
   'Name':
       'ስም',
   'Phone (optional)':
@@ -2354,4 +2354,123 @@ const amharic = <String, String>{
       'ገና ሽያጭ አይደለም፤ ክምችቱም አይቀንስም።',
   'When they pay or agree, turn it into a sale.':
       'ሲከፍሉ ወይም ሲስማሙ ወደ ሽያጭ ይቀይሩት።',
+  // Getting started, kinds of goods and the walk-in customer.
+  'Getting started':
+      'ለመጀመር',
+  '{done} of {total} done':
+      'ከ{total} {done} ተጠናቋል',
+  'Hidden. Find it again in More.':
+      'ተደብቋል። በ«ተጨማሪ» ውስጥ መልሰው ያገኙታል።',
+  'NEXT':
+      'ቀጥሎ',
+  'Add the goods you sell':
+      'የሚሸጡትን ዕቃ ያስገቡ',
+  'Then you can sell them and see how many are left.':
+      'ከዚያ መሸጥ፣ ስንት እንደቀረም ማየት ይችላሉ።',
+  'Add a product':
+      'ዕቃ ይጨምሩ',
+  'Add your customers':
+      'ደንበኞችዎን ይጨምሩ',
+  'Save the people who buy on credit, to know who owes you.':
+      'ማን ዕዳ እንዳለበት ለማወቅ፣ በዱቤ የሚገዙትን ያስገቡ።',
+  'Make your first sale':
+      'የመጀመሪያ ሽያጭዎን ያድርጉ',
+  'Each sale takes goods off your stock and counts the money.':
+      'እያንዳንዱ ሽያጭ ዕቃውን ከክምችቱ ይቀንሳል፣ ገንዘቡንም ይቆጥራል።',
+  'Start selling':
+      'መሸጥ ይጀምሩ',
+  'Add your workers':
+      'ሰራተኞችዎን ይጨምሩ',
+  'Each worker signs in on their own phone. You see who sold what.':
+      'እያንዳንዱ ሰራተኛ በራሱ ስልክ ይገባል። ማን ምን እንደሸጠ ያያሉ።',
+  'Add your shop\'s phone and address':
+      'የሱቅዎን ስልክና አድራሻ ያስገቡ',
+  'They go on your receipts, so customers can find you.':
+      'ደንበኞች እንዲያገኙዎት በደረሰኝዎ ላይ ይታተማሉ።',
+  'Add them':
+      'ያስገቡ',
+  'I work alone':
+      'ብቻዬን እሠራለሁ',
+  'Not now':
+      'አሁን አይደለም',
+  'Your shop is ready':
+      'ሱቅዎ ዝግጁ ነው',
+  'Every step is done. Well done!':
+      'ሁሉም ተጠናቋል። እንኳን ደስ አለዎት!',
+  'Skipped':
+      'ታልፏል',
+  'Show it on Home':
+      'በ«መነሻ» ላይ ይታይ',
+  'What to do first, step by step':
+      'መጀመሪያ የሚሠሩት፣ በየደረጃው',
+  'Your shop is open!':
+      'ሱቅዎ ተከፍቷል!',
+  'We made a few things to start with:':
+      'ለመጀመር እነዚህን አዘጋጅተንልዎታል፦',
+  '{count} kinds of goods, like {examples}. Change them any time.':
+      '{count} የዕቃ ዓይነቶች፣ ለምሳሌ {examples}። በፈለጉ ጊዜ ይቀይሯቸው።',
+  '{name}, for people who buy and go.':
+      '{name}፣ ገዝተው ለሚሄዱ ሰዎች።',
+  'Next, add the goods you sell. The list on Home shows each step.':
+      'ቀጥሎ የሚሸጡትን ዕቃ ያስገቡ። በ«መነሻ» ያለው ዝርዝር ደረጃዎቹን ያሳያል።',
+  'The list on Home shows what to do next.':
+      'በ«መነሻ» ያለው ዝርዝር ቀጥሎ ምን እንደሚሠሩ ያሳያል።',
+  'Kinds of goods':
+      'የዕቃ ዓይነቶች',
+  'Groups for your goods, like drinks or clothes':
+      'ዕቃዎችዎን በዓይነት ይለዩ፣ ለምሳሌ መጠጥ ወይም ልብስ',
+  'Changing the kinds needs a connection.':
+      'ዓይነቶችን ለመቀየር ኢንተርኔት ያስፈልጋል።',
+  'Add a kind':
+      'ዓይነት ይጨምሩ',
+  '{name} added.':
+      '{name} ተጨምሯል።',
+  'Rename':
+      'ስሙን ይቀይሩ',
+  'Now called {name}.':
+      'አሁን ስሙ {name} ነው።',
+  'Remove {name}?':
+      '{name} ይወገድ?',
+  'No product is in it.':
+      'ምንም ዕቃ የለበትም።',
+  '{products} are in it. They stay, with no kind.':
+      'በውስጡ {products} አለ። ዕቃዎቹ ይቀራሉ፤ ዓይነት አይኖራቸውም።',
+  '{name} removed.':
+      '{name} ተወግዷል።',
+  'Kinds put your goods in groups, so they are easy to find.':
+      'ዕቃዎችዎን በዓይነት ሲለዩ በቀላሉ ይገኛሉ።',
+  'No kinds yet':
+      'ገና ዓይነት የለም',
+  'Add one, like Drinks or Clothes.':
+      'አንድ ይጨምሩ፣ ለምሳሌ መጠጦች ወይም ልብስ።',
+  'No products yet':
+      'ገና ዕቃ የለም',
+  'Tap a kind to change its name.':
+      'ስሙን ለመቀየር ዓይነቱን ይንኩ።',
+  'Name of the kind':
+      'የዓይነቱ ስም',
+  'Change the kinds':
+      'ዓይነቶቹን ይቀይሩ',
+  'A kind groups your goods, like drinks or clothes.':
+      'ዓይነት ዕቃዎችዎን ይለያል፣ ለምሳሌ መጠጦች ወይም ልብስ።',
+  'Then the stock list can show one kind at a time.':
+      'ከዚያ የክምችት ዝርዝሩ አንድ ዓይነት ብቻ ማሳየት ይችላል።',
+  'Rename them, remove them, or add your own.':
+      'ስማቸውን ይቀይሩ፣ ያስወግዱ፣ ወይም የራስዎን ይጨምሩ።',
+  'The walk-in customer':
+      'አላፊ ደንበኛ',
+  'It stands for people who buy and go.':
+      'ገዝተው ለሚሄዱ ሰዎች የሚያገለግል ነው።',
+  'When you choose nobody at the till, the sale goes here.':
+      'ሲሸጡ ማንንም ካልመረጡ፣ ሽያጩ እዚህ ይገባል።',
+  'It cannot buy on credit: credit needs a name and phone.':
+      'በዱቤ አይገዛም፤ ዱቤ ስምና ስልክ ይፈልጋል።',
+  'For people who buy and go':
+      'ገዝተው ለሚሄዱ ሰዎች',
+  'The till uses this customer when you choose nobody.':
+      'ሲሸጡ ማንንም ካልመረጡ ሽያጩ በዚህ ደንበኛ ይያዛል።',
+  'It cannot buy on credit.':
+      'በዱቤ አይገዛም።',
+  'A walk-in customer cannot buy on credit. Choose who is buying.':
+      'አላፊ ደንበኛ በዱቤ አይገዛም። የሚገዛውን ሰው ይምረጡ።',
 };
