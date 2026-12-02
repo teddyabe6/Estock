@@ -119,6 +119,29 @@ void main() {
     expect(asked, 2);
   });
 
+  testWidgets('the figures are fetched again on coming back to Home',
+      (tester) async {
+    // A credit payment taken on a screen opened from Home left "customers
+    // owe you" at what had just been paid.
+    var asked = 0;
+    final state = await signedIn(onDashboard: () => asked++);
+    await openHome(tester, state);
+    expect(asked, 1);
+
+    final navigator = tester.state<NavigatorState>(find.byType(Navigator).first);
+    navigator.push(MaterialPageRoute<void>(
+      builder: (_) => const Scaffold(body: Text('Taking a payment')),
+    ));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(asked, 1, reason: 'not while Home is out of sight');
+
+    navigator.pop();
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(asked, 2);
+  });
+
   testWidgets('a shop that owes nothing is not told so', (tester) async {
     await openHome(tester, await signedIn(suppliersOwed: '0.00'));
 

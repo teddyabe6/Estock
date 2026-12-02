@@ -58,6 +58,9 @@ class _HomeScreenState extends State<HomeScreen> {
   int _pendingSeen = 0;
   Future<void>? _inFlight;
 
+  /// Whether Home was the screen on top when last asked.
+  bool? _wasOnTop;
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
@@ -76,6 +79,12 @@ class _HomeScreenState extends State<HomeScreen> {
     if (state.justOpenedShop && onTop) {
       WidgetsBinding.instance.addPostFrameCallback((_) => _welcome());
     }
+    // Coming back to Home from a screen opened over it — a credit payment
+    // taken, a worker added — is coming back to figures that may have
+    // moved: "customers owe you" still said what the customer had just
+    // paid, and the guide still asked for the worker just added.
+    if (onTop && _wasOnTop == false) _load();
+    _wasOnTop = onTop;
   }
 
   /// One fetch at a time; asking again while one is on its way waits for it,
