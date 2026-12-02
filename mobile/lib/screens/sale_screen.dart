@@ -143,7 +143,7 @@ class _SaleScreenState extends State<SaleScreen> {
       } else {
         _lines.add(_CartLine(
           variantId: variant.id,
-          name: product.name,
+          name: product.shownName,
           unitPrice: Money.parse(variant.sellingPrice) ?? 0,
           available: product.trackStock
               ? Money.parse(product.quantityOnHand) ?? 0
@@ -319,15 +319,16 @@ class _SaleScreenState extends State<SaleScreen> {
               children: matches
                   .map((product) => ListTile(
                         dense: true,
-                        title: Text(product.name),
-                        subtitle: Text(
+                        title: Text(product.shownName),
+                        subtitle: Text([
+                          if (product.otherName != null) product.otherName!,
                           product.trackStock
                               ? tr('{quantity} on hand', {
                                   'quantity':
                                       Money.quantity(product.quantityOnHand),
                                 })
                               : tr('Not stocked'),
-                        ),
+                        ].join(' · ')),
                         trailing: Text(
                           Money.format(product.defaultVariant?.sellingPrice,
                               currency: currency),

@@ -8,6 +8,7 @@ import '../core/phone.dart';
 import '../models/customer.dart';
 import 'customers_screen.dart';
 import '../l10n/strings.dart';
+import '../widgets/common.dart';
 
 export '../core/phone.dart' show phoneKey;
 
@@ -369,7 +370,11 @@ class _CustomerFormScreenState extends State<CustomerFormScreen> {
                 onChanged: changed,
               ),
               if (mayLimit) ...[
-                const SizedBox(height: 14),
+                const SizedBox(height: 8),
+                const Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: HelpLink(HelpTopic.creditLimit),
+                ),
                 TextField(
                   key: const Key('customerLimit'),
                   controller: _limit,

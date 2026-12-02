@@ -659,8 +659,8 @@ class _StockScreenState extends State<StockScreen> {
           ),
         ),
       ),
-      leading: Monogram(product.name),
-      title: Text(product.name),
+      leading: Monogram(product.shownName),
+      title: Text(product.shownName),
       subtitle: _subtitle(state, product, elsewhere),
       trailing: Column(
         mainAxisAlignment: MainAxisAlignment.center,

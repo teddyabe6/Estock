@@ -310,7 +310,7 @@ class _StockReceiveScreenState extends State<StockReceiveScreen> {
                     for (final line in _lines)
                       ListTile(
                         dense: true,
-                        title: Text(line.product.name),
+                        title: Text(line.product.shownName),
                         subtitle: Text(
                           tr('at {amount} each',
                               {'amount': Money.amount(line.each)}),
@@ -493,7 +493,7 @@ class _StockReceiveScreenState extends State<StockReceiveScreen> {
               for (final product in results)
                 ListTile(
                   dense: true,
-                  title: Text(product.name),
+                  title: Text(product.shownName),
                   trailing: const Icon(Icons.add),
                   onTap: () => _add(product),
                 ),
@@ -707,7 +707,7 @@ class _StockReceiveScreenState extends State<StockReceiveScreen> {
               children: [
                 Expanded(
                   child: Text(
-                    line.product.name,
+                    line.product.shownName,
                     style: theme.textTheme.titleSmall,
                   ),
                 ),

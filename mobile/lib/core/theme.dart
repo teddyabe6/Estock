@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../l10n/strings.dart';
+
 /// The colours that say something Material's scheme has no word for — money
 /// coming in, money owed, a shelf running out — in the light and the dark.
 @immutable
@@ -139,8 +141,17 @@ class EstockTheme {
   /// to Ethiopic for Amharic text (PRD 16).
   static const _fallback = ['NotoSansEthiopic'];
 
-  static ThemeData light() => _base(Brightness.light);
-  static ThemeData dark() => _base(Brightness.dark);
+  static ThemeData light({bool amharic = false}) => _base(Brightness.light, amharic);
+  static ThemeData dark({bool amharic = false}) => _base(Brightness.dark, amharic);
+
+  /// [size], or 15% more for small text in Amharic.
+  ///
+  /// The marks that tell one Ethiopic letter from another — ሀ from ሁ, ለ
+  /// from ሉ — are lost at caption size, most of all on a cheap phone, so
+  /// text under 14 is drawn bigger in Amharic. Larger text is left alone:
+  /// it reads well already, and growing it would crowd the layout.
+  static double sized(double size, {bool? amharic}) =>
+      (amharic ?? currentLanguage == AppLanguage.am) && size < 14 ? size * 1.15 : size;
 
   /// Figures that line up: every digit the same width, so a column of
   /// amounts reads down as well as across.
@@ -152,18 +163,19 @@ class EstockTheme {
     Color colour, {
     double? height,
     double letterSpacing = 0,
+    bool amharic = false,
   }) =>
       TextStyle(
         fontFamily: _family,
         fontFamilyFallback: _fallback,
-        fontSize: size,
+        fontSize: sized(size, amharic: amharic),
         fontWeight: weight,
         color: colour,
         height: height,
         letterSpacing: letterSpacing,
       );
 
-  static ThemeData _base(Brightness brightness) {
+  static ThemeData _base(Brightness brightness, bool amharic) {
     final light = brightness == Brightness.light;
     final palette = light ? EstockPalette.light : EstockPalette.dark;
     final ink = light ? const Color(0xFF13201E) : const Color(0xFFE4ECEA);
@@ -200,11 +212,11 @@ class EstockTheme {
       titleSmall: _style(14, FontWeight.w600, ink),
       bodyLarge: _style(16, FontWeight.w400, ink, height: 1.4),
       bodyMedium: _style(14.5, FontWeight.w400, ink, height: 1.4),
-      bodySmall: _style(12.5, FontWeight.w400, palette.muted, height: 1.35),
+      bodySmall: _style(12.5, FontWeight.w400, palette.muted, height: 1.35, amharic: amharic),
       labelLarge: _style(15, FontWeight.w600, ink),
-      labelMedium: _style(13, FontWeight.w600, ink),
-      labelSmall:
-          _style(11.5, FontWeight.w600, palette.muted, letterSpacing: 0.4),
+      labelMedium: _style(13, FontWeight.w600, ink, amharic: amharic),
+      labelSmall: _style(11.5, FontWeight.w600, palette.muted,
+          letterSpacing: 0.4, amharic: amharic),
     );
 
     OutlineInputBorder field(Color colour, [double width = 1]) =>
@@ -252,7 +264,7 @@ class EstockTheme {
         minVerticalPadding: 10,
         iconColor: palette.muted,
         titleTextStyle: text.titleSmall?.copyWith(fontSize: 15),
-        subtitleTextStyle: text.bodySmall?.copyWith(fontSize: 13),
+        subtitleTextStyle: text.bodySmall?.copyWith(fontSize: sized(13, amharic: amharic)),
         leadingAndTrailingTextStyle: text.labelMedium,
       ),
       inputDecorationTheme: InputDecorationTheme(

@@ -166,6 +166,116 @@ class EmptyState extends StatelessWidget {
   }
 }
 
+/// Ideas somebody new to a shop's books may not know yet (PRD 16).
+enum HelpTopic { creditLimit, writeOff, paymentSlip, priceOffer }
+
+/// A topic's title, and two or three short sentences about it — each a
+/// literal, so the Amharic is checked like every other string.
+(String, List<String>) helpFor(HelpTopic topic) => switch (topic) {
+      HelpTopic.creditLimit => (
+          tr('The most they may owe'),
+          [
+            tr('This is the most a customer may owe you.'),
+            tr('When a sale goes past it, your rule decides.'),
+            tr('It can warn you, ask a manager, or stop the sale.'),
+          ],
+        ),
+      HelpTopic.writeOff => (
+          tr('Taking goods off as a loss'),
+          [
+            tr('Use this for goods that broke, spoiled or went missing.'),
+            tr('They come out of stock as a loss.'),
+            tr('Write the reason, so the loss can be checked later.'),
+          ],
+        ),
+      HelpTopic.paymentSlip => (
+          tr('Proof of payment'),
+          [
+            tr('The customer sends a photo of their bank or Telebirr receipt.'),
+            tr('First check the money arrived in your account.'),
+            tr('Then accept it, and the order can be sold.'),
+          ],
+        ),
+      HelpTopic.priceOffer => (
+          tr('Prices for the customer'),
+          [
+            tr('You send the customer the price of what they asked for.'),
+            tr('It is not a sale yet, and stock does not move.'),
+            tr('When they pay or agree, turn it into a sale.'),
+          ],
+        ),
+    };
+
+Future<void> showHelp(BuildContext context, HelpTopic topic) {
+  final (title, sentences) = helpFor(topic);
+  return showModalBottomSheet<void>(
+    context: context,
+    showDragHandle: true,
+    builder: (sheet) {
+      final theme = Theme.of(sheet);
+      return SafeArea(
+        child: Padding(
+          key: Key('help-${topic.name}'),
+          padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(title, style: theme.textTheme.titleMedium),
+              const SizedBox(height: 12),
+              for (final sentence in sentences) ...[
+                Text(sentence, style: theme.textTheme.bodyLarge),
+                const SizedBox(height: 8),
+              ],
+              const SizedBox(height: 8),
+              FilledButton(
+                onPressed: () => Navigator.of(sheet).pop(),
+                child: Text(tr('Got it')),
+              ),
+            ],
+          ),
+        ),
+      );
+    },
+  );
+}
+
+/// "What is this?" beside an idea that needs explaining: words rather than
+/// a bare question mark, so it is seen and understood as an offer of help.
+class HelpLink extends StatelessWidget {
+  const HelpLink(this.topic, {super.key});
+
+  final HelpTopic topic;
+
+  @override
+  Widget build(BuildContext context) {
+    return TextButton.icon(
+      key: Key('helpLink-${topic.name}'),
+      onPressed: () => showHelp(context, topic),
+      icon: const Icon(Icons.help_outline, size: 20),
+      label: Text(tr('What is this?')),
+    );
+  }
+}
+
+/// The same help, as an icon, where there is only room for one: an app
+/// bar, or beside a heading.
+class HelpButton extends StatelessWidget {
+  const HelpButton(this.topic, {super.key});
+
+  final HelpTopic topic;
+
+  @override
+  Widget build(BuildContext context) {
+    return IconButton(
+      key: Key('helpButton-${topic.name}'),
+      tooltip: tr('What is this?'),
+      onPressed: () => showHelp(context, topic),
+      icon: const Icon(Icons.help_outline),
+    );
+  }
+}
+
 /// A screen that could not load for want of a connection, with a button
 /// to try again — a screen with nothing to pull down cannot be refreshed
 /// by pulling.

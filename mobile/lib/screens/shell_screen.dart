@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../core/app_state.dart';
+import '../core/theme.dart';
 import '../widgets/nav_bar.dart';
 import '../widgets/offline_banner.dart';
 import 'home_screen.dart';
@@ -208,7 +209,7 @@ class _ShellScreenState extends State<ShellScreen>
                         tr('This account is read-only. Your data is safe — subscribe to record new transactions.'),
                     style: TextStyle(
                       color: Theme.of(context).colorScheme.onErrorContainer,
-                      fontSize: 12,
+                      fontSize: EstockTheme.sized(12),
                     ),
                   ),
                 ),

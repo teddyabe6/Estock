@@ -121,6 +121,7 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
 
   late final _name =
       TextEditingController(text: _product?.name ?? widget.name?.trim() ?? '');
+  late final _localName = TextEditingController(text: _product?.localName ?? '');
   late final _price =
       TextEditingController(text: Money.plain(_variant?.sellingPrice));
   late final _cost =
@@ -158,6 +159,7 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
   void dispose() {
     for (final field in [
       _name,
+      _localName,
       _price,
       _cost,
       _stock,
@@ -231,6 +233,8 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
     String plain(String? value) => Money.plain(value);
     final productChanges = <String, dynamic>{
       if (_name.text.trim() != product.name) 'name': _name.text.trim(),
+      if (_localName.text.trim() != (product.localName ?? ''))
+        'local_name': _localName.text.trim(),
       if (_chosenUnit != product.unitOfMeasure) 'unit_of_measure': _chosenUnit,
       if (_chosenCategory != product.categoryName)
         'category_name': _chosenCategory ?? '',
@@ -288,6 +292,7 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
       final stock = _typed(_stock) ?? 0;
       final dynamic created = await state.api.post('/products', body: {
         'name': _name.text.trim(),
+        if (_localName.text.trim().isNotEmpty) 'local_name': _localName.text.trim(),
         'unit_of_measure': _chosenUnit,
         if (_price.text.trim().isNotEmpty) 'selling_price': _price.text.trim(),
         if (seesCost && _cost.text.trim().isNotEmpty)
@@ -406,6 +411,18 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
               decoration: InputDecoration(
                 labelText: tr('What is it called?'),
                 hintText: tr('Berbere 1kg, say'),
+              ),
+              onChanged: changed,
+            ),
+            const SizedBox(height: 12),
+            // Its name in the other language: a search in either finds it.
+            TextField(
+              key: const Key('productLocalName'),
+              controller: _localName,
+              decoration: InputDecoration(
+                labelText: tr('Other name (optional)'),
+                hintText: tr('በርበሬ 1 ኪሎ, say'),
+                helperText: tr('In the other language. Search finds either name.'),
               ),
               onChanged: changed,
             ),

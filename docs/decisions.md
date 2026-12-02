@@ -179,6 +179,10 @@ open, because it only asked for subscription *state*, not subscription money:
 | Reports' "this month" and "this year" follow the phone's calendar | In the Ethiopian calendar this month starts on the 1st of the Ethiopian month, so the phone asks for those days rather than the Gregorian month. |
 | The owner's jobs are on the phone, in Amharic | Reports, staff, branches, the price rule, shop details and the subscription each have a screen under More, shown only to roles that may use them. Letting stock go below zero stays on the web: it is rare, and costly when switched on by mistake. |
 | Amharic sentences are at most twelve words, and say what to do | Tests in the phone and the server fail on a longer sentence, or on one that explains the server, the ledger or the audit trail instead of the next step. |
+| The everyday Amharic word where a formal one exists | ሊንክ, not ማስፈንጠሪያ; ዓይነት, not ምድብ; ቁጥር, not ማጣቀሻ. The same tests that keep sentences short fail on the formal words. |
+| Small text is 15% bigger in Amharic | The marks that tell one Ethiopic letter from another are lost at caption size on a cheap phone. Only text under 14 px grows, so layouts hold; a test lays out every tab on a 360-pixel phone in Amharic and fails on any overflow. |
+| A product may have a second name, in the other language | `local_name` beside `name`: every search — the till, stock lists, the online shop, the marketplace — matches either, so ጤፍ finds "Teff flour". The phone leads with whichever name is in the screen's script, so it does not matter which box a shop typed it in. Spreadsheet imports take an "Amharic name" column. |
+| Hard ideas get two or three short sentences of help, where they appear | Credit limits, write-offs, proof of payment and prices sent to a customer each have a "What is this?" sheet. Rarely used fields stay behind "More details". |
 
 ## Deliberately not built
 

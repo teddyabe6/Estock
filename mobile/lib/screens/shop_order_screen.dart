@@ -568,7 +568,10 @@ class _ShopOrderScreenState extends State<ShopOrderScreen> {
         if (!didPop) Navigator.of(context).pop(_changed);
       },
       child: Scaffold(
-        appBar: AppBar(title: Text(_order?['number'] as String? ?? tr('Order'))),
+        appBar: AppBar(
+          title: Text(_order?['number'] as String? ?? tr('Order')),
+          actions: const [HelpButton(HelpTopic.priceOffer)],
+        ),
         bottomNavigationBar: _order == null ? null : _nextStep(context),
         body: SafeArea(
           child: _loading
@@ -737,7 +740,10 @@ class _ShopOrderScreenState extends State<ShopOrderScreen> {
           const SizedBox(height: 8),
           if (_slips.isNotEmpty) ...[
             const Divider(height: 1),
-            SectionTitle(tr('Proof of payment')),
+            SectionTitle(
+              tr('Proof of payment'),
+              trailing: const HelpButton(HelpTopic.paymentSlip),
+            ),
             for (final slip in _slips) _slipCard(context, slip, manage),
           ],
           if (share?['url'] != null && _live && !awaiting && !lapsed)

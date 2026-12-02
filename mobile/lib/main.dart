@@ -67,8 +67,9 @@ class EstockApp extends StatelessWidget {
         supportedLocales: [for (final each in AppLanguage.values) each.locale],
         localizationsDelegates: GlobalMaterialLocalizations.delegates,
         debugShowCheckedModeBanner: false,
-        theme: EstockTheme.light(),
-        darkTheme: EstockTheme.dark(),
+        // Small text a size bigger in Amharic (EstockTheme.sized).
+        theme: EstockTheme.light(amharic: state.language == AppLanguage.am),
+        darkTheme: EstockTheme.dark(amharic: state.language == AppLanguage.am),
         routes: {
           '/credit': (_) => const CreditScreen(),
           '/customers': (_) => const CustomersScreen(),

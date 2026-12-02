@@ -117,7 +117,7 @@ class _StockProductScreenState extends State<StockProductScreen> {
               ),
               for (final option in product.variants)
                 ListTile(
-                  title: Text(option.name ?? product.name),
+                  title: Text(option.name ?? product.shownName),
                   trailing: Text(
                     Money.format(option.sellingPrice, currency: currency),
                   ),

@@ -1,3 +1,5 @@
+import '../l10n/strings.dart';
+
 /// A sellable unit. Every product has at least one variant; simple products
 /// have exactly one, created for them by the server.
 class Variant {
@@ -56,6 +58,7 @@ class Product {
     required this.id,
     required this.name,
     required this.variants,
+    this.localName,
     this.sku,
     this.categoryName,
     this.unitOfMeasure = 'pcs',
@@ -67,6 +70,10 @@ class Product {
 
   final String id;
   final String name;
+
+  /// Its name in the other language — ጤፍ ዱቄት beside "Teff flour", or the
+  /// other way round — when the shop gave one.
+  final String? localName;
   final String? sku;
   final String? categoryName;
   final String unitOfMeasure;
@@ -78,9 +85,33 @@ class Product {
 
   Variant? get defaultVariant => variants.isEmpty ? null : variants.first;
 
+  bool get _hasLocalName => (localName ?? '').trim().isNotEmpty;
+
+  static final _ethiopic = RegExp(r'[\u1200-\u137F]');
+
+  /// The name to lead with: the one in Ethiopic letters on an Amharic
+  /// screen, the other on an English one — whichever box it was typed in.
+  String get shownName {
+    if (!_hasLocalName) return name;
+    final other = localName!.trim();
+    final nameInAmharic = _ethiopic.hasMatch(name);
+    final otherInAmharic = _ethiopic.hasMatch(other);
+    if (nameInAmharic == otherInAmharic) return name;
+    final wantAmharic = currentLanguage == AppLanguage.am;
+    return wantAmharic == nameInAmharic ? name : other;
+  }
+
+  /// The other of the two names, shown small under [shownName] so whoever
+  /// knows the product by either recognises it; null when there is one name.
+  String? get otherName {
+    if (!_hasLocalName) return null;
+    return shownName == name ? localName!.trim() : name;
+  }
+
   factory Product.fromJson(Map<String, dynamic> json) => Product(
         id: json['id'] as String,
         name: json['name'] as String,
+        localName: json['local_name'] as String?,
         sku: json['sku'] as String?,
         categoryName: json['category_name'] as String?,
         unitOfMeasure: json['unit_of_measure'] as String? ?? 'pcs',
@@ -96,6 +127,7 @@ class Product {
   Map<String, dynamic> toJson() => {
         'id': id,
         'name': name,
+        'local_name': localName,
         'sku': sku,
         'category_name': categoryName,
         'unit_of_measure': unitOfMeasure,

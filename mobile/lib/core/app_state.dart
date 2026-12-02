@@ -497,7 +497,9 @@ class AppState extends ChangeNotifier {
     final text = query.trim().toLowerCase();
     if (text.isEmpty) return products;
     return products.where((product) {
+      // Either name: ጤፍ finds "Teff flour" when its Amharic name is ጤፍ ዱቄት.
       if (product.name.toLowerCase().contains(text)) return true;
+      if ((product.localName ?? '').toLowerCase().contains(text)) return true;
       if ((product.sku ?? '').toLowerCase().contains(text)) return true;
       return product.variants.any((variant) =>
           (variant.barcode ?? '').toLowerCase().contains(text) ||

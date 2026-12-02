@@ -189,7 +189,7 @@ class EstockNavDestination extends StatelessWidget {
             AnimatedDefaultTextStyle(
               duration: const Duration(milliseconds: 220),
               style: Theme.of(context).textTheme.labelSmall!.copyWith(
-                    fontSize: 11.5,
+                    fontSize: EstockTheme.sized(11.5),
                     letterSpacing: 0,
                     fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
                     color: colour,

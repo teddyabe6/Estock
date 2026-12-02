@@ -192,7 +192,7 @@ class _StockAdjustScreenState extends State<StockAdjustScreen> {
             {
               'quantity': Money.quantity(_typed),
               'unit': unitLabel(product.unitOfMeasure),
-              'product': product.name,
+              'product': product.shownName,
             },
           ),
         ),
@@ -212,7 +212,10 @@ class _StockAdjustScreenState extends State<StockAdjustScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text(tr('What happened?'))),
+      appBar: AppBar(
+        title: Text(tr('What happened?')),
+        actions: const [HelpButton(HelpTopic.writeOff)],
+      ),
       body: SafeArea(
         child: _loading
             ? const Center(child: CircularProgressIndicator())
@@ -302,7 +305,7 @@ class _StockAdjustScreenState extends State<StockAdjustScreen> {
               ] else
                 ListTile(
                   contentPadding: EdgeInsets.zero,
-                  title: Text(product.name),
+                  title: Text(product.shownName),
                   subtitle: Text(
                     have == null
                         ? unit

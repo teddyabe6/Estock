@@ -414,7 +414,12 @@ void main() {
       await tester.tap(find.byKey(const Key('customerMore')));
       await tester.pumpAndSettle();
       await tester.enterText(find.byKey(const Key('customerLimit')), '5000');
-      await tester.ensureVisible(find.byKey(const Key('customerLimitRule')));
+      // Below the help beside the limit: scrolled to, as a person would.
+      await tester.scrollUntilVisible(
+        find.byKey(const Key('customerLimitRule')),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('customerLimitRule')));
       await tester.pumpAndSettle();

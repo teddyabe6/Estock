@@ -4,6 +4,7 @@ import 'package:estock_mobile/core/api_client.dart';
 import 'package:estock_mobile/core/app_state.dart';
 import 'package:estock_mobile/core/offline/catalogue_cache.dart';
 import 'package:estock_mobile/core/offline/outbox.dart';
+import 'package:estock_mobile/l10n/strings.dart';
 import 'package:estock_mobile/main.dart';
 import 'package:estock_mobile/models/product.dart';
 import 'package:estock_mobile/models/session.dart';
@@ -451,6 +452,76 @@ void main() {
       expect((method, path), ('PATCH', '/products/p-berbere'));
       expect(body, {'name': 'Berbere 1 kg'});
       expect(state.products.single.name, 'Berbere 1 kg');
+    });
+  });
+
+  group('a product\'s other name', () {
+    tearDown(() => currentLanguage = AppLanguage.en);
+
+    test('leads in the language of the screen, whichever box it was typed in', () {
+      const typedFirst = Product(
+          id: 'p1', name: 'Teff flour 25kg', localName: 'ጤፍ ዱቄት', variants: []);
+      const typedSecond = Product(
+          id: 'p2', name: 'ጤፍ ዱቄት', localName: 'Teff flour 25kg', variants: []);
+      const sameLetters = Product(
+          id: 'p3', name: 'Teff flour', localName: 'Teff', variants: []);
+      const one = Product(id: 'p4', name: 'Sugar 50kg', variants: []);
+
+      expect(typedFirst.shownName, 'Teff flour 25kg');
+      expect(typedFirst.otherName, 'ጤፍ ዱቄት');
+      expect(typedSecond.shownName, 'Teff flour 25kg');
+      expect(sameLetters.shownName, 'Teff flour');
+      expect(one.otherName, isNull);
+
+      currentLanguage = AppLanguage.am;
+      expect(typedFirst.shownName, 'ጤፍ ዱቄት');
+      expect(typedFirst.otherName, 'Teff flour 25kg');
+      expect(typedSecond.shownName, 'ጤፍ ዱቄት');
+      expect(one.shownName, 'Sugar 50kg');
+    });
+
+    test('is searched with no connection, both ways', () async {
+      final state = await signedIn(CatalogueServer());
+      state.products = const [
+        Product(id: 'p1', name: 'Teff flour 25kg', localName: 'ጤፍ ዱቄት', variants: []),
+        Product(id: 'p2', name: 'Sugar 50kg', variants: []),
+      ];
+      expect(state.search('ጤፍ').map((p) => p.id), ['p1']);
+      expect(state.search('teff').map((p) => p.id), ['p1']);
+      expect(state.search('sugar').map((p) => p.id), ['p2']);
+    });
+
+    testWidgets('goes with a new product', (tester) async {
+      final server = CatalogueServer();
+      await open(
+        tester,
+        await signedIn(server),
+        const ProductFormScreen(name: 'Teff flour 25kg'),
+      );
+      await tester.enterText(find.byKey(const Key('productLocalName')), ' ጤፍ ዱቄት ');
+      await tester.pump();
+      await tester.tap(find.byKey(const Key('productSave')));
+      await settle(tester);
+
+      final (method, path, body) = server.done.single;
+      expect((method, path), ('POST', '/products'));
+      expect((body as Map)['local_name'], 'ጤፍ ዱቄት');
+    });
+
+    testWidgets('can be changed on its own', (tester) async {
+      final server = CatalogueServer();
+      final state = await signedIn(server);
+      await open(tester, state, ProductFormScreen(product: state.products.single));
+
+      await tester.enterText(find.byKey(const Key('productLocalName')), 'በርበሬ');
+      await tester.pump();
+      expect(buttonLabel(tester), 'Save the changes');
+      await tester.tap(find.byKey(const Key('productSave')));
+      await settle(tester);
+
+      final (method, path, body) = server.done.single;
+      expect((method, path), ('PATCH', '/products/p-berbere'));
+      expect(body, {'local_name': 'በርበሬ'});
     });
   });
 }

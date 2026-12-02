@@ -369,9 +369,11 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                   ),
                 ),
+                // Two lines if need be: a cut-off word ("የተሸጡ ዕቃ…") is
+                // harder to read than a taller box.
                 Text(
                   label,
-                  maxLines: 1,
+                  maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: theme.textTheme.bodySmall?.copyWith(color: soft),
                 ),

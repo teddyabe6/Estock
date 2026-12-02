@@ -631,29 +631,29 @@ const amharic = <String, String>{
   // lib/screens/stock_screen.dart
   // ------------------------------------------------------------------ //
   'Update stock':
-      'ክምችት ያዘምኑ',
+      'ክምችት ይመዝግቡ',
   'What happened?':
       'ምን ተፈጠረ?',
   'Search stock':
       'ክምችት ይፈልጉ',
   'No category':
-      'ምድብ የሌላቸው',
+      'ዓይነት የሌላቸው',
   'Needs restocking':
       'መሞላት ያለባቸው',
   'Sort and filter':
       'መደርደርና ማጣራት',
   'Category':
-      'ምድብ',
+      'ዓይነት',
   'Any category':
-      'ማንኛውም ምድብ',
+      'ማንኛውም ዓይነት',
   'Done':
       'ተከናውኗል',
   'Count what is on the shelves':
       'በመደርደሪያው ላይ ያለውን ይቁጠሩ',
   'Nothing in this category needs restocking here.':
-      'በዚህ ምድብ ውስጥ እዚህ መሞላት ያለበት የለም።',
+      'ከዚህ ዓይነት እዚህ መሞላት ያለበት የለም።',
   'Pick another category, or clear the filter.':
-      'ሌላ ምድብ ይምረጡ፣ ወይም ማጣሪያውን ያጽዱ።',
+      'ሌላ ዓይነት ይምረጡ፣ ወይም ሁሉንም ያሳዩ።',
   'Nothing needs restocking':
       'መሞላት ያለበት የለም',
   'Every tracked product is above its reorder level at every branch.':
@@ -699,7 +699,7 @@ const amharic = <String, String>{
   'Most here':
       'ብዛቱ የበዛ መጀመሪያ',
   'By category':
-      'በምድብ',
+      'በዓይነት',
   'Order|sort':
       'ቅደም ተከተል',
   'One move between branches is waiting for you':
@@ -1539,7 +1539,7 @@ const amharic = <String, String>{
   'Say what it is sold by':
       'በምን እንደሚሸጥ ይጻፉ',
   'Name the new kind':
-      'የአዲሱን ምድብ ስም ይጻፉ',
+      'የአዲሱን ዓይነት ስም ይጻፉ',
   'Check the numbers':
       'ቁጥሮቹን ያረጋግጡ',
   'Add it without a price':
@@ -1575,7 +1575,7 @@ const amharic = <String, String>{
   'Not grouped':
       'ያልተመደበ',
   'A new kind…':
-      'አዲስ ምድብ…',
+      'አዲስ ዓይነት…',
   'Name the kind':
       'የምድቡ ስም',
   'Spices, say':
@@ -1621,7 +1621,7 @@ const amharic = <String, String>{
   // lib/screens/shop_screen.dart
   // ------------------------------------------------------------------ //
   'Link copied. Paste it wherever your customers are.':
-      'ማስፈንጠሪያው ተቀድቷል። ደንበኞችዎ ባሉበት ቦታ ሁሉ ይለጥፉት።',
+      'ሊንኩ ተቀድቷል። ደንበኞችዎ ባሉበት ይለጥፉት።',
   'Close your online shop?':
       'የኦንላይን ሱቅዎ ይዘጋ?',
   'Customers will not be able to see it or order from it until you open it again. Orders you already have stay as they are.':
@@ -1665,7 +1665,7 @@ const amharic = <String, String>{
   'Open, but nothing is on show yet. Choose which products customers see from the web.':
       'ክፍት ነው፤ ግን ገና የሚታይ ዕቃ የለም። ደንበኞች የሚያዩትን ዕቃ ከድረ-ገጹ ይምረጡ።',
   'Copy the link':
-      'ማስፈንጠሪያውን ይቅዱ',
+      'ሊንኩን ይቅዱ',
   'See it as a customer':
       'እንደ ደንበኛ ይመልከቱት',
   'Open to customers':
@@ -1739,7 +1739,7 @@ const amharic = <String, String>{
   'Why (optional) — out of stock, say':
       'ለምን (ግዴታ አይደለም) — ለምሳሌ ክምችት አልቋል',
   'Changed. The customer sees the new figures on their link.':
-      'ተቀይሯል። ደንበኛው አዲሶቹን አሃዞች በማስፈንጠሪያቸው ያያሉ።',
+      'ተቀይሯል። ደንበኛው አዲሶቹን ቁጥሮች በሊንካቸው ያያሉ።',
   'Changed. The customer sees nothing until you send it.':
       'ተቀይሯል። እስኪልኩት ድረስ ደንበኛው ምንም አያዩም።',
   'Sold — one thing to know':
@@ -1771,7 +1771,7 @@ const amharic = <String, String>{
   'No connection. The slip is not kept on the phone.':
       'ኢንተርኔት የለም። ደረሰኙ በስልኩ ላይ አይቀመጥም።',
   'Link copied. Paste it to the customer.':
-      'ማስፈንጠሪያው ተቀድቷል። ለደንበኛው ይለጥፉት።',
+      'ሊንኩ ተቀድቷል። ለደንበኛው ይለጥፉት።',
   'Order':
       'ትዕዛዝ',
   'Orders need a connection':
@@ -1791,7 +1791,7 @@ const amharic = <String, String>{
   'Proof of payment':
       'የክፍያ ማረጋገጫ',
   'Copy the customer’s link':
-      'የደንበኛውን ማስፈንጠሪያ ይቅዱ',
+      'የደንበኛውን ሊንክ ይቅዱ',
   'Give every item a price first':
       'መጀመሪያ ለእያንዳንዱ ዕቃ ዋጋ ይስጡ',
   'Confirm the prices and send':
@@ -1845,7 +1845,7 @@ const amharic = <String, String>{
   'You found {amount} in your account?':
       '{amount} በሂሳብዎ ውስጥ አገኙ?',
   'ref {reference}':
-      'ማጣቀሻ {reference}',
+      'ቁጥር {reference}',
   'Delivery|fee':
       'የማድረሻ ክፍያ',
   'The price ran out on {date}.':
@@ -2308,4 +2308,50 @@ const amharic = <String, String>{
   // ------------------------------------------------------------------ //
   'Running the shop':
       'ሱቁን ማስተዳደር',
+
+  // ------------------------------------------------------------------ //
+  // lib/screens/product_form_screen.dart: the product's other name
+  // ------------------------------------------------------------------ //
+  'Other name (optional)':
+      'ሌላ ስም (ካለ)',
+  'በርበሬ 1 ኪሎ, say':
+      'ለምሳሌ፦ Berbere 1kg',
+  'In the other language. Search finds either name.':
+      'በሌላው ቋንቋ። ፍለጋው በሁለቱም ስም ያገኘዋል።',
+
+  // ------------------------------------------------------------------ //
+  // lib/widgets/common.dart: help for ideas that need explaining
+  // ------------------------------------------------------------------ //
+  'What is this?':
+      'ይህ ምንድን ነው?',
+  'Got it':
+      'ገባኝ',
+  'This is the most a customer may owe you.':
+      'ደንበኛው ሊያለብዎት የሚችለው ከፍተኛ ገንዘብ ይህ ነው።',
+  'When a sale goes past it, your rule decides.':
+      'ሽያጭ ከዚያ ሲያልፍ፣ የመረጡት ደንብ ይወስናል።',
+  'It can warn you, ask a manager, or stop the sale.':
+      'ሊያስጠነቅቅዎ፣ ስራ አስኪያጅ ሊያስፈቅድ ወይም ሽያጩን ሊያቆም ይችላል።',
+  'Taking goods off as a loss':
+      'ዕቃን እንደ ኪሳራ መቀነስ',
+  'Use this for goods that broke, spoiled or went missing.':
+      'ለተሰበረ፣ ለተበላሸ ወይም ለጠፋ ዕቃ ይጠቀሙበት።',
+  'They come out of stock as a loss.':
+      'ዕቃዎቹ እንደ ኪሳራ ከክምችት ይቀነሳሉ።',
+  'Write the reason, so the loss can be checked later.':
+      'በኋላ እንዲታይ ምክንያቱን ይጻፉ።',
+  'The customer sends a photo of their bank or Telebirr receipt.':
+      'ደንበኛው የባንክ ወይም የቴሌብር ደረሰኙን ፎቶ ይልካል።',
+  'First check the money arrived in your account.':
+      'መጀመሪያ ገንዘቡ ሂሳብዎ ውስጥ መግባቱን ያረጋግጡ።',
+  'Then accept it, and the order can be sold.':
+      'ከዚያ ይቀበሉት፤ ትዕዛዙም ወደ ሽያጭ ይቀየራል።',
+  'Prices for the customer':
+      'ለደንበኛው የሚላክ ዋጋ',
+  'You send the customer the price of what they asked for.':
+      'ደንበኛው ለጠየቀው ዕቃ ዋጋውን ይልካሉ።',
+  'It is not a sale yet, and stock does not move.':
+      'ገና ሽያጭ አይደለም፤ ክምችቱም አይቀንስም።',
+  'When they pay or agree, turn it into a sale.':
+      'ሲከፍሉ ወይም ሲስማሙ ወደ ሽያጭ ይቀይሩት።',
 };

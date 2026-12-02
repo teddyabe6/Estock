@@ -140,7 +140,7 @@ class _StockRequestScreenState extends State<StockRequestScreen> {
       _lines.add(_RequestLine(
         productId: product.id,
         variantId: variant.id,
-        name: product.name,
+        name: product.shownName,
         unit: unitLabel(product.unitOfMeasure),
         quantity: TextEditingController(text: _suggested(product.id)),
       ));
@@ -447,7 +447,7 @@ class _StockRequestScreenState extends State<StockRequestScreen> {
                           for (final product in results)
                             ListTile(
                               dense: true,
-                              title: Text(product.name),
+                              title: Text(product.shownName),
                               trailing: const Icon(Icons.add),
                               onTap: () => _add(product),
                             ),

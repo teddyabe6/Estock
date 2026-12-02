@@ -148,7 +148,9 @@ void main() {
         if (words.length > 12) tooLong.add(value);
       }
       final aboutTheAddress = english == 'Server' || english.contains('server address');
-      if (!aboutTheAddress && RegExp('ሰርቨር|ኦዲት|በመዝገቡ ላይ').hasMatch(value)) {
+      // And the everyday word where a formal one exists: ሊንክ, not ማስፈንጠሪያ.
+      if (!aboutTheAddress &&
+          RegExp('ሰርቨር|ኦዲት|በመዝገቡ ላይ|ማስፈንጠሪያ|ማጣቀሻ|ምድብ|ያዘምኑ').hasMatch(value)) {
         jargon.add(value);
       }
     });

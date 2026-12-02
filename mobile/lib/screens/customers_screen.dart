@@ -406,14 +406,21 @@ class _CustomerScreenState extends State<CustomerScreen> {
                   ),
                 ),
                 if (limit != null)
-                  Text(
-                    [
-                      tr('May owe up to {amount}',
-                          {'amount': Money.format(limit, currency: currency)}),
-                      if (rule != null && customer.creditLimitBehaviour != null)
-                        tr('past that: {rule}', {'rule': tr(rule).toLowerCase()}),
-                    ].join(' · '),
-                    style: muted,
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          [
+                            tr('May owe up to {amount}',
+                                {'amount': Money.format(limit, currency: currency)}),
+                            if (rule != null && customer.creditLimitBehaviour != null)
+                              tr('past that: {rule}', {'rule': tr(rule).toLowerCase()}),
+                          ].join(' · '),
+                          style: muted,
+                        ),
+                      ),
+                      const HelpButton(HelpTopic.creditLimit),
+                    ],
                   ),
               ],
             ],
