@@ -110,6 +110,8 @@ def seed() -> None:
             password=DEMO_PASSWORD,
             phone="0911223344",
             branch_name="Merkato Main",
+            # The demo brings its own product groups (CATALOGUE).
+            starter_categories=False,
         )
         db.flush()
         tenant, owner = result.tenant, result.user

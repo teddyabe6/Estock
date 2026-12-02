@@ -6,17 +6,19 @@ import uuid
 from decimal import Decimal
 
 from fastapi import APIRouter, File, Query, UploadFile, status
+from sqlalchemy import func, select
 
 from app.api.v1.serializers import product_out, stock_totals, variant_out
 from app.core.audit import AuditAction, record_audit
 from app.core.deps import Ctx, DbSession, WritableCtx
-from app.core.errors import NotFoundError
+from app.core.errors import ConflictError, NotFoundError, ValidationError
 from app.core.permissions import Permission
 from app.core.tenancy import get_tenant_object, tenant_query
 from app.models.catalogue import Category, PricingRule, Product, ProductVariant
 from app.schemas.catalogue import (
     CategoryIn,
     CategoryOut,
+    CategoryUpdate,
     PriceSuggestion,
     PricingRuleIn,
     PricingRuleOut,
@@ -276,17 +278,37 @@ def lookup_barcode(barcode: str, ctx: Ctx, db: DbSession) -> VariantOut:
 # --------------------------------------------------------------------------- #
 
 
+def _product_counts(db, tenant_id: uuid.UUID) -> dict[uuid.UUID, int]:
+    rows = db.execute(
+        select(Product.category_id, func.count())
+        .where(
+            Product.tenant_id == tenant_id,
+            Product.category_id.is_not(None),
+            Product.is_active.is_(True),
+        )
+        .group_by(Product.category_id)
+    ).all()
+    return dict(rows)
+
+
+def _category_out(category: Category, counts: dict[uuid.UUID, int]) -> CategoryOut:
+    out = CategoryOut.model_validate(category)
+    out.product_count = counts.get(category.id, 0)
+    return out
+
+
 @router.get("/categories", response_model=list[CategoryOut])
 def list_categories(ctx: Ctx, db: DbSession) -> list[CategoryOut]:
     ctx.require(Permission.PRODUCT_VIEW)
     rows = db.execute(
         tenant_query(Category, ctx.tenant_id).order_by(Category.name)
     ).scalars()
-    return [CategoryOut.model_validate(c) for c in rows]
+    counts = _product_counts(db, ctx.tenant_id)
+    return [_category_out(c, counts) for c in rows]
 
 
 @router.post("/categories", response_model=CategoryOut, status_code=status.HTTP_201_CREATED)
-def add_category(payload: CategoryIn, ctx: Ctx, db: DbSession) -> CategoryOut:
+def add_category(payload: CategoryIn, ctx: WritableCtx, db: DbSession) -> CategoryOut:
     ctx.require(Permission.PRODUCT_MANAGE)
     from app.services.catalogue import get_or_create_category
 
@@ -297,7 +319,68 @@ def add_category(payload: CategoryIn, ctx: Ctx, db: DbSession) -> CategoryOut:
     if payload.description:
         category.description = payload.description
     db.flush()
-    return CategoryOut.model_validate(category)
+    return _category_out(category, _product_counts(db, ctx.tenant_id))
+
+
+@router.patch("/categories/{category_id}", response_model=CategoryOut)
+def edit_category(
+    category_id: uuid.UUID, payload: CategoryUpdate, ctx: WritableCtx, db: DbSession
+) -> CategoryOut:
+    """Rename a product group — one a new shop started with, or its own."""
+    ctx.require(Permission.PRODUCT_MANAGE)
+    category = get_tenant_object(db, Category, category_id, ctx.tenant_id, label="Category")
+    changes = payload.model_dump(exclude_unset=True)
+    if "name" in changes:
+        name = (changes["name"] or "").strip()
+        if not name:
+            raise ValidationError("A product group needs a name")
+        clash = db.execute(
+            tenant_query(Category, ctx.tenant_id).where(
+                func.lower(Category.name) == name.lower(), Category.id != category.id
+            )
+        ).scalars().first()
+        if clash is not None:
+            raise ConflictError("There is already a product group with that name")
+        category.name = name
+    if "description" in changes:
+        category.description = (changes["description"] or "").strip() or None
+    db.flush()
+    return _category_out(category, _product_counts(db, ctx.tenant_id))
+
+
+@router.delete("/categories/{category_id}")
+def remove_category(category_id: uuid.UUID, ctx: WritableCtx, db: DbSession) -> dict:
+    """Remove a product group.  Its products stay, in no group, and the
+    answer says how many that was.
+
+    Not while the group has a price rule of its own: removing the group
+    would quietly change what its products cost.
+    """
+    ctx.require(Permission.PRODUCT_MANAGE)
+    category = get_tenant_object(db, Category, category_id, ctx.tenant_id, label="Category")
+    has_rule = db.execute(
+        tenant_query(PricingRule, ctx.tenant_id).where(PricingRule.category_id == category.id)
+    ).scalars().first()
+    if has_rule is not None:
+        raise ConflictError(
+            "This product group has its own price rule. Remove the rule first."
+        )
+    # Said here, not left to the database: SQLite does not always act on
+    # "ON DELETE SET NULL".
+    ungrouped = 0
+    for product in db.execute(
+        tenant_query(Product, ctx.tenant_id).where(Product.category_id == category.id)
+    ).scalars():
+        product.category_id = None
+        ungrouped += 1
+    for child in db.execute(
+        tenant_query(Category, ctx.tenant_id).where(Category.parent_id == category.id)
+    ).scalars():
+        child.parent_id = None
+    db.flush()
+    db.delete(category)
+    db.flush()
+    return {"removed": True, "products_ungrouped": ungrouped}
 
 
 # --------------------------------------------------------------------------- #

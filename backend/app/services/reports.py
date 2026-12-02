@@ -798,10 +798,7 @@ def home_dashboard(db: Session, ctx: AuthContext, *, today: date | None = None) 
         from app.services.onboarding import setup_progress
 
         steps = setup_progress(db, ctx)
-        payload["setup"] = [
-            {"key": s.key, "label": s.label, "done": s.done, "action_url": s.action_url}
-            for s in steps
-        ]
+        payload["setup"] = [step.as_dict() for step in steps]
         payload["setup_complete"] = all(s.done for s in steps)
 
     return payload

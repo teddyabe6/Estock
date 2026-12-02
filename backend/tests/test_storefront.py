@@ -110,7 +110,12 @@ def test_the_customer_is_matched_by_phone_not_duplicated(client, business):
     from app.models.commerce import Quotation
     from app.models.contacts import Customer
 
-    customers = business.db.query(Customer).filter_by(tenant_id=business.tenant.id).all()
+    # Beside the walk-in customer every shop starts with.
+    customers = (
+        business.db.query(Customer)
+        .filter_by(tenant_id=business.tenant.id, is_walk_in=False)
+        .all()
+    )
     assert len(customers) == 1
     quotation = business.db.query(Quotation).filter_by(tenant_id=business.tenant.id).one()
     assert quotation.customer_id == existing.id
@@ -129,7 +134,11 @@ def test_a_new_customer_record_is_created_from_the_request(client, business):
     )
     from app.models.contacts import Customer
 
-    customer = business.db.query(Customer).filter_by(tenant_id=business.tenant.id).one()
+    customer = (
+        business.db.query(Customer)
+        .filter_by(tenant_id=business.tenant.id, is_walk_in=False)
+        .one()
+    )
     assert customer.name == "Meseret Tadesse"
     assert customer.phone == "+251912000444"
     assert customer.company == "Meseret Trading"

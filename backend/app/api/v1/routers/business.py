@@ -368,10 +368,7 @@ def list_roles(ctx: Ctx, db: DbSession) -> list[dict]:
 @router.get("/setup-progress")
 def get_setup_progress(ctx: Ctx, db: DbSession) -> list[dict]:
     ctx.require(Permission.BUSINESS_VIEW)
-    return [
-        {"key": s.key, "label": s.label, "done": s.done, "action_url": s.action_url}
-        for s in setup_progress(db, ctx)
-    ]
+    return [step.as_dict() for step in setup_progress(db, ctx)]
 
 
 @router.get("/subscription")

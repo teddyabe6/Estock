@@ -122,6 +122,11 @@ MESSAGES: dict[str, str] = {
         "ገና የዋጋ ደንብ አልተቀመጠም። መጀመሪያ በቅንብሮች ውስጥ ይጨምሩ።"
     ),
     "A category rule needs a category": "የዓይነት ደንብ ዓይነት ያስፈልገዋል።",
+    "A product group needs a name": "የዕቃ ዓይነቱ ስም ያስፈልገዋል።",
+    "There is already a product group with that name": "በዚህ ስም ሌላ የዕቃ ዓይነት አለ።",
+    "This product group has its own price rule. Remove the rule first.": (
+        "ይህ የዕቃ ዓይነት የራሱ የዋጋ ደንብ አለው። መጀመሪያ ደንቡን ያጥፉ።"
+    ),
     "A product rule needs a product": "የዕቃ ደንብ ዕቃ ያስፈልገዋል።",
     "Margin cannot be negative": "ትርፍ ከዜሮ በታች ሊሆን አይችልም።",
     "Markup cannot be negative": "ጭማሪ ከዜሮ በታች ሊሆን አይችልም።",
@@ -151,6 +156,9 @@ MESSAGES: dict[str, str] = {
         "የተከፈለው {paid} ከሽያጩ ጠቅላላ ዋጋ {total_amount} ይበልጣል።"
     ),
     "Select a customer before recording a credit sale": "በዱቤ ከመሸጥዎ በፊት ደንበኛ ይምረጡ።",
+    "A walk-in customer cannot buy on credit. Add the buyer with their name and phone first.": (
+        "አላፊ ደንበኛ በዱቤ መግዛት አይችልም። መጀመሪያ የገዢውን ስምና ስልክ ያስገቡ።"
+    ),
     "{name} would owe {projected}, above the credit limit of {limit}": (
         "{name} {projected} ዕዳ ይኖርባቸዋል፤ ይህ ከዕዳ ገደባቸው {limit} ይበልጣል።"
     ),
@@ -439,4 +447,5 @@ WORDS: dict[str, str] = {
     "product": "ዕቃ",
     "Customer": "ደንበኛ",
     "Supplier": "አቅራቢ",
+    "Category": "የዕቃ ዓይነቱ",
 }

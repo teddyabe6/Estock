@@ -17,11 +17,20 @@ class CategoryIn(BaseModel):
     description: str | None = None
 
 
+class CategoryUpdate(BaseModel):
+    """A new name for a product group: only what is sent changes."""
+
+    name: str | None = Field(None, min_length=1, max_length=120)
+    description: str | None = None
+
+
 class CategoryOut(Schema):
     id: uuid.UUID
     name: str
     parent_id: uuid.UUID | None = None
     is_active: bool = True
+    #: How many products are in it, so a client can say what removing it does.
+    product_count: int = 0
 
 
 class VariantIn(BaseModel):

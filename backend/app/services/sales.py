@@ -340,6 +340,13 @@ def create_sale(db: Session, ctx: AuthContext, data: SaleInput) -> SaleResult:
                 "Select a customer before recording a credit sale",
                 code="customer_required_for_credit",
             )
+        # Nobody could be asked to pay a debt left under "walk-in customer".
+        if customer is not None and customer.is_walk_in:
+            raise ValidationError(
+                "A walk-in customer cannot buy on credit. "
+                "Add the buyer with their name and phone first.",
+                code="walk_in_no_credit",
+            )
 
         limit_check = credit_service.check_credit_limit(db, ctx, sale.customer_id, balance)
         if limit_check.message:

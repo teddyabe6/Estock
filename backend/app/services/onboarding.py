@@ -40,8 +40,9 @@ from app.models.access import (
     TenantMembership,
     User,
 )
-from app.models.catalogue import Product
+from app.models.catalogue import Category, Product
 from app.models.commerce import OnlineStore
+from app.models.contacts import Customer
 from app.models.organisation import Branch, LocationKind, StockLocation
 from app.models.platform import (
     Subscription,
@@ -55,6 +56,36 @@ DEFAULT_BRANCH_NAME = "Main Branch"
 #: The first branch of a business that registered in Amharic.
 DEFAULT_BRANCH_NAMES = {"am": "ዋና ቅርንጫፍ"}
 DEFAULT_TIMEZONE = "Africa/Addis_Ababa"
+
+#: The product groups every new shop starts with, in the language it signed
+#: up in, so the first product has somewhere to go.  A start, not a rule:
+#: each can be renamed or removed, and more added.  No "Other": a product in
+#: no group is that already.
+STARTER_CATEGORIES = {
+    "en": (
+        "Food and grains",
+        "Drinks",
+        "Cleaning and hygiene",
+        "Household goods",
+        "Clothes and shoes",
+        "Electronics",
+        "Stationery",
+        "Building materials",
+    ),
+    "am": (
+        "ምግብና እህል",
+        "መጠጦች",
+        "የንጽሕና ዕቃዎች",
+        "የቤት ዕቃዎች",
+        "ልብስና ጫማ",
+        "ኤሌክትሮኒክስ",
+        "የጽሕፈት መሣሪያ",
+        "የግንባታ ዕቃዎች",
+    ),
+}
+#: The customer every new shop starts with: somebody who buys and goes.
+#: Also an example of a customer, so the list is not empty on day one.
+WALK_IN_CUSTOMER_NAMES = {"en": "Walk-in customer", "am": "አላፊ ደንበኛ"}
 SLUG_RE = re.compile(r"[^a-z0-9]+")
 
 logger = logging.getLogger(__name__)
@@ -117,8 +148,14 @@ def register_business(
     branch_name: str | None = None,
     locale: str = "en",
     trial_days: int | None = None,
+    starter_categories: bool = True,
 ) -> RegistrationResult:
-    """Register with an email, a phone number, or both: either signs in."""
+    """Register with an email, a phone number, or both: either signs in.
+
+    The shop starts with a few product groups and a walk-in customer, in
+    the language it signed up in (``starter_categories=False`` leaves the
+    groups out, for a shop that brings its own).
+    """
     email = email.strip().lower() if email else None
     phone = normalise_et_phone(phone)
     if not business_name.strip():
@@ -196,6 +233,18 @@ def register_business(
         )
     )
 
+    language = locale if locale in STARTER_CATEGORIES else "en"
+    if starter_categories:
+        for name in STARTER_CATEGORIES[language]:
+            db.add(Category(tenant_id=tenant.id, name=name))
+    db.add(
+        Customer(
+            tenant_id=tenant.id,
+            name=WALK_IN_CUSTOMER_NAMES[language],
+            is_walk_in=True,
+        )
+    )
+
     days = trial_days if trial_days is not None else settings.default_trial_days
     today = local_today(tenant.timezone)
     db.add(
@@ -231,6 +280,29 @@ class SetupStep:
     done: bool
     action_url: str | None = None
 
+    def as_dict(self) -> dict:
+        """The step for a client, with why it is worth doing (SETUP_WHY)."""
+        return {
+            "key": self.key,
+            "label": self.label,
+            "why": SETUP_WHY.get(self.key, ""),
+            "done": self.done,
+            "action_url": self.action_url,
+        }
+
+
+#: Why each first step matters, said the way a shopkeeper would say it.
+SETUP_WHY = {
+    "business_profile": "Your phone and address go on your receipts, so customers can find you.",
+    "first_product": "Estock needs to know what you sell before it can sell it or count it.",
+    "first_customer": "Save the people who buy on credit, so you know who owes you.",
+    "pricing_rule": "Say how much you add to the cost, and prices are worked out for you.",
+    "first_sale": "Each sale takes goods off your stock and counts the money.",
+    "invite_staff": "Each worker signs in as themselves, so you see who sold what.",
+    "add_branch": "Another shop or store? Each branch keeps its own stock.",
+    "publish_online": "Customers can see your goods online and ask you for a price.",
+}
+
 
 def setup_progress(db: Session, ctx: AuthContext) -> list[SetupStep]:
     """The home-screen checklist of next recommended actions (PRD 6)."""
@@ -250,6 +322,12 @@ def setup_progress(db: Session, ctx: AuthContext) -> list[SetupStep]:
     sale_count = db.execute(
         select(func.count()).select_from(Sale).where(Sale.tenant_id == ctx.tenant_id)
     ).scalar_one()
+    # The walk-in customer came with the shop; it is not one the owner added.
+    customer_count = db.execute(
+        select(func.count())
+        .select_from(Customer)
+        .where(Customer.tenant_id == ctx.tenant_id, Customer.is_walk_in.is_(False))
+    ).scalar_one()
     store = db.execute(tenant_query(OnlineStore, ctx.tenant_id)).scalars().first()
     published_count = db.execute(
         select(func.count())
@@ -266,6 +344,7 @@ def setup_progress(db: Session, ctx: AuthContext) -> list[SetupStep]:
             "/settings#business",
         ),
         SetupStep("first_product", "Add or import your products", product_count > 0, "/products?add=1"),
+        SetupStep("first_customer", "Add your customers", customer_count > 0, "/contacts?add=1"),
         SetupStep("pricing_rule", "Set a default pricing rule", _has_pricing_rule(db, ctx), "/settings#pricing"),
         SetupStep("first_sale", "Record your first sale", sale_count > 0, "/sales/new"),
         SetupStep("invite_staff", "Invite your team", staff_count > 1, "/settings#team"),

@@ -5,7 +5,7 @@ from __future__ import annotations
 import uuid
 from decimal import Decimal
 
-from sqlalchemy import Boolean, ForeignKey, Index, String, Text
+from sqlalchemy import Boolean, ForeignKey, Index, String, Text, false
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.db import GUID, Base, Money
@@ -33,6 +33,11 @@ class Customer(UUIDPrimaryKey, Timestamped, TenantScoped, Base):
     company: Mapped[str | None] = mapped_column(ShortText)
     notes: Mapped[str | None] = mapped_column(Text)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    #: The one customer every new shop starts with, for people who buy and
+    #: go: a sale can name it, but nobody can owe money under it.
+    is_walk_in: Mapped[bool] = mapped_column(
+        Boolean, default=False, server_default=false(), nullable=False
+    )
 
     #: Optional limit with configurable behaviour (PRD 11.7).
     credit_limit: Mapped[Decimal | None] = mapped_column(Money)

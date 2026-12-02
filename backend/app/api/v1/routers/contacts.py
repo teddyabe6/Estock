@@ -72,7 +72,10 @@ def list_customers(
             )
         )
     total = db.execute(select(func.count()).select_from(stmt.subquery())).scalar_one()
-    rows = db.execute(stmt.order_by(Customer.name).limit(limit).offset(offset)).scalars().all()
+    # The walk-in customer first: it is the one a till picks most.
+    rows = db.execute(
+        stmt.order_by(Customer.is_walk_in.desc(), Customer.name).limit(limit).offset(offset)
+    ).scalars().all()
 
     show_credit = ctx.has(Permission.CREDIT_VIEW)
     items = []

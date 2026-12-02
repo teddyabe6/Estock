@@ -591,6 +591,8 @@ class CustomerOut(Schema):
     credit_limit: Decimal | None = None
     credit_limit_behaviour: str | None = None
     is_active: bool = True
+    #: The customer the shop started with, for people who buy and go.
+    is_walk_in: bool = False
     outstanding_balance: Decimal | None = None
 
 
