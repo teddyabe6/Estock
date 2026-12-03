@@ -298,8 +298,10 @@ class Phone {
       const tabs = await this.find('መነሻ', { exact: true, bottom: true });
       const lowest = tabs ? 600 : 700;
       if (at && at.y >= 90 && at.y <= lowest) return at;
-      // Long strides while it is out of sight, short ones to settle it.
-      await this.scroll(!at ? 600 * direction : at.y > lowest ? 240 : -240);
+      // A long swipe while it is out of sight, without lingering on what
+      // passes; short ones to settle it.
+      if (!at) await this.scroll(1200 * direction, 250);
+      else await this.scroll(at.y > lowest ? 240 : -240);
     }
     throw new Error(`Could not bring "${text}" into view`);
   }
@@ -311,7 +313,7 @@ class Phone {
    * would put the app in its desktop mode, where whatever was last tapped
    * stays shaded as if a keyboard had moved there.
    */
-  async scroll(dy) {
+  async scroll(dy, settle = 700) {
     if (!dy) return;
     this.cdp = this.cdp || await this.page.context().newCDPSession(this.page);
     const content = dy / 4;
@@ -330,7 +332,7 @@ class Phone {
     }
     await sleep(160);
     await touch('touchEnd');
-    await sleep(this.dry ? 250 : 700);
+    await sleep(this.dry ? 250 : settle);
   }
 
   /** The + beside a line in the till's basket. */
