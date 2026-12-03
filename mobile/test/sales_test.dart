@@ -4,6 +4,7 @@ import 'package:estock_mobile/core/api_client.dart';
 import 'package:estock_mobile/core/app_state.dart';
 import 'package:estock_mobile/core/offline/catalogue_cache.dart';
 import 'package:estock_mobile/core/offline/outbox.dart';
+import 'package:estock_mobile/models/customer.dart';
 import 'package:estock_mobile/models/sale.dart';
 import 'package:estock_mobile/models/session.dart';
 import 'package:estock_mobile/screens/sale_detail_screen.dart';
@@ -23,6 +24,9 @@ Map<String, dynamic> _sale({
   String paid = '1000.00',
   String balance = '750.00',
   String? customerName = 'Selam Construction PLC',
+  String? customerId,
+  String? sellerId,
+  String? sellerName,
   List<Map<String, dynamic>>? returns,
   String? profit,
 }) =>
@@ -30,7 +34,10 @@ Map<String, dynamic> _sale({
       'id': id,
       'number': number,
       'branch_id': 'b1',
+      'customer_id': customerId,
       'customer_name': customerName,
+      'salesperson_id': sellerId,
+      'salesperson_name': sellerName,
       'status': status,
       'sold_at': '2026-10-31T11:32:00Z',
       'subtotal': '1800.00',
@@ -58,7 +65,12 @@ Map<String, dynamic> _sale({
         }
       ],
       'payments': [
-        {'id': 'pay1', 'method': 'cash', 'amount': paid, 'paid_at': '2026-10-31T11:32:00Z'}
+        {
+          'id': 'pay1',
+          'method': 'cash',
+          'amount': paid,
+          'paid_at': '2026-10-31T11:32:00Z'
+        }
       ],
       'returns': returns ?? const [],
     };
@@ -82,6 +94,7 @@ Map<String, dynamic> _receipt({bool refunded = false}) => {
         'total_amount': '1750.00',
         'amount_paid': '1000.00',
         'balance_due': '750.00',
+        'salesperson_name': 'Hana Girma',
       },
       'customer': {'name': 'Abebe Kebede', 'phone': '0922334455'},
       'lines': [
@@ -95,7 +108,8 @@ Map<String, dynamic> _receipt({bool refunded = false}) => {
       ],
       'payments': [
         {'method': 'cash', 'amount': '1000.00', 'direction': 'in'},
-        if (refunded) {'method': 'cash', 'amount': '400.00', 'direction': 'out'},
+        if (refunded)
+          {'method': 'cash', 'amount': '400.00', 'direction': 'out'},
       ],
     };
 
@@ -120,7 +134,9 @@ Future<(AppState, List<(String, Object?)>)> signedIn({
   List<Map<String, dynamic>>? sales,
   List<Map<String, dynamic>>? returnable,
   bool refundedReceipt = false,
-  List<Branch> branches = const [Branch(id: 'b1', name: 'Merkato Main', isDefault: true)],
+  List<Branch> branches = const [
+    Branch(id: 'b1', name: 'Merkato Main', isDefault: true)
+  ],
 }) async {
   final prefs = await SharedPreferences.getInstance();
   final posted = <(String, Object?)>[];
@@ -286,6 +302,41 @@ void main() {
       expect(find.textContaining('S-2026-000012'), findsOneWidget);
     });
 
+    testWidgets('a sale somebody else made says who made it', (tester) async {
+      // "You see who sold what" — the promise made when workers are added.
+      final (state, _) = await signedIn(sales: [
+        _sale(
+            id: 's1',
+            number: 'S-2026-000012',
+            sellerId: 'u2',
+            sellerName: 'Hana Girma'),
+        _sale(
+            id: 's2',
+            number: 'S-2026-000013',
+            sellerId: 'u1',
+            sellerName: 'Tigist Bekele'),
+      ]);
+      await open(tester, state, const SalesHistoryScreen());
+
+      expect(find.textContaining('Hana Girma'), findsOneWidget);
+      expect(find.textContaining('Tigist Bekele'), findsNothing,
+          reason: 'your own sales need no name');
+    });
+
+    testWidgets('a sale to the walk-in customer is known by what was in it',
+        (tester) async {
+      final (state, _) = await signedIn(sales: [
+        _sale(customerId: 'c-walk', customerName: 'Walk-in customer'),
+      ]);
+      state.customers = const [
+        Customer(id: 'c-walk', name: 'Walk-in customer', isWalkIn: true),
+      ];
+      await open(tester, state, const SalesHistoryScreen());
+
+      expect(find.text('Cement bag 50kg'), findsOneWidget);
+      expect(find.text('Walk-in customer'), findsNothing);
+    });
+
     testWidgets('it can be searched by name, across every date',
         (tester) async {
       final (state, _) = await signedIn(sales: [
@@ -348,6 +399,7 @@ void main() {
       expect(find.text('Cement bag 50kg'), findsOneWidget);
       expect(find.text('1,750.00 ETB'), findsOneWidget);
       expect(find.text('Balance on credit'), findsOneWidget);
+      expect(find.text('Sold by Hana Girma'), findsOneWidget);
     });
 
     testWidgets('a refund reads as money back, not money taken',
@@ -427,7 +479,8 @@ void main() {
       expect(find.text('Say why it is coming back'), findsOneWidget);
 
       await tester.enterText(
-          find.widgetWithText(TextField, 'Why it is coming back'), 'Wrong size');
+          find.widgetWithText(TextField, 'Why it is coming back'),
+          'Wrong size');
       await tester.pump();
       // Two bags at 900 each: the number both sides of the counter are
       // waiting on, said before anybody agrees to it.
@@ -456,7 +509,8 @@ void main() {
           findsOneWidget);
 
       await tester.enterText(
-          find.widgetWithText(TextField, 'Why it is coming back'), 'Wrong size');
+          find.widgetWithText(TextField, 'Why it is coming back'),
+          'Wrong size');
       await tester.pump();
       await tester.tap(find.text('Take back 1,800.00 ETB of goods'));
       await tester.pumpAndSettle();

@@ -87,6 +87,9 @@ class _SaleDetailScreenState extends State<SaleDetailScreen> {
     if (receipt.customerName != null) {
       out.writeln(tr('Customer: {name}', {'name': receipt.customerName}));
     }
+    if (receipt.salespersonName != null) {
+      out.writeln(tr('Sold by {name}', {'name': receipt.salespersonName}));
+    }
     out.writeln();
     for (final line in receipt.lines) {
       out.writeln(line.description);
@@ -299,6 +302,16 @@ class _SaleDetailScreenState extends State<SaleDetailScreen> {
                     receipt.customerName!,
                     if (receipt.customerPhone != null) receipt.customerPhone!,
                   ].join(' · '),
+                  style: theme.textTheme.bodySmall
+                      ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                ),
+              ),
+            if (receipt.salespersonName != null)
+              Padding(
+                key: const Key('receiptSeller'),
+                padding: const EdgeInsets.only(top: 2),
+                child: Text(
+                  tr('Sold by {name}', {'name': receipt.salespersonName}),
                   style: theme.textTheme.bodySmall
                       ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
                 ),

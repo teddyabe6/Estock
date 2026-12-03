@@ -302,10 +302,21 @@ class _SalesHistoryScreenState extends State<SalesHistoryScreen> {
     // only to somebody who already knows which one they want, and a
     // column of "Walk-in customer" tells them nothing at all.
     final what = _what(sale);
-    final headline = sale.customerName ?? what ?? sale.number;
+    final state = AppScope.of(context);
+    // The walk-in customer is "nobody in particular": what was sold says
+    // more about a sale to a passer-by than that name on every row.
+    final walkIn = sale.customerId != null && sale.customerId == state.walkInCustomer?.id;
+    final headline = (walkIn ? null : sale.customerName) ?? what ?? sale.number;
+    // Who sold it, when it was somebody else: the owner's own sales need
+    // no name, a worker's do.
+    final seller = sale.salespersonId != null &&
+            sale.salespersonId != state.session?.userId
+        ? sale.salespersonName
+        : null;
     final notes = [
       sale.number,
       Money.dateTime(sale.soldAt),
+      if (seller != null) seller,
       if (what != null && headline != what) what,
       if (sale.balanceDue > 0)
         tr('{amount} on credit', {'amount': Money.amount(sale.balanceDue)}),

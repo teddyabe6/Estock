@@ -2473,4 +2473,7 @@ const amharic = <String, String>{
       'በዱቤ አይገዛም።',
   'A walk-in customer cannot buy on credit. Choose who is buying.':
       'አላፊ ደንበኛ በዱቤ አይገዛም። የሚገዛውን ሰው ይምረጡ።',
+  // Who made a sale.
+  'Sold by {name}':
+      'የሸጠው፦ {name}',
 };

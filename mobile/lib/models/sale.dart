@@ -103,6 +103,8 @@ class Sale {
     this.branchId,
     this.customerId,
     this.customerName,
+    this.salespersonId,
+    this.salespersonName,
     this.soldAt,
     this.subtotal = 0,
     this.discountTotal = 0,
@@ -129,6 +131,10 @@ class Sale {
   /// Whose sale it was.  A list of numbers and times is not something
   /// anybody can read their own day out of.
   final String? customerName;
+
+  /// Who made it: the person signed in at the till.
+  final String? salespersonId;
+  final String? salespersonName;
 
   final DateTime? soldAt;
   final double subtotal;
@@ -161,6 +167,8 @@ class Sale {
         branchId: json['branch_id'] as String?,
         customerId: json['customer_id'] as String?,
         customerName: json['customer_name'] as String?,
+        salespersonId: json['salesperson_id'] as String?,
+        salespersonName: json['salesperson_name'] as String?,
         soldAt: DateTime.tryParse('${json['sold_at']}'),
         subtotal: double.tryParse('${json['subtotal']}') ?? 0,
         discountTotal: double.tryParse('${json['discount_total']}') ?? 0,
@@ -196,6 +204,7 @@ class Receipt {
     this.tin,
     this.customerName,
     this.customerPhone,
+    this.salespersonName,
     this.soldAt,
     this.subtotal = 0,
     this.discountTotal = 0,
@@ -210,6 +219,9 @@ class Receipt {
   final String? tin;
   final String? customerName;
   final String? customerPhone;
+
+  /// Who made the sale.
+  final String? salespersonName;
   final String number;
   final DateTime? soldAt;
   final String currency;
@@ -236,6 +248,7 @@ class Receipt {
       tin: business['tin'] as String?,
       customerName: customer?['name'] as String?,
       customerPhone: customer?['phone'] as String?,
+      salespersonName: sale['salesperson_name'] as String?,
       number: sale['number'] as String? ?? '',
       soldAt: DateTime.tryParse('${sale['sold_at']}'),
       currency: sale['currency'] as String? ?? 'ETB',
