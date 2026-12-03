@@ -424,6 +424,9 @@ class SaleOut(Schema):
     #: A number and a time are not what anybody remembers a sale by.
     customer_name: str | None = None
     salesperson_id: uuid.UUID | None = None
+    #: Who made the sale — the person signed in at the till — so an owner
+    #: sees who sold what without asking.
+    salesperson_name: str | None = None
     status: str
     sold_at: datetime
     subtotal: Decimal

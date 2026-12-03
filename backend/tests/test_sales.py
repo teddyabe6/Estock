@@ -339,3 +339,29 @@ def test_a_service_product_sells_without_touching_stock(business):
         .count()
         == 0
     )
+
+
+def test_every_sale_says_who_made_it(client, business):
+    """An owner sees who sold what, in the list and on the receipt."""
+    product = business.add_product("Sugar 1kg", selling_price="120", opening_stock="10")
+    seller, seller_ctx = business.add_user(RoleName.SALESPERSON)
+    create_sale(
+        business.db,
+        seller_ctx,
+        SaleInput(
+            lines=[SaleLineInput(variant_id=product.default_variant.id, quantity=Decimal("1"))],
+            payments=[PaymentInput(method=PaymentMethod.CASH, amount=Decimal("120"))],
+        ),
+    )
+    business.sell(product)
+
+    rows = client.get("/api/v1/sales", headers=business.headers()).json()["items"]
+    assert sorted(row["salesperson_name"] for row in rows) == sorted(
+        [seller.full_name, business.owner.full_name]
+    )
+    one = client.get(f"/api/v1/sales/{rows[0]['id']}", headers=business.headers()).json()
+    assert one["salesperson_name"] == rows[0]["salesperson_name"]
+    receipt = client.get(
+        f"/api/v1/sales/{rows[0]['id']}/receipt", headers=business.headers()
+    ).json()
+    assert receipt["sale"]["salesperson_name"] == rows[0]["salesperson_name"]

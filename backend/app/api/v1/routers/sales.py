@@ -15,6 +15,7 @@ from app.core.errors import ValidationError
 from app.core.language import say
 from app.core.permissions import Permission
 from app.core.tenancy import get_tenant_object, tenant_query
+from app.models.access import TenantMembership, User
 from app.models.contacts import Customer
 from app.models.organisation import Branch
 from app.models.sales import PaymentMethod, Sale, SaleStatus
@@ -110,10 +111,37 @@ def _customer_names(
     }
 
 
+def _salesperson_names(
+    db: DbSession, ctx: Ctx, sales: list[Sale]
+) -> dict[uuid.UUID, str]:
+    """Who made each of these sales, in one query rather than per row.
+
+    Only people who belong to this business: a sale's salesperson always
+    does, and the join makes sure no other account's name is ever read.
+    """
+    wanted = {sale.salesperson_id for sale in sales if sale.salesperson_id is not None}
+    if not wanted:
+        return {}
+    return {
+        row.id: row.full_name
+        for row in db.execute(
+            select(User.id, User.full_name)
+            .join(TenantMembership, TenantMembership.user_id == User.id)
+            .where(TenantMembership.tenant_id == ctx.tenant_id, User.id.in_(wanted))
+        )
+    }
+
+
 def _named(db: DbSession, ctx: Ctx, sale: Sale) -> SaleOut:
-    """One sale, with whose it was."""
+    """One sale, with whose it was and who sold it."""
     names = _customer_names(db, ctx, [sale])
-    return sale_out(ctx, sale, customer_name=names.get(sale.customer_id))
+    sellers = _salesperson_names(db, ctx, [sale])
+    return sale_out(
+        ctx,
+        sale,
+        customer_name=names.get(sale.customer_id),
+        salesperson_name=sellers.get(sale.salesperson_id),
+    )
 
 
 @router.get("", response_model=Page[SaleOut])
@@ -203,9 +231,15 @@ def list_sales(
     ).scalars()
     sales = list(rows)
     names = _customer_names(db, ctx, sales)
+    sellers = _salesperson_names(db, ctx, sales)
     return Page(
         items=[
-            sale_out(ctx, sale, customer_name=names.get(sale.customer_id))
+            sale_out(
+                ctx,
+                sale,
+                customer_name=names.get(sale.customer_id),
+                salesperson_name=sellers.get(sale.salesperson_id),
+            )
             for sale in sales
         ],
         total=total,
@@ -294,6 +328,7 @@ def receipt(sale_id: uuid.UUID, ctx: Ctx, db: DbSession) -> dict:
 
     branch = db.get(Branch, sale.branch_id)
     customer = db.get(Customer, sale.customer_id) if sale.customer_id else None
+    seller = _salesperson_names(db, ctx, [sale]).get(sale.salesperson_id)
     return {
         "business": {
             "name": ctx.tenant.name,
@@ -313,6 +348,7 @@ def receipt(sale_id: uuid.UUID, ctx: Ctx, db: DbSession) -> dict:
             "total_amount": str(sale.total_amount),
             "amount_paid": str(sale.amount_paid),
             "balance_due": str(sale.balance_due),
+            "salesperson_name": seller,
         },
         "customer": {"name": customer.name, "phone": customer.phone} if customer else None,
         "lines": [

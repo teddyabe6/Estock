@@ -154,7 +154,11 @@ def sale_return_out(ctx: AuthContext, sale_return: SaleReturn) -> SaleReturnOut:
 
 
 def sale_out(
-    ctx: AuthContext, sale: Sale, *, customer_name: str | None = None
+    ctx: AuthContext,
+    sale: Sale,
+    *,
+    customer_name: str | None = None,
+    salesperson_name: str | None = None,
 ) -> SaleOut:
     show_cost = ctx.has(Permission.COST_VIEW)
     return SaleOut(
@@ -164,6 +168,7 @@ def sale_out(
         customer_id=sale.customer_id,
         customer_name=customer_name,
         salesperson_id=sale.salesperson_id,
+        salesperson_name=salesperson_name,
         status=str(sale.status),
         sold_at=sale.sold_at,
         subtotal=sale.subtotal,
