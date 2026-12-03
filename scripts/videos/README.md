@@ -84,12 +84,19 @@ phone number or a link.
 | `estock-promo-credit.mp4` (ዱቤ) | Who owes what, the overdue first, calling them, taking a payment, what the shop owes its suppliers |
 | `estock-promo-overview.mp4` | All of it in one: a quick sale, stock, the online shop, credit, and a list of what Estock does |
 
+The online shop's link shows in the proforma and overview videos, so start
+the API with `PUBLIC_BASE_URL` set to the address customers will really
+use (for example `PUBLIC_BASE_URL=https://estock.et`), or the link reads
+`localhost:3000/shop/abeba`.
+
 Each video is filmed in its own new copy of a busy shop, so none depends on
 what another did. `promo_shop.py` makes that shop through the backend's own
 services, by the same rules as the app: two branches, three workers, Amharic
 products, two weeks of sales by different workers, credit (one overdue), a
 return, a branch asking another for stock, items running low, and an online
-shop with price requests waiting and a proforma already paid for. It can
+shop at `/shop/abeba` with price requests waiting and a proforma already
+paid for (its goods are kept back from the other sales, so turning it into
+a sale on camera never runs short). It can
 also be run on its own to look around such a shop:
 
 ```sh

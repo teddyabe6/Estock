@@ -46,6 +46,7 @@ from app.models.access import (  # noqa: E402
 from app.models.commerce import OnlineStore  # noqa: E402
 from app.models.contacts import Customer, Supplier  # noqa: E402
 from app.models.organisation import Branch, LocationKind, StockLocation  # noqa: E402
+from app.models.platform import Tenant  # noqa: E402
 from app.models.sales import PaymentMethod  # noqa: E402
 from app.services.catalogue import ProductInput, create_product  # noqa: E402
 from app.services.commerce import (  # noqa: E402
@@ -77,6 +78,10 @@ from app.services.sales import (  # noqa: E402
 )
 
 PASSWORD = "promo-pass-1"
+SHOP_NAME = "አበባ ጅምላና ችርቻሮ"
+# The online shop's link.  An Amharic name gives a link like shop-41, which
+# means nothing to a customer reading it.
+SLUG = "abeba"
 
 # (name, English name, kind, unit, cost, price, opening stock, warn at, online)
 CATALOGUE = [
@@ -101,6 +106,11 @@ CATALOGUE = [
 #: Left out of the everyday sales, so they stay as short as the video needs.
 KEEP_SHORT = {"የሱፍ ዘይት 5 ሊትር", "ለስላሳ 330 ሚሊ", "የገላ ሳሙና"}
 
+# What the paid proforma will sell from the main branch on camera; two weeks
+# of sales leave it there, so turning it into a sale never runs short.
+PAID_ORDER = [("ሩዝ 5 ኪሎ", "6"), ("ፓስታ 500 ግራም", "40")]
+SET_ASIDE = {(name, "main"): Decimal(quantity) for name, quantity in PAID_ORDER}
+
 CUSTOMERS = [
     # name, company, credit limit
     ("ሀና ተስፋዬ", None, "20000"),
@@ -116,6 +126,21 @@ STAFF = [
     ("ሄለን ግርማ", RoleName.SALESPERSON, "main"),
     ("አበበ ከበደ", RoleName.STOCK_USER, "main"),
 ]
+
+
+def take_slug(db, store: OnlineStore) -> None:
+    """Give the online shop its readable link, taken back from an older copy.
+
+    Only from an earlier promo shop: if anybody else's shop has it, this one
+    keeps the link it was given.
+    """
+    holder = db.execute(select(OnlineStore).where(OnlineStore.slug == SLUG)).scalar_one_or_none()
+    if holder is not None and holder.id != store.id:
+        if db.get(Tenant, holder.tenant_id).name != SHOP_NAME:
+            return
+        holder.slug = f"{SLUG}-{secrets.token_hex(3)}"
+        db.flush()
+    store.slug = SLUG
 
 
 def phone(prefix: str = "09") -> str:
@@ -180,7 +205,7 @@ def main() -> None:
     with SessionLocal() as db:
         result = register_business(
             db,
-            business_name="አበባ ጅምላና ችርቻሮ",
+            business_name=SHOP_NAME,
             full_name="አበባ ተክሌ",
             email=None,
             password=PASSWORD,
@@ -314,7 +339,8 @@ def main() -> None:
                 for name in random.sample(everyday, random.randint(1, 3)):
                     big = name in {"ውሃ 1 ሊትር", "ፓስታ 500 ግራም", "ደብተር A4", "እስክሪብቶ"}
                     quantity = Decimal(random.randint(3, 24) if big else random.randint(1, 4))
-                    if on_hand.get((name, where), Decimal(0)) - quantity < Decimal(10):
+                    floor = Decimal(10) + SET_ASIDE.get((name, where), Decimal(0))
+                    if on_hand.get((name, where), Decimal(0)) - quantity < floor:
                         continue
                     on_hand[(name, where)] -= quantity
                     lines.append((products[name], quantity))
@@ -412,6 +438,7 @@ def main() -> None:
         store.about = "ከ2001 ዓ.ም ጀምሮ በመርካቶ። በአዲስ አበባ ውስጥ እናደርሳለን።"
         store.telegram_username = "abebashop"
         store.default_terms = "ዋጋው ለ14 ቀን ያገለግላል። ክፍያ ሲደርስ እናደርሳለን።"
+        take_slug(db, store)
         for product in products.values():
             if product.is_published:
                 product.on_marketplace = True
@@ -427,8 +454,7 @@ def main() -> None:
             )
 
         # Paid for: asked, priced, accepted, and a slip sent.
-        paid = ask("ቤተልሔም ካሳ", "0912000555",
-                   [("ሩዝ 5 ኪሎ", "6"), ("ፓስታ 500 ግራም", "40")],
+        paid = ask("ቤተልሔም ካሳ", "0912000555", PAID_ORDER,
                    "ሲኤምሲ፣ ሚካኤል አጠገብ", "ነገ ከሰዓት ቢደርስ።")
         send_quotation(db, owner_ctx, paid.id)
         respond_to_quotation(db, paid.share_token, accept=True)

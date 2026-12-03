@@ -239,7 +239,9 @@ class Phone {
     const py = this.offset.y + y;
     await this.page.evaluate(([x, y]) => window.stage.tap(x, y), [px, py]);
     await sleep(this.dry ? 60 : 220);
-    if (click) await this.page.mouse.click(px, py);
+    // A touch, as on a phone: a mouse click would leave hover tooltips, and
+    // keyboard-style focus shading on whatever was tapped once it is back.
+    if (click) await this.page.touchscreen.tap(px, py);
     await sleep(wait);
   }
 
@@ -267,16 +269,18 @@ class Phone {
     await this.tap(label, { bottom: true, wait: 1800 });
   }
 
-  async back() {
-    await this.tap('ተመለስ', { exact: true, wait: 1500 });
+  async back(wait = 1500) {
+    await this.tap('ተመለስ', { exact: true, wait });
   }
 
-  /** Back, as many times as it takes, to the screens with the bottom tabs. */
+  /**
+   * Back, as many times as it takes, to the screens with the bottom tabs —
+   * checking after each step, so a slow transition is never backed twice.
+   */
   async backToTabs() {
     for (let i = 0; i < 5; i++) {
       if (await this.find('መነሻ', { exact: true, bottom: true })) return;
-      await this.back();
-      await sleep(500);
+      await this.back(900);
     }
     throw new Error('Could not get back to the tabs');
   }
@@ -287,22 +291,46 @@ class Phone {
    * tapped.  [direction] says which way to look when it is not on screen.
    */
   async reveal(text, opts = {}, direction = 1) {
-    for (let i = 0; i < 12; i++) {
+    for (let i = 0; i < 16; i++) {
       const at = await this.find(text, opts);
       // Without the bottom tabs, the whole height can be tapped — a
       // screen's own buttons often sit in a bar along its foot.
       const tabs = await this.find('መነሻ', { exact: true, bottom: true });
       const lowest = tabs ? 600 : 700;
       if (at && at.y >= 90 && at.y <= lowest) return at;
-      await this.scroll(!at ? 240 * direction : at.y > lowest ? 240 : -240);
+      // Long strides while it is out of sight, short ones to settle it.
+      await this.scroll(!at ? 600 * direction : at.y > lowest ? 240 : -240);
     }
     throw new Error(`Could not bring "${text}" into view`);
   }
 
+  /**
+   * Scroll by [dy], in the mouse-wheel turns the stories were written in:
+   * the screen moves a quarter of it.  Done with a finger, held still
+   * before it lifts so the page goes that far and no further.  A mouse
+   * would put the app in its desktop mode, where whatever was last tapped
+   * stays shaded as if a keyboard had moved there.
+   */
   async scroll(dy) {
-    await this.page.mouse.move(this.offset.x + this.offset.w / 2, this.offset.y + this.offset.h / 2);
-    await this.page.mouse.wheel(0, dy);
-    await sleep(900);
+    if (!dy) return;
+    this.cdp = this.cdp || await this.page.context().newCDPSession(this.page);
+    const content = dy / 4;
+    // A drag only starts to scroll once the finger has moved past the slop.
+    const reach = content + Math.sign(content) * 25;
+    const x = this.offset.x + this.offset.w / 2;
+    const y0 = this.offset.y + this.offset.h / 2 + reach / 2;
+    const steps = Math.max(6, Math.round(Math.abs(reach) / 12));
+    const touch = (type, y) => this.cdp.send('Input.dispatchTouchEvent', {
+      type, touchPoints: y === undefined ? [] : [{ x, y }],
+    });
+    await touch('touchStart', y0);
+    for (let i = 1; i <= steps; i++) {
+      await touch('touchMove', y0 - (reach * i) / steps);
+      await sleep(this.dry ? 4 : 16);
+    }
+    await sleep(160);
+    await touch('touchEnd');
+    await sleep(this.dry ? 250 : 700);
   }
 
   /** The + beside a line in the till's basket. */
@@ -345,6 +373,7 @@ async function openStage(browser, url, { dry = false } = {}) {
   const context = await browser.newContext({
     viewport: { width: 540, height: 960 },
     deviceScaleFactor: 2,
+    hasTouch: true,
     locale: 'am-ET',
     timezoneId: 'Africa/Addis_Ababa',
   });

@@ -174,15 +174,16 @@ const STORIES = {
     await d.say('*ደረሰኙ* ሁልጊዜ በስልክዎ', 400);
     await phone.tap('ሄለን ግርማ', { wait: 3200 });
     await phone.backToTabs();
-    await d.say('የሚያተርፈውን ዕቃ *በሪፖርት* ይወቁ', 500);
+    await d.say('ሽያጭና ትርፍ — *በቀን፣ በሳምንት፣ በወር*', 500);
     await phone.tab('ተጨማሪ');
     await phone.reveal('ሪፖርቶች');
-    await phone.tap('ሪፖርቶች', { wait: 2400 });
-    await phone.tap('ይህ ወር', { wait: 2200 });
-    await phone.scroll(420);
-    await d.pause(1600);
-    await phone.scroll(420);
-    await d.pause(1800);
+    await phone.tap('ሪፖርቶች', { wait: 2000 });
+    await phone.tap('ይህ ወር', { wait: 2600 });
+    await d.say('*በብዛት የሚሸጠውን* ዕቃ ይወቁ', 300);
+    await phone.reveal('በብዛት የተሸጡ');
+    // The heading and the goods under it, clear of the screen's foot.
+    await phone.scroll(800);
+    await d.pause(3000);
     await phone.backToTabs();
     await d.say('ሰራተኛ የሚያየውንና የሚሠራውን *እርስዎ* ይወስናሉ', 400);
     await phone.reveal('ሰራተኞች');
@@ -208,6 +209,8 @@ const STORIES = {
     await phone.tap('5,000.00 ብር ይቀበሉ', { role: 'button', wait: 2800 });
     await phone.backToTabs();
     await phone.reveal('ለአቅራቢዎች ያለብዎ');
+    // The amount sits under the label: bring the whole card clear of the tabs.
+    await phone.scroll(140);
     await d.say('ለአቅራቢዎች ያለብዎትንም *አይረሱም*', 2800);
     await d.cta('ዱቤዎ *አይጠፋብዎትም*');
   },
