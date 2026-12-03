@@ -160,6 +160,7 @@ def test_returning_more_than_was_sold_is_refused(business):
 
     assert refused.value.code == "return_exceeds_sold"
     assert refused.value.details["returnable"] == "3.000"
+    assert "Only 3 of Teff can still be returned; 4 was asked for." in str(refused.value)
 
 
 def test_returns_accumulate_against_the_quantity_sold(business):

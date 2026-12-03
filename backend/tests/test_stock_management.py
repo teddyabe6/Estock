@@ -672,8 +672,7 @@ def test_a_short_line_stops_the_whole_transfer_before_anything_moves(business):
     with pytest.raises(InsufficientStock) as refusal:
         accept_transfer(business.db, business.ctx, transfer.id)
 
-    assert "Steel bar" in str(refusal.value)
-    assert "Main Branch" in str(refusal.value)
+    assert "Main Branch has 2 of Steel bar left, and the request is for 5" in str(refusal.value)
     # The line that could have moved did not move either.
     assert get_balance(
         business.db, business.tenant.id, plenty.default_variant.id, location.id

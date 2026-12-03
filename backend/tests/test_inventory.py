@@ -7,6 +7,7 @@ from decimal import Decimal
 import pytest
 
 from app.core.errors import ConflictError, InsufficientStock, ValidationError
+from app.core.language import say
 from app.models.inventory import MovementReason, StockMovement, TransferStatus
 from app.services.inventory import (
     StockPosting,
@@ -82,7 +83,9 @@ def test_negative_stock_is_refused_by_default(business):
                 reason=MovementReason.SALE,
             ),
         )
-    assert "2" in str(exc.value)
+    # "2.000 available" would read as two thousand where a point groups them.
+    assert "2 available, 5 required" in str(exc.value)
+    assert say(str(exc.value), "am") == "Oil በቂ የለም፤ ያለው 2 ብቻ ነው፣ የተጠየቀው 5 ነው።"
 
 
 def test_negative_stock_is_allowed_and_audited_when_enabled(business):

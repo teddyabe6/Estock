@@ -27,7 +27,7 @@ from app.core.errors import (
 )
 from app.core.permissions import Permission
 from app.core.tenancy import AuthContext, get_tenant_object, tenant_query
-from app.core.wording import count_of
+from app.core.wording import count_of, plain_quantity
 from app.models.catalogue import Category, Product, ProductVariant
 from app.models.inventory import (
     OPEN_TRANSFER_STATUSES,
@@ -254,7 +254,8 @@ def post_movement(
         if not permitted:
             raise InsufficientStock(
                 f"Not enough stock for {variant.display_name}: "
-                f"{current} available, {abs(quantity)} required",
+                f"{plain_quantity(current)} available, "
+                f"{plain_quantity(abs(quantity))} required",
                 details={
                     "variant_id": str(posting.variant_id),
                     "available": str(current),
@@ -672,8 +673,9 @@ def accept_transfer(db: Session, ctx: AuthContext, transfer_id: uuid.UUID) -> St
             )
             if available < Decimal(line.quantity_sent):
                 raise InsufficientStock(
-                    f"{source.name} has {available} of {variant.display_name} left, "
-                    f"and the request is for {line.quantity_sent}",
+                    f"{source.name} has {plain_quantity(available)} of "
+                    f"{variant.display_name} left, and the request is for "
+                    f"{plain_quantity(line.quantity_sent)}",
                     details={
                         "variant_id": str(line.variant_id),
                         "available": str(available),

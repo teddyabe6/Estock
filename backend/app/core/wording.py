@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from decimal import Decimal
+
 
 def count_of(number: int, one: str, many: str | None = None) -> str:
     """``3 items``, ``1 item`` — a count and its noun, agreeing.
@@ -16,3 +18,16 @@ def count_of(number: int, one: str, many: str | None = None) -> str:
 def need(number: int) -> str:
     """The verb to go with a count: one product *needs*, two *need*."""
     return "needs" if number == 1 else "need"
+
+
+def plain_quantity(quantity: Decimal | int | str) -> str:
+    """``19`` for 19.000, ``2.5`` for 2.500, ``1,200`` — as a person writes it.
+
+    Quantities are kept to three places for goods sold by weight, and
+    "19.000 available" reads as nineteen thousand wherever a point groups
+    the thousands.
+    """
+    number = Decimal(quantity)
+    if number == 0:
+        return "0"
+    return format(number.normalize(), ",f")

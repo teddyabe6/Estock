@@ -27,7 +27,7 @@ from app.core.tenancy import (
     resolve_location,
     tenant_query,
 )
-from app.core.wording import count_of
+from app.core.wording import count_of, plain_quantity
 from app.models.catalogue import ProductVariant
 from app.models.contacts import Customer
 from app.models.credit import CreditKind, CreditTransaction
@@ -674,8 +674,8 @@ def create_sale_return(
         remaining = Decimal(line.quantity) - already.get(line_id, ReturnedSoFar()).quantity
         if quantity > remaining:
             raise ValidationError(
-                f"Only {remaining} of {line.description} can still be returned; "
-                f"{quantity} was asked for.",
+                f"Only {plain_quantity(remaining)} of {line.description} can still "
+                f"be returned; {plain_quantity(quantity)} was asked for.",
                 code="return_exceeds_sold",
                 details={
                     "sale_line_id": str(line_id),
