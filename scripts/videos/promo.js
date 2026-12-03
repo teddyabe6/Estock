@@ -12,7 +12,9 @@
  *
  * Options: --out-dir DIR   --only SLUGS (stock, proforma, sales, credit, overview)
  *          --contact "TEXT" (a line under the call to action: a phone number,
- *          a link)   --app DIR   --port 8090   --work DIR   --dry
+ *          a link)   --music FILE (your own track instead of the one made
+ *          here)   --silent (no sound)   --app DIR   --port 8090   --work DIR
+ *          --dry
  *
  * What it needs is in README.md beside it.
  */
@@ -22,8 +24,9 @@ const path = require('path');
 const { execFileSync } = require('child_process');
 const { chromium } = require('playwright');
 const { ROOT, sleep, options, workDir, serve, Recorder, openStage } = require('./lib');
+const { soundtrack, withSound } = require('./soundtrack');
 
-const opts = options(process.argv.slice(2), ['dry']);
+const opts = options(process.argv.slice(2), ['dry', 'silent']);
 const OUT_DIR = path.resolve(opts['out-dir'] || 'promo-videos');
 const APP_DIR = path.resolve(opts.app || path.join(ROOT, 'mobile', 'build', 'web'));
 const PORT = Number(opts.port || 8090);
@@ -31,6 +34,9 @@ const WORK = workDir(opts.work);
 const DRY = Boolean(opts.dry);
 const OFFER = 'ለ14 ቀን በነጻ ይሞክሩ';
 const CONTACT = opts.contact || '';
+const SILENT = Boolean(opts.silent);
+const MUSIC = opts.music ? path.resolve(opts.music) : null;
+if (MUSIC && !fs.existsSync(MUSIC)) throw new Error(`No such music file: ${MUSIC}`);
 const PYTHON = fs.existsSync(path.join(ROOT, '.venv', 'bin', 'python'))
   ? path.join(ROOT, '.venv', 'bin', 'python')
   : 'python3';
@@ -78,7 +84,8 @@ function newShop(slip) {
 // shop owner gets; *starred* words are picked out in amber.
 // --------------------------------------------------------------------------
 
-function director(page) {
+/** The stage's cards and headlines; [phone] keeps the moments the music marks. */
+function director(page, phone) {
   const pause = (ms) => sleep(DRY ? Math.min(ms, 120) : ms);
   return {
     pause,
@@ -86,6 +93,8 @@ function director(page) {
       await page.evaluate(([q, s]) => window.stage.hook(q, s), [question, sub]);
       await pause(ms);
       await page.evaluate(() => window.stage.cardOff());
+      // The app comes into view: the beat comes in.
+      phone.cue('drop');
       await pause(500);
     },
     pill: (text) => page.evaluate((t) => window.stage.pill(t), text),
@@ -96,10 +105,15 @@ function director(page) {
     },
     async list(title, items, ms = 6000) {
       await page.evaluate(([t, i]) => window.stage.list(t, i), [title, items]);
+      // A note as each item comes in: the first at 0.35 s, then every 0.45 s.
+      const now = Date.now() / 1000;
+      items.forEach((_, i) => phone.cue('tick', now + 0.45 + i * 0.45));
       await pause(ms);
     },
     async cta(tagline, ms = 4800) {
       await page.evaluate(([t, o, c]) => window.stage.cta(t, o, c), [tagline, OFFER, CONTACT]);
+      // The last chord, as the card has faded in far enough to be seen.
+      phone.cue('end', Date.now() / 1000 + 0.12);
       await pause(ms);
     },
   };
@@ -271,7 +285,7 @@ async function film(browser, slug, slip) {
   await sleep(2500);
 
   const rec = new Recorder(page, path.join(WORK, slug));
-  const d = director(page);
+  const d = director(page, phone);
   let failed = null;
   try {
     // The opening card goes up before the first frame is kept.
@@ -292,9 +306,31 @@ async function film(browser, slug, slip) {
     return true;
   }
   const out = path.join(OUT_DIR, `estock-promo-${slug}.mp4`);
-  rec.encode(out, TITLES[slug]);
+  if (SILENT) {
+    rec.encode(out, TITLES[slug]);
+  } else {
+    const silent = path.join(WORK, `${slug}-silent.mp4`);
+    rec.encode(silent, TITLES[slug]);
+    const length = duration(silent);
+    const cues = phone.cues
+      .map((c) => ({ kind: c.kind, t: c.t - rec.t0 }))
+      .filter((c) => c.t >= 0 && c.t <= length);
+    const wav = path.join(WORK, `${slug}.wav`);
+    fs.writeFileSync(path.join(WORK, `${slug}-cues.json`), JSON.stringify(cues, null, 1));
+    const made = soundtrack({ length, cues, out: wav, music: MUSIC, seed: [...slug].reduce((a, c) => a * 31 + c.charCodeAt(0), 7) });
+    withSound(silent, wav, out);
+    const taps = cues.filter((c) => c.kind === 'tap').length;
+    console.log(`${slug}: ${MUSIC ? `music from ${path.basename(MUSIC)}` : `music at ${made.bpm} bpm, ${made.bars} bars`}, ${taps} taps`);
+  }
   console.log(`Wrote ${out}`);
   return true;
+}
+
+/** How long a video file runs, in seconds. */
+function duration(file) {
+  return Number(execFileSync('ffprobe', [
+    '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', file,
+  ], { encoding: 'utf8' }).trim());
 }
 
 async function main() {

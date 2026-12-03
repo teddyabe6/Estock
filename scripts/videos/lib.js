@@ -122,6 +122,8 @@ class Recorder {
     const frames = this.frames.sort((a, b) => a.t - b.t);
     if (frames.length === 0) throw new Error('No frames were recorded');
     const t0 = frames[0].t;
+    // Where the video starts and how long it is, for anything timed to it.
+    this.t0 = t0;
     const lines = [];
     frames.forEach((frame, i) => {
       const next = i + 1 < frames.length ? frames[i + 1].t : Math.max(this.end, frame.t + 2);
@@ -165,8 +167,9 @@ function cut(video, start, end, out) {
   execFileSync('ffmpeg', [
     '-y', '-hide_banner', '-loglevel', 'error',
     '-ss', start.toFixed(3), '-to', end.toFixed(3), '-i', video,
-    '-map', '0:v', '-map_chapters', '-1',
-    '-c:v', 'libx264', '-preset', 'slow', '-crf', '19', '-movflags', '+faststart', out,
+    '-map', '0:v', '-map', '0:a?', '-map_chapters', '-1',
+    '-c:v', 'libx264', '-preset', 'slow', '-crf', '19',
+    '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', out,
   ], { stdio: 'inherit' });
 }
 
@@ -179,6 +182,13 @@ class Phone {
     this.page = page;
     this.app = app;
     this.dry = dry;
+    // Moments for the soundtrack — taps, keys — on the recording's clock.
+    this.cues = [];
+  }
+
+  /** Remember a moment for the soundtrack: [kind] at [at] (now). */
+  cue(kind, at = Date.now() / 1000) {
+    this.cues.push({ kind, t: at });
   }
 
   async init() {
@@ -241,7 +251,10 @@ class Phone {
     await sleep(this.dry ? 60 : 220);
     // A touch, as on a phone: a mouse click would leave hover tooltips, and
     // keyboard-style focus shading on whatever was tapped once it is back.
-    if (click) await this.page.touchscreen.tap(px, py);
+    if (click) {
+      this.cue('tap');
+      await this.page.touchscreen.tap(px, py);
+    }
     await sleep(wait);
   }
 
@@ -260,7 +273,11 @@ class Phone {
     const at = await this.waitFor(label, { ...opts, input: true });
     await this.tapAt(at.x, at.y, 350);
     await this.page.keyboard.press('Control+A');
-    await this.page.keyboard.type(String(value), { delay: this.dry ? 5 : opts.delay ?? 85 });
+    for (const letter of String(value)) {
+      this.cue('key');
+      await this.page.keyboard.type(letter);
+      await sleep(this.dry ? 5 : opts.delay ?? 85);
+    }
     await sleep(opts.wait ?? 500);
   }
 

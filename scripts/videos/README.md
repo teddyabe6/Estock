@@ -12,6 +12,7 @@ editing the video.
 `lib.js` is what they share: a small web server for the built app, the
 recorder (screencast frames → H.264 MP4 with chapters), and a hand that
 finds things on the phone's screen by what they say and taps them.
+`soundtrack.js` makes the promos' music and the sound of each tap.
 
 ## Before either
 
@@ -83,6 +84,23 @@ phone number or a link.
 | `estock-promo-sales.mp4` (የሽያጭ ቁጥጥር) | Today's sales and profit from anywhere, who sold what, the receipt, the month's report, what each worker may do |
 | `estock-promo-credit.mp4` (ዱቤ) | Who owes what, the overdue first, calling them, taking a payment, what the shop owes its suppliers |
 | `estock-promo-overview.mp4` | All of it in one: a quick sale, stock, the online shop, credit, and a list of what Estock does |
+
+### Sound
+
+Each promo has music and the sound of the phone: a click on every tap, a
+soft tick for every key typed, and a note as each item on the list card is
+ticked. `soundtrack.js` makes all of it, note by note, so there is no
+recording of anybody else's in it: nothing to license or credit. The tune is
+in F major, with a mallet melody in the major pentatonic, the scale of the
+major tizita mode. Its tempo, about 115 beats a minute, is fitted to each
+video so that the beat comes in as the app appears and the last chord lands
+as the closing card does. The mix sits at about -16 LUFS with peaks under
+-1 dBFS, ready for social media.
+
+The recorder notes when each tap and key happened on the same clock as the
+frames, so the sounds land on the picture. `--music track.mp3` uses a track
+of your own instead, looped or cut to length and faded, with the clicks on
+top; `--silent` leaves the videos without sound.
 
 The online shop's link shows in the proforma and overview videos, so start
 the API with `PUBLIC_BASE_URL` set to the address customers will really
