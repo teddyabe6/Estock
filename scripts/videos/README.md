@@ -1,11 +1,52 @@
-# The how-to-use video
+# Videos
 
-`record.js` makes the "how to use Estock" video: the phone app, used the way
-a shop owner would on their first day, in Amharic, with a short caption
-under the phone for every step and a circle wherever the finger taps.
+Two kinds of video, both recorded on the real phone app in Amharic, against
+a real server. When a screen changes, run the script again rather than
+editing the video.
 
-It records the real app against a real server, so when a screen changes,
-run it again rather than editing the video.
+| Script | Makes |
+| --- | --- |
+| `how-to.js` | The "how to use Estock" video: a shop owner's first day, step by step |
+| `promo.js` | Short promotional videos, one per feature |
+
+`lib.js` is what they share: a small web server for the built app, the
+recorder (screencast frames → H.264 MP4 with chapters), and a hand that
+finds things on the phone's screen by what they say and taps them.
+
+## Before either
+
+1. Start the API (`./scripts/demo.sh`, or uvicorn on port 8001) so that it
+   allows `http://127.0.0.1:8090` (`CORS_ORIGINS`).
+2. Build the phone app for the web against it:
+
+   ```sh
+   cd mobile
+   flutter build web --release --no-web-resources-cdn \
+     --dart-define=API_BASE_URL=http://127.0.0.1:8001/api/v1
+   ```
+
+3. Have Playwright's Chromium and ffmpeg (with libx264) installed, and
+   nothing else on port 8090: the scripts serve the app there themselves.
+
+Every run opens new shops with made-up phone numbers on the server the app
+talks to, so point it at a demo server, never at one with real shops.
+
+`--dry` runs every step with short pauses and no recording, to check that
+the app still matches the story. It is the quick way to find a step a
+change in the app has broken.
+
+## The how-to-use video
+
+```sh
+node scripts/videos/how-to.js --out estock-how-to-use.mp4
+```
+
+The phone app used the way a shop owner would on their first day, with a
+short caption under the phone for every step and a circle wherever the
+finger taps. It takes about seven minutes: the story plays in real time,
+then it is encoded. The result is a 1080 × 1920 portrait MP4 with its
+chapters marked, and one short clip per chapter beside it (`--no-clips` to
+skip them).
 
 | Chapter | What it shows |
 | --- | --- |
@@ -18,33 +59,44 @@ run it again rather than editing the video.
 | 7. ክምችት | How many are left, and what happened to a product |
 | 8. ሰራተኛ መጨመር | Adding a worker and the code they sign in with |
 
-## Making it
-
-1. Start the API (`./scripts/demo.sh`, or uvicorn on port 8001) so that it
-   allows `http://127.0.0.1:8090` (`CORS_ORIGINS`).
-2. Build the phone app for the web against it:
-
-   ```sh
-   cd mobile
-   flutter build web --release --no-web-resources-cdn \
-     --dart-define=API_BASE_URL=http://127.0.0.1:8001/api/v1
-   ```
-
-3. With Playwright's Chromium and ffmpeg (with libx264) installed:
-
-   ```sh
-   node scripts/how-to-video/record.js --out estock-how-to-use.mp4
-   ```
-
-It takes about seven minutes: the story plays in real time, then it is
-encoded. The result is a 1080 × 1920 portrait MP4 with its chapters marked,
-and one short clip per chapter beside it (`--no-clips` to skip them).
-`--dry` runs every step with short pauses and no recording, to check that
-the app still matches the story.
-
-Each run opens a new shop with a made-up phone number on the server it
-talks to, so point it at a demo server, never at real shops.
-
 `stage.html` is the frame around the phone: the chapter at the top, the
 caption underneath, the cards between chapters. Captions follow the app's
 own rule for Amharic: at most twelve everyday words, saying what to do.
+
+## The promotional videos
+
+```sh
+node scripts/videos/promo.js --out-dir promo-videos [--only stock,credit] \
+  [--contact "0911 000 000 · estock.et"]
+```
+
+One video for each feature, 30 to 60 seconds, made to be posted on
+Telegram, TikTok or Facebook: a question to open with, a big headline over
+each moment of the app doing the job, and the Estock name with the free
+trial to close. `--contact` adds a line under the closing card, such as a
+phone number or a link.
+
+| Video | What it shows |
+| --- | --- |
+| `estock-promo-stock.mp4` (ክምችት) | Stock in every branch, warnings before it runs out, a product's history, a branch asking another for stock |
+| `estock-promo-proforma.mp4` (ፕሮፎርማ) | Price requests from the online shop, sending a proforma, the customer's payment slip, turning it into a sale |
+| `estock-promo-sales.mp4` (የሽያጭ ቁጥጥር) | Today's sales and profit from anywhere, who sold what, the receipt, the month's report, what each worker may do |
+| `estock-promo-credit.mp4` (ዱቤ) | Who owes what, the overdue first, calling them, taking a payment, what the shop owes its suppliers |
+| `estock-promo-overview.mp4` | All of it in one: a quick sale, stock, the online shop, credit, and a list of what Estock does |
+
+Each video is filmed in its own new copy of a busy shop, so none depends on
+what another did. `promo_shop.py` makes that shop through the backend's own
+services, by the same rules as the app: two branches, three workers, Amharic
+products, two weeks of sales by different workers, credit (one overdue), a
+return, a branch asking another for stock, items running low, and an online
+shop with price requests waiting and a proforma already paid for. It can
+also be run on its own to look around such a shop:
+
+```sh
+cd backend && ../.venv/bin/python ../scripts/videos/promo_shop.py
+```
+
+`promo-stage.html` is the frame: the feature's name and the headline over
+the phone, and the full-screen cards for the opening question, the list and
+the close. Headlines are short, in everyday Amharic, and say what the shop
+owner gets; words between `*stars*` are picked out in amber.

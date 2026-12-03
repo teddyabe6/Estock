@@ -1,0 +1,379 @@
+/**
+ * What the video scripts share: serving the built phone app beside a stage
+ * page, recording every frame Chrome paints, and using the app the way a
+ * person would — by the words on its screen.
+ */
+
+const fs = require('fs');
+const http = require('http');
+const os = require('os');
+const path = require('path');
+const { execFileSync } = require('child_process');
+
+const ROOT = path.resolve(__dirname, '..', '..');
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/** --flag value pairs, and the bare flags listed in [switches]. */
+function options(argv, switches = []) {
+  const out = {};
+  for (let i = 0; i < argv.length; i++) {
+    const arg = argv[i];
+    if (!arg.startsWith('--')) continue;
+    const name = arg.slice(2);
+    if (switches.includes(name)) out[name] = true;
+    else out[name] = argv[++i];
+  }
+  return out;
+}
+
+function workDir(given) {
+  return path.resolve(given || fs.mkdtempSync(path.join(os.tmpdir(), 'estock-video-')));
+}
+
+// --------------------------------------------------------------------------
+// Serving the built app with the stage pages beside it — same origin, so a
+// stage can use the app's own fonts and the script can read the app's screen.
+// --------------------------------------------------------------------------
+
+const TYPES = {
+  '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript',
+  '.json': 'application/json', '.wasm': 'application/wasm', '.css': 'text/css',
+  '.ttf': 'font/ttf', '.otf': 'font/otf', '.woff2': 'font/woff2', '.png': 'image/png',
+  '.svg': 'image/svg+xml', '.ico': 'image/x-icon',
+};
+
+/** [pages] maps a path such as "/__stage.html" to a file beside these scripts. */
+function serve({ appDir, port, pages }) {
+  if (!fs.existsSync(path.join(appDir, 'index.html'))) {
+    throw new Error(`No built app in ${appDir}: run flutter build web first (see README.md).`);
+  }
+  const server = http.createServer((req, res) => {
+    let rel = decodeURIComponent(new URL(req.url, 'http://localhost').pathname);
+    if (rel === '/') rel = '/index.html';
+    const page = pages[rel];
+    const file = page ? path.join(__dirname, page) : path.join(appDir, rel);
+    if (!page && !file.startsWith(appDir + path.sep)) {
+      res.writeHead(403).end();
+      return;
+    }
+    fs.readFile(file, (err, data) => {
+      if (err) { res.writeHead(404).end(); return; }
+      res.writeHead(200, {
+        'Content-Type': TYPES[path.extname(file)] || 'application/octet-stream',
+        'Cache-Control': 'no-store',
+      });
+      res.end(data);
+    });
+  });
+  return new Promise((resolve, reject) => {
+    server.once('error', reject);
+    server.listen(port, '127.0.0.1', () => resolve(server));
+  });
+}
+
+// --------------------------------------------------------------------------
+// Recording: every frame Chrome paints, kept with the moment it was shown,
+// so pauses last exactly as long as they did.
+// --------------------------------------------------------------------------
+
+class Recorder {
+  constructor(page, dir) {
+    this.page = page;
+    this.work = dir;
+    this.frames = [];
+    this.marks = [];
+    this.dir = path.join(dir, 'frames');
+  }
+
+  async start() {
+    fs.rmSync(this.dir, { recursive: true, force: true });
+    fs.mkdirSync(this.dir, { recursive: true });
+    this.frames = [];
+    this.marks = [];
+    this.cdp = await this.page.context().newCDPSession(this.page);
+    this.cdp.on('Page.screencastFrame', async (frame) => {
+      const file = path.join(this.dir, `f${String(this.frames.length + 1).padStart(6, '0')}.jpg`);
+      fs.writeFileSync(file, Buffer.from(frame.data, 'base64'));
+      this.frames.push({ file, t: frame.metadata.timestamp ?? Date.now() / 1000 });
+      try {
+        await this.cdp.send('Page.screencastFrameAck', { sessionId: frame.sessionId });
+      } catch {
+        // The page is closing.
+      }
+    });
+    await this.cdp.send('Page.startScreencast', {
+      format: 'jpeg', quality: 90, maxWidth: 1080, maxHeight: 1920, everyNthFrame: 1,
+    });
+  }
+
+  /** The start of a chapter, for the MP4's chapter list and its clip. */
+  mark(title, slug) {
+    this.marks.push({ title, slug, t: Date.now() / 1000 });
+  }
+
+  async stop() {
+    await sleep(500);
+    await this.cdp.send('Page.stopScreencast');
+    this.end = Date.now() / 1000;
+  }
+
+  /** The frames, each held until the next, as one H.264 video; its chapters. */
+  encode(out, title) {
+    const frames = this.frames.sort((a, b) => a.t - b.t);
+    if (frames.length === 0) throw new Error('No frames were recorded');
+    const t0 = frames[0].t;
+    const lines = [];
+    frames.forEach((frame, i) => {
+      const next = i + 1 < frames.length ? frames[i + 1].t : Math.max(this.end, frame.t + 2);
+      lines.push(`file '${frame.file}'`, `duration ${Math.max(next - frame.t, 1 / 120).toFixed(4)}`);
+    });
+    // The concat format holds the last picture only if it is named twice.
+    lines.push(`file '${frames[frames.length - 1].file}'`);
+    const list = path.join(this.work, 'frames.txt');
+    fs.writeFileSync(list, `${lines.join('\n')}\n`);
+
+    const length = Math.max(this.end, frames[frames.length - 1].t + 2) - t0;
+    const chapters = this.marks.map((mark, i) => ({
+      ...mark,
+      start: Math.max(0, mark.t - t0),
+      end: i + 1 < this.marks.length ? this.marks[i + 1].t - t0 : length,
+    }));
+    const meta = [';FFMETADATA1', `title=${title}`];
+    for (const chapter of chapters) {
+      meta.push('[CHAPTER]', 'TIMEBASE=1/1000',
+        `START=${Math.round(chapter.start * 1000)}`, `END=${Math.round(chapter.end * 1000)}`,
+        `title=${chapter.title}`);
+    }
+    const metaFile = path.join(this.work, 'chapters.txt');
+    fs.writeFileSync(metaFile, `${meta.join('\n')}\n`);
+
+    execFileSync('ffmpeg', [
+      '-y', '-hide_banner', '-loglevel', 'error',
+      '-f', 'concat', '-safe', '0', '-i', list,
+      '-i', metaFile, '-map', '0:v', '-map_metadata', '1',
+      ...(chapters.length ? ['-map_chapters', '1'] : []),
+      '-vf', 'scale=1080:1920:flags=lanczos,fps=30,format=yuv420p',
+      '-c:v', 'libx264', '-preset', 'slow', '-crf', '19', '-profile:v', 'high',
+      '-movflags', '+faststart', out,
+    ], { stdio: 'inherit' });
+    return chapters;
+  }
+}
+
+/** Part of a recorded video, re-encoded so it starts on the very frame. */
+function cut(video, start, end, out) {
+  execFileSync('ffmpeg', [
+    '-y', '-hide_banner', '-loglevel', 'error',
+    '-ss', start.toFixed(3), '-to', end.toFixed(3), '-i', video,
+    '-map', '0:v', '-map_chapters', '-1',
+    '-c:v', 'libx264', '-preset', 'slow', '-crf', '19', '-movflags', '+faststart', out,
+  ], { stdio: 'inherit' });
+}
+
+// --------------------------------------------------------------------------
+// Using the app: find words on its screen, tap them, type into boxes.
+// --------------------------------------------------------------------------
+
+class Phone {
+  constructor(page, app, { dry = false } = {}) {
+    this.page = page;
+    this.app = app;
+    this.dry = dry;
+  }
+
+  async init() {
+    this.offset = await this.page.evaluate(() => {
+      const r = document.getElementById('app').getBoundingClientRect();
+      return { x: r.left, y: r.top, w: r.width, h: r.height };
+    });
+  }
+
+  /** The smallest thing on the phone's screen whose words are (or hold) [text]. */
+  async find(text, { role, exact = false, input = false, bottom = false } = {}) {
+    return this.app.evaluate(({ text, role, exact, input, bottom }) => {
+      const pool = input
+        ? [...document.querySelectorAll('input, textarea')]
+        : [...document.querySelectorAll('flt-semantics')];
+      const says = (n) => {
+        const label = (n.getAttribute('aria-label') || '').trim();
+        const own = input ? `${label} ${n.value || ''}` : (n.textContent || '').trim();
+        return exact ? own === text || label === text : own.includes(text) || label.includes(text);
+      };
+      const hits = pool.filter((n) => {
+        if (role && n.getAttribute('role') !== role) return false;
+        if (!says(n)) return false;
+        // The innermost match only: a list holds all its rows' words, and
+        // would be "found" while the row itself is scrolled out of sight.
+        if (!input && !role && [...n.querySelectorAll('flt-semantics')].some(says)) return false;
+        const r = n.getBoundingClientRect();
+        return !(r.width < 2 || r.height < 2 || r.bottom < 0 || r.top > window.innerHeight);
+      }).map((n) => {
+        const r = n.getBoundingClientRect();
+        // Clamp to what is on screen: a row cut off by the bottom bar is
+        // tapped on the part that shows.
+        const top = Math.max(r.top, 0);
+        const bottomEdge = Math.min(r.bottom, window.innerHeight);
+        return { x: r.left + r.width / 2, y: (top + bottomEdge) / 2, area: r.width * r.height, top: r.top };
+      });
+      if (bottom) hits.sort((a, b) => b.top - a.top);
+      else hits.sort((a, b) => a.area - b.area);
+      return hits[0] || null;
+    }, { text, role, exact, input, bottom });
+  }
+
+  async waitFor(text, opts = {}, timeout = 10000) {
+    const until = Date.now() + timeout;
+    for (;;) {
+      const at = await this.find(text, opts);
+      if (at) return at;
+      if (Date.now() > until) {
+        throw new Error(`Not on the screen: "${text}"`);
+      }
+      await sleep(250);
+    }
+  }
+
+  /** A circle where the finger goes; [click] false only points. */
+  async tapAt(x, y, wait = 900, click = true) {
+    const px = this.offset.x + x;
+    const py = this.offset.y + y;
+    await this.page.evaluate(([x, y]) => window.stage.tap(x, y), [px, py]);
+    await sleep(this.dry ? 60 : 220);
+    if (click) await this.page.mouse.click(px, py);
+    await sleep(wait);
+  }
+
+  async tap(text, opts = {}) {
+    const at = await this.waitFor(text, opts);
+    await this.tapAt(at.x, at.y, opts.wait ?? 1100);
+  }
+
+  /** Show where something is without pressing it — a link that would leave the app. */
+  async point(text, opts = {}) {
+    const at = await this.waitFor(text, opts);
+    await this.tapAt(at.x, at.y, opts.wait ?? 900, false);
+  }
+
+  async type(label, value, opts = {}) {
+    const at = await this.waitFor(label, { ...opts, input: true });
+    await this.tapAt(at.x, at.y, 350);
+    await this.page.keyboard.press('Control+A');
+    await this.page.keyboard.type(String(value), { delay: this.dry ? 5 : opts.delay ?? 85 });
+    await sleep(opts.wait ?? 500);
+  }
+
+  /** One of the five tabs along the bottom — its name may carry a count. */
+  async tab(label) {
+    await this.tap(label, { bottom: true, wait: 1800 });
+  }
+
+  async back() {
+    await this.tap('ተመለስ', { exact: true, wait: 1500 });
+  }
+
+  /** Back, as many times as it takes, to the screens with the bottom tabs. */
+  async backToTabs() {
+    for (let i = 0; i < 5; i++) {
+      if (await this.find('መነሻ', { exact: true, bottom: true })) return;
+      await this.back();
+      await sleep(500);
+    }
+    throw new Error('Could not get back to the tabs');
+  }
+
+  /**
+   * Scroll until [text] sits clear of the bars at the top and the bottom:
+   * something under the bottom bar is there in the page but cannot be
+   * tapped.  [direction] says which way to look when it is not on screen.
+   */
+  async reveal(text, opts = {}, direction = 1) {
+    for (let i = 0; i < 12; i++) {
+      const at = await this.find(text, opts);
+      // Without the bottom tabs, the whole height can be tapped — a
+      // screen's own buttons often sit in a bar along its foot.
+      const tabs = await this.find('መነሻ', { exact: true, bottom: true });
+      const lowest = tabs ? 600 : 700;
+      if (at && at.y >= 90 && at.y <= lowest) return at;
+      await this.scroll(!at ? 240 * direction : at.y > lowest ? 240 : -240);
+    }
+    throw new Error(`Could not bring "${text}" into view`);
+  }
+
+  async scroll(dy) {
+    await this.page.mouse.move(this.offset.x + this.offset.w / 2, this.offset.y + this.offset.h / 2);
+    await this.page.mouse.wheel(0, dy);
+    await sleep(900);
+  }
+
+  /** The + beside a line in the till's basket. */
+  async plus(name) {
+    const at = await this.app.evaluate((name) => {
+      const line = [...document.querySelectorAll('flt-semantics')]
+        .filter((n) => `${n.getAttribute('aria-label') || ''} ${n.textContent || ''}`.includes(name))
+        .map((n) => n.getBoundingClientRect())
+        .filter((r) => r.height > 2 && r.top >= 0)
+        .sort((a, b) => a.width * a.height - b.width * b.height)[0];
+      if (!line) return null;
+      const middle = line.top + line.height / 2;
+      const buttons = [...document.querySelectorAll('flt-semantics[role="button"]')]
+        .map((n) => n.getBoundingClientRect())
+        .filter((r) => r.width > 2 && Math.abs(r.top + r.height / 2 - middle) < 34)
+        .sort((a, b) => b.right - a.right);
+      const plus = buttons[0];
+      return plus ? { x: plus.left + plus.width / 2, y: plus.top + plus.height / 2 } : null;
+    }, name);
+    if (!at) throw new Error(`No + beside "${name}"`);
+    await this.tapAt(at.x, at.y, 700);
+  }
+
+  /** Everything written on the phone's screen, for a failure report. */
+  async texts() {
+    return this.app.evaluate(() => [...new Set(
+      [...document.querySelectorAll('flt-semantics, input')]
+        .map((n) => (n.getAttribute('aria-label') || n.textContent || '').trim())
+        .filter(Boolean),
+    )]);
+  }
+}
+
+/**
+ * A fresh browser tab on a stage page, with the app booted inside it and
+ * its accessibility tree switched on, so the script can read the screen
+ * the way a screen reader would.
+ */
+async function openStage(browser, url, { dry = false } = {}) {
+  const context = await browser.newContext({
+    viewport: { width: 540, height: 960 },
+    deviceScaleFactor: 2,
+    locale: 'am-ET',
+    timezoneId: 'Africa/Addis_Ababa',
+  });
+  const page = await context.newPage();
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto(url, { waitUntil: 'networkidle' });
+  await page.evaluate(() => window.stage.fontsReady());
+  const app = page.frame({ name: 'app' });
+  await app.waitForSelector('flt-semantics-placeholder', { state: 'attached', timeout: 60000 });
+  await sleep(4000);
+  await app.evaluate(() => document.querySelector('flt-semantics-placeholder')?.click());
+  const phone = new Phone(page, app, { dry });
+  await phone.init();
+  return { context, page, app, phone, errors };
+}
+
+function digits(n) {
+  let out = '';
+  for (let i = 0; i < n; i++) out += Math.floor(Math.random() * 10);
+  return out;
+}
+
+/** A made-up Ethiopian mobile number, written the way people write them. */
+function phoneNumber(prefix) {
+  const d = `${prefix}${digits(10 - prefix.length)}`;
+  return `${d.slice(0, 4)} ${d.slice(4, 6)} ${d.slice(6, 8)} ${d.slice(8, 10)}`;
+}
+
+module.exports = {
+  ROOT, sleep, options, workDir, serve, Recorder, cut, Phone, openStage, phoneNumber,
+};
