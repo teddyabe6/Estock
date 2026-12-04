@@ -10,7 +10,8 @@
  * depends on what another did.  The shop is made on the server the app is
  * built against — a demo server, never one with real shops on it.
  *
- * Options: --out-dir DIR   --only SLUGS (stock, proforma, sales, credit, overview)
+ * Options: --out-dir DIR   --only SLUGS (soon, stock, proforma, sales, credit,
+ *          overview — "soon" is the coming-soon video)
  *          --contact "TEXT" (a line under the call to action: a phone number,
  *          a link)   --music FILE (your own track instead of the one made
  *          here)   --silent (no sound)   --app DIR   --port 8090   --work DIR
@@ -110,6 +111,23 @@ function director(page, phone) {
       items.forEach((_, i) => phone.cue('tick', now + 0.45 + i * 0.45));
       await pause(ms);
     },
+    /** A question that fills the screen, cut in on a hit. */
+    async flash(text, ms = 1300) {
+      await page.evaluate((t) => window.stage.flash(t), text);
+      phone.cue('hit');
+      await pause(ms);
+    },
+    /** Off the cards and into the app: the beat comes in. */
+    async reveal() {
+      await page.evaluate(() => window.stage.cardOff());
+      phone.cue('drop');
+    },
+    /** The coming-soon card, on the last chord. */
+    async soon(tagline, note, ms = 5800) {
+      await page.evaluate(([t, n, c]) => window.stage.soon(t, n, c), [tagline, note, CONTACT]);
+      phone.cue('end', Date.now() / 1000 + 0.12);
+      await pause(ms);
+    },
     async cta(tagline, ms = 4800) {
       await page.evaluate(([t, o, c]) => window.stage.cta(t, o, c), [tagline, OFFER, CONTACT]);
       // The last chord, as the card has faded in far enough to be seen.
@@ -120,6 +138,31 @@ function director(page, phone) {
 }
 
 const STORIES = {
+  /** Coming soon: the questions, the app in glimpses, and "soon". */
+  async soon(phone, d) {
+    await d.flash('ዕቃዎ *ሳያውቁት* ያልቃል?');
+    await d.flash('*ዱቤ* ይረሳብዎታል?');
+    await d.flash('*ማን ምን* እንደሸጠ አያውቁም?');
+    await d.flash('ይህ ሁሉ *ሊያበቃ* ነው።', 1700);
+    await d.reveal();
+    await d.pill('በቅርቡ');
+    await d.say('ሽያጭ፣ ትርፍና ዱቤ — *በአንድ ገጽ*', 1700);
+    await d.say('በሰከንዶች *ይሽጡ*', 150);
+    await phone.tab('ሽያጭ');
+    await phone.type('ዕቃ ይፈልጉ ወይም ባርኮድ ያንብቡ', 'ውሃ', { delay: 50, wait: 500 });
+    await phone.tap('ውሃ 1 ሊትር', { wait: 500 });
+    await phone.plus('ውሃ 1 ሊትር');
+    await d.say('ክምችት *በየቅርንጫፉ*', 150);
+    await phone.tab('ክምችት');
+    await d.say('*ፕሮፎርማ* ይላኩ፣ ኦንላይን ይሽጡ', 150);
+    await phone.tab('ሱቅ');
+    await d.say('*ዱቤ* አይጠፋብዎትም', 150);
+    await phone.tab('መነሻ');
+    await phone.reveal('ደንበኞች ያለባቸው');
+    await d.pause(1300);
+    await d.soon('ሱቅዎን *በስልክዎ* ያስተዳድሩ', 'ለኢትዮጵያ ሱቆች የተሠራ');
+  },
+
   async stock(phone, d) {
     await d.hook('ዕቃዎ *ሊያልቅ* ነው?', 'Estock አስቀድሞ ይነግርዎታል።');
     await d.pill('ክምችት');
@@ -262,6 +305,7 @@ const STORIES = {
 };
 
 const TITLES = {
+  soon: 'Estock — በቅርቡ',
   stock: 'Estock — ክምችት',
   proforma: 'Estock — ፕሮፎርማ',
   sales: 'Estock — የሽያጭ ቁጥጥር',
@@ -305,7 +349,7 @@ async function film(browser, slug, slip) {
     console.log(`${slug}: every step worked`);
     return true;
   }
-  const out = path.join(OUT_DIR, `estock-promo-${slug}.mp4`);
+  const out = path.join(OUT_DIR, slug === 'soon' ? 'estock-coming-soon.mp4' : `estock-promo-${slug}.mp4`);
   if (SILENT) {
     rec.encode(out, TITLES[slug]);
   } else {
@@ -317,7 +361,11 @@ async function film(browser, slug, slip) {
       .filter((c) => c.t >= 0 && c.t <= length);
     const wav = path.join(WORK, `${slug}.wav`);
     fs.writeFileSync(path.join(WORK, `${slug}-cues.json`), JSON.stringify(cues, null, 1));
-    const made = soundtrack({ length, cues, out: wav, music: MUSIC, seed: [...slug].reduce((a, c) => a * 31 + c.charCodeAt(0), 7) });
+    const made = soundtrack({
+      length, cues, out: wav, music: MUSIC,
+      style: slug === 'soon' ? 'teaser' : 'promo',
+      seed: [...slug].reduce((a, c) => a * 31 + c.charCodeAt(0), 7),
+    });
     withSound(silent, wav, out);
     const taps = cues.filter((c) => c.kind === 'tap').length;
     console.log(`${slug}: ${MUSIC ? `music from ${path.basename(MUSIC)}` : `music at ${made.bpm} bpm, ${made.bars} bars`}, ${taps} taps`);

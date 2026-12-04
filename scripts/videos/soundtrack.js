@@ -10,8 +10,12 @@
  *   tap   a finger on the glass — a click
  *   key   a letter typed — a soft tick
  *   tick  an item ticked off on a card — a note of the tune
+ *   hit   a question cut in on the screen — a deep hit (the teaser)
+ *   chapter  a how-to's chapter begins — a chime
  *   drop  the app appears after the opening card — the beat comes in
  *   end   the closing card — the last chord
+ *
+ * [style] is promo, teaser or calm (see STYLES).
  *
  * The tempo is fitted to each video, so the beat starts on [drop] and the
  * last chord lands on [end] exactly on the bar.  [music] instead takes a
@@ -273,6 +277,20 @@ function instruments(rand) {
       return filter(out, 'hp', 4200, 0.6);
     },
 
+    /** A deep hit under a question cut in on the screen. */
+    impact() {
+      const out = new Float32Array(sec(1.8));
+      let phase = 0;
+      for (let i = 0; i < out.length; i++) {
+        const t = i / SR;
+        phase += (2 * Math.PI * (40 + 90 * Math.exp(-t / 0.05))) / SR;
+        out[i] = Math.min(1, t / 0.002) * (Math.sin(phase) * Math.exp(-t / 0.5)
+          + 0.6 * Math.sin(phase * 2.01) * Math.exp(-t / 0.18))
+          + noise() * 0.6 * Math.exp(-t / 0.035);
+      }
+      return saturate(filter(out, 'lp', 3000, 0.7), 1.6);
+    },
+
     /** Rising noise into the moment the beat comes in. */
     riser(length) {
       const out = new Float32Array(sec(length));
@@ -332,18 +350,32 @@ const TUNE = [
 const ARP = [0, 1, 2, 3, 2, 1, 2, 3];
 const TICKS = [84, 86, 89, 91, 93, 96, 98, 101];
 
+/**
+ * How the music goes for each kind of video.
+ *   promo   upbeat; the parts come in one after another
+ *   teaser  upbeat from the first bar, with a hit under every question
+ *   calm    under a long how-to: no drums, quieter, changing every 8 bars
+ * The numbers are the bars in which each part comes in, the tempo's range
+ * and aim, and the music's loudness (RMS) under the clicks.
+ */
+const STYLES = {
+  promo: { tempo: [100, 126, 114], clap: 2, arp: 2, shaker: 4, tune: 4, level: 0.112 },
+  teaser: { tempo: [100, 126, 116], clap: 0, arp: 0, shaker: 1, tune: 2, level: 0.112 },
+  calm: { tempo: [84, 98, 90], level: 0.075 },
+};
+
 /** How many bars fit between the drop and the end, and so the tempo. */
-function fit(span) {
+function fit(span, [low, high, aim]) {
   let best = null;
-  for (let bars = 2; bars <= 96; bars++) {
+  for (let bars = 2; bars <= 400; bars++) {
     const bpm = (bars * 240) / span;
-    if (bpm < 100 || bpm > 126) continue;
+    if (bpm < low || bpm > high) continue;
     // Never land the last chord straight after the same chord.
     if (bars % 4 === 1) continue;
-    const score = Math.abs(bpm - 114) + (bars % 4 === 3 ? 3 : 0);
+    const score = Math.abs(bpm - aim) + (bars % 4 === 3 ? 3 : 0);
     if (!best || score < best.score) best = { bars, bpm, score };
   }
-  return best || { bars: Math.max(1, Math.round(span / (240 / 114))), bpm: 114 };
+  return best || { bars: Math.max(1, Math.round(span / (240 / aim))), bpm: aim };
 }
 
 class Bus {
@@ -391,11 +423,13 @@ class Bus {
   }
 }
 
-function compose({ length, drop, end, seed }) {
+function compose({ length, drop, end, seed, style = 'promo', hits = [], chimes = [] }) {
+  const sty = STYLES[style];
+  const calm = style === 'calm';
   const rand = random(seed);
   const play = instruments(rand);
   const n = sec(length);
-  const { bars, bpm } = fit(end - drop);
+  const { bars, bpm } = fit(end - drop, sty.tempo);
   const beat = (end - drop) / (bars * 4);
   const at = (bar, eighth) => drop + (bar * 8 + eighth) * (beat / 2);
   const drums = new Bus(n);
@@ -407,8 +441,18 @@ function compose({ length, drop, end, seed }) {
   const kicks = [];
 
   // Before the drop: the chord swells, and noise rises into the beat.
-  pads.add(play.pad(CHORDS[0].pad, Math.max(0.3, drop - 0.1), { attack: Math.min(1.2, drop * 0.6), release: 0.4, bright: 900 }), 0, 0.9);
-  if (drop > 1) space.add(play.riser(Math.min(2.6, drop)), drop - Math.min(2.6, drop), 0.25);
+  pads.add(play.pad(CHORDS[0].pad, Math.max(0.3, drop - 0.1), { attack: Math.min(calm ? 2 : 1.2, drop * 0.6), release: 0.4, bright: 900 }), 0, 0.9);
+  if (drop > 1 && !calm) space.add(play.riser(Math.min(2.6, drop)), drop - Math.min(2.6, drop), 0.25);
+  for (const t of hits) {
+    drums.add(play.impact(), t, 0.9);
+    space.add(play.impact(), t, 0.3);
+    space.add(play.crash(1.6), t, 0.08);
+  }
+  // A chime as each chapter of a how-to begins.
+  for (const t of chimes) {
+    tune.add(play.mallet(hz(84), 1.6), t, 0.5, -0.15);
+    tune.add(play.mallet(hz(89), 1.6), t + 0.16, 0.45, 0.15);
+  }
   tune.add(play.mallet(hz(72)), drop - beat, 0.5, -0.2);
   tune.add(play.mallet(hz(74)), drop - beat / 2, 0.5, 0.2);
   tune.add(play.mallet(hz(77), 2), drop, 0.6);
@@ -416,18 +460,34 @@ function compose({ length, drop, end, seed }) {
   for (let bar = 0; bar < bars; bar++) {
     const chord = CHORDS[bar % 4];
     const last = bar === bars - 1;
+    if (calm) {
+      // What plays changes every eight bars, so a long video does not drone.
+      const section = Math.floor(bar / 8) % 4;
+      for (let e = 1; e < 8; e += 2) drums.add(play.shaker(), at(bar, e), 0.05, -0.3);
+      bass.add(play.bass(hz(chord.bass), beat * 3.5), at(bar, 0), 0.3);
+      pads.add(play.pad(chord.pad, beat * 4 - 0.02, { attack: 0.5, release: 1.2, bright: 1800 }), at(bar, 0), 1);
+      if ((section === 1 || section === 2) && !last) {
+        for (let e = 0; e < 8; e++) plucks.add(play.pluck(hz(chord.arp[ARP[e]]), 0.6), at(bar, e), 0.6, e % 2 ? 0.3 : -0.3);
+      }
+      if ((section === 2 || section === 3) && !last) {
+        TUNE[Math.floor(bar / 4) % 2][bar % 4].forEach((note, e) => {
+          if (note !== null) tune.add(play.mallet(hz(note)), at(bar, e), 0.45, 0.1);
+        });
+      }
+      continue;
+    }
     // Drums: four on the floor, claps on two and four, hats off the beat.
     for (let b = 0; b < 4; b++) {
       const t = at(bar, b * 2);
       if (!(last && b >= 2)) { drums.add(play.kick(), t, 0.8); kicks.push(t); }
-      if (bar >= 2 && (b === 1 || b === 3) && !(last && b === 3)) {
+      if (bar >= sty.clap && (b === 1 || b === 3) && !(last && b === 3)) {
         const clap = play.clap();
         drums.add(clap, t, 0.42);
         space.add(clap, t, 0.25);
       }
       drums.add(play.hat(b === 3 && bar % 2 === 1), at(bar, b * 2 + 1), b === 3 && bar % 2 === 1 ? 0.2 : 0.26, 0.25);
     }
-    if (bar >= 4 && !last) {
+    if (bar >= sty.shaker && !last) {
       for (let s = 0; s < 16; s++) {
         drums.add(play.shaker(), drop + (bar * 16 + s) * (beat / 4), s % 2 ? 0.11 : 0.05, -0.35);
       }
@@ -449,17 +509,16 @@ function compose({ length, drop, end, seed }) {
     // The chord, held for the bar.
     pads.add(play.pad(chord.pad, beat * 4 - 0.02), at(bar, 0), 1);
 
-    // Plucked arpeggio from the third bar.
-    if (bar >= 2) {
+    // The plucked arpeggio, and then the tune, come in as the style says.
+    if (bar >= sty.arp) {
       for (let e = 0; e < 8; e++) {
         if (last && e >= 6) break;
         plucks.add(play.pluck(hz(chord.arp[ARP[e]])), at(bar, e), 1, e % 2 ? 0.3 : -0.3);
       }
     }
 
-    // The tune from the fifth bar, and not in the last.
-    if (bar >= 4 && !last) {
-      const phrase = TUNE[Math.floor((bar - 4) / 4) % 2][bar % 4];
+    if (bar >= sty.tune && !last) {
+      const phrase = TUNE[Math.floor((bar - sty.tune) / 4) % 2][bar % 4];
       phrase.forEach((note, e) => {
         if (note !== null) tune.add(play.mallet(hz(note)), at(bar, e), 0.55, 0.1);
       });
@@ -467,12 +526,14 @@ function compose({ length, drop, end, seed }) {
   }
 
   // The drop and the end are marked with a cymbal.
-  space.add(play.crash(), drop, 0.18);
-  space.add(play.crash(3.5), end, 0.3);
+  if (!calm) {
+    space.add(play.crash(), drop, 0.18);
+    space.add(play.crash(3.5), end, 0.3);
+  }
 
   // The last chord: F with an added G, rung out.
   const ring = Math.max(1, length - end);
-  drums.add(play.kick(), end, 1);
+  if (!calm) drums.add(play.kick(), end, 1);
   bass.add(play.bass(hz(41), Math.min(1.2, ring)), end, 0.45);
   pads.add(play.pad([53, 57, 60, 67, 69], ring, { attack: 0.02, release: 0.6, bright: 2200 }), end, 1.3);
   [65, 69, 72, 79].forEach((note, i) => plucks.add(play.pluck(hz(note), 1.2), end + i * 0.018, 0.9, i % 2 ? 0.4 : -0.4));
@@ -490,6 +551,9 @@ function compose({ length, drop, end, seed }) {
   plucks.into(sends, 0.45);
   tune.into(sends, 0.6);
   space.into(sends, 1);
+  // No lows into the room: reverberant bass is only mud.
+  filter(sends.L, 'hp', 250);
+  filter(sends.R, 'hp', 250);
   const room = reverb(sends.L, sends.R);
 
   const mix = new Bus(n);
@@ -508,7 +572,7 @@ function compose({ length, drop, end, seed }) {
     const air = filter(Float32Array.from(side), 'hp', 3500, 0.6);
     for (let i = 0; i < n; i++) side[i] += air[i] * 1.0;
   }
-  return { mix, bars, bpm, layers: { drums, bass, pads, plucks, tune, space, room } };
+  return { mix, bars, bpm, level: sty.level, layers: { drums, bass, pads, plucks, tune, space, room } };
 }
 
 // --------------------------------------------------------------------------
@@ -581,7 +645,7 @@ function writeWav(file, bus, rand) {
  * Write the sound for a video [length] seconds long to [out] (a WAV).
  * Returns what it made, for the record.
  */
-function soundtrack({ length, cues = [], out, music = null, seed = 1 }) {
+function soundtrack({ length, cues = [], out, music = null, seed = 1, style = 'promo' }) {
   const rand = random(seed + 7);
   const play = instruments(rand);
   const first = (kind) => cues.find((c) => c.kind === kind)?.t;
@@ -596,14 +660,19 @@ function soundtrack({ length, cues = [], out, music = null, seed = 1 }) {
     made = { music };
     fade(mix, length - 2.5, length, 0.4);
   } else {
-    const piece = compose({ length, drop, end, seed });
+    const piece = compose({
+      length, drop, end, seed, style,
+      hits: cues.filter((c) => c.kind === 'hit').map((c) => c.t),
+      chimes: cues.filter((c) => c.kind === 'chapter').map((c) => c.t),
+    });
     mix = piece.mix;
     made = { bars: piece.bars, bpm: Math.round(piece.bpm * 10) / 10 };
     fade(mix, length - 1.6, length);
   }
 
-  // The music sits under the clicks: about -19 dBFS, peaks held.
-  const level = 0.112 / (rms(mix) || 1);
+  // The music sits under the clicks — about -19 dBFS, or -22.5 when calm —
+  // with its peaks held.
+  const level = (STYLES[style] || STYLES.promo).level / (rms(mix) || 1);
   scale(mix.L, level);
   scale(mix.R, level);
   limit(mix);
@@ -614,6 +683,9 @@ function soundtrack({ length, cues = [], out, music = null, seed = 1 }) {
     if (cue.kind === 'tap') mix.add(play.click(), cue.t, 0.55);
     if (cue.kind === 'key') mix.add(play.key(), cue.t, 0.22, (rand() - 0.5) * 0.3);
     if (cue.kind === 'tick') mix.add(play.mallet(hz(TICKS[ticks++ % TICKS.length]), 0.9), cue.t, 0.3);
+    // With someone's own track the hits and chimes are not in the music.
+    if (music && cue.kind === 'hit') mix.add(play.impact(), cue.t, 0.45);
+    if (music && cue.kind === 'chapter') mix.add(play.mallet(hz(84), 1.6), cue.t, 0.3);
   }
   limit(mix);
   writeWav(out, mix, rand);
