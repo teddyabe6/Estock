@@ -167,7 +167,8 @@ class _SaleScreenState extends State<SaleScreen> {
       messenger.showSnackBar(SnackBar(
         content: Text(_customer == null
             ? tr('Choose a customer before selling on credit.')
-            : tr('A walk-in customer cannot buy on credit. Choose who is buying.')),
+            : tr(
+                'A walk-in customer cannot buy on credit. Choose who is buying.')),
       ));
       await _pickCustomer();
       return;
@@ -199,7 +200,8 @@ class _SaleScreenState extends State<SaleScreen> {
         path: '/sales',
         body: body,
         summary: tr('Sale · {amount}', {
-          'amount': Money.format(_total, currency: state.session?.currency ?? 'ETB'),
+          'amount':
+              Money.format(_total, currency: state.session?.currency ?? 'ETB'),
         }),
       );
 
@@ -315,7 +317,8 @@ class _SaleScreenState extends State<SaleScreen> {
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
             child: Text(
-              tr('No product called “{typed}”.', {'typed': _search.text.trim()}),
+              tr('No product called “{typed}”.',
+                  {'typed': _search.text.trim()}),
               style: TextStyle(color: Theme.of(context).colorScheme.error),
             ),
           ),
@@ -354,7 +357,8 @@ class _SaleScreenState extends State<SaleScreen> {
                   // With nothing in the catalogue there is nothing to search
                   // for; say where the things to sell come from.
                   message: state.products.isEmpty
-                      ? tr('There is nothing to sell yet. Add what you sell under Stock first.')
+                      ? tr(
+                          'There is nothing to sell yet. Add what you sell under Stock first.')
                       : tr('Search above, or scan a barcode.'),
                 )
               : ListView.builder(
@@ -452,7 +456,7 @@ class _SaleScreenState extends State<SaleScreen> {
   Future<void> _askQuantity(_CartLine line) async {
     final typed = await showDialog<double>(
       context: context,
-      builder: (_) => _QuantityDialog(line: line),
+      builder: (_) => QuantityDialog(name: line.name, quantity: line.quantity),
     );
     if (!mounted || typed == null) return;
     setState(() {
@@ -572,8 +576,10 @@ class _SaleScreenState extends State<SaleScreen> {
                 const SizedBox(height: 4),
                 Text(
                   _duePreset == null
-                      ? tr('Without a due date this stays outstanding, but is never marked overdue.')
-                      : tr('A reminder is scheduled for staff. Nothing is sent to the customer.'),
+                      ? tr(
+                          'Without a due date this stays outstanding, but is never marked overdue.')
+                      : tr(
+                          'A reminder is scheduled for staff. Nothing is sent to the customer.'),
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: theme.colorScheme.onSurfaceVariant,
                   ),
@@ -597,13 +603,14 @@ class _SaleScreenState extends State<SaleScreen> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text(tr('Change|money'), style: theme.textTheme.titleMedium),
+                    Text(tr('Change|money'),
+                        style: theme.textTheme.titleMedium),
                     Text(
                       Money.format(_change, currency: currency),
                       style: theme.textTheme.titleLarge?.copyWith(
                         fontWeight: FontWeight.w700,
-                        color: EstockTheme.statusColour(
-                            'ok', theme.colorScheme),
+                        color:
+                            EstockTheme.statusColour('ok', theme.colorScheme),
                       ),
                     ),
                   ],
@@ -629,10 +636,12 @@ class _SaleScreenState extends State<SaleScreen> {
                 child: Text(_busy
                     ? tr('Saving…')
                     : _change > 0
-                        ? tr('Complete sale · {change} change',
-                            {'change': Money.format(_change, currency: currency)})
-                        : tr('Complete sale · {total}',
-                            {'total': Money.format(_total, currency: currency)})),
+                        ? tr('Complete sale · {change} change', {
+                            'change': Money.format(_change, currency: currency)
+                          })
+                        : tr('Complete sale · {total}', {
+                            'total': Money.format(_total, currency: currency)
+                          })),
               ),
             ],
           ),
@@ -642,24 +651,25 @@ class _SaleScreenState extends State<SaleScreen> {
   }
 }
 
-
 /// Ask how many of one thing, for a quantity nobody wants to tap up to.
 ///
 /// It owns its own field, and so its own controller: disposing one the
 /// moment `showDialog` returns throws, because the dialog is still on
 /// screen animating away and rebuilding the field as it goes.
-class _QuantityDialog extends StatefulWidget {
-  const _QuantityDialog({required this.line});
+class QuantityDialog extends StatefulWidget {
+  const QuantityDialog({super.key, required this.name, required this.quantity});
 
-  final _CartLine line;
+  /// What it is a quantity of, as the dialog's title.
+  final String name;
+  final double quantity;
 
   @override
-  State<_QuantityDialog> createState() => _QuantityDialogState();
+  State<QuantityDialog> createState() => _QuantityDialogState();
 }
 
-class _QuantityDialogState extends State<_QuantityDialog> {
+class _QuantityDialogState extends State<QuantityDialog> {
   late final TextEditingController _field =
-      TextEditingController(text: Money.plain(widget.line.quantity));
+      TextEditingController(text: Money.plain(widget.quantity));
 
   @override
   void dispose() {
@@ -673,7 +683,7 @@ class _QuantityDialogState extends State<_QuantityDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: Text(widget.line.name),
+      title: Text(widget.name),
       content: TextField(
         key: const Key('howMany'),
         controller: _field,
@@ -704,10 +714,19 @@ class _QuantityDialogState extends State<_QuantityDialog> {
 /// Returns the chosen customer, a customer with an empty id for "walk-in"
 /// (clearing the selection), or null when dismissed.
 class CustomerPicker extends StatefulWidget {
-  const CustomerPicker({super.key, required this.state, this.selected});
+  const CustomerPicker({
+    super.key,
+    required this.state,
+    this.selected,
+    this.allowWalkIn = true,
+  });
 
   final AppState state;
   final Customer? selected;
+
+  /// False where somebody has to be named — a proforma is written out to
+  /// a person or an office, never to "walk-in".
+  final bool allowWalkIn;
 
   @override
   State<CustomerPicker> createState() => _CustomerPickerState();
@@ -743,7 +762,8 @@ class _CustomerPickerState extends State<CustomerPicker> {
       if (mounted) Navigator.of(context).pop(customer);
     } on ApiException catch (exception) {
       setState(() => _error = exception.isNetworkError
-          ? tr('Adding a customer needs a connection. Pick an existing one, or take cash for now.')
+          ? tr(
+              'Adding a customer needs a connection. Pick an existing one, or take cash for now.')
           : exception.message);
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -771,15 +791,19 @@ class _CustomerPickerState extends State<CustomerPicker> {
               child: Row(
                 children: [
                   Expanded(
-                    child: Text(tr('Customer'), style: theme.textTheme.titleMedium),
+                    child: Text(tr('Customer'),
+                        style: theme.textTheme.titleMedium),
                   ),
-                  TextButton(
-                    key: const Key('walkInButton'),
-                    onPressed: () => Navigator.of(context).pop(
-                      Customer(id: '', name: walkIn?.name ?? tr('Walk-in customer')),
+                  if (widget.allowWalkIn)
+                    TextButton(
+                      key: const Key('walkInButton'),
+                      onPressed: () => Navigator.of(context).pop(
+                        Customer(
+                            id: '',
+                            name: walkIn?.name ?? tr('Walk-in customer')),
+                      ),
+                      child: Text(tr('Walk-in')),
                     ),
-                    child: Text(tr('Walk-in')),
-                  ),
                 ],
               ),
             ),

@@ -5,6 +5,7 @@ import 'package:estock_mobile/core/app_state.dart';
 import 'package:estock_mobile/core/offline/catalogue_cache.dart';
 import 'package:estock_mobile/core/offline/outbox.dart';
 import 'package:estock_mobile/main.dart';
+import 'package:estock_mobile/models/customer.dart';
 import 'package:estock_mobile/models/product.dart';
 import 'package:estock_mobile/models/session.dart';
 import 'package:estock_mobile/screens/notifications_screen.dart';
@@ -58,7 +59,8 @@ Map<String, dynamic> _order({
     'number': number,
     'status': status,
     'source': source,
-    'can_edit': const {'requested', 'draft', 'sent', 'expired'}.contains(status),
+    'can_edit':
+        const {'requested', 'draft', 'sent', 'expired'}.contains(status),
     'customer_message': message,
     'created_at': created,
     'customer_id': 'cust-$id',
@@ -168,8 +170,7 @@ class ShopServer {
     if (offline) throw http.ClientException('offline');
     final path = request.url.path.replaceFirst('/api/v1', '');
     final method = request.method;
-    final Object? sent =
-        request.body.isEmpty ? null : jsonDecode(request.body);
+    final Object? sent = request.body.isEmpty ? null : jsonDecode(request.body);
     if (method != 'GET') {
       done.add((method, path, sent ?? request.url.queryParameters));
     }
@@ -193,11 +194,30 @@ class ShopServer {
       body = {
         'proforma_requests':
             orders.where((order) => order['status'] == 'requested').length,
-        'new_enquiries': enquiries.where((row) => row['status'] == 'new').length,
+        'new_enquiries':
+            enquiries.where((row) => row['status'] == 'new').length,
         'slips_to_check': orders.fold<int>(
             0, (sum, order) => sum + (order['slips_to_check'] as int)),
         'orders_waiting': orders.where(orderNeedsYou).length,
       };
+    } else if (path == '/shop/quotations' && method == 'POST') {
+      // One the shop writes itself: a draft, priced from the catalogue.
+      final asked = sent! as Map;
+      final order = _order(
+        id: 'q-new',
+        number: 'PF-2026-000015',
+        status: 'draft',
+        source: 'manual',
+        name: '${asked['customer_name']}',
+        message: null,
+        lines: [
+          for (final line in asked['lines'] as List<dynamic>)
+            _line('${line['variant_id']}', 'Water 1L', '${line['quantity']}',
+                '20.00'),
+        ],
+      );
+      orders.add(order);
+      body = order;
     } else if (path == '/shop/quotations') {
       body = {
         'items': orders,
@@ -218,8 +238,7 @@ class ShopServer {
             ),
         ];
         order['lines'] = lines;
-        order['total_amount'] =
-            _total(lines, '${order['delivery_charge']}');
+        order['total_amount'] = _total(lines, '${order['delivery_charge']}');
       }
       body = order;
     } else if (parts.length == 4 && parts[1] == 'quotations') {
@@ -408,7 +427,11 @@ void main() {
       // newer it is.
       expect(find.text('says paid'), findsOneWidget);
       expect(find.text('new'), findsOneWidget);
-      expect(top(tester, 'Hana Tesfaye'), lessThan(top(tester, 'Abebe Kebede')));
+      expect(
+          top(tester, 'Hana Tesfaye'), lessThan(top(tester, 'Abebe Kebede')));
+      // The customer's move is below the shop's own, a scroll further down.
+      await tester.scrollUntilVisible(find.text('Meron Haile'), 100,
+          scrollable: find.byType(Scrollable).first);
       expect(top(tester, 'Abebe Kebede'), lessThan(top(tester, 'Meron Haile')));
 
       // What is finished is out of the way until asked for: further down,
@@ -435,11 +458,13 @@ void main() {
       expect(state.shopNeedsYou, 2);
     });
 
-    testWidgets('a paid order stays the seller\'s until it is sold, '
+    testWidgets(
+        'a paid order stays the seller\'s until it is sold, '
         'ahead of new ones', (tester) async {
       final server = ShopServer(
         orders: [
-          _order(id: 'q1', name: 'Abebe Kebede', created: '2026-11-01T09:00:00Z'),
+          _order(
+              id: 'q1', name: 'Abebe Kebede', created: '2026-11-01T09:00:00Z'),
           _order(
             id: 'q2',
             name: 'Hana Tesfaye',
@@ -465,7 +490,8 @@ void main() {
       // Asking about their money, then waiting for their goods, then
       // waiting for a price — however long the last has waited.
       expect(top(tester, 'Meron Haile'), lessThan(top(tester, 'Hana Tesfaye')));
-      expect(top(tester, 'Hana Tesfaye'), lessThan(top(tester, 'Abebe Kebede')));
+      expect(
+          top(tester, 'Hana Tesfaye'), lessThan(top(tester, 'Abebe Kebede')));
     });
 
     testWidgets('says when nothing is waiting, rather than going quiet',
@@ -548,6 +574,108 @@ void main() {
       await openShop(tester, await signedIn(server));
 
       expect(find.text('The shop needs a connection'), findsOneWidget);
+    });
+  });
+
+  group('preparing a proforma', () {
+    const water = Product(
+      id: 'p1',
+      name: 'Water 1L',
+      variants: [Variant(id: 'v1', sellingPrice: '20.00')],
+    );
+    const customers = [
+      Customer(id: 'c-walk', name: 'Walk-in customer', isWalkIn: true),
+      Customer(id: 'c1', name: 'Hana Tesfaye', phone: '+251911223344'),
+    ];
+
+    testWidgets('is for someone who may write proformas', (tester) async {
+      final server = ShopServer(orders: []);
+      final looker = await signedIn(server,
+          permissions: const ['shop:view', 'quotation:view']);
+      await openShop(tester, looker);
+      expect(find.byKey(const Key('newProforma')), findsNothing);
+
+      final seller = await signedIn(server);
+      await openShop(tester, seller);
+      expect(find.byKey(const Key('newProforma')), findsOneWidget);
+    });
+
+    testWidgets('says who it is for and what, then opens to be sent',
+        (tester) async {
+      final server = ShopServer(orders: []);
+      final state = await signedIn(server, products: const [water]);
+      state.customers = customers;
+      await openShop(tester, state);
+      await reachAndTap(tester, find.byKey(const Key('newProforma')));
+      await tester.pumpAndSettle();
+
+      // Nothing to prepare until it says who it is for, and what.
+      expect(enabled(tester, const Key('prepareProforma')), isFalse);
+
+      await tester.tap(find.byKey(const Key('proformaCustomer')));
+      await tester.pumpAndSettle();
+      // A proforma is written out to somebody: walk-in is not offered.
+      expect(find.byKey(const Key('walkInButton')), findsNothing);
+      await tester.tap(find.text('Hana Tesfaye'));
+      await tester.pumpAndSettle();
+      expect(enabled(tester, const Key('prepareProforma')), isFalse);
+
+      await tester.enterText(find.byKey(const Key('proformaSearch')), 'water');
+      await tester.pump();
+      await tester.tap(find.text('Water 1L'));
+      await tester.pump();
+      await tester.tap(find.byKey(const Key('proformaLine-v1')));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const Key('howMany')), '24');
+      await tester.tap(find.text('Set'));
+      await tester.pumpAndSettle();
+      expect(find.text('480.00 ETB'), findsWidgets);
+
+      await tester.tap(find.byKey(const Key('prepareProforma')));
+      await settle(tester);
+
+      final (method, path, body) = server.done.single;
+      expect((method, path), ('POST', '/shop/quotations'));
+      expect(body, {
+        'customer_id': 'c1',
+        'customer_name': 'Hana Tesfaye',
+        'customer_phone': '+251911223344',
+        'lines': [
+          {'variant_id': 'v1', 'quantity': '24'},
+        ],
+      });
+      // It opens as the proforma itself, ready to check and send.
+      expect(find.byType(ShopOrderScreen), findsOneWidget);
+      expect(find.text('Not sent yet. Send it when the prices are right.'),
+          findsOneWidget);
+    });
+
+    testWidgets('the list shows it as it was left, once it closes',
+        (tester) async {
+      final server = ShopServer(orders: []);
+      final state = await signedIn(server, products: const [water]);
+      state.customers = customers;
+      await openShop(tester, state);
+      await reachAndTap(tester, find.byKey(const Key('newProforma')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('proformaCustomer')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Hana Tesfaye'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const Key('proformaSearch')), 'water');
+      await tester.pump();
+      await tester.tap(find.text('Water 1L'));
+      await tester.pump();
+      await tester.tap(find.byKey(const Key('prepareProforma')));
+      await settle(tester);
+
+      // Sent from the proforma, then back: the list says so, not "draft".
+      await reachAndTap(tester, find.byKey(const Key('orderSend')));
+      await settle(tester);
+      await tester.pageBack();
+      await settle(tester);
+      expect(find.byType(ShopOrderScreen), findsNothing);
+      expect(find.text('Waiting for the customer (1)'), findsOneWidget);
     });
   });
 
@@ -642,8 +770,8 @@ void main() {
 
       await reachAndTap(tester, find.byKey(const Key('slipFound')));
       await tester.pumpAndSettle();
-      expect(find.text('You found 1,200.00 ETB in your account?'),
-          findsOneWidget);
+      expect(
+          find.text('You found 1,200.00 ETB in your account?'), findsOneWidget);
       await tester.tap(find.byKey(const Key('slipFoundConfirm')));
       await settle(tester);
 

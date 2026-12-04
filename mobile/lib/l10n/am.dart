@@ -2476,4 +2476,27 @@ const amharic = <String, String>{
   // Who made a sale.
   'Sold by {name}':
       'የሸጠው፦ {name}',
+  // Preparing a proforma on the phone.
+  'New proforma':
+      'አዲስ ፕሮፎርማ',
+  'A price offer for a customer. It is not a sale, and stock does not move.':
+      'ለደንበኛ የሚሰጥ የዋጋ ዝርዝር ነው። ሽያጭ አይደለም፤ ክምችትም አይቀንስም።',
+  'For whom?':
+      'ለማን ነው?',
+  'Choose the customer':
+      'ደንበኛውን ይምረጡ',
+  'What do they want?':
+      'ምን ይፈልጋሉ?',
+  'Search for a product':
+      'ዕቃ ይፈልጉ',
+  'No product has that name.':
+      'በዚህ ስም ዕቃ የለም።',
+  'Tap a line to change how many.':
+      'ብዛቱን ለመቀየር መስመሩን ይንኩ።',
+  'Prepare the proforma':
+      'ፕሮፎርማውን ያዘጋጁ',
+  'Preparing…':
+      'እየተዘጋጀ ነው…',
+  'A proforma needs a connection. Try again when you are back online.':
+      'ፕሮፎርማ ኢንተርኔት ያስፈልገዋል። ኢንተርኔት ሲመለስ እንደገና ይሞክሩ።',
 };

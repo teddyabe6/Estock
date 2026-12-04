@@ -8,6 +8,7 @@ import '../core/api_client.dart';
 import '../core/app_state.dart';
 import '../core/money.dart';
 import '../widgets/common.dart';
+import 'proforma_form_screen.dart';
 import 'shop_order_screen.dart';
 import '../l10n/strings.dart';
 
@@ -146,6 +147,16 @@ class _ShopScreenState extends State<ShopScreen> {
     if (mounted) await _openEnquiry(row);
   }
 
+  /// A proforma for somebody who asked in person or on the phone.
+  Future<void> _newProforma() async {
+    final opened = await Navigator.of(context).push<Object?>(
+      MaterialPageRoute(builder: (_) => const NewProformaScreen()),
+    );
+    // The form hands over to the proforma it made: wait for that to close.
+    if (opened is Future) await opened;
+    if (mounted) await _load();
+  }
+
   Future<void> _openOrder(Map<String, dynamic> order) async {
     await Navigator.of(context).push<bool>(
       MaterialPageRoute(
@@ -217,8 +228,8 @@ class _ShopScreenState extends State<ShopScreen> {
       _error = null;
     });
     try {
-      final dynamic store = await state.api
-          .patch('/shop/settings', body: {'is_published': open});
+      final dynamic store =
+          await state.api.patch('/shop/settings', body: {'is_published': open});
       if (!mounted) return;
       setState(() => _store = Map<String, dynamic>.from(store as Map));
       messenger.showSnackBar(SnackBar(
@@ -268,8 +279,7 @@ class _ShopScreenState extends State<ShopScreen> {
     final state = AppScope.of(context);
     final messenger = ScaffoldMessenger.of(context);
     try {
-      await state.api
-          .patch('/shop/enquiries/${enquiry['id']}?status=$status');
+      await state.api.patch('/shop/enquiries/${enquiry['id']}?status=$status');
       if (!mounted) return;
       setState(() => enquiry['status'] = status);
       if (!quiet) {
@@ -299,7 +309,8 @@ class _ShopScreenState extends State<ShopScreen> {
       return EmptyState(
         icon: Icons.lock_outline,
         title: tr('Not available for your role'),
-        message: tr('Ask an owner or manager if you need access to the online shop.'),
+        message: tr(
+            'Ask an owner or manager if you need access to the online shop.'),
       );
     }
 
@@ -317,7 +328,8 @@ class _ShopScreenState extends State<ShopScreen> {
             EmptyState(
               icon: Icons.cloud_off,
               title: tr('The shop needs a connection'),
-              message: tr('Orders and questions from customers are kept on the server. Pull down to try again once you are back online.'),
+              message: tr(
+                  'Orders and questions from customers are kept on the server. Pull down to try again once you are back online.'),
             )
           else if (_store == null)
             EmptyState(
@@ -363,6 +375,16 @@ class _ShopScreenState extends State<ShopScreen> {
           ),
         ),
       _storeCard(context, state),
+      if (session?.can('quotation:manage') ?? false)
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+          child: FilledButton.tonalIcon(
+            key: const Key('newProforma'),
+            onPressed: _newProforma,
+            icon: const Icon(Icons.request_quote_outlined),
+            label: Text(tr('New proforma')),
+          ),
+        ),
       if (_error != null)
         Padding(
           padding: const EdgeInsets.fromLTRB(20, 4, 20, 0),
@@ -380,17 +402,22 @@ class _ShopScreenState extends State<ShopScreen> {
             ),
           ),
         if (waiting.isNotEmpty) ...[
-          SectionTitle(tr('Waiting for you ({count})', {'count': waiting.length})),
-          TileGroup(dividerIndent: 72, children: waiting.map(_orderRow).toList()),
+          SectionTitle(
+              tr('Waiting for you ({count})', {'count': waiting.length})),
+          TileGroup(
+              dividerIndent: 72, children: waiting.map(_orderRow).toList()),
         ] else if (_orders.isNotEmpty)
           Padding(
             padding: EdgeInsets.fromLTRB(16, 20, 16, 0),
-            child: Text(tr('Nothing is waiting for you. Every order is answered.')),
+            child: Text(
+                tr('Nothing is waiting for you. Every order is answered.')),
           ),
         if (withCustomer.isNotEmpty) ...[
           SectionTitle(tr('Waiting for the customer ({count})',
               {'count': withCustomer.length})),
-          TileGroup(dividerIndent: 72, children: withCustomer.map(_orderRow).toList()),
+          TileGroup(
+              dividerIndent: 72,
+              children: withCustomer.map(_orderRow).toList()),
         ],
         if (earlier.isNotEmpty) ...[
           SectionTitle(
@@ -402,7 +429,8 @@ class _ShopScreenState extends State<ShopScreen> {
             ),
           ),
           if (_showEarlier)
-            TileGroup(dividerIndent: 72, children: earlier.map(_orderRow).toList()),
+            TileGroup(
+                dividerIndent: 72, children: earlier.map(_orderRow).toList()),
         ],
       ],
       if (_enquiries.isNotEmpty) ...[
@@ -454,7 +482,8 @@ class _ShopScreenState extends State<ShopScreen> {
                 !open
                     ? tr('Customers cannot see your shop or order from it.')
                     : onShow == 0
-                        ? tr('Open, but nothing is on show yet. Choose which products customers see from the web.')
+                        ? tr(
+                            'Open, but nothing is on show yet. Choose which products customers see from the web.')
                         : tr('{products} on show to customers.',
                             {'products': countOf(onShow, 'product')}),
                 style: muted,
