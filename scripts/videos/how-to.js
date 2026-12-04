@@ -6,13 +6,18 @@
  *   node scripts/videos/how-to.js --out estock-how-to-use.mp4
  *
  * It opens a new shop, adds goods and a customer, sells for cash and on
- * credit, takes a credit payment, looks at the stock and adds a worker —
+ * credit, takes a credit payment, prepares a proforma, looks at the stock
+ * and adds a worker —
  * on the real app against a real server, so the video shows what the app
  * does today.  Chapters are written into the MP4, and each chapter is also
  * saved as a short clip of its own (--no-clips to skip).
  *
+ * It has sound: a calm piece of music made for it (soundtrack.js), a chime
+ * as each chapter begins, and a click wherever the finger taps.
+ *
  * Options: --out FILE   --app DIR (default mobile/build/web)   --port 8090
  *          --work DIR (frames; default a temporary folder)   --no-clips
+ *          --music FILE (your own track instead)   --silent (no sound)
  *          --dry (no recording, short pauses: to check every step works)
  *
  * What it needs is in README.md beside it.
@@ -22,15 +27,19 @@ const fs = require('fs');
 const path = require('path');
 const { chromium } = require('playwright');
 const {
-  ROOT, sleep, options, workDir, serve, Recorder, cut, openStage, phoneNumber,
+  ROOT, sleep, options, workDir, serve, Recorder, cut, duration, openStage, phoneNumber,
 } = require('./lib');
+const { soundtrack, withSound } = require('./soundtrack');
 
-const opts = options(process.argv.slice(2), ['dry', 'no-clips']);
+const opts = options(process.argv.slice(2), ['dry', 'no-clips', 'silent']);
 const OUT = path.resolve(opts.out || 'estock-how-to-use.mp4');
 const APP_DIR = path.resolve(opts.app || path.join(ROOT, 'mobile', 'build', 'web'));
 const PORT = Number(opts.port || 8090);
 const WORK = workDir(opts.work);
 const DRY = Boolean(opts.dry);
+const SILENT = Boolean(opts.silent);
+const MUSIC = opts.music ? path.resolve(opts.music) : null;
+if (MUSIC && !fs.existsSync(MUSIC)) throw new Error(`No such music file: ${MUSIC}`);
 
 // --------------------------------------------------------------------------
 // The story.  Captions follow the app's own rule for Amharic: short, every
@@ -168,8 +177,38 @@ async function story(page, phone, rec) {
   await phone.reveal('ደንበኞች ያለባቸው');
   await say('«መነሻ» ላይም ዕዳው ተቀንሷል።', 3400);
 
-  // 7. Stock.
-  await chapter(7, 'ክምችት', 'stock');
+  // 7. Preparing a proforma.
+  await chapter(7, 'ፕሮፎርማ ማዘጋጀት', 'proforma');
+  await say('ደንበኛ ዋጋ ሲጠይቅ ፕሮፎርማ ያዘጋጁ። «ሱቅ»ን ይንኩ።', 2800);
+  await phone.tab('ሱቅ');
+  await phone.reveal('አዲስ ፕሮፎርማ', { role: 'button' });
+  await say('«አዲስ ፕሮፎርማ»ን ይንኩ።', 1800);
+  await phone.tap('አዲስ ፕሮፎርማ', { role: 'button', wait: 2000 });
+  await say('ለማን እንደሆነ ይምረጡ።', 1800);
+  await phone.tap('ደንበኛውን ይምረጡ', { wait: 1800 });
+  await phone.tap('ሀና ተስፋዬ', { wait: 1500 });
+  await say('የሚፈልጉትን ዕቃ ፈልገው ይንኩ።', 2200);
+  await phone.type('ዕቃ ይፈልጉ', 'ውሃ', { wait: 1200 });
+  await phone.tap(item, { wait: 1300 });
+  await say('ብዛቱን ለመቀየር መስመሩን ይንኩ።', 2000);
+  await phone.tap(item, { wait: 1500 });
+  await phone.type('ስንት?', '24', { wait: 700 });
+  await phone.tap('ያስቀምጡ', { role: 'button', exact: true, wait: 1800 });
+  await say('«ፕሮፎርማውን ያዘጋጁ»ን ይንኩ።', 1800);
+  await phone.tap('ፕሮፎርማውን ያዘጋጁ', { role: 'button', wait: 2800 });
+  await say('ዋጋውን ማየትም መቀየርም ይችላሉ። ከዚያ ይላኩ።', 2600);
+  await phone.reveal('ዋጋዎቹን አረጋግጠው ይላኩ', { role: 'button' });
+  await phone.tap('ዋጋዎቹን አረጋግጠው ይላኩ', { role: 'button', wait: 2600 });
+  await phone.reveal('ቴሌግራም');
+  await say('ሊንኩን በቴሌግራም ይላኩ። ደንበኛው አይቶ ማተም ይችላል።', 2800);
+  await phone.point('ቴሌግራም', { wait: 1800 });
+  await say('ሲከፍሉ «ወደ ሽያጭ ይቀይሩት»ን ይንኩ።', 2400);
+  await phone.reveal('ወደ ሽያጭ ይቀይሩት', { role: 'button' });
+  await phone.point('ወደ ሽያጭ ይቀይሩት', { role: 'button', wait: 2200 });
+  await phone.backToTabs();
+
+  // 8. Stock.
+  await chapter(8, 'ክምችት', 'stock');
   await phone.tab('ክምችት');
   await say('«ክምችት» ላይ ስንት እንደቀረ ያያሉ።', 3600);
   await say('ዕቃውን ሲነኩ ምን እንደደረሰበት ያያሉ።', 2200);
@@ -177,8 +216,8 @@ async function story(page, phone, rec) {
   await sleep(DRY ? 100 : 3000);
   await phone.backToTabs();
 
-  // 8. Adding a worker.
-  await chapter(8, 'ሰራተኛ መጨመር', 'add-a-worker');
+  // 9. Adding a worker.
+  await chapter(9, 'ሰራተኛ መጨመር', 'add-a-worker');
   await phone.tab('መነሻ');
   await phone.reveal('ሰራተኛ ይጨምሩ', { role: 'button' }, -1);
   await say('ሰራተኛ ካለዎት «ሰራተኛ ይጨምሩ»ን ይንኩ።');
@@ -236,7 +275,28 @@ async function main() {
     return;
   }
 
-  const chapters = rec.encode(OUT, 'Estock — እንዴት እንደሚጠቀሙበት');
+  const silent = SILENT ? OUT : path.join(WORK, 'silent.mp4');
+  const chapters = rec.encode(silent, 'Estock — እንዴት እንደሚጠቀሙበት');
+  if (!SILENT) {
+    // The music starts with the first chapter, chimes at each one, and
+    // ends on the closing card; the taps and keys are the phone's own.
+    const length = duration(silent);
+    const cues = phone.cues
+      .map((c) => ({ kind: c.kind, t: c.t - rec.t0 }))
+      .filter((c) => c.t >= 0 && c.t <= length);
+    const first = chapters.find((c) => c.slug !== 'intro');
+    if (first) cues.push({ kind: 'drop', t: first.start });
+    for (const chapter of chapters) {
+      if (chapter.slug === 'outro') cues.push({ kind: 'end', t: chapter.start + 0.12 });
+      else if (chapter.slug !== 'intro') cues.push({ kind: 'chapter', t: chapter.start });
+    }
+    const wav = path.join(WORK, 'sound.wav');
+    fs.writeFileSync(path.join(WORK, 'cues.json'), JSON.stringify(cues, null, 1));
+    const made = soundtrack({ length, cues, out: wav, music: MUSIC, style: 'calm', seed: 11 });
+    withSound(silent, wav, OUT);
+    const taps = cues.filter((c) => c.kind === 'tap').length;
+    console.log(MUSIC ? `Music from ${path.basename(MUSIC)}, ${taps} taps` : `Music at ${made.bpm} bpm, ${made.bars} bars, ${taps} taps`);
+  }
   console.log(`Wrote ${OUT}`);
   for (const chapter of chapters) {
     const at = new Date(chapter.start * 1000).toISOString().slice(14, 19);

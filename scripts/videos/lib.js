@@ -162,14 +162,28 @@ class Recorder {
   }
 }
 
-/** Part of a recorded video, re-encoded so it starts on the very frame. */
+/** How long a video file runs, in seconds. */
+function duration(file) {
+  return Number(execFileSync('ffprobe', [
+    '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', file,
+  ], { encoding: 'utf8' }).trim());
+}
+
+/**
+ * Part of a recorded video, re-encoded so it starts on the very frame.  Its
+ * sound, if it has any, fades in and out rather than starting mid-note.
+ */
 function cut(video, start, end, out) {
+  const sound = execFileSync('ffprobe', [
+    '-v', 'error', '-select_streams', 'a', '-show_entries', 'stream=index', '-of', 'csv=p=0', video,
+  ], { encoding: 'utf8' }).trim() !== '';
+  const fade = `afade=t=in:st=0:d=0.3,afade=t=out:st=${Math.max(0, end - start - 0.8).toFixed(3)}:d=0.8`;
   execFileSync('ffmpeg', [
     '-y', '-hide_banner', '-loglevel', 'error',
     '-ss', start.toFixed(3), '-to', end.toFixed(3), '-i', video,
-    '-map', '0:v', '-map', '0:a?', '-map_chapters', '-1',
-    '-c:v', 'libx264', '-preset', 'slow', '-crf', '19',
-    '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', out,
+    '-map', '0:v', ...(sound ? ['-map', '0:a', '-af', fade, '-c:a', 'aac', '-b:a', '192k'] : []),
+    '-map_chapters', '-1',
+    '-c:v', 'libx264', '-preset', 'slow', '-crf', '19', '-movflags', '+faststart', out,
   ], { stdio: 'inherit' });
 }
 
@@ -423,5 +437,5 @@ function phoneNumber(prefix) {
 }
 
 module.exports = {
-  ROOT, sleep, options, workDir, serve, Recorder, cut, Phone, openStage, phoneNumber,
+  ROOT, sleep, options, workDir, serve, Recorder, cut, duration, Phone, openStage, phoneNumber,
 };

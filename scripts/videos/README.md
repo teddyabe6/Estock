@@ -44,10 +44,16 @@ node scripts/videos/how-to.js --out estock-how-to-use.mp4
 
 The phone app used the way a shop owner would on their first day, with a
 short caption under the phone for every step and a circle wherever the
-finger taps. It takes about seven minutes: the story plays in real time,
+finger taps. It takes about eight minutes: the story plays in real time,
 then it is encoded. The result is a 1080 × 1920 portrait MP4 with its
 chapters marked, and one short clip per chapter beside it (`--no-clips` to
 skip them).
+
+It has a calm soundtrack (see Sound, below): no drums, quieter than the
+promos, changing every eight bars so four minutes never drone, a chime as
+each chapter begins and the last chord on the closing card, with a click on
+every tap and a tick on every key. The chapter clips keep the sound, faded
+in and out. `--music` and `--silent` work as they do for the promos.
 
 | Chapter | What it shows |
 | --- | --- |
@@ -57,8 +63,9 @@ skip them).
 | 4. መሸጥ | A cash sale: finding the product, +, the money handed over, the change |
 | 5. በዱቤ መሸጥ | A credit sale: the customer and the day they will pay |
 | 6. ዱቤ መቀበል | What customers owe, on Home, and taking a payment |
-| 7. ክምችት | How many are left, and what happened to a product |
-| 8. ሰራተኛ መጨመር | Adding a worker and the code they sign in with |
+| 7. ፕሮፎርማ ማዘጋጀት | A proforma for a customer who asked: who for, what and how many, send it, share the link, turn it into a sale when they pay |
+| 8. ክምችት | How many are left, and what happened to a product |
+| 9. ሰራተኛ መጨመር | Adding a worker and the code they sign in with |
 
 `stage.html` is the frame around the phone: the chapter at the top, the
 caption underneath, the cards between chapters. Captions follow the app's
@@ -67,7 +74,7 @@ own rule for Amharic: at most twelve everyday words, saying what to do.
 ## The promotional videos
 
 ```sh
-node scripts/videos/promo.js --out-dir promo-videos [--only stock,credit] \
+node scripts/videos/promo.js --out-dir promo-videos [--only soon,stock,credit] \
   [--contact "0911 000 000 · estock.et"]
 ```
 
@@ -79,6 +86,7 @@ phone number or a link.
 
 | Video | What it shows |
 | --- | --- |
+| `estock-coming-soon.mp4` (`--only soon`) | The teaser, 30 seconds: three questions every shop owner knows, cut in on deep hits; the app in quick glimpses; then Estock — በቅርቡ, COMING SOON |
 | `estock-promo-stock.mp4` (ክምችት) | Stock in every branch, warnings before it runs out, a product's history, a branch asking another for stock |
 | `estock-promo-proforma.mp4` (ፕሮፎርማ) | Price requests from the online shop, sending a proforma, the customer's payment slip, turning it into a sale |
 | `estock-promo-sales.mp4` (የሽያጭ ቁጥጥር) | Today's sales and profit from anywhere, who sold what, the receipt, the month's report, what each worker may do |
@@ -87,15 +95,21 @@ phone number or a link.
 
 ### Sound
 
-Each promo has music and the sound of the phone: a click on every tap, a
+Every video has music and the sound of the phone: a click on every tap, a
 soft tick for every key typed, and a note as each item on the list card is
 ticked. `soundtrack.js` makes all of it, note by note, so there is no
 recording of anybody else's in it: nothing to license or credit. The tune is
 in F major, with a mallet melody in the major pentatonic, the scale of the
-major tizita mode. Its tempo, about 115 beats a minute, is fitted to each
-video so that the beat comes in as the app appears and the last chord lands
-as the closing card does. The mix sits at about -16 LUFS with peaks under
--1 dBFS, ready for social media.
+major tizita mode. Its tempo is fitted to each video so that the beat comes
+in as the app appears and the last chord lands as the closing card does.
+
+| Style | For | How it goes |
+| --- | --- | --- |
+| promo | the feature promos | about 115 beats a minute; drums, then claps and the arpeggio, then the tune, come in one after another; -16 LUFS |
+| teaser | the coming-soon video | every part from the first bar, and a deep hit under each question; -17 LUFS |
+| calm | the how-to | about 90 beats a minute, no drums, the parts taking turns every eight bars, a chime at each chapter; -20 LUFS |
+
+Peaks stay under -1 dBFS after encoding.
 
 The recorder notes when each tap and key happened on the same clock as the
 frames, so the sounds land on the picture. `--music track.mp3` uses a track

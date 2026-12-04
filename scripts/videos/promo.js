@@ -24,7 +24,9 @@ const fs = require('fs');
 const path = require('path');
 const { execFileSync } = require('child_process');
 const { chromium } = require('playwright');
-const { ROOT, sleep, options, workDir, serve, Recorder, openStage } = require('./lib');
+const {
+  ROOT, sleep, options, workDir, serve, Recorder, duration, openStage,
+} = require('./lib');
 const { soundtrack, withSound } = require('./soundtrack');
 
 const opts = options(process.argv.slice(2), ['dry', 'silent']);
@@ -372,13 +374,6 @@ async function film(browser, slug, slip) {
   }
   console.log(`Wrote ${out}`);
   return true;
-}
-
-/** How long a video file runs, in seconds. */
-function duration(file) {
-  return Number(execFileSync('ffprobe', [
-    '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', file,
-  ], { encoding: 'utf8' }).trim());
 }
 
 async function main() {
