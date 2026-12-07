@@ -2,7 +2,7 @@
 <html lang="am">
 <head>
 <meta charset="utf-8">
-<title>Estock — how to use</title>
+<title>ሱቄ — how to use</title>
 <!--
   The stage the how-to video is recorded on: the phone app in a phone
   frame, the chapter at the top, a caption under the phone, a full-screen
@@ -36,7 +36,7 @@
     font: 700 15px Latin; width: 28px; height: 28px; border-radius: 50%;
     background: #fbbf24; color: #3b2a00; display: inline-flex; align-items: center; justify-content: center;
   }
-  #brand { font: 700 18px Latin; letter-spacing: .3px; opacity: .9; }
+  #brand { font: 700 21px Ethiopic, Latin; opacity: .9; }
   #phone {
     position: absolute; left: 82px; top: 70px; width: 360px; height: 720px;
     border: 8px solid #0b1413; border-radius: 34px; overflow: hidden;
@@ -63,7 +63,8 @@
     background: #fbbf24; color: #3b2a00; display: flex; align-items: center; justify-content: center;
     margin-bottom: 26px;
   }
-  #card .logo { font: 700 64px Latin; letter-spacing: 1px; margin-bottom: 6px; }
+  #card .logo { font: 700 76px/1.1 Ethiopic, Latin; }
+  #card .latin { font: 700 17px Latin; letter-spacing: 8px; opacity: .85; margin: 0 0 14px 8px; }
   #card .big { font: 700 42px/1.3 Ethiopic, Latin; }
   #card .small { font: 400 24px/1.55 Ethiopic, Latin; margin-top: 18px; opacity: .93; white-space: pre-line; }
   .tap {
@@ -79,7 +80,7 @@
 </style>
 </head>
 <body>
-  <div id="top"><div id="chapter"></div><div id="brand">Estock</div></div>
+  <div id="top"><div id="chapter"></div><div id="brand">ሱቄ</div></div>
   <div id="phone"><iframe id="app" name="app" src="./index.html"></iframe></div>
   <div id="caption" class="hidden"></div>
   <div id="card"></div>
@@ -99,12 +100,13 @@
         $('chapter').lastChild.textContent = name || '';
       },
       /** A full-screen card: a chapter's number and name, or the start and the end. */
-      card({ number, logo, big, small } = {}, on = true) {
+      card({ number, logo, latin, big, small } = {}, on = true) {
         const card = $('card');
         if (on) {
           card.innerHTML = '';
           const add = (cls, text) => { const el = document.createElement('div'); el.className = cls; el.textContent = text; card.appendChild(el); };
           if (logo) add('logo', logo);
+          if (latin) add('latin', latin);
           if (number) add('num', number);
           if (big) add('big', big);
           if (small) add('small', small);

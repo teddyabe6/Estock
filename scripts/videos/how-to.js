@@ -3,7 +3,7 @@
  * The how-to-use video: the phone app used the way a shop owner would use
  * it on their first day, in Amharic, with a short caption for every step.
  *
- *   node scripts/videos/how-to.js --out estock-how-to-use.mp4
+ *   node scripts/videos/how-to.js --out suqe-how-to-use.mp4
  *
  * It opens a new shop, adds goods and a customer, sells for cash and on
  * credit, takes a credit payment, prepares a proforma, looks at the stock
@@ -32,7 +32,7 @@ const {
 const { soundtrack, withSound } = require('./soundtrack');
 
 const opts = options(process.argv.slice(2), ['dry', 'no-clips', 'silent']);
-const OUT = path.resolve(opts.out || 'estock-how-to-use.mp4');
+const OUT = path.resolve(opts.out || 'suqe-how-to-use.mp4');
 const APP_DIR = path.resolve(opts.app || path.join(ROOT, 'mobile', 'build', 'web'));
 const PORT = Number(opts.port || 8090);
 const WORK = workDir(opts.work);
@@ -68,11 +68,12 @@ async function story(page, phone, rec) {
 
   // The start.
   await page.evaluate(() => window.stage.card({
-    logo: 'Estock',
+    logo: 'ሱቄ',
+    latin: 'SUQE',
     big: 'ሱቅዎን በስልክዎ ያስተዳድሩ',
     small: 'እንዴት እንደሚጠቀሙበት የሚያሳይ አጭር መመሪያ',
   }));
-  rec.mark('Estock', 'intro');
+  rec.mark('ሱቄ', 'intro');
   await sleep(DRY ? 200 : 4200);
   await page.evaluate(() => window.stage.card({}, false));
   await sleep(DRY ? 100 : 500);
@@ -235,11 +236,12 @@ async function story(page, phone, rec) {
   // The end.
   await page.evaluate(() => window.stage.caption(''));
   await page.evaluate(() => window.stage.card({
-    logo: 'Estock',
+    logo: 'ሱቄ',
+    latin: 'SUQE',
     big: 'መልካም ሽያጭ!',
     small: 'እርዳታ ሲፈልጉ «?» ምልክቱን ይንኩ።\nመመሪያው «ተጨማሪ» ውስጥ «ለመጀመር» ላይ አለ።',
   }));
-  rec.mark('Estock', 'outro');
+  rec.mark('ሱቄ', 'outro');
   await sleep(DRY ? 200 : 5200);
 }
 
@@ -276,7 +278,7 @@ async function main() {
   }
 
   const silent = SILENT ? OUT : path.join(WORK, 'silent.mp4');
-  const chapters = rec.encode(silent, 'Estock — እንዴት እንደሚጠቀሙበት');
+  const chapters = rec.encode(silent, 'ሱቄ — እንዴት እንደሚጠቀሙበት');
   if (!SILENT) {
     // The music starts with the first chapter, chimes at each one, and
     // ends on the closing card; the taps and keys are the phone's own.

@@ -6,7 +6,7 @@ editing the video.
 
 | Script | Makes |
 | --- | --- |
-| `how-to.js` | The "how to use Estock" video: a shop owner's first day, step by step |
+| `how-to.js` | The "how to use ሱቄ" video: a shop owner's first day, step by step |
 | `promo.js` | Short promotional videos, one per feature |
 
 `lib.js` is what they share: a small web server for the built app, the
@@ -39,7 +39,7 @@ change in the app has broken.
 ## The how-to-use video
 
 ```sh
-node scripts/videos/how-to.js --out estock-how-to-use.mp4
+node scripts/videos/how-to.js --out suqe-how-to-use.mp4
 ```
 
 The phone app used the way a shop owner would on their first day, with a
@@ -75,23 +75,23 @@ own rule for Amharic: at most twelve everyday words, saying what to do.
 
 ```sh
 node scripts/videos/promo.js --out-dir promo-videos [--only soon,stock,credit] \
-  [--contact "0911 000 000 · estock.et"]
+  [--contact "0911 000 000 · suqe.et"]
 ```
 
 One video for each feature, 30 to 60 seconds, made to be posted on
 Telegram, TikTok or Facebook: a question to open with, a big headline over
-each moment of the app doing the job, and the Estock name with the free
+each moment of the app doing the job, and the ሱቄ name with the free
 trial to close. `--contact` adds a line under the closing card, such as a
 phone number or a link.
 
 | Video | What it shows |
 | --- | --- |
-| `estock-coming-soon.mp4` (`--only soon`) | The teaser, 30 seconds: three questions every shop owner knows, cut in on deep hits; the app in quick glimpses; then Estock — በቅርቡ, COMING SOON |
-| `estock-promo-stock.mp4` (ክምችት) | Stock in every branch, warnings before it runs out, a product's history, a branch asking another for stock |
-| `estock-promo-proforma.mp4` (ፕሮፎርማ) | Price requests from the online shop, sending a proforma, the customer's payment slip, turning it into a sale |
-| `estock-promo-sales.mp4` (የሽያጭ ቁጥጥር) | Today's sales and profit from anywhere, who sold what, the receipt, the month's report, what each worker may do |
-| `estock-promo-credit.mp4` (ዱቤ) | Who owes what, the overdue first, calling them, taking a payment, what the shop owes its suppliers |
-| `estock-promo-overview.mp4` | All of it in one: a quick sale, stock, the online shop, credit, and a list of what Estock does |
+| `suqe-coming-soon.mp4` (`--only soon`) | The teaser, 30 seconds: three questions every shop owner knows, cut in on deep hits; the app in quick glimpses; then ሱቄ — በቅርቡ, COMING SOON |
+| `suqe-promo-stock.mp4` (ክምችት) | Stock in every branch, warnings before it runs out, a product's history, a branch asking another for stock |
+| `suqe-promo-proforma.mp4` (ፕሮፎርማ) | Price requests from the online shop, sending a proforma, the customer's payment slip, turning it into a sale |
+| `suqe-promo-sales.mp4` (የሽያጭ ቁጥጥር) | Today's sales and profit from anywhere, who sold what, the receipt, the month's report, what each worker may do |
+| `suqe-promo-credit.mp4` (ዱቤ) | Who owes what, the overdue first, calling them, taking a payment, what the shop owes its suppliers |
+| `suqe-promo-overview.mp4` | All of it in one: a quick sale, stock, the online shop, credit, and a list of what ሱቄ does |
 
 ### Sound
 
@@ -118,7 +118,7 @@ top; `--silent` leaves the videos without sound.
 
 The online shop's link shows in the proforma and overview videos, so start
 the API with `PUBLIC_BASE_URL` set to the address customers will really
-use (for example `PUBLIC_BASE_URL=https://estock.et`), or the link reads
+use (for example `PUBLIC_BASE_URL=https://suqe.et`), or the link reads
 `localhost:3000/shop/abeba`.
 
 Each video is filmed in its own new copy of a busy shop, so none depends on

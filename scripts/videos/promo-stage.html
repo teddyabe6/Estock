@@ -2,7 +2,7 @@
 <html lang="am">
 <head>
 <meta charset="utf-8">
-<title>Estock — promo</title>
+<title>ሱቄ — promo</title>
 <!--
   The stage the promotional videos are recorded on: the feature's name and
   a big headline over the phone, the phone app itself, and full-screen cards
@@ -29,7 +29,7 @@
   }
   #pill:empty { opacity: 0; }
   #brand { position: absolute; right: 22px; top: 18px; display: flex; align-items: center; gap: 8px;
-    color: #fff; font: 700 19px Latin; }
+    color: #fff; font: 700 22px Ethiopic, Latin; }
   #headline {
     position: absolute; left: 26px; right: 26px; top: 62px; height: 138px;
     display: flex; align-items: center; color: #fff; font: 700 31px/1.33 Ethiopic, Latin;
@@ -57,7 +57,8 @@
   #card .q .hi, #card .title .hi { color: var(--amber); }
   #card .sub { font: 400 26px/1.5 Ethiopic, Latin; margin-top: 20px; opacity: .95; white-space: pre-line; }
   #card .logo { display: flex; flex-direction: column; align-items: center; gap: 14px; margin-bottom: 10px; }
-  #card .logo b { font: 700 62px Latin; letter-spacing: .5px; }
+  #card .logo b { font: 700 76px/1 Ethiopic, Latin; }
+  #card .logo small { font: 700 17px Latin; letter-spacing: 8px; opacity: .85; margin: -4px 0 0 8px; }
   #card .tagline { font: 700 30px/1.35 Ethiopic, Latin; margin-top: 8px; }
   #card .try {
     margin-top: 30px; padding: 14px 26px; border-radius: 40px; background: var(--amber); color: var(--ink);
@@ -106,14 +107,14 @@
 </head>
 <body>
   <div id="pill"></div>
-  <div id="brand"><span class="mark" data-size="28"></span>Estock</div>
+  <div id="brand"><span class="mark" data-size="28"></span>ሱቄ</div>
   <div id="headline"></div>
   <div id="phone"><iframe id="app" name="app" src="./index.html"></iframe></div>
   <div id="card"></div>
   <script>
     const $ = (id) => document.getElementById(id);
 
-    /** A shop front in a rounded square: Estock's mark. */
+    /** A shop front in a rounded square: ሱቄ's mark. */
     const mark = (size) => `
       <svg class="mark" width="${size}" height="${size}" viewBox="0 0 48 48" aria-hidden="true">
         <rect x="1" y="1" width="46" height="46" rx="13" fill="#fbbf24"/>
@@ -155,7 +156,7 @@
       },
       /** The end: the name, what it does, and how to start. */
       cta(tagline, offer, contact) {
-        $('card').innerHTML = `<div class="logo pop">${mark(120)}<b>Estock</b></div>` +
+        $('card').innerHTML = `<div class="logo pop">${mark(120)}<b>ሱቄ</b><small>SUQE</small></div>` +
           `<div class="tagline">${accent(tagline)}</div>` +
           (offer ? `<div class="try pop">${accent(offer)}</div>` : '') +
           (contact ? `<div class="contact">${accent(contact)}</div>` : '');
@@ -172,7 +173,7 @@
       soon(tagline, note, contact) {
         const card = $('card');
         card.classList.remove('cut');
-        card.innerHTML = `<div class="logo pop">${mark(110)}<b>Estock</b></div>` +
+        card.innerHTML = `<div class="logo pop">${mark(100)}<b>ሱቄ</b><small>SUQE</small></div>` +
           '<div class="soon">በቅርቡ</div><div class="soon-en">COMING SOON</div>' +
           `<div class="tagline later">${accent(tagline)}</div>` +
           (note ? `<div class="contact later">${accent(note)}</div>` : '') +
@@ -198,7 +199,8 @@
         await Promise.all([
           document.fonts.load('700 48px Ethiopic', 'ሀ'),
           document.fonts.load('400 26px Ethiopic', 'ሀ'),
-          document.fonts.load('700 62px Latin', 'E'),
+          document.fonts.load('700 76px Ethiopic', 'ሱቄ'),
+          document.fonts.load('700 17px Latin', 'S'),
           document.fonts.load('400 23px Latin', 'E'),
         ]);
         await document.fonts.ready;

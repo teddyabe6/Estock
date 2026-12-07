@@ -166,7 +166,7 @@ const STORIES = {
   },
 
   async stock(phone, d) {
-    await d.hook('ዕቃዎ *ሊያልቅ* ነው?', 'Estock አስቀድሞ ይነግርዎታል።');
+    await d.hook('ዕቃዎ *ሊያልቅ* ነው?', 'ሱቄ አስቀድሞ ይነግርዎታል።');
     await d.pill('ክምችት');
     await d.say('እያንዳንዱ ዕቃ *ስንት እንደቀረ* በቅጽበት', 400);
     await phone.tab('ክምችት');
@@ -251,7 +251,7 @@ const STORIES = {
   },
 
   async credit(phone, d) {
-    await d.hook('ማን ምን ያህል *ዕዳ* አለበት?', 'Estock ያስታውሰዎታል።');
+    await d.hook('ማን ምን ያህል *ዕዳ* አለበት?', 'ሱቄ ያስታውሰዎታል።');
     await d.pill('ዱቤ');
     await phone.reveal('ደንበኞች ያለባቸው');
     await d.say('ዱቤ፣ ጊዜው ያለፈና የሚከፈለው — *በአንድ ገጽ*', 3000);
@@ -275,7 +275,7 @@ const STORIES = {
   },
 
   async overview(phone, d) {
-    await d.hook('ሱቅዎ *በኪስዎ*', 'Estock — ለኢትዮጵያ ሱቆች የተሠራ');
+    await d.hook('ሱቅዎ *በኪስዎ*', 'ሱቄ — ለኢትዮጵያ ሱቆች የተሠራ');
     await d.say('ሽያጭ፣ ትርፍና ዱቤ — *በአንድ ገጽ*', 2800);
     await d.say('በሰከንዶች ይሽጡ — *ኢንተርኔት ባይኖርም*', 300);
     await phone.tab('ሽያጭ');
@@ -307,12 +307,12 @@ const STORIES = {
 };
 
 const TITLES = {
-  soon: 'Estock — በቅርቡ',
-  stock: 'Estock — ክምችት',
-  proforma: 'Estock — ፕሮፎርማ',
-  sales: 'Estock — የሽያጭ ቁጥጥር',
-  credit: 'Estock — ዱቤ',
-  overview: 'Estock',
+  soon: 'ሱቄ — በቅርቡ',
+  stock: 'ሱቄ — ክምችት',
+  proforma: 'ሱቄ — ፕሮፎርማ',
+  sales: 'ሱቄ — የሽያጭ ቁጥጥር',
+  credit: 'ሱቄ — ዱቤ',
+  overview: 'ሱቄ',
 };
 
 // --------------------------------------------------------------------------
@@ -351,7 +351,7 @@ async function film(browser, slug, slip) {
     console.log(`${slug}: every step worked`);
     return true;
   }
-  const out = path.join(OUT_DIR, slug === 'soon' ? 'estock-coming-soon.mp4' : `estock-promo-${slug}.mp4`);
+  const out = path.join(OUT_DIR, slug === 'soon' ? 'suqe-coming-soon.mp4' : `suqe-promo-${slug}.mp4`);
   if (SILENT) {
     rec.encode(out, TITLES[slug]);
   } else {

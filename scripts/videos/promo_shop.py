@@ -3,7 +3,7 @@
     cd backend && ../.venv/bin/python ../scripts/videos/promo_shop.py [--slip receipt.png]
 
 Creates, through the backend's own services and so by the same rules as
-the app, a wholesale-and-retail shop two weeks into using Estock: two
+the app, a wholesale-and-retail shop two weeks into using Suqe: two
 branches, three workers, Amharic products with their English names,
 suppliers and a delivery taken on credit, sales by different workers on
 every day, credit (one overdue), a return, a branch asking another for

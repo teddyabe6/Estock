@@ -27,7 +27,7 @@ function options(argv, switches = []) {
 }
 
 function workDir(given) {
-  return path.resolve(given || fs.mkdtempSync(path.join(os.tmpdir(), 'estock-video-')));
+  return path.resolve(given || fs.mkdtempSync(path.join(os.tmpdir(), 'suqe-video-')));
 }
 
 // --------------------------------------------------------------------------
