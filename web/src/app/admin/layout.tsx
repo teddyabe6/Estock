@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { AdminProvider } from "@/lib/adminSession";
 
 export const metadata: Metadata = {
-  title: "Estock Platform",
+  title: "Suqe Platform",
   description: "Operator console: shops, subscriptions, billing and activity.",
 };
 

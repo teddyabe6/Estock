@@ -1,4 +1,4 @@
-# Estock
+# Suqe (ሱቄ)
 
 Shop management, inventory, sales, credit and an online catalogue for Ethiopian
 small and medium businesses.
@@ -76,7 +76,7 @@ storefront and a proforma.
 | Manager | `manager@merkato-demo.et` | `demo-password-123` |
 | Salesperson | `cashier@merkato-demo.et` | `demo-password-123` |
 | Stock user | `store@merkato-demo.et` | `demo-password-123` |
-| Platform operator | `admin@estock.et` | `admin-password-123` |
+| Platform operator | `admin@suqe.et` | `admin-password-123` |
 
 Sign in as the salesperson to see permissions at work: no cost, no profit, no
 business-wide reports, no Shop or Reports tab.

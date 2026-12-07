@@ -6,9 +6,9 @@ import '../core/money.dart';
 import '../l10n/strings.dart';
 import '../widgets/common.dart';
 
-/// What the shop pays Estock, and what its plan allows (PRD 17).
+/// What the shop pays Suqe, and what its plan allows (PRD 17).
 ///
-/// Read-only: Estock raises the bills and records what was paid, so the
+/// Read-only: Suqe raises the bills and records what was paid, so the
 /// shop sees its status, what it owes, its bills and how close it is to
 /// its plan's limits — before a new branch is refused, not after.
 class SubscriptionScreen extends StatefulWidget {
@@ -126,7 +126,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
                   Row(
                     children: [
                       Expanded(
-                        child: Text(tr('Your Estock'), style: theme.textTheme.titleMedium),
+                        child: Text(tr('Your Suqe plan'), style: theme.textTheme.titleMedium),
                       ),
                       StatusChip(
                         key: const Key('subscriptionStatus'),

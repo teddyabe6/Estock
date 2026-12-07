@@ -51,7 +51,7 @@ logger = logging.getLogger("estock.seed")
 
 DEMO_EMAIL = "owner@merkato-demo.et"
 DEMO_PASSWORD = "demo-password-123"
-ADMIN_EMAIL = "admin@estock.et"
+ADMIN_EMAIL = "admin@suqe.et"
 ADMIN_PASSWORD = "admin-password-123"
 
 CATALOGUE = [

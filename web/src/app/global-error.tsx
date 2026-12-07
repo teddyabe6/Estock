@@ -29,7 +29,7 @@ export default function GlobalError({
         }}
       >
         <div style={{ maxWidth: 520, margin: "0 auto" }}>
-          <h1 style={{ fontSize: "1.3rem", marginTop: 0 }}>Estock could not start this page</h1>
+          <h1 style={{ fontSize: "1.3rem", marginTop: 0 }}>Suqe could not start this page</h1>
           <p style={{ color: "#5b6876" }}>
             This is a fault in the app rather than anything you did. Reloading usually
             clears it.

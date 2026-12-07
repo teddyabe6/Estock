@@ -32,8 +32,8 @@ MESSAGES: dict[str, str] = {
     "You do not have access to this transfer": "ይህን ዝውውር ማየት አልተፈቀደልዎትም።",
     "You do not have permission to perform this action": "ይህን ማድረግ አልተፈቀደልዎትም።",
     "Support access is read-only": "የድጋፍ መግቢያ ለማየት ብቻ ነው።",
-    "Platform administrator access is required": "ይህ ለEstock አስተዳዳሪ ብቻ ነው።",
-    "Use the platform admin API with this token": "ይህ መግቢያ ለEstock አስተዳዳሪ ነው።",
+    "Platform administrator access is required": "ይህ ለሱቄ አስተዳዳሪ ብቻ ነው።",
+    "Use the platform admin API with this token": "ይህ መግቢያ ለሱቄ አስተዳዳሪ ነው።",
     "This administrator account is no longer active": "ይህ የአስተዳዳሪ መለያ ከአሁን በኋላ አይሰራም።",
     "Password must be at most 72 bytes": "የይለፍ ቃሉ በጣም ረጅም ነው።",
     "Business name is required": "የሱቁ ስም ያስፈልጋል።",
@@ -46,7 +46,7 @@ MESSAGES: dict[str, str] = {
     "Give their phone number or email": "ስልክ ቁጥራቸውን ወይም ኢሜይላቸውን ይጻፉ።",
     "Type the whole phone number, like 0911 22 33 44": "ሙሉውን ስልክ ቁጥር ይጻፉ፤ ለምሳሌ 0911 22 33 44",
     "This platform is not accepting new businesses at the moment. Contact the operator to be set up.": (
-        "አሁን አዲስ ሱቅ መመዝገብ አይቻልም። ለመመዝገብ Estockን ያነጋግሩ።"
+        "አሁን አዲስ ሱቅ መመዝገብ አይቻልም። ለመመዝገብ ሱቄን ያነጋግሩ።"
     ),
     "This invitation is no longer valid": "ይህ ግብዣ ከአሁን በኋላ አይሰራም።",
     "Choose a password to finish setting up your account": "መለያዎን ለመጨረስ የይለፍ ቃል ይምረጡ።",

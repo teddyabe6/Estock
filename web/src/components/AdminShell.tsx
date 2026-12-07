@@ -51,7 +51,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
       <header className="topbar">
         <div className="store-brand">
           <Link href="/admin" className="brand">
-            Estock Platform
+            Suqe Platform
           </Link>
           <div className="who">Operator console</div>
         </div>

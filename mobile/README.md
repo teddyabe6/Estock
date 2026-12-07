@@ -1,4 +1,4 @@
-# Estock mobile
+# Suqe (ሱቄ) mobile
 
 The Flutter client for shop floor work: record a sale, look up stock, check who
 owes what — with or without a connection.

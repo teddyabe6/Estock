@@ -28,7 +28,7 @@ class ApiException implements Exception {
   String toString() => message;
 }
 
-/// Thin HTTP client for the Estock API.
+/// Thin HTTP client for the Suqe API.
 ///
 /// It carries the session token and turns failures into [ApiException];
 /// every business rule stays on the server.

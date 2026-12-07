@@ -16,7 +16,7 @@ class Settings(BaseSettings):
         env_file=".env", env_file_encoding="utf-8", extra="ignore"
     )
 
-    app_name: str = "Estock"
+    app_name: str = "Suqe"
     environment: str = "development"
     debug: bool = False
     api_v1_prefix: str = "/api/v1"

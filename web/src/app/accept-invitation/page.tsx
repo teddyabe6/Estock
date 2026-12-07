@@ -9,7 +9,7 @@ import { api, setToken } from "@/lib/api";
 import { describeError, useSession } from "@/lib/session";
 
 /**
- * Where a staff invitation lands (PRD 6). Someone who already has an Estock
+ * Where a staff invitation lands (PRD 6). Someone who already has a Suqe
  * account keeps their password; a new person chooses one here.
  */
 export default function AcceptInvitationPage() {
@@ -55,12 +55,12 @@ function AcceptInvitation() {
     <div className="auth">
       <div className="card">
         <h1>Join the team</h1>
-        <p className="sub">You have been invited to work in a business on Estock.</p>
+        <p className="sub">You have been invited to work in a business on Suqe.</p>
         <Alert>{!token ? "This link is missing its token." : error}</Alert>
         <form onSubmit={onSubmit}>
           <label className="toggle">
             <input type="checkbox" checked={existing} onChange={(e) => setExisting(e.target.checked)} />
-            <span>I already have an Estock account with this email</span>
+            <span>I already have a Suqe account with this email</span>
           </label>
           {!existing && (
             <>

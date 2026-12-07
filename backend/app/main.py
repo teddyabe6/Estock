@@ -37,7 +37,7 @@ with `POST /api/v1/auth/register` or `/auth/login`, then send
 
 def create_app() -> FastAPI:
     app = FastAPI(
-        title="Estock API",
+        title="Suqe API",
         description=DESCRIPTION,
         version="0.1.0",
         openapi_url=f"{settings.api_v1_prefix}/openapi.json",

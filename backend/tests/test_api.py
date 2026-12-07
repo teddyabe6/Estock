@@ -409,7 +409,7 @@ def test_the_last_owner_cannot_be_demoted(client, business):
 def test_openapi_document_is_served(client):
     schema = client.get("/api/v1/openapi.json")
     assert schema.status_code == 200
-    assert schema.json()["info"]["title"] == "Estock API"
+    assert schema.json()["info"]["title"] == "Suqe API"
     assert "/api/v1/sales" in schema.json()["paths"]
 
 

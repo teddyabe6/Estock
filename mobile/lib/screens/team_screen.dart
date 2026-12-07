@@ -196,7 +196,7 @@ class _TeamScreenState extends State<TeamScreen> {
                         Padding(
                           padding: const EdgeInsets.fromLTRB(20, 12, 20, 8),
                           child: Text(
-                            tr('Add a worker with their phone number. You get a 6-digit code to give them; they type it into Estock on their phone.'),
+                            tr('Add a worker with their phone number. You get a 6-digit code to give them; they type it into Suqe on their phone.'),
                             style: theme.textTheme.bodyMedium?.copyWith(
                               color: theme.colorScheme.onSurfaceVariant,
                             ),
@@ -262,7 +262,7 @@ Future<void> showAccessCode(BuildContext context, Map<String, dynamic> member) {
   if (code == null || code.length != 6) return Future.value();
   final name = (Map<String, dynamic>.from(member['user'] as Map))['full_name'] as String? ?? '';
   final joining = member['access_code_purpose'] == 'join';
-  final shop = AppScope.of(context).session?.tenantName ?? 'Estock';
+  final shop = AppScope.of(context).session?.tenantName ?? tr('Suqe');
   final messenger = ScaffoldMessenger.of(context);
   final spaced = '${code.substring(0, 3)} ${code.substring(3)}';
 
@@ -289,8 +289,8 @@ Future<void> showAccessCode(BuildContext context, Map<String, dynamic> member) {
             ),
             const SizedBox(height: 12),
             Text(joining
-                ? tr('On their phone they open Estock, tap “I have a code”, and type their phone number and this code. It works for 7 days.')
-                : tr('They open Estock, tap “I have a code”, type their phone number and this code, and choose a new password. It works until tomorrow.')),
+                ? tr('On their phone they open Suqe, tap “I have a code”, and type their phone number and this code. It works for 7 days.')
+                : tr('They open Suqe, tap “I have a code”, type their phone number and this code, and choose a new password. It works until tomorrow.')),
           ],
         ),
         actions: [
@@ -298,7 +298,7 @@ Future<void> showAccessCode(BuildContext context, Map<String, dynamic> member) {
             key: const Key('copyCode'),
             onPressed: () async {
               await Clipboard.setData(ClipboardData(
-                text: tr('Estock code for {shop}: {code}. Open Estock, tap “I have a code”, then type your phone number and this code.', {
+                text: tr('Suqe code for {shop}: {code}. Open Suqe, tap “I have a code”, then type your phone number and this code.', {
                   'shop': shop,
                   'code': code,
                 }),

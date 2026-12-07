@@ -120,7 +120,7 @@ class _SignInScreenState extends State<SignInScreen> {
                 const SizedBox(height: 12),
                 Text(tr('If you work in a shop: ask the owner for a new code, then tap “I have a code”.')),
                 const SizedBox(height: 10),
-                Text(tr('If you are the owner: with an email, open Estock on the web and choose “Forgot password”. Without one, call Estock support and they give you a code.')),
+                Text(tr('If you are the owner: with an email, open Suqe on the web and choose “Forgot password”. Without one, call Suqe support and they give you a code.')),
                 const SizedBox(height: 18),
                 FilledButton(
                   key: const Key('forgotHaveCode'),
@@ -146,9 +146,9 @@ class _SignInScreenState extends State<SignInScreen> {
   /// Said when the server the person typed did not answer — most often a
   /// computer on another Wi-Fi, or an address missing its port.
   static String _unreachable(String label) => label.contains(':')
-      ? tr('Could not reach {server}. Check the address, that Estock is running on that computer, and that this phone is on the same Wi-Fi.',
+      ? tr('Could not reach {server}. Check the address, that Suqe is running on that computer, and that this phone is on the same Wi-Fi.',
           {'server': label})
-      : tr('Could not reach {server}. Check the address (it usually ends in :8000), that Estock is running on that computer, and that this phone is on the same Wi-Fi.',
+      : tr('Could not reach {server}. Check the address (it usually ends in :8000), that Suqe is running on that computer, and that this phone is on the same Wi-Fi.',
           {'server': label});
 
   @override
@@ -180,7 +180,7 @@ class _SignInScreenState extends State<SignInScreen> {
                     const Center(child: _BrandMark()),
                     const SizedBox(height: 20),
                     Text(
-                      'Estock',
+                      tr('Suqe'),
                       textAlign: TextAlign.center,
                       style: theme.textTheme.headlineMedium,
                     ),
@@ -222,7 +222,7 @@ class _SignInScreenState extends State<SignInScreen> {
                                   labelText: tr('Server'),
                                   hintText: '192.168.1.20:8000',
                                   helperText:
-                                      tr('Where Estock runs: the address its computer shows'),
+                                      tr('Where Suqe runs: the address its computer shows'),
                                 ),
                                 keyboardType: TextInputType.url,
                                 autocorrect: false,

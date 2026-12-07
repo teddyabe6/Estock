@@ -362,7 +362,7 @@ function TeamSection() {
       setNotice(
         created.access_code
           ? {
-              text: `${form.full_name} has been invited.${created.user.phone ? " Give them this code — they open the Estock app, tap “I have a code”, and type their phone number and the code. It works for 7 days." : " They can join with this code once their phone number is added, or with the link."}`,
+              text: `${form.full_name} has been invited.${created.user.phone ? " Give them this code — they open the Suqe app, tap “I have a code”, and type their phone number and the code. It works for 7 days." : " They can join with this code once their phone number is added, or with the link."}`,
               code: created.access_code,
               link: created.invitation_url ?? undefined,
             }
@@ -388,7 +388,7 @@ function TeamSection() {
       setNotice({
         text:
           given.access_code_purpose === "reset"
-            ? `A code for ${member.user.full_name} to choose a new password. They open the Estock app, tap “I have a code”, and type their phone number, this code and a new password. It works until ${dateTime(given.access_code_expires_at)}.`
+            ? `A code for ${member.user.full_name} to choose a new password. They open the Suqe app, tap “I have a code”, and type their phone number, this code and a new password. It works until ${dateTime(given.access_code_expires_at)}.`
             : `A new code for ${member.user.full_name} to join. It works until ${dateTime(given.access_code_expires_at)}.`,
         code: given.access_code ?? undefined,
       });

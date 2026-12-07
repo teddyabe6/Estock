@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# One command to get Estock running for manual testing.
+# One command to get Suqe running for manual testing.
 #
 #   ./scripts/demo.sh
 #
@@ -268,7 +268,7 @@ fi
 
 cat <<BANNER
 
-$(bold "Estock is running")
+$(bold "Suqe is running")
 
   Web app       http://localhost:${WEB_PORT}
   API docs      http://localhost:${API_PORT}/docs

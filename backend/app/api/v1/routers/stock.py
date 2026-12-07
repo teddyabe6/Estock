@@ -261,7 +261,7 @@ def export_levels(
                 item.status,
             ]
         )
-    return csv_response(rows, f"estock-stock-{local_today(ctx.tenant.timezone).isoformat()}.csv")
+    return csv_response(rows, f"suqe-stock-{local_today(ctx.tenant.timezone).isoformat()}.csv")
 
 
 @router.get("/overview", response_model=StockOverviewOut)

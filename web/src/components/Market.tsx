@@ -59,7 +59,7 @@ export function MarketShell({
           </div>
         ) : null
       }
-      footer={<div>Marketplace by Estock</div>}
+      footer={<div>Marketplace by Suqe</div>}
     >
       {children}
     </PublicShell>

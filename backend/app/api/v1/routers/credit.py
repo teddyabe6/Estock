@@ -262,7 +262,7 @@ def export_transactions(
                 t.currency,
             ]
         )
-    return _csv_response(buffer, f"estock-{kind.value}s-{today.isoformat()}.csv")
+    return _csv_response(buffer, f"suqe-{kind.value}s-{today.isoformat()}.csv")
 
 
 def _csv_response(buffer: io.StringIO, filename: str) -> StreamingResponse:

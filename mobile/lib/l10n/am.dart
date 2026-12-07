@@ -24,8 +24,8 @@ const amharic = <String, String>{
       'ሱቅዎ በኪስዎ።',
   'Server':
       'ሰርቨር',
-  'Where Estock runs: the address its computer shows':
-      'Estock የሚሰራበት፦ ኮምፒውተሩ የሚያሳየው አድራሻ',
+  'Where Suqe runs: the address its computer shows':
+      'ሱቄ የሚሰራበት፦ ኮምፒውተሩ የሚያሳየው አድራሻ',
   'Enter the server address, like 192.168.1.20:8000':
       'የሰርቨሩን አድራሻ ያስገቡ፤ ለምሳሌ 192.168.1.20:8000',
   'Email':
@@ -44,10 +44,10 @@ const amharic = <String, String>{
       'ይግቡ',
   'Signing in needs a connection. After that you can keep working offline.':
       'ለመግባት ኢንተርኔት ያስፈልጋል። ከገቡ በኋላ ያለ ኢንተርኔትም መስራት ይችላሉ።',
-  'Could not reach {server}. Check the address, that Estock is running on that computer, and that this phone is on the same Wi-Fi.':
-      '{server} አልተገኘም። አድራሻውን ይፈትሹ። ኮምፒውተሩ ላይ Estock መከፈቱን፣ ስልኩም በዚያው Wi-Fi መሆኑን ይፈትሹ።',
-  'Could not reach {server}. Check the address (it usually ends in :8000), that Estock is running on that computer, and that this phone is on the same Wi-Fi.':
-      '{server} አልተገኘም። አድራሻው ብዙ ጊዜ በ:8000 ያበቃል። ኮምፒውተሩ ላይ Estock መከፈቱን፣ ስልኩም በዚያው Wi-Fi መሆኑን ይፈትሹ።',
+  'Could not reach {server}. Check the address, that Suqe is running on that computer, and that this phone is on the same Wi-Fi.':
+      '{server} አልተገኘም። አድራሻውን ይፈትሹ። ኮምፒውተሩ ላይ ሱቄ መከፈቱን፣ ስልኩም በዚያው Wi-Fi መሆኑን ይፈትሹ።',
+  'Could not reach {server}. Check the address (it usually ends in :8000), that Suqe is running on that computer, and that this phone is on the same Wi-Fi.':
+      '{server} አልተገኘም። አድራሻው ብዙ ጊዜ በ:8000 ያበቃል። ኮምፒውተሩ ላይ ሱቄ መከፈቱን፣ ስልኩም በዚያው Wi-Fi መሆኑን ይፈትሹ።',
 
   // ------------------------------------------------------------------ //
   // lib/screens/shell_screen.dart
@@ -1946,8 +1946,8 @@ const amharic = <String, String>{
       'የይለፍ ቃልዎን ረሱ?',
   'If you work in a shop: ask the owner for a new code, then tap “I have a code”.':
       'ሰራተኛ ከሆኑ፦ ከባለቤቱ አዲስ ኮድ ይጠይቁ። ከዚያ «ኮድ አለኝ» ይንኩ።',
-  'If you are the owner: with an email, open Estock on the web and choose “Forgot password”. Without one, call Estock support and they give you a code.':
-      'ባለቤት ከሆኑና ኢሜይል ካለዎት፦ በድረ-ገጹ «የይለፍ ቃል ረሳሁ» ይጫኑ። ኢሜይል ከሌለዎት ወደ Estock ይደውሉ፤ ኮድ ይሰጥዎታል።',
+  'If you are the owner: with an email, open Suqe on the web and choose “Forgot password”. Without one, call Suqe support and they give you a code.':
+      'ባለቤት ከሆኑና ኢሜይል ካለዎት፦ በድረ-ገጹ «የይለፍ ቃል ረሳሁ» ይጫኑ። ኢሜይል ከሌለዎት ወደ ሱቄ ይደውሉ፤ ኮድ ይሰጥዎታል።',
   'I have a code':
       'ኮድ አለኝ',
   'Open a new shop':
@@ -2008,8 +2008,8 @@ const amharic = <String, String>{
       'ሰራተኛ ይጨምሩ፣ ወይም የይለፍ ቃል ለረሳ ኮድ ይስጡ',
   'Staff needs a connection':
       'የሰራተኞች ዝርዝር ኢንተርኔት ያስፈልገዋል',
-  'Add a worker with their phone number. You get a 6-digit code to give them; they type it into Estock on their phone.':
-      'ሰራተኛን በስልክ ቁጥራቸው ይጨምሩ። ባለ 6 አሃዝ ኮድ ያገኛሉ፤ ኮዱን ይስጧቸው፣ እነሱም በስልካቸው Estock ውስጥ ይጽፉታል።',
+  'Add a worker with their phone number. You get a 6-digit code to give them; they type it into Suqe on their phone.':
+      'ሰራተኛን በስልክ ቁጥራቸው ይጨምሩ። ባለ 6 አሃዝ ኮድ ያገኛሉ፤ ኮዱን ይስጧቸው፣ እነሱም በስልካቸው ሱቄ ውስጥ ይጽፉታል።',
   'Add a worker':
       'ሰራተኛ ይጨምሩ',
   'People who work here':
@@ -2030,12 +2030,12 @@ const amharic = <String, String>{
       'ኮድ ለመስጠት ኢንተርኔት ያስፈልጋል።',
   'Give {name} this code':
       'ይህን ኮድ ለ{name} ይስጡ',
-  'On their phone they open Estock, tap “I have a code”, and type their phone number and this code. It works for 7 days.':
-      'በስልካቸው Estock ከፍተው «ኮድ አለኝ» ይነካሉ። ስልክ ቁጥራቸውንና ይህን ኮድ ይጽፋሉ። ለ7 ቀን ያገለግላል።',
-  'They open Estock, tap “I have a code”, type their phone number and this code, and choose a new password. It works until tomorrow.':
-      'Estock ከፍተው «ኮድ አለኝ» ይነካሉ። ስልክ ቁጥራቸውንና ይህን ኮድ ይጽፋሉ። አዲስ የይለፍ ቃል ይመርጣሉ። እስከ ነገ ያገለግላል።',
-  'Estock code for {shop}: {code}. Open Estock, tap “I have a code”, then type your phone number and this code.':
-      'የ{shop} Estock ኮድ፦ {code}። Estock ከፍተው «ኮድ አለኝ» ይንኩ። ስልክ ቁጥርዎንና ይህን ኮድ ይጻፉ።',
+  'On their phone they open Suqe, tap “I have a code”, and type their phone number and this code. It works for 7 days.':
+      'በስልካቸው ሱቄን ከፍተው «ኮድ አለኝ» ይነካሉ። ስልክ ቁጥራቸውንና ይህን ኮድ ይጽፋሉ። ለ7 ቀን ያገለግላል።',
+  'They open Suqe, tap “I have a code”, type their phone number and this code, and choose a new password. It works until tomorrow.':
+      'ሱቄን ከፍተው «ኮድ አለኝ» ይነካሉ። ስልክ ቁጥራቸውንና ይህን ኮድ ይጽፋሉ። አዲስ የይለፍ ቃል ይመርጣሉ። እስከ ነገ ያገለግላል።',
+  'Suqe code for {shop}: {code}. Open Suqe, tap “I have a code”, then type your phone number and this code.':
+      'የ{shop} ሱቄ ኮድ፦ {code}። ሱቄን ከፍተው «ኮድ አለኝ» ይንኩ። ስልክ ቁጥርዎንና ይህን ኮድ ይጻፉ።',
   'Copy the message':
       'መልዕክቱን ይቅዱ',
   'Copied. Paste it into a message to send it.':
@@ -2180,8 +2180,8 @@ const amharic = <String, String>{
       'የዋጋ ደንብ',
   'How much to add to the cost':
       'በግዢ ዋጋ ላይ ምን ያህል እንደሚጨመር',
-  'Estock suggests selling prices with this rule. You can still change any price.':
-      'Estock በዚህ ደንብ የመሸጫ ዋጋ ይጠቁማል። ማንኛውንም ዋጋ መቀየር ይችላሉ።',
+  'Suqe suggests selling prices with this rule. You can still change any price.':
+      'ሱቄ በዚህ ደንብ የመሸጫ ዋጋ ይጠቁማል። ማንኛውንም ዋጋ መቀየር ይችላሉ።',
   'Add a share of the cost':
       'በግዢ ዋጋው ላይ ይጨምሩ',
   'Cost 100, add 25%: sells for 125':
@@ -2259,11 +2259,11 @@ const amharic = <String, String>{
   // lib/screens/subscription_screen.dart
   // ------------------------------------------------------------------ //
   'Subscription':
-      'የEstock ክፍያ',
+      'የሱቄ ክፍያ',
   'Your plan, bills and what is owed':
       'ጥቅልዎ፣ ሂሳቦች እና ቀሪ ክፍያ',
-  'Your Estock':
-      'የእርስዎ Estock',
+  'Your Suqe plan':
+      'የሱቄ ጥቅልዎ',
   'On trial':
       'በሙከራ ላይ',
   'Active':
@@ -2476,6 +2476,9 @@ const amharic = <String, String>{
   // Who made a sale.
   'Sold by {name}':
       'የሸጠው፦ {name}',
+  // The app's own name.
+  'Suqe':
+      'ሱቄ',
   // Preparing a proforma on the phone.
   'New proforma':
       'አዲስ ፕሮፎርማ',

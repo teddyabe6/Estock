@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# Works out why you cannot reach Estock in your browser.
+# Works out why you cannot reach Suqe in your browser.
 #
 #   ./scripts/doctor.sh
 #

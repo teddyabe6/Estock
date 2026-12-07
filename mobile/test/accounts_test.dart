@@ -144,7 +144,7 @@ void main() {
 
       await press(tester, 'forgotPassword');
       expect(find.textContaining('ask the owner for a new code'), findsOneWidget);
-      expect(find.textContaining('call Estock support'), findsOneWidget);
+      expect(find.textContaining('call Suqe support'), findsOneWidget);
 
       await press(tester, 'forgotHaveCode');
       expect(find.byKey(const Key('joinCode')), findsOneWidget);

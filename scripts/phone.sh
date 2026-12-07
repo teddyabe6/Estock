@@ -71,7 +71,7 @@ say_address() { # addresses, one per line
   echo
   bold "On your phone"
   echo
-  info "Connect it to the same Wi-Fi as this computer, open Estock, and in the"
+  info "Connect it to the same Wi-Fi as this computer, open Suqe, and in the"
   info "Server box type:"
   echo
   if [ "$count" -eq 0 ]; then

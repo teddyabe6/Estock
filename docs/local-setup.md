@@ -1,4 +1,4 @@
-# Running Estock on your machine
+# Running Suqe on your machine
 
 For trying the product by hand: click through the web app, the shop floor
 screens on a phone-sized browser, and the public storefront, against a realistic
@@ -66,7 +66,7 @@ Every password is `demo-password-123`.
 | `manager@merkato-demo.et` | Operations for the Bole branch only |
 | `cashier@merkato-demo.et` | Sales only — no cost, no profit, no reports |
 | `store@merkato-demo.et` | Stock only — cannot record a sale |
-| `admin@estock.et` | Platform operator, at `/admin` (password `admin-password-123`) |
+| `admin@suqe.et` | Platform operator, at `/admin` (password `admin-password-123`) |
 
 Signing in as the cashier and then the owner is the quickest way to see the
 permission rules working: the cashier has no Reports tab and no profit figures
@@ -254,7 +254,7 @@ running the server. Nothing else is installed on the phone.
    type into the app. On WSL it also prints what to paste into PowerShell run
    as Administrator, so the phone can get through Windows to the server
    inside WSL — once, plus its first line again whenever WSL restarts.
-5. **On the phone**, on the same Wi-Fi: open Estock, type the address into
+5. **On the phone**, on the same Wi-Fi: open Suqe, type the address into
    **Server**, and sign in as `owner@merkato-demo.et` / `demo-password-123`.
 
 If the app says it could not reach the server:

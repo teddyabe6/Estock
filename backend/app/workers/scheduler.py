@@ -87,7 +87,7 @@ def run_daily_jobs(*, on: date | None = None) -> DailyRunResult:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Estock background job runner")
+    parser = argparse.ArgumentParser(description="Suqe background job runner")
     parser.add_argument(
         "--loop", action="store_true", help="keep running instead of exiting after one pass"
     )

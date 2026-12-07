@@ -2,7 +2,7 @@
 #
 # SessionStart hook for Claude Code on the web.
 #
-# Brings a fresh container to the point where every part of Estock can be run
+# Brings a fresh container to the point where every part of Suqe can be run
 # and tested straight away: Python deps, npm deps, the Flutter SDK, and a
 # running PostgreSQL with migrations applied and demo data loaded.
 #
@@ -195,7 +195,7 @@ write_env() {
 
 # --------------------------------------------------------------------------- #
 
-echo "Setting up Estock…"
+echo "Setting up Suqe…"
 failed=()
 
 setup_python        || failed+=("python")
@@ -208,9 +208,9 @@ write_env
 
 echo
 if [ ${#failed[@]} -eq 0 ]; then
-  echo "Estock is ready. Run 'make help' to see what you can do."
+  echo "Suqe is ready. Run 'make help' to see what you can do."
 else
-  echo "Estock is ready, except: ${failed[*]}"
+  echo "Suqe is ready, except: ${failed[*]}"
   echo "Everything else still works; see the warnings above."
 fi
 

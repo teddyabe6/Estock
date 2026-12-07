@@ -103,7 +103,7 @@ def sales_report_export(
     for row in service.sales_by_day(db, ctx, period_range, branches):
         rows.append([row["date"], row["sale_count"], row["total"], ctx.tenant.currency])
     return csv_response(
-        rows, f"estock-sales-{period_range.start.isoformat()}-{period_range.end.isoformat()}.csv"
+        rows, f"suqe-sales-{period_range.start.isoformat()}-{period_range.end.isoformat()}.csv"
     )
 
 

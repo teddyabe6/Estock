@@ -126,7 +126,7 @@ export function StorefrontShell({
               {shop.telegram_username ? ` · Telegram @${shop.telegram_username}` : ""}
             </div>
           )}
-          <div style={{ marginTop: 4 }}>Online shop by Estock</div>
+          <div style={{ marginTop: 4 }}>Online shop by Suqe</div>
         </>
       }
     >

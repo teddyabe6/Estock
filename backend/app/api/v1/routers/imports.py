@@ -63,7 +63,7 @@ def download_template(ctx: Ctx):
     return StreamingResponse(
         buffer,
         media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-        headers={"Content-Disposition": 'attachment; filename="estock-product-template.xlsx"'},
+        headers={"Content-Disposition": 'attachment; filename="suqe-product-template.xlsx"'},
     )
 
 

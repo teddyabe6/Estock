@@ -9,7 +9,7 @@ import '../widgets/common.dart';
 
 /// The shop's price rule: how much is added to what a thing cost (PRD 8.2).
 ///
-/// Estock suggests a selling price from it when stock arrives or a product
+/// Suqe suggests a selling price from it when stock arrives or a product
 /// is added; any price can still be changed by hand. A worked example under
 /// the numbers says what the percentage means in birr.
 class PricingScreen extends StatefulWidget {
@@ -147,7 +147,7 @@ class _PricingScreenState extends State<PricingScreen> {
                     padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
                     children: [
                       Text(
-                        tr('Estock suggests selling prices with this rule. You can still change any price.'),
+                        tr('Suqe suggests selling prices with this rule. You can still change any price.'),
                         style: theme.textTheme.bodyMedium?.copyWith(
                             color: theme.colorScheme.onSurfaceVariant),
                       ),

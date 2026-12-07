@@ -1,4 +1,4 @@
-# Estock — common tasks.
+# Suqe (ሱቄ) — common tasks.
 #
 # In Claude Code on the web, .claude/hooks/session-start.sh has already run
 # setup for you; go straight to `make api`, `make test` and so on.
@@ -24,7 +24,7 @@ export DATABASE_URL := $(DB_URL)
         build-web build-apk phone-apk docker clean
 
 help: ## Show this help
-	@echo "Estock — make targets"
+	@echo "Suqe — make targets"
 	@echo
 	@grep -hE '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) \
 	  | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-18s\033[0m %s\n", $$1, $$2}'

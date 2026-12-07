@@ -62,7 +62,7 @@ class EstockApp extends StatelessWidget {
         listenable: Listenable.merge([state.languageChanges, state.calendarChanges]),
         builder: (context, _) => MaterialApp(
         key: ValueKey('${state.language.name}/${state.calendar.name}'),
-        title: 'Estock',
+        title: state.language == AppLanguage.am ? 'ሱቄ' : 'Suqe',
         locale: state.language.locale,
         supportedLocales: [for (final each in AppLanguage.values) each.locale],
         localizationsDelegates: GlobalMaterialLocalizations.delegates,

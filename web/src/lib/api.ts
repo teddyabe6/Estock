@@ -1,5 +1,5 @@
 /**
- * Typed client for the Estock API.
+ * Typed client for the Suqe API.
  *
  * Business rules live in the backend; this client only carries the session
  * token and turns API errors into something the UI can show (PRD 18).
@@ -1115,7 +1115,7 @@ export const api = {
     ),
 
   // Import
-  importTemplate: () => download("/imports/template", "estock-product-template.xlsx"),
+  importTemplate: () => download("/imports/template", "suqe-product-template.xlsx"),
   importUpload: (file: File) => {
     const form = new FormData();
     form.append("file", file);
@@ -1169,7 +1169,7 @@ export const api = {
       method: "POST",
       body,
     }),
-  exportStock: () => download("/stock/levels/export", "estock-stock.csv"),
+  exportStock: () => download("/stock/levels/export", "suqe-stock.csv"),
   movements: (
     params: {
       product_id?: string;
@@ -1304,7 +1304,7 @@ export const api = {
   exportCredit: (kind: string, view: string, q?: string) =>
     download(
       `/credit/transactions/export${toQuery({ kind, view, q })}`,
-      `estock-${kind}s.csv`,
+      `suqe-${kind}s.csv`,
     ),
 
   // Online shop
@@ -1362,7 +1362,7 @@ export const api = {
   salesReport: (period: ReportPeriod, branchId?: string) =>
     request<SalesReport>(`/reports/sales${toQuery({ period, branch_id: branchId })}`),
   exportSalesReport: (period: ReportPeriod) =>
-    download(`/reports/sales/export?period=${period}`, "estock-sales.csv"),
+    download(`/reports/sales/export?period=${period}`, "suqe-sales.csv"),
   productReport: (period: ReportPeriod) => request<ProductReport>(`/reports/products?period=${period}`),
   branchReport: (period: ReportPeriod) => request<BranchReport>(`/reports/branches?period=${period}`),
   inventoryReport: () => request<InventoryReport>("/reports/inventory"),

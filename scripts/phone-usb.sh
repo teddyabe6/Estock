@@ -174,7 +174,7 @@ timeout "$ADB_WAIT" "$ADB" -s "$serial" reverse "tcp:${API_PORT}" "tcp:${API_POR
   || fail "could not connect the phone to the server through the cable (adb reverse)."
 
 model="$(timeout "$ADB_WAIT" "$ADB" -s "$serial" shell getprop ro.product.model 2>/dev/null | tr -d '\r')"
-bold "Running Estock on ${model:-the phone}"
+bold "Running Suqe on ${model:-the phone}"
 info "The phone reaches the server here through the cable, as 127.0.0.1:${API_PORT}."
 info "The first build takes several minutes; later ones are quick."
 info "Once it is running: r reloads after a change to the code, R restarts, q quits."

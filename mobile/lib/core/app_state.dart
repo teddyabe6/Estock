@@ -72,7 +72,7 @@ class AppState extends ChangeNotifier {
   }
 
   /// Whether this copy of the app was built without a server, so whoever
-  /// signs in says where it is: a phone trying Estock against a computer on
+  /// signs in says where it is: a phone trying Suqe against a computer on
   /// the same Wi-Fi.  A build for a shop names its server and never asks.
   final bool asksForServer;
 

@@ -5,7 +5,7 @@ import { SessionProvider } from "@/lib/session";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Estock",
+  title: "Suqe",
   description:
     "Shop management, inventory, sales, credit and online catalogue for Ethiopian businesses.",
 };

@@ -477,7 +477,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  session?.tenantName ?? 'Estock',
+                  session?.tenantName ?? tr('Suqe'),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: theme.textTheme.titleLarge?.copyWith(color: Colors.white),

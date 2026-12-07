@@ -36,7 +36,7 @@ void main() {
     await tester.pump();
 
     expect(find.byType(SignInScreen), findsOneWidget);
-    expect(find.text('Estock'), findsOneWidget);
+    expect(find.text('Suqe'), findsOneWidget);
   });
 
   testWidgets('sign-in validates before calling the API', (tester) async {

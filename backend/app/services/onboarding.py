@@ -294,7 +294,7 @@ class SetupStep:
 #: Why each first step matters, said the way a shopkeeper would say it.
 SETUP_WHY = {
     "business_profile": "Your phone and address go on your receipts, so customers can find you.",
-    "first_product": "Estock needs to know what you sell before it can sell it or count it.",
+    "first_product": "Suqe needs to know what you sell before it can sell it or count it.",
     "first_customer": "Save the people who buy on credit, so you know who owes you.",
     "pricing_rule": "Say how much you add to the cost, and prices are worked out for you.",
     "first_sale": "Each sale takes goods off your stock and counts the money.",
@@ -488,7 +488,7 @@ def invite_user(
 
         send_email(
             to=email,
-            subject=f"You have been invited to {ctx.tenant.name} on Estock",
+            subject=f"You have been invited to {ctx.tenant.name} on Suqe",
             body=(
                 f"Hello {full_name.strip()},\n\n{ctx.user.full_name} has invited you to work in "
                 f"{ctx.tenant.name} as {role.label}. Open this link to accept:\n\n"
@@ -598,7 +598,7 @@ def support_reset_code(
     """A code for an owner who forgot their password and has no email.
 
     Nobody inside a business may reset an owner, and there is no text
-    message to send, so this is the owner's way back in: they call Estock
+    message to send, so this is the owner's way back in: they call Suqe
     support, who check it is them and read them the code.  Only for an
     active owner of this business, found by the phone number they sign in
     with; the reason is kept in the business's audit log, and the code
@@ -632,7 +632,7 @@ def support_reset_code(
         actor_label=admin_label,
         entity_type="tenant_membership",
         entity_id=membership.id,
-        summary=f"Estock support gave {membership.user.full_name} a code to reset their password",
+        summary=f"Suqe support gave {membership.user.full_name} a code to reset their password",
         payload={"reason": reason},
     )
     db.flush()
@@ -781,7 +781,7 @@ def request_password_reset(db: Session, *, email: str) -> User | None:
     link = f"{settings.public_base_url}/reset-password?token={user.password_reset_token}"
     send_email(
         to=user.email,
-        subject="Reset your Estock password",
+        subject="Reset your Suqe password",
         body=(
             f"Hello {user.full_name},\n\nUse this link to choose a new password. It works "
             f"once and expires in {settings.password_reset_ttl_minutes} minutes.\n\n{link}\n\n"
