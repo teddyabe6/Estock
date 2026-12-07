@@ -6,7 +6,8 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 
-import { NavIcon } from "@/components/NavIcons";
+import { BrandLockup } from "@/components/Brand";
+import { NavIcon, type NavIconName } from "@/components/NavIcons";
 import { getAdminToken } from "@/lib/admin";
 import { api } from "@/lib/api";
 import { useSession } from "@/lib/session";
@@ -34,6 +35,21 @@ const NAV = [
 
 /** Routes reached from More, so the More tab stays highlighted while on them. */
 const MORE_ROUTES = ["/more", "/credit", "/contacts", "/notifications", "/settings"];
+
+/**
+ * A desktop has the room the tabs do not: its sidebar lists every section,
+ * so Credit and Customers are a click away rather than behind More.
+ */
+const SIDE: { href: string; label: string; icon: NavIconName; can: string[] }[] = [
+  { href: "/", label: "Home", icon: "home", can: [] },
+  { href: "/sales", label: "Sales", icon: "sales", can: ["sale:view"] },
+  { href: "/products", label: "Products", icon: "products", can: ["product:view"] },
+  { href: "/stock", label: "Stock", icon: "stock", can: ["stock:view"] },
+  { href: "/shop", label: "Online shop", icon: "shop", can: ["shop:view"] },
+  { href: "/contacts", label: "Customers & suppliers", icon: "customers", can: ["customer:view", "supplier:view"] },
+  { href: "/credit", label: "Credit", icon: "credit", can: ["credit:view"] },
+  { href: "/reports", label: "Reports", icon: "reports", can: ["report:sales"] },
+];
 
 export function AppShell({ children }: { children: ReactNode }) {
   const { session, loading, signOut, can } = useSession();
@@ -101,72 +117,117 @@ export function AppShell({ children }: { children: ReactNode }) {
     return pathname.startsWith(href);
   };
 
+  const sideItems = SIDE.filter((item) => item.can.length === 0 || item.can.some((p) => can(p)));
+  const onPage = (href: string) => (href === "/" ? pathname === "/" : pathname.startsWith(href));
+
   return (
-    <div className="shell has-tabbar">
-      <header className="topbar">
-        <Link href="/" className="brand">
-          {session.tenant_name}
+    <div className="shell has-tabbar has-sidebar">
+      <aside className="sidebar">
+        <Link href="/" className="side-brand" aria-label="ሱቄ (Suqe) — Home">
+          <BrandLockup size={36} />
         </Link>
-        <div className="row">
+        {can("sale:create") && (
           <Link
-            href="/notifications"
-            className="bell"
-            aria-label={unread ? `${unread} unread notifications` : "Notifications"}
+            href="/sales/new"
+            className="side-new"
+            aria-current={pathname === "/sales/new" ? "page" : undefined}
           >
-            <span aria-hidden>🔔</span>
-            {unread > 0 && <span className="bell-count">{unread > 99 ? "99+" : unread}</span>}
+            <NavIcon name="plus" />
+            <span>New sale</span>
           </Link>
-          {isOperator && (
-            <Link href="/admin" className="btn secondary console-link">
-              Console
+        )}
+        <nav className="side-nav" aria-label="Sections">
+          {sideItems.map((item) => (
+            <Link
+              key={item.href}
+              href={item.href}
+              aria-current={onPage(item.href) && pathname !== "/sales/new" ? "page" : undefined}
+            >
+              <NavIcon name={item.icon} />
+              <span>{item.label}</span>
+            </Link>
+          ))}
+          <div className="side-rule" role="separator" />
+          <Link href="/notifications" aria-current={onPage("/notifications") ? "page" : undefined}>
+            <NavIcon name="bell" />
+            <span>Notifications</span>
+            {unread > 0 && <span className="side-count">{unread > 99 ? "99+" : unread}</span>}
+          </Link>
+          {can("business:view") && (
+            <Link href="/settings" aria-current={onPage("/settings") ? "page" : undefined}>
+              <NavIcon name="settings" />
+              <span>Settings</span>
             </Link>
           )}
-          <div className="who">
-            {session.user.full_name}
-            <br />
-            <span className="muted">
-              {session.is_support ? "support (read-only)" : session.role.replace("_", " ")}
-            </span>
-          </div>
-          <button type="button" className="secondary" onClick={signOut}>
-            Sign out
-          </button>
-        </div>
-      </header>
+        </nav>
+      </aside>
 
-      <nav className="nav tabbar" aria-label="Primary">
-        {items.map((item) => (
-          <Link
-            key={item.href}
-            href={item.href}
-            data-phone={item.phone ? "yes" : "no"}
-            aria-current={isCurrent(item.href) ? "page" : undefined}
-          >
-            <NavIcon name={item.icon} />
-            <span>{item.label}</span>
+      <div className="shell-main">
+        <header className="topbar">
+          <Link href="/" className="brand">
+            {session.tenant_name}
           </Link>
-        ))}
-      </nav>
-
-      {session.is_support && (
-        <div style={{ padding: "0 var(--gutter)", marginTop: 12 }}>
-          <div className="alert warn" role="status">
-            Platform support session: you can look at this business but not change anything.
-            The access is recorded in the business&apos;s audit log.
+          <div className="row">
+            <Link
+              href="/notifications"
+              className="bell"
+              aria-label={unread ? `${unread} unread notifications` : "Notifications"}
+            >
+              <span aria-hidden>🔔</span>
+              {unread > 0 && <span className="bell-count">{unread > 99 ? "99+" : unread}</span>}
+            </Link>
+            {isOperator && (
+              <Link href="/admin" className="btn secondary console-link">
+                Console
+              </Link>
+            )}
+            <div className="who">
+              {session.user.full_name}
+              <br />
+              <span className="muted">
+                {session.is_support ? "support (read-only)" : session.role.replace("_", " ")}
+              </span>
+            </div>
+            <button type="button" className="secondary" onClick={signOut}>
+              Sign out
+            </button>
           </div>
-        </div>
-      )}
+        </header>
 
-      {session.subscription.read_only && (
-        <div style={{ padding: "0 var(--gutter)", marginTop: 12 }}>
-          <div className="alert warn" role="status">
-            {session.subscription.message ??
-              "This account is read-only. Your data is safe — subscribe to record new transactions."}
+        <nav className="nav tabbar" aria-label="Primary">
+          {items.map((item) => (
+            <Link
+              key={item.href}
+              href={item.href}
+              data-phone={item.phone ? "yes" : "no"}
+              aria-current={isCurrent(item.href) ? "page" : undefined}
+            >
+              <NavIcon name={item.icon} />
+              <span>{item.label}</span>
+            </Link>
+          ))}
+        </nav>
+
+        {session.is_support && (
+          <div style={{ padding: "0 var(--gutter)", marginTop: 12 }}>
+            <div className="alert warn" role="status">
+              Platform support session: you can look at this business but not change anything.
+              The access is recorded in the business&apos;s audit log.
+            </div>
           </div>
-        </div>
-      )}
+        )}
 
-      <main>{children}</main>
+        {session.subscription.read_only && (
+          <div style={{ padding: "0 var(--gutter)", marginTop: 12 }}>
+            <div className="alert warn" role="status">
+              {session.subscription.message ??
+                "This account is read-only. Your data is safe — subscribe to record new transactions."}
+            </div>
+          </div>
+        )}
+
+        <main>{children}</main>
+      </div>
     </div>
   );
 }

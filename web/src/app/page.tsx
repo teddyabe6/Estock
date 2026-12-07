@@ -46,7 +46,7 @@ function Home() {
         subtitle={data ? `Today, ${shortDate(data.date)}` : "Loading…"}
         actions={
           session?.permissions.includes("sale:create") ? (
-            <Link href="/sales/new">
+            <Link href="/sales/new" className="sidebar-has-it">
               <button type="button">New sale</button>
             </Link>
           ) : null

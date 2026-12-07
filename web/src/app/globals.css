@@ -25,6 +25,12 @@
   --content-width: 1500px;
   --shadow: 0 1px 2px rgba(16, 24, 40, 0.06), 0 1px 3px rgba(16, 24, 40, 0.1);
   --gutter: 16px;
+  /* Text on a --brand or --danger fill: white here, near-black in the dark
+     theme, whose brighter fills would leave white text hard to read. */
+  --on-brand: #ffffff;
+  --on-danger: #ffffff;
+  /* ሱቄ's amber, from the mark. */
+  --amber: #fbbf24;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -45,7 +51,30 @@
     --danger: #f87171;
     --danger-tint: #3a1a18;
     --shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+    --on-brand: #04211e;
+    --on-danger: #2a0b09;
   }
+}
+
+/* Amharic in the same letters on every computer, rather than whatever the
+   system has — or empty boxes, on some. Only the Ethiopic letters are in
+   these files, so a page with no Amharic on it never downloads them. */
+@font-face {
+  font-family: "Noto Sans Ethiopic";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/NotoSansEthiopic-Regular.woff2") format("woff2");
+  unicode-range: U+1200-139F, U+2D80-2DDF, U+AB00-AB2F, U+1E7E0-1E7FF;
+}
+
+@font-face {
+  font-family: "Noto Sans Ethiopic";
+  font-style: normal;
+  font-weight: 600 800;
+  font-display: swap;
+  src: url("/fonts/NotoSansEthiopic-Bold.woff2") format("woff2");
+  unicode-range: U+1200-139F, U+2D80-2DDF, U+AB00-AB2F, U+1E7E0-1E7FF;
 }
 
 * {
@@ -601,6 +630,14 @@ tfoot th {
     white-space: normal;
   }
 
+  /* A column narrowed for its input — the till's quantity, a delivery's
+     cost — sets its width on the cell itself. Stacked, that width would be
+     the whole row's, leaving the input no room beside its name; only
+     !important outranks a style written on the element. */
+  table[data-stacked] td[style*="width"] {
+    width: 100% !important;
+  }
+
   /* A cell with nothing in it is a label and a blank — worse than silence,
      because it reads as missing rather than as not applicable. */
   table[data-stacked] td:empty {
@@ -706,7 +743,7 @@ button {
   border-radius: var(--radius-sm);
   border: 1px solid transparent;
   background: var(--brand);
-  color: #fff;
+  color: var(--on-brand);
   cursor: pointer;
 }
 
@@ -886,7 +923,7 @@ button.link:hover:not(:disabled) {
   padding: 0 5px;
   border-radius: 999px;
   background: var(--danger);
-  color: #fff;
+  color: var(--on-danger);
   font-size: 0.7rem;
   font-weight: 700;
   line-height: 18px;
@@ -1113,7 +1150,7 @@ button.link:hover:not(:disabled) {
   padding: 1px 6px;
   border-radius: 999px;
   background: var(--brand);
-  color: #fff;
+  color: var(--on-brand);
   font-size: 0.78rem;
   text-align: center;
 }
@@ -1337,7 +1374,7 @@ button.link:hover:not(:disabled) {
   padding: 9px 16px;
   border-radius: var(--radius-sm);
   background: var(--brand);
-  color: #fff;
+  color: var(--on-brand);
   font-weight: 600;
   text-decoration: none;
   border: 1px solid transparent;
@@ -1478,7 +1515,7 @@ ul.basket-lines {
 .chip.active {
   background: var(--brand);
   border-color: var(--brand);
-  color: #fff;
+  color: var(--on-brand);
 }
 
 /* The marketplace's one search box, which is the whole width of the page. */
@@ -2200,8 +2237,12 @@ th .sort:hover .arrow,
   background: var(--surface-muted);
 }
 
+/* When the row is short of room the details give way first: the name is
+   what somebody is looking for, so it keeps its whole width — short of the
+   room the Add needs — and only a name longer than that is cut. */
 .pick-name {
-  flex: 0 1 auto;
+  flex: 0 0 auto;
+  max-width: calc(100% - 72px);
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -2232,5 +2273,350 @@ th .sort:hover .arrow,
 
 .pick:hover .pick-action {
   background: var(--brand);
-  color: #fff;
+  color: var(--on-brand);
+}
+
+/* --------------------------------------------------------------------------
+   ሱቄ on a computer.
+
+   The brand: the mark and the name, in the sidebar and beside sign-in.
+   The sidebar: every section one click away on a wide screen, in place of the
+   tab bar, which is a phone's and a tablet's.
+   The till: finding on the left, the cart and the money on the right.
+   -------------------------------------------------------------------------- */
+
+.brand-lockup {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--text);
+}
+
+.brand-mark {
+  display: block;
+  flex: none;
+}
+
+.brand-words {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.05;
+}
+
+.brand-name {
+  font-size: 1.35rem;
+  font-weight: 700;
+}
+
+.brand-latin {
+  font-size: 0.66rem;
+  font-weight: 650;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+/* The shell is a column of bars and the page until there is room beside it:
+   from 1180px, measured as the width at which every list still fits as a
+   table with the sidebar beside it, rather than folding into cards. */
+.sidebar {
+  display: none;
+}
+
+.shell-main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+@media (min-width: 1180px) {
+  .shell.has-sidebar {
+    flex-direction: row;
+  }
+
+  .shell.has-sidebar .sidebar {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    flex: none;
+    width: 244px;
+    /* It stays put while the page scrolls past it, and scrolls on its own on
+       a screen too short for all of it. */
+    position: sticky;
+    top: 0;
+    align-self: flex-start;
+    height: 100vh;
+    overflow-y: auto;
+    padding: 16px 12px 20px;
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+  }
+
+  /* The sidebar has every tab, and the notifications with their count. */
+  .shell.has-sidebar .nav.tabbar,
+  .shell.has-sidebar .topbar .bell {
+    display: none;
+  }
+}
+
+.side-brand {
+  display: block;
+  padding: 4px 8px;
+  border-radius: var(--radius);
+}
+
+.side-brand:hover {
+  text-decoration: none;
+  background: var(--surface-muted);
+}
+
+/* The one thing a shop does all day, so it stands apart from the list. */
+.side-new {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 14px;
+  border-radius: var(--radius);
+  background: var(--brand);
+  color: var(--on-brand);
+  font-weight: 650;
+  box-shadow: var(--shadow);
+}
+
+.side-new:hover {
+  background: var(--brand-strong);
+  text-decoration: none;
+}
+
+.side-new svg {
+  width: 20px;
+  height: 20px;
+}
+
+/* On the till itself, a ring says so: none of the sections below is lit. */
+.side-new[aria-current="page"] {
+  box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--brand);
+}
+
+@media (min-width: 1180px) {
+  /* A page's own shortcut to something the sidebar already offers. */
+  .shell.has-sidebar .sidebar-has-it {
+    display: none;
+  }
+}
+
+.side-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.side-nav a {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 40px;
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  color: var(--text-muted);
+  font-size: 0.93rem;
+  font-weight: 500;
+}
+
+.side-nav a:hover {
+  background: var(--surface-muted);
+  color: var(--text);
+  text-decoration: none;
+}
+
+.side-nav a[aria-current="page"] {
+  background: var(--brand-tint);
+  color: var(--brand-strong);
+  font-weight: 600;
+}
+
+.side-nav svg {
+  flex: none;
+  width: 20px;
+  height: 20px;
+}
+
+.side-count {
+  margin-left: auto;
+  min-width: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--danger);
+  color: var(--on-danger);
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 20px;
+  text-align: center;
+}
+
+.side-rule {
+  height: 1px;
+  margin: 8px 12px;
+  background: var(--border);
+}
+
+/* ---------- Before signing in ---------- */
+
+.auth-frame {
+  min-height: 100vh;
+}
+
+.auth-brand {
+  display: none;
+}
+
+.auth-side {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 7vh var(--gutter) 48px;
+}
+
+/* On a phone the name sits over the form. */
+.auth-compact {
+  margin-bottom: 20px;
+}
+
+.auth-side .auth {
+  width: 100%;
+  margin: 0;
+  padding: 0;
+}
+
+@media (min-width: 1024px) {
+  .auth-frame {
+    display: grid;
+    grid-template-columns: minmax(400px, 44%) minmax(0, 1fr);
+  }
+
+  .auth-brand {
+    display: flex;
+    align-items: center;
+    /* Stays in view down a long form, such as opening a shop. */
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    padding: 56px clamp(40px, 6vw, 96px);
+    background:
+      radial-gradient(circle at 85% 10%, rgba(255, 255, 255, 0.09), transparent 45%),
+      linear-gradient(155deg, #0f766e 0%, #0b5a54 55%, #083f3b 100%);
+    color: #ffffff;
+    overflow: hidden;
+  }
+
+  .auth-side {
+    justify-content: center;
+    padding: 48px var(--gutter);
+  }
+
+  .auth-compact {
+    display: none;
+  }
+}
+
+@media (min-width: 1024px) and (prefers-color-scheme: dark) {
+  .auth-brand {
+    background:
+      radial-gradient(circle at 85% 10%, rgba(255, 255, 255, 0.05), transparent 45%),
+      linear-gradient(155deg, #0c4f49 0%, #093a36 55%, #062724 100%);
+  }
+}
+
+.auth-brand-inner {
+  max-width: 460px;
+}
+
+.auth-lockup {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  margin-bottom: 40px;
+}
+
+.auth-lockup .name {
+  display: block;
+  font-size: 2.6rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.auth-lockup .latin {
+  display: block;
+  margin-top: 6px;
+  font-size: 0.85rem;
+  font-weight: 650;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.72);
+}
+
+.auth-pitch {
+  margin: 0 0 8px;
+  font-size: 2rem;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.auth-pitch-en {
+  margin: 0 0 32px;
+  font-size: 1.05rem;
+  color: rgba(255, 255, 255, 0.8);
+}
+
+.auth-points {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 12px;
+}
+
+.auth-points li {
+  display: flex;
+  gap: 12px;
+  align-items: baseline;
+  color: rgba(255, 255, 255, 0.92);
+}
+
+.auth-points li::before {
+  content: "✓";
+  flex: none;
+  color: var(--amber);
+  font-weight: 700;
+}
+
+/* ---------- The till ---------- */
+
+/* The cart is a card inside the form, so it does not get the gap one card
+   leaves after another; it needs its own. */
+.pos-till {
+  margin-top: 14px;
+}
+
+/* From 1280px, where the cart beside the search still has room for a
+   product's name on one line. */
+@media (min-width: 1280px) {
+  .pos {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    gap: 20px;
+    align-items: start;
+  }
+
+  /* The search stays in reach while a long cart scrolls. */
+  .pos-find {
+    position: sticky;
+    top: 84px;
+  }
+
+  .pos-till {
+    margin-top: 0;
+  }
 }

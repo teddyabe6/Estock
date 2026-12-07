@@ -245,269 +245,273 @@ function NewSale() {
         </Alert>
       ))}
 
-      <div className="card">
-        <Field label="Find a product" hint="name, or scan a barcode">
-          <input
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            onKeyDown={(e) => {
-              // A barcode scanner types fast and ends with Enter.
-              if (e.key === "Enter" && search.trim()) {
-                e.preventDefault();
-                void scanBarcode(search.trim());
-              }
-            }}
-            placeholder="Start typing or scan…"
-            autoFocus
-          />
-        </Field>
+      {/* Side by side on a wide screen: finding on the left, the cart and the
+          money on the right, so neither scrolls the other out of sight. */}
+      <div className="pos">
+        <div className="card pos-find">
+          <Field label="Find a product" hint="name, or scan a barcode">
+            <input
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              onKeyDown={(e) => {
+                // A barcode scanner types fast and ends with Enter.
+                if (e.key === "Enter" && search.trim()) {
+                  e.preventDefault();
+                  void scanBarcode(search.trim());
+                }
+              }}
+              placeholder="Start typing or scan…"
+              autoFocus
+            />
+          </Field>
 
-        {search && results.length > 0 && (
-          <PickList>
-            {results.slice(0, 8).map((product) => (
-              <Pick
-                key={product.id}
-                onPick={() => addProduct(product)}
-                name={product.name}
-                meta={[
-                  money(product.variants[0]?.selling_price, currency),
-                  product.track_stock ? `${product.quantity_on_hand ?? "0"} on hand` : null,
-                ]
-                  .filter(Boolean)
-                  .join(" · ")}
-              />
-            ))}
-          </PickList>
-        )}
-      </div>
-
-      <form onSubmit={submit}>
-        <div className="card">
-          <div className="card-title">Cart</div>
-          {cart.length === 0 ? (
-            <Empty title="Nothing added yet">
-              <p>Search above, or scan a barcode.</p>
-            </Empty>
-          ) : (
-            <div className="table-wrap">
-              <table>
-                <thead>
-                  <tr>
-                    <th>Item</th>
-                    <th className="num">Price</th>
-                    <th className="num">Qty</th>
-                    <th className="num">Total</th>
-                    <th />
-                  </tr>
-                </thead>
-                <tbody>
-                  {cart.map((line) => (
-                    <tr key={line.variantId}>
-                      <td>
-                        {line.name}
-                        {line.available !== null && line.quantity > line.available && (
-                          <>
-                            {" "}
-                            <span className="badge danger">only {line.available} in stock</span>
-                          </>
-                        )}
-                      </td>
-                      <td className="num">{money(line.unitPrice, currency)}</td>
-                      <td className="num" style={{ width: 90 }}>
-                        <input
-                          type="number"
-                          min="0.001"
-                          step="any"
-                          value={line.quantity}
-                          onChange={(e) =>
-                            setCart((lines) =>
-                              lines.map((item) =>
-                                item.variantId === line.variantId
-                                  ? { ...item, quantity: Number(e.target.value) }
-                                  : item,
-                              ),
-                            )
-                          }
-                          style={{ textAlign: "right" }}
-                        />
-                      </td>
-                      <td className="num">{money(line.unitPrice * line.quantity, currency)}</td>
-                      <td className="num">
-                        <button
-                          type="button"
-                          className="link"
-                          onClick={() =>
-                            setCart((lines) => lines.filter((item) => item.variantId !== line.variantId))
-                          }
-                        >
-                          Remove
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+          {search && results.length > 0 && (
+            <PickList>
+              {results.slice(0, 8).map((product) => (
+                <Pick
+                  key={product.id}
+                  onPick={() => addProduct(product)}
+                  name={product.name}
+                  meta={[
+                    money(product.variants[0]?.selling_price, currency),
+                    product.track_stock ? `${product.quantity_on_hand ?? "0"} on hand` : null,
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
+                />
+              ))}
+            </PickList>
           )}
         </div>
 
-        {cart.length > 0 && (
+        <form onSubmit={submit} className="pos-till">
           <div className="card">
-            <div className="card-title">Payment</div>
-            <div className="grid">
-              {branches.length > 1 && (
-                <Field label="Branch">
-                  <select value={branchId} onChange={(e) => setBranchId(e.target.value)}>
-                    {branches.map((branch) => (
-                      <option key={branch.id} value={branch.id}>
-                        {branch.name}
-                      </option>
+            <div className="card-title">Cart</div>
+            {cart.length === 0 ? (
+              <Empty title="Nothing added yet">
+                <p>Find a product by its name, or scan its barcode.</p>
+              </Empty>
+            ) : (
+              <div className="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Item</th>
+                      <th className="num">Price</th>
+                      <th className="num">Qty</th>
+                      <th className="num">Total</th>
+                      <th />
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {cart.map((line) => (
+                      <tr key={line.variantId}>
+                        <td>
+                          {line.name}
+                          {line.available !== null && line.quantity > line.available && (
+                            <>
+                              {" "}
+                              <span className="badge danger">only {line.available} in stock</span>
+                            </>
+                          )}
+                        </td>
+                        <td className="num">{money(line.unitPrice, currency)}</td>
+                        <td className="num" style={{ width: 90 }}>
+                          <input
+                            type="number"
+                            min="0.001"
+                            step="any"
+                            value={line.quantity}
+                            onChange={(e) =>
+                              setCart((lines) =>
+                                lines.map((item) =>
+                                  item.variantId === line.variantId
+                                    ? { ...item, quantity: Number(e.target.value) }
+                                    : item,
+                                ),
+                              )
+                            }
+                            style={{ textAlign: "right" }}
+                          />
+                        </td>
+                        <td className="num">{money(line.unitPrice * line.quantity, currency)}</td>
+                        <td className="num">
+                          <button
+                            type="button"
+                            className="link"
+                            onClick={() =>
+                              setCart((lines) => lines.filter((item) => item.variantId !== line.variantId))
+                            }
+                          >
+                            Remove
+                          </button>
+                        </td>
+                      </tr>
                     ))}
-                  </select>
-                </Field>
-              )}
-              <Field label="Method">
-                <select value={method} onChange={(e) => setMethod(e.target.value)}>
-                  {PAYMENT_METHODS.map((option) => (
-                    <option key={option.value} value={option.value}>
-                      {option.label}
-                    </option>
-                  ))}
-                </select>
-              </Field>
-              <Field label="Amount received" hint="lower it to sell on credit">
-                <input value={amountPaid} onChange={(e) => setAmountPaid(e.target.value)} inputMode="decimal" />
-              </Field>
-              <Field label="Customer" hint={balance > 0 ? "required for credit" : "optional"}>
-                <select
-                  value={customerId}
-                  onChange={(e) => {
-                    if (e.target.value === "__new__") {
-                      setAddingCustomer(true);
-                    } else {
-                      setCustomerId(e.target.value);
-                    }
-                  }}
-                  required={balance > 0}
-                >
-                  <option value="">{walkIn?.name ?? "Walk-in customer"}</option>
-                  {customers.filter((customer) => !customer.is_walk_in).map((customer) => (
-                    <option key={customer.id} value={customer.id}>
-                      {customer.name}
-                      {customer.phone ? ` · ${customer.phone}` : ""}
-                    </option>
-                  ))}
-                  {can("customer:manage") && <option value="__new__">+ New customer…</option>}
-                </select>
-              </Field>
-              {balance > 0 && (
-                <>
-                  <Field label="Payment due" hint="optional">
-                    <select value={duePreset} onChange={(e) => setDuePreset(e.target.value)}>
-                      {DUE_PRESETS.map((option) => (
-                        <option key={option.value} value={option.value}>
-                          {option.label}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+
+          {cart.length > 0 && (
+            <div className="card">
+              <div className="card-title">Payment</div>
+              <div className="grid">
+                {branches.length > 1 && (
+                  <Field label="Branch">
+                    <select value={branchId} onChange={(e) => setBranchId(e.target.value)}>
+                      {branches.map((branch) => (
+                        <option key={branch.id} value={branch.id}>
+                          {branch.name}
                         </option>
                       ))}
                     </select>
                   </Field>
-                  <Field label="Agreement" hint="optional">
-                    <input
-                      value={creditNote}
-                      onChange={(e) => setCreditNote(e.target.value)}
-                      placeholder="e.g. pays after delivery"
-                    />
-                  </Field>
-                </>
+                )}
+                <Field label="Method">
+                  <select value={method} onChange={(e) => setMethod(e.target.value)}>
+                    {PAYMENT_METHODS.map((option) => (
+                      <option key={option.value} value={option.value}>
+                        {option.label}
+                      </option>
+                    ))}
+                  </select>
+                </Field>
+                <Field label="Amount received" hint="lower it to sell on credit">
+                  <input value={amountPaid} onChange={(e) => setAmountPaid(e.target.value)} inputMode="decimal" />
+                </Field>
+                <Field label="Customer" hint={balance > 0 ? "required for credit" : "optional"}>
+                  <select
+                    value={customerId}
+                    onChange={(e) => {
+                      if (e.target.value === "__new__") {
+                        setAddingCustomer(true);
+                      } else {
+                        setCustomerId(e.target.value);
+                      }
+                    }}
+                    required={balance > 0}
+                  >
+                    <option value="">{walkIn?.name ?? "Walk-in customer"}</option>
+                    {customers.filter((customer) => !customer.is_walk_in).map((customer) => (
+                      <option key={customer.id} value={customer.id}>
+                        {customer.name}
+                        {customer.phone ? ` · ${customer.phone}` : ""}
+                      </option>
+                    ))}
+                    {can("customer:manage") && <option value="__new__">+ New customer…</option>}
+                  </select>
+                </Field>
+                {balance > 0 && (
+                  <>
+                    <Field label="Payment due" hint="optional">
+                      <select value={duePreset} onChange={(e) => setDuePreset(e.target.value)}>
+                        {DUE_PRESETS.map((option) => (
+                          <option key={option.value} value={option.value}>
+                            {option.label}
+                          </option>
+                        ))}
+                      </select>
+                    </Field>
+                    <Field label="Agreement" hint="optional">
+                      <input
+                        value={creditNote}
+                        onChange={(e) => setCreditNote(e.target.value)}
+                        placeholder="e.g. pays after delivery"
+                      />
+                    </Field>
+                  </>
+                )}
+              </div>
+
+              {addingCustomer && (
+                <QuickCustomer
+                  onDone={(customer) => {
+                    setAddingCustomer(false);
+                    if (customer) {
+                      setCustomers((all) =>
+                        [...all, customer].sort((a, b) => a.name.localeCompare(b.name)),
+                      );
+                      setCustomerId(customer.id);
+                    }
+                  }}
+                />
               )}
-            </div>
 
-            {addingCustomer && (
-              <QuickCustomer
-                onDone={(customer) => {
-                  setAddingCustomer(false);
-                  if (customer) {
-                    setCustomers((all) =>
-                      [...all, customer].sort((a, b) => a.name.localeCompare(b.name)),
-                    );
-                    setCustomerId(customer.id);
-                  }
-                }}
-              />
-            )}
-
-            <div className="grid" style={{ marginTop: 6 }}>
-              <div className="stat">
-                <div className="label">Total</div>
-                <div className="value">{money(total, currency)}</div>
+              <div className="grid" style={{ marginTop: 6 }}>
+                <div className="stat">
+                  <div className="label">Total</div>
+                  <div className="value">{money(total, currency)}</div>
+                </div>
+                <div className={balance > 0 ? "stat is-warn" : "stat"}>
+                  <div className="label">{balance > 0 ? "On credit" : "Change due"}</div>
+                  <div className="value">{money(balance > 0 ? balance : paid - total, currency)}</div>
+                  {balance > 0 && !duePreset && (
+                    <div className="note">No due date: stays outstanding, never marked overdue.</div>
+                  )}
+                  {balance > 0 && duePreset && (
+                    <div className="note">A reminder is scheduled for staff. Nothing is sent to the customer.</div>
+                  )}
+                </div>
               </div>
-              <div className={balance > 0 ? "stat is-warn" : "stat"}>
-                <div className="label">{balance > 0 ? "On credit" : "Change due"}</div>
-                <div className="value">{money(balance > 0 ? balance : paid - total, currency)}</div>
-                {balance > 0 && !duePreset && (
-                  <div className="note">No due date: stays outstanding, never marked overdue.</div>
-                )}
-                {balance > 0 && duePreset && (
-                  <div className="note">A reminder is scheduled for staff. Nothing is sent to the customer.</div>
-                )}
-              </div>
+
+              <button type="submit" disabled={busy} style={{ marginTop: 10 }}>
+                {busy ? "Recording…" : `Complete sale · ${money(total, currency)}`}
+              </button>
             </div>
-
-            <button type="submit" disabled={busy} style={{ marginTop: 10 }}>
-              {busy ? "Recording…" : `Complete sale · ${money(total, currency)}`}
-            </button>
-          </div>
-        )}
-      </form>
-    </>
-  );
-}
-
-/** Name and phone are enough for a walk-in who wants credit (PRD 12). */
-function QuickCustomer({ onDone }: { onDone: (customer: Customer | null) => void }) {
-  const [name, setName] = useState("");
-  const [phone, setPhone] = useState("");
-  const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-
-  async function save() {
-    if (!name.trim()) return;
-    setBusy(true);
-    setError(null);
-    try {
-      const customer = await api.createCustomer({ name: name.trim(), phone: phone || undefined });
-      onDone(customer);
-    } catch (cause) {
-      setError(describeError(cause, "Could not save the customer"));
-    } finally {
-      setBusy(false);
-    }
+          )}
+        </form>
+        </div>
+      </>
+    );
   }
 
-  return (
-    <div className="card" style={{ marginTop: 0, marginBottom: 12 }}>
-      <div className="card-title">New customer</div>
-      <Alert>{error}</Alert>
-      <div className="grid">
-        <Field label="Name">
-          <input value={name} onChange={(e) => setName(e.target.value)} autoFocus />
-        </Field>
-        <Field label="Phone" hint="optional">
-          <input
-            value={phone}
-            onChange={(e) => setPhone(e.target.value)}
-            inputMode="tel"
-            placeholder="0911234567"
-          />
-        </Field>
-      </div>
-      <div className="row">
-        <button type="button" disabled={busy || !name.trim()} onClick={() => void save()}>
-          {busy ? "Saving…" : "Save customer"}
-        </button>
-        <button type="button" className="secondary" onClick={() => onDone(null)}>
-          Cancel
-        </button>
+  /** Name and phone are enough for a walk-in who wants credit (PRD 12). */
+  function QuickCustomer({ onDone }: { onDone: (customer: Customer | null) => void }) {
+    const [name, setName] = useState("");
+    const [phone, setPhone] = useState("");
+    const [error, setError] = useState<string | null>(null);
+    const [busy, setBusy] = useState(false);
+
+    async function save() {
+      if (!name.trim()) return;
+      setBusy(true);
+      setError(null);
+      try {
+        const customer = await api.createCustomer({ name: name.trim(), phone: phone || undefined });
+        onDone(customer);
+      } catch (cause) {
+        setError(describeError(cause, "Could not save the customer"));
+      } finally {
+        setBusy(false);
+      }
+    }
+
+    return (
+      <div className="card" style={{ marginTop: 0, marginBottom: 12 }}>
+        <div className="card-title">New customer</div>
+        <Alert>{error}</Alert>
+        <div className="grid">
+          <Field label="Name">
+            <input value={name} onChange={(e) => setName(e.target.value)} autoFocus />
+          </Field>
+          <Field label="Phone" hint="optional">
+            <input
+              value={phone}
+              onChange={(e) => setPhone(e.target.value)}
+              inputMode="tel"
+              placeholder="0911234567"
+            />
+          </Field>
+        </div>
+        <div className="row">
+          <button type="button" disabled={busy || !name.trim()} onClick={() => void save()}>
+            {busy ? "Saving…" : "Save customer"}
+          </button>
+          <button type="button" className="secondary" onClick={() => onDone(null)}>
+            Cancel
+          </button>
       </div>
     </div>
   );

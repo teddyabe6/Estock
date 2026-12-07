@@ -18,7 +18,12 @@ export type NavIconName =
   | "stock"
   | "shop"
   | "reports"
-  | "more";
+  | "more"
+  | "customers"
+  | "credit"
+  | "bell"
+  | "settings"
+  | "plus";
 
 const PATHS: Record<NavIconName, ReactNode> = {
   home: (
@@ -58,6 +63,35 @@ const PATHS: Record<NavIconName, ReactNode> = {
     </>
   ),
   reports: <path d="M5.4 20.6V11M12 20.6V4.4M18.6 20.6v-6.4" />,
+  // Two people, one behind the other.
+  customers: (
+    <>
+      <circle cx="9.4" cy="8.4" r="3.4" />
+      <path d="M3.4 19.8c.6-3.4 3-5.4 6-5.4s5.4 2 6 5.4" />
+      <path d="M15.6 5.2a3.2 3.2 0 0 1 0 6.2M17.8 14.6c1.6.7 2.6 2.4 2.9 5.2" />
+    </>
+  ),
+  // A wallet, the money owed folded inside it.
+  credit: (
+    <>
+      <path d="M4 7.4h14.6a1.8 1.8 0 0 1 1.8 1.8v9.6a1.8 1.8 0 0 1-1.8 1.8H5.8A1.8 1.8 0 0 1 4 18.8V7.4Z" />
+      <path d="M4 7.4 15.6 3.8l1 3.6" />
+      <path d="M16 14.2h2.2" />
+    </>
+  ),
+  bell: (
+    <>
+      <path d="M6.2 16.6V11a5.8 5.8 0 0 1 11.6 0v5.6l1.6 1.8H4.6l1.6-1.8Z" />
+      <path d="M10 20.6a2.2 2.2 0 0 0 4 0" />
+    </>
+  ),
+  settings: (
+    <>
+      <circle cx="12" cy="12" r="3" />
+      <path d="M12 2.8v2.6M12 18.6v2.6M21.2 12h-2.6M5.4 12H2.8M18.5 5.5l-1.8 1.8M7.3 16.7l-1.8 1.8M18.5 18.5l-1.8-1.8M7.3 7.3 5.5 5.5" />
+    </>
+  ),
+  plus: <path d="M12 5v14M5 12h14" />,
   more: (
     <>
       <circle cx="5.2" cy="12" r="1.5" fill="currentColor" stroke="none" />
