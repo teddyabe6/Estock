@@ -240,6 +240,7 @@ def test_scanning_a_carton_finds_the_product_and_the_carton(client, business):
     ).json()
     assert carton["id"] == str(soap.default_variant.id)
     assert carton["pack"]["name"] == "Carton"
+    assert carton["unit_of_measure"] == "pcs"
     assert Decimal(carton["pack"]["price"]) == Decimal("550.00")
 
     bar = client.get("/api/v1/products/lookup/barcode/BAR-1", headers=business.headers()).json()

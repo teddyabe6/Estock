@@ -166,6 +166,8 @@ class VariantOut(BaseModel):
     #: The product's name, and the name to show on a sales line (variant label included).
     product_name: str | None = None
     display_name: str | None = None
+    #: The product's own unit — pcs, kg — so a scan can say "1.5 kg".
+    unit_of_measure: str | None = None
     name: str | None = None
     sku: str | None = None
     barcode: str | None = None

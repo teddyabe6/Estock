@@ -15,7 +15,8 @@ import { use, useCallback, useEffect, useState } from "react";
 import { AppShell } from "@/components/AppShell";
 import { Alert, Badge, Field, PageHead } from "@/components/ui";
 import { api, type Receipt, type ReturnableLine, type Sale } from "@/lib/api";
-import { amount, dateTime, money, paymentMethodLabel, quantity } from "@/lib/format";
+import { amount, dateTime, money, paymentMethodLabel, quantity, unitLabel } from "@/lib/format";
+import { isMeasured, packLabel, saidQuantity } from "@/lib/units";
 import { describeError, useSession } from "@/lib/session";
 import { countOf, tr } from "@/lib/i18n";
 
@@ -181,13 +182,19 @@ function SaleDetail({ id }: { id: string }) {
                 <tr key={`${line.description}-${index}`}>
                   <td>
                     {line.description}
+                    {/* The pack under the name, so the narrow receipt keeps its columns. */}
+                    {line.pack_name && (
+                      <div className="muted" style={{ fontSize: "0.8rem" }}>
+                        {packLabel({ name: line.pack_name, units: line.units_per_pack ?? "1" }, line.unit)}
+                      </div>
+                    )}
                     {Number(line.discount_amount) > 0 && (
                       <div className="muted" style={{ fontSize: "0.8rem" }}>
                         {tr("discount −{amount}", { amount: amount(line.discount_amount) })}
                       </div>
                     )}
                   </td>
-                  <td className="num">{quantity(line.quantity)}</td>
+                  <td className="num">{saidQuantity(line.quantity, { unit: line.unit })}</td>
                   <td className="num">{amount(line.unit_price)}</td>
                   <td className="num">{amount(line.line_total)}</td>
                 </tr>
@@ -284,6 +291,22 @@ function TakeGoodsBack({
   /** What has been typed, and whether each line can be sold again. */
   const [coming, setComing] = useState<Record<string, string>>({});
   const [restock, setRestock] = useState<Record<string, boolean>>({});
+  /** Lines sold by the pack where single pieces are coming back instead. */
+  const [inPieces, setInPieces] = useState<Record<string, boolean>>({});
+
+  /** Sold by the pack, so part of one can come back as single pieces. */
+  const byPack = (line: ReturnableLine) => Boolean(line.pack_name) && Number(line.units_per_pack ?? 1) !== 1;
+  const pieces = (line: ReturnableLine) => {
+    if (!byPack(line)) return false;
+    const chosenWay = inPieces[line.sale_line_id];
+    if (chosenWay !== undefined) return chosenWay;
+    // Part of a pack already back leaves a part only pieces can say.
+    const packsLeft = Number(line.base_quantity_returnable ?? 0) / Number(line.units_per_pack ?? 1);
+    return packsLeft !== Math.round(packsLeft);
+  };
+  /** What can still come back, in what is being typed. */
+  const limit = (line: ReturnableLine) =>
+    Number(pieces(line) ? line.base_quantity_returnable ?? 0 : line.quantity_returnable);
   const [reason, setReason] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -298,8 +321,7 @@ function TakeGoodsBack({
 
   // Only what somebody typed, and never more than the line can give back.
   const chosen = Object.entries(coming).filter(([, value]) => Number(value) > 0);
-  const over = (line: ReturnableLine) =>
-    Number(coming[line.sale_line_id] ?? 0) > Number(line.quantity_returnable);
+  const over = (line: ReturnableLine) => Number(coming[line.sale_line_id] ?? 0) > limit(line);
   const ready = chosen.length > 0 && reason.trim().length >= 3 && !(lines ?? []).some(over);
 
   async function submit(event: React.FormEvent) {
@@ -309,11 +331,15 @@ function TakeGoodsBack({
     setError(null);
     try {
       await api.recordReturn(saleId, {
-        lines: chosen.map(([sale_line_id, qty]) => ({
-          sale_line_id,
-          quantity: qty,
-          restock: restock[sale_line_id] ?? true,
-        })),
+        lines: chosen.map(([sale_line_id, qty]) => {
+          const line = (lines ?? []).find((item) => item.sale_line_id === sale_line_id);
+          return {
+            sale_line_id,
+            quantity: qty,
+            restock: restock[sale_line_id] ?? true,
+            ...(line && pieces(line) ? { in_product_unit: true } : {}),
+          };
+        }),
         reason: reason.trim(),
         idempotency_key: idempotencyKey,
       });
@@ -365,11 +391,37 @@ function TakeGoodsBack({
                   <td>
                     {line.description}
                     <div className="muted" style={{ fontSize: "0.8rem" }}>
-                      {tr("{amount} each", { amount: amount(line.unit_price) })}
+                      {isMeasured(line.unit) && !line.pack_name
+                        ? `${amount(line.unit_price)} / ${unitLabel(line.unit ?? "")}`
+                        : tr("{amount} each", {
+                            amount: amount(
+                              pieces(line)
+                                ? Number(line.unit_price) / Number(line.units_per_pack ?? 1)
+                                : line.unit_price,
+                            ),
+                          })}
                     </div>
+                    {/* Sold by the carton: the whole carton, or loose pieces of it. */}
+                    {byPack(line) && (
+                      <select
+                        aria-label={tr("Coming back as")}
+                        value={pieces(line) ? "pieces" : "packs"}
+                        onChange={(e) => {
+                          setInPieces((all) => ({ ...all, [line.sale_line_id]: e.target.value === "pieces" }));
+                          setComing((all) => ({ ...all, [line.sale_line_id]: "" }));
+                        }}
+                      >
+                        <option value="packs">{line.pack_name}</option>
+                        <option value="pieces">{tr("Single pieces")}</option>
+                      </select>
+                    )}
                   </td>
-                  <td className="num muted">{quantity(line.quantity_sold)}</td>
-                  <td className="num muted">{quantity(line.quantity_returned)}</td>
+                  <td className="num muted">{saidQuantity(line.quantity_sold, line)}</td>
+                  <td className="num muted">
+                    {pieces(line)
+                      ? `${quantity(line.base_quantity_returned ?? 0)} ${unitLabel(line.unit ?? "")}`.trim()
+                      : quantity(line.quantity_returned)}
+                  </td>
                   <td className="num nowrap">
                     <input
                       style={{ width: 90, textAlign: "right" }}
@@ -390,7 +442,7 @@ function TakeGoodsBack({
                       onClick={() =>
                         setComing((all) => ({
                           ...all,
-                          [line.sale_line_id]: String(Number(line.quantity_returnable)),
+                          [line.sale_line_id]: String(limit(line)),
                         }))
                       }
                     >
@@ -398,7 +450,7 @@ function TakeGoodsBack({
                     </button>
                     {over(line) && (
                       <div className="muted" style={{ fontSize: "0.8rem", color: "var(--danger)" }}>
-                        {tr("Only {quantity} can come back", { quantity: quantity(line.quantity_returnable) })}
+                        {tr("Only {quantity} can come back", { quantity: quantity(limit(line)) })}
                       </div>
                     )}
                   </td>
@@ -529,7 +581,7 @@ function CameBack({ sale }: { sale: Sale }) {
                 <td>
                   {item.lines.map((line) => (
                     <div key={line.id} style={{ fontSize: "0.88rem" }}>
-                      {line.description} × {quantity(line.quantity)}
+                      {line.description} × {saidQuantity(line.quantity, line)}
                       {!line.restock && (
                         <span className="badge warn" style={{ marginLeft: 6 }}>
                           {tr("written off")}

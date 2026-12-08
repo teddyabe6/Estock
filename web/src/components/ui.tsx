@@ -432,11 +432,14 @@ export function Pick({
   name,
   meta,
   action = tr("Add"),
+  extra,
 }: {
   onPick: () => void;
   name: ReactNode;
   meta?: ReactNode;
   action?: string;
+  /** More to choose under the row: the packs a product comes in. */
+  extra?: ReactNode;
 }) {
   return (
     <li>
@@ -445,6 +448,7 @@ export function Pick({
         {meta ? <span className="pick-meta muted">{meta}</span> : null}
         <span className="pick-action">{action}</span>
       </button>
+      {extra}
     </li>
   );
 }

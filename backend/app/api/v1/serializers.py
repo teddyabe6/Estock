@@ -42,6 +42,7 @@ def variant_out(
         product_id=variant.product_id,
         product_name=variant.product.name if variant.product else None,
         display_name=variant.display_name,
+        unit_of_measure=variant.product.unit_of_measure if variant.product else None,
         name=variant.name,
         sku=variant.sku,
         barcode=variant.barcode,

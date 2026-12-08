@@ -2290,6 +2290,49 @@ th .sort:hover .arrow,
   color: var(--on-brand);
 }
 
+/* The packs a product comes in, under its row: a whole carton is a click. */
+.pick-packs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 0 12px 9px;
+}
+
+.pick-pack {
+  padding: 3px 10px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: calc(0.8rem * var(--small-text));
+  font-weight: 500;
+}
+
+.pick-pack:hover:not(:disabled) {
+  border-color: var(--brand);
+  color: var(--brand);
+}
+
+/* One pack in the product form: its name, size, price and code. */
+.pack-row {
+  padding: 10px 0;
+  border-top: 1px solid var(--border);
+}
+
+.pack-row:last-of-type {
+  margin-bottom: 10px;
+}
+
+/* Under a cart line: the pack it is sold in, or how to say a weight. */
+.cart-sub {
+  font-size: calc(0.78rem * var(--small-text));
+}
+
+.cart-money {
+  width: 7.5em;
+  max-width: 100%;
+}
+
 /* --------------------------------------------------------------------------
    ሱቄ on a computer.
 

@@ -241,11 +241,40 @@ export type Session = {
   };
 };
 
+/**
+ * A pack a product also comes in: a carton of 24, a sack of 50 kg.  Stock is
+ * counted in the product's own unit; a pack is so many of it.
+ */
+export type Pack = {
+  id: string;
+  name: string;
+  /** How many of the product's own unit are in one. */
+  units: string;
+  barcode: string | null;
+  /** Its own price, when it has one. */
+  selling_price: string | null;
+  /** What one sells for: its own price, else its pieces'. */
+  price: string | null;
+  /** What one last cost to buy; only for who may see cost. */
+  purchase_price?: string | null;
+};
+
+/** A pack as the product form sends it; with an id, that pack is kept. */
+export type PackIn = {
+  id?: string;
+  name: string;
+  units: string;
+  barcode?: string | null;
+  selling_price?: string | null;
+};
+
 export type Variant = {
   id: string;
   product_id?: string | null;
   product_name?: string | null;
   display_name?: string | null;
+  /** The product's own unit: pcs, kg. */
+  unit_of_measure?: string | null;
   name: string | null;
   sku: string | null;
   barcode: string | null;
@@ -260,6 +289,10 @@ export type Variant = {
   average_cost: string | null;
   min_stock: string | null;
   reorder_level: string | null;
+  /** The packs it also comes in, smallest first. */
+  packs?: Pack[];
+  /** The pack a barcode lookup found, when the code was a pack's own. */
+  pack?: Pack | null;
 };
 
 export type Product = {
@@ -393,7 +426,12 @@ export type SaleLine = {
   product_id: string;
   variant_id: string;
   description: string;
+  /** In what it was sold in: packs when pack_name says so. */
   quantity: string;
+  pack_name?: string | null;
+  units_per_pack?: string;
+  /** How many of the product's own unit left the shelf. */
+  base_quantity?: string | null;
   unit_price: string;
   discount_amount: string;
   tax_rate: string;
@@ -437,6 +475,9 @@ export type SaleReturnLine = {
   variant_id: string;
   description: string;
   quantity: string;
+  pack_name?: string | null;
+  units_per_pack?: string;
+  base_quantity?: string | null;
   unit_price: string;
   discount_amount: string;
   tax_rate: string;
@@ -473,9 +514,19 @@ export type ReturnableLine = {
   sale_line_id: string;
   variant_id: string;
   description: string;
+  /** The pack the line was sold in, or null for the product's own unit. */
+  pack_name?: string | null;
+  units_per_pack?: string;
+  /** The product's own unit: pcs, kg. */
+  unit?: string | null;
+  /** In what the line was sold in. */
   quantity_sold: string;
   quantity_returned: string;
   quantity_returnable: string;
+  /** In the product's own unit, for bringing back part of a pack. */
+  base_quantity_sold?: string;
+  base_quantity_returned?: string;
+  base_quantity_returnable?: string;
   unit_price: string;
 };
 
@@ -504,6 +555,11 @@ export type Receipt = {
   lines: Array<{
     description: string;
     quantity: string;
+    /** Sold by the pack: "2 Carton (24)". */
+    pack_name?: string | null;
+    units_per_pack?: string;
+    /** The product's own unit: pcs, kg. */
+    unit?: string | null;
     unit_price: string;
     discount_amount: string;
     line_total: string;
@@ -713,7 +769,11 @@ export type Purchase = {
     product_id: string;
     variant_id: string;
     description: string;
+    /** In what it came in: packs when pack_name says so. */
     quantity: string;
+    pack_name?: string | null;
+    units_per_pack?: string;
+    base_quantity?: string | null;
     unit_cost: string;
     allocated_cost: string;
     line_total: string;

@@ -36,6 +36,7 @@ import {
   type OpeningSheet,
   type Movement,
   type OverviewSort,
+  type Pack,
   type Page,
   type Product,
   type StockLevel,
@@ -49,6 +50,7 @@ import {
 import { dateTime, money, quantity, unitLabel, worstBranchStatus } from "@/lib/format";
 import { describeError, useSession } from "@/lib/session";
 import { countOf, english, translated, tr, trRich } from "@/lib/i18n";
+import { lineTotal, packLabel, roundQuantity } from "@/lib/units";
 
 const TABS = [
   "overview",
@@ -1028,7 +1030,29 @@ function Opening({
 // Receive stock (A3)
 // --------------------------------------------------------------------------- //
 
-type ReceiveLine = { variantId: string; name: string; quantity: string; unitCost: string };
+type ReceiveLine = {
+  variantId: string;
+  name: string;
+  quantity: string;
+  /** The cost of one of what the line counts: a carton's, or a piece's. */
+  unitCost: string;
+  /** The product's own unit, which stock is counted in. */
+  unit: string;
+  /** The packs it comes in, to count the delivery in. */
+  packs: Pack[];
+  /** Counted in this pack — cartons — or null for the product's own unit. */
+  packId: string | null;
+  /** What one piece cost last time, for a pack that has no cost of its own yet. */
+  pieceCost: string | null;
+};
+
+/** What one of [packId] — or one piece, with none — cost last time. */
+function costOf(line: ReceiveLine, packId: string | null): string {
+  if (!packId) return line.pieceCost ?? "";
+  const pack = line.packs.find((p) => p.id === packId);
+  if (pack?.purchase_price) return String(Number(pack.purchase_price));
+  return line.pieceCost && pack ? lineTotal(Number(pack.units), Number(line.pieceCost)).toFixed(2) : "";
+}
 
 function Receive({ onDone }: { onDone: () => void }) {
   const { session, can } = useSession();
@@ -1060,7 +1084,7 @@ function Receive({ onDone }: { onDone: () => void }) {
     if (!locationId && locations.length > 0) setLocationId(locations[0].id);
   }, [locations, locationId]);
 
-  const goodsTotal = lines.reduce((sum, l) => sum + Number(l.quantity || 0) * Number(l.unitCost || 0), 0);
+  const goodsTotal = lines.reduce((sum, l) => sum + lineTotal(Number(l.quantity || 0), Number(l.unitCost || 0)), 0);
   const total = goodsTotal + Number(transport || 0) + Number(other || 0);
   const balance = Math.max(0, total - Number(amountPaid || 0));
 
@@ -1077,7 +1101,12 @@ function Receive({ onDone }: { onDone: () => void }) {
       }
       const location = locations.find((l) => l.id === locationId);
       const result = await api.receivePurchase({
-        lines: lines.map((l) => ({ variant_id: l.variantId, quantity: l.quantity, unit_cost: l.unitCost })),
+        lines: lines.map((l) => ({
+          variant_id: l.variantId,
+          quantity: l.quantity,
+          unit_cost: l.unitCost,
+          ...(l.packId ? { pack_id: l.packId } : {}),
+        })),
         supplier_id: supplier && supplier !== "__new__" ? supplier : undefined,
         branch_id: location?.branch_id,
         location_id: locationId || undefined,
@@ -1133,11 +1162,21 @@ function Receive({ onDone }: { onDone: () => void }) {
           onPick={(product) => {
             const variant = product.variants[0];
             if (!variant) return;
-            setLines((all) =>
-              all.some((l) => l.variantId === variant.id)
-                ? all
-                : [...all, { variantId: variant.id, name: product.name, quantity: "1", unitCost: variant.purchase_price ?? "" }],
-            );
+            const packs = variant.packs ?? [];
+            const line: ReceiveLine = {
+              variantId: variant.id,
+              name: product.name,
+              quantity: "1",
+              unitCost: "",
+              unit: product.unit_of_measure,
+              packs,
+              // A delivery of something that comes in packs usually comes in
+              // the biggest of them: cartons, not loose bars.
+              packId: packs.length > 0 ? packs[packs.length - 1].id : null,
+              pieceCost: variant.purchase_price ? String(Number(variant.purchase_price)) : null,
+            };
+            line.unitCost = costOf(line, line.packId);
+            setLines((all) => (all.some((l) => l.variantId === variant.id) ? all : [...all, line]));
             setDone(null);
           }}
         />
@@ -1156,7 +1195,36 @@ function Receive({ onDone }: { onDone: () => void }) {
               <tbody>
                 {lines.map((line) => (
                   <tr key={line.variantId}>
-                    <td>{line.name}</td>
+                    <td>
+                      {line.name}
+                      {/* What the delivery note counts it in: loose, or by the pack. */}
+                      {line.packs.length > 0 && (
+                        <div>
+                          <select
+                            aria-label={tr("Counted in")}
+                            value={line.packId ?? ""}
+                            onChange={(e) => {
+                              const packId = e.target.value || null;
+                              setLines((all) =>
+                                all.map((l) => {
+                                  if (l.variantId !== line.variantId) return l;
+                                  // The cost follows, unless somebody typed one of their own.
+                                  const typedOwn = l.unitCost !== costOf(l, l.packId);
+                                  return { ...l, packId, unitCost: typedOwn ? l.unitCost : costOf(l, packId) };
+                                }),
+                              );
+                            }}
+                          >
+                            <option value="">{unitLabel(line.unit)}</option>
+                            {line.packs.map((pack) => (
+                              <option key={pack.id} value={pack.id}>
+                                {packLabel(pack, line.unit)}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                      )}
+                    </td>
                     <td className="num" style={{ width: 110 }}>
                       <input
                         inputMode="decimal"
@@ -1174,7 +1242,22 @@ function Receive({ onDone }: { onDone: () => void }) {
                         required
                       />
                     </td>
-                    <td className="num">{money(Number(line.quantity || 0) * Number(line.unitCost || 0), currency)}</td>
+                    <td className="num">
+                      {money(lineTotal(Number(line.quantity || 0), Number(line.unitCost || 0)), currency)}
+                      {/* Cartons on the note, pieces on the shelf. */}
+                      {line.packId && (
+                        <div className="cart-sub muted">
+                          {tr("{quantity} on the shelf", {
+                            quantity: `${quantity(
+                              roundQuantity(
+                                Number(line.quantity || 0) *
+                                  Number(line.packs.find((p) => p.id === line.packId)?.units ?? 1),
+                              ),
+                            )} ${unitLabel(line.unit)}`,
+                          })}
+                        </div>
+                      )}
+                    </td>
                     <td className="num">
                       <button type="button" className="link" onClick={() => setLines((all) => all.filter((l) => l.variantId !== line.variantId))}>
                         {tr("Remove")}

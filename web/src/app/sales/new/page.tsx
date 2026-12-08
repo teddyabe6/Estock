@@ -5,19 +5,35 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { AppShell } from "@/components/AppShell";
 import { Alert, Empty, Field, PageHead, Pick, PickList } from "@/components/ui";
-import { api, type Customer, type Product, type Variant } from "@/lib/api";
-import { money, quantity } from "@/lib/format";
+import { api, type Customer, type Pack, type Product, type Variant } from "@/lib/api";
+import { money, quantity, unitLabel } from "@/lib/format";
 import { describeError, useSession } from "@/lib/session";
 import { english, tr, trRich } from "@/lib/i18n";
+import { isMeasured, lineTotal, packLabel, roundQuantity, weighHint } from "@/lib/units";
 
 type CartLine = {
+  /** The variant and the pack: a carton and a loose bar are two lines. */
+  key: string;
   variantId: string;
   productId: string;
   name: string;
+  /** The price of one of what the line counts: a bar, a kilo, a carton. */
   unitPrice: number;
   quantity: number;
+  /** The product's own unit — pcs, kg — which stock is counted in. */
+  unit: string;
+  /** Sold by this pack, so the line counts cartons; null for the product's own unit. */
+  pack: Pack | null;
+  /** What was last known to be on hand, in the product's own unit. */
   available: number | null;
+  /** The money typed for something weighed, while it is being typed. */
+  moneyTyped?: string;
 };
+
+/** Weighed or measured, and so asked as an amount rather than counted. */
+function weighed(line: CartLine): boolean {
+  return line.pack === null && isMeasured(line.unit);
+}
 
 const PAYMENT_METHODS = [
   { value: "cash", label: english("Cash") },
@@ -107,10 +123,36 @@ function NewSale() {
     }
   }, [branches, branchId]);
 
+  // Summed as the server sums it, to the cent, so the money taken here is
+  // the money the sale is recorded at.
   const total = useMemo(
-    () => cart.reduce((sum, line) => sum + line.unitPrice * line.quantity, 0),
+    () => Math.round(cart.reduce((sum, line) => sum + lineTotal(line.quantity, line.unitPrice) * 100, 0)) / 100,
     [cart],
   );
+
+  /** How many of the product's own unit the cart holds of one variant, across its lines. */
+  const inCart = useCallback(
+    (variantId: string) =>
+      cart
+        .filter((line) => line.variantId === variantId)
+        .reduce((sum, line) => sum + line.quantity * (line.pack ? Number(line.pack.units) : 1), 0),
+    [cart],
+  );
+
+  // A weighed line just added has its quantity chosen, so the weight off the
+  // scale is typed straight over it.
+  const [focusKey, setFocusKey] = useState<string | null>(null);
+  useEffect(() => {
+    if (!focusKey) return;
+    const field = document.getElementById(`qty-${focusKey}`) as HTMLInputElement | null;
+    field?.focus();
+    field?.select();
+    setFocusKey(null);
+  }, [focusKey, cart]);
+
+  function changeLine(key: string, change: Partial<CartLine>) {
+    setCart((lines) => lines.map((item) => (item.key === key ? { ...item, ...change } : item)));
+  }
 
   // Default to "paid in full"; the cashier can lower it to take partial payment.
   useEffect(() => {
@@ -121,22 +163,33 @@ function NewSale() {
   const balance = Math.max(0, total - paid);
 
   const addVariant = useCallback(
-    (variant: Variant, productId: string, name: string, trackStock: boolean) => {
+    (
+      variant: Variant,
+      productId: string,
+      name: string,
+      trackStock: boolean,
+      unit: string,
+      pack: Pack | null = null,
+    ) => {
+      const key = `${variant.id}:${pack?.id ?? ""}`;
       setCart((lines) => {
-        const existing = lines.find((line) => line.variantId === variant.id);
+        const existing = lines.find((line) => line.key === key);
         if (existing) {
           return lines.map((line) =>
-            line.variantId === variant.id ? { ...line, quantity: line.quantity + 1 } : line,
+            line.key === key ? { ...line, quantity: roundQuantity(line.quantity + 1), moneyTyped: undefined } : line,
           );
         }
         return [
           ...lines,
           {
+            key,
             variantId: variant.id,
             productId,
             name,
-            unitPrice: Number(variant.selling_price ?? 0),
+            unitPrice: Number((pack ? pack.price : variant.selling_price) ?? 0),
             quantity: 1,
+            unit,
+            pack,
             available:
               trackStock && variant.quantity_on_hand !== null
                 ? Number(variant.quantity_on_hand)
@@ -144,28 +197,32 @@ function NewSale() {
           },
         ];
       });
+      if (!pack && isMeasured(unit)) setFocusKey(key);
       setLastSale(null);
     },
     [],
   );
 
   const addProduct = useCallback(
-    (product: Product) => {
+    (product: Product, pack: Pack | null = null) => {
       const variant = product.variants[0];
       if (!variant) return;
-      addVariant(variant, product.id, product.name, product.track_stock);
+      addVariant(variant, product.id, product.name, product.track_stock, product.unit_of_measure, pack);
     },
     [addVariant],
   );
 
   async function scanBarcode(code: string) {
     try {
+      // A carton's own code finds the carton, not a single bar.
       const variant = await api.lookupBarcode(code);
       addVariant(
         variant,
         variant.product_id ?? variant.id,
         variant.display_name ?? variant.product_name ?? variant.sku ?? tr("Scanned item"),
         variant.quantity_on_hand !== null,
+        variant.unit_of_measure ?? "pcs",
+        variant.pack ?? null,
       );
       setSearch("");
       setError(null);
@@ -188,7 +245,8 @@ function NewSale() {
       const result = await api.createSale({
         lines: cart.map((line) => ({
           variant_id: line.variantId,
-          quantity: String(line.quantity),
+          ...(line.pack ? { pack_id: line.pack.id } : {}),
+          quantity: String(roundQuantity(line.quantity)),
         })),
         payments,
         branch_id: branchId || undefined,
@@ -270,19 +328,47 @@ function NewSale() {
 
           {search && results.length > 0 && (
             <PickList>
-              {results.slice(0, 8).map((product) => (
-                <Pick
-                  key={product.id}
-                  onPick={() => addProduct(product)}
-                  name={product.name}
-                  meta={[
-                    money(product.variants[0]?.selling_price, currency),
-                    product.track_stock ? tr("{quantity} on hand", { quantity: quantity(product.quantity_on_hand ?? "0") }) : null,
-                  ]
-                    .filter(Boolean)
-                    .join(" · ")}
-                />
-              ))}
+              {results.slice(0, 8).map((product) => {
+                const unit = product.unit_of_measure;
+                const packs = product.variants[0]?.packs ?? [];
+                const price = money(product.variants[0]?.selling_price, currency);
+                return (
+                  <Pick
+                    key={product.id}
+                    onPick={() => addProduct(product)}
+                    name={product.name}
+                    meta={[
+                      // What is weighed is priced by the kilo, and says so.
+                      isMeasured(unit) ? `${price} / ${unitLabel(unit)}` : price,
+                      product.track_stock
+                        ? tr("{quantity} on hand", {
+                            quantity: `${quantity(product.quantity_on_hand ?? "0")} ${unitLabel(unit)}`.trim(),
+                          })
+                        : null,
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")}
+                    // Each pack it comes in is a button of its own, so a
+                    // whole carton is one click too.
+                    extra={
+                      packs.length > 0 ? (
+                        <div className="pick-packs">
+                          {packs.map((pack) => (
+                            <button
+                              key={pack.id}
+                              type="button"
+                              className="pick-pack"
+                              onClick={() => addProduct(product, pack)}
+                            >
+                              + {packLabel(pack, unit)} · {money(pack.price, currency)}
+                            </button>
+                          ))}
+                        </div>
+                      ) : null
+                    }
+                  />
+                );
+              })}
             </PickList>
           )}
         </div>
@@ -308,45 +394,70 @@ function NewSale() {
                   </thead>
                   <tbody>
                     {cart.map((line) => (
-                      <tr key={line.variantId}>
+                      <tr key={line.key}>
                         <td>
                           {line.name}
-                          {line.available !== null && line.quantity > line.available && (
+                          {line.available !== null && inCart(line.variantId) > line.available && (
                             <>
                               {" "}
                               <span className="badge danger">
-                                {tr("only {quantity} in stock", { quantity: line.available })}
+                                {tr("only {quantity} in stock", {
+                                  quantity: `${quantity(line.available)} ${unitLabel(line.unit)}`.trim(),
+                                })}
                               </span>
                             </>
                           )}
+                          {line.pack && <div className="cart-sub muted">{packLabel(line.pack, line.unit)}</div>}
+                          {weighed(line) && <div className="cart-sub muted">{weighHint(line.unit)}</div>}
                         </td>
-                        <td className="num">{money(line.unitPrice, currency)}</td>
+                        <td className="num">
+                          {money(line.unitPrice, currency)}
+                          {weighed(line) && <span className="muted"> / {unitLabel(line.unit)}</span>}
+                        </td>
                         <td className="num" style={{ width: 90 }}>
                           <input
+                            id={`qty-${line.key}`}
                             type="number"
                             min="0.001"
                             step="any"
                             value={line.quantity}
+                            aria-label={weighed(line) ? unitLabel(line.unit) : tr("Qty")}
                             onChange={(e) =>
-                              setCart((lines) =>
-                                lines.map((item) =>
-                                  item.variantId === line.variantId
-                                    ? { ...item, quantity: Number(e.target.value) }
-                                    : item,
-                                ),
-                              )
+                              changeLine(line.key, { quantity: Number(e.target.value), moneyTyped: undefined })
                             }
                             style={{ textAlign: "right" }}
                           />
                         </td>
-                        <td className="num">{money(line.unitPrice * line.quantity, currency)}</td>
+                        <td className="num">
+                          {weighed(line) ? (
+                            // Fifty birr's worth: the money typed, the weight worked out.
+                            <input
+                              className="cart-money"
+                              inputMode="decimal"
+                              aria-label={tr("For how much money?")}
+                              value={line.moneyTyped ?? lineTotal(line.quantity, line.unitPrice).toFixed(2)}
+                              onChange={(e) => {
+                                const typed = e.target.value;
+                                const amount = Number(typed);
+                                changeLine(line.key, {
+                                  moneyTyped: typed,
+                                  ...(amount > 0 && line.unitPrice > 0
+                                    ? { quantity: roundQuantity(amount / line.unitPrice) }
+                                    : {}),
+                                });
+                              }}
+                              onBlur={() => changeLine(line.key, { moneyTyped: undefined })}
+                              style={{ textAlign: "right" }}
+                            />
+                          ) : (
+                            money(lineTotal(line.quantity, line.unitPrice), currency)
+                          )}
+                        </td>
                         <td className="num">
                           <button
                             type="button"
                             className="link"
-                            onClick={() =>
-                              setCart((lines) => lines.filter((item) => item.variantId !== line.variantId))
-                            }
+                            onClick={() => setCart((lines) => lines.filter((item) => item.key !== line.key))}
                           >
                             {tr("Remove")}
                           </button>

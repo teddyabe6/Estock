@@ -9,6 +9,7 @@ import { useSearchParams } from "next/navigation";
 import { Fragment, Suspense, useCallback, useEffect, useState } from "react";
 
 import { AppShell } from "@/components/AppShell";
+import { draftsOf, packProblem, PacksEditor, packsToSend, UnitOptions, type PackDraft } from "@/components/PacksEditor";
 import {
   Alert,
   Badge,
@@ -557,7 +558,9 @@ function CategoriesDrawer({ onClose, onChanged }: { onClose: () => void; onChang
 }
 
 function AddProduct({ onDone }: { onDone: () => void }) {
-  const { can } = useSession();
+  const { session, can } = useSession();
+  const currency = session?.currency ?? "ETB";
+  const [packs, setPacks] = useState<PackDraft[]>([]);
   const [form, setForm] = useState({
     name: "",
     local_name: "",
@@ -593,6 +596,7 @@ function AddProduct({ onDone }: { onDone: () => void }) {
         barcode: form.barcode || undefined,
         sku: form.sku || undefined,
         unit_of_measure: form.unit_of_measure || "pcs",
+        ...(packsToSend(packs).length > 0 ? { packs: packsToSend(packs) } : {}),
       });
       onDone();
     } catch (cause) {
@@ -622,6 +626,11 @@ function AddProduct({ onDone }: { onDone: () => void }) {
               <input value={form.purchase_price} onChange={update("purchase_price")} inputMode="decimal" />
             </Field>
           )}
+          {/* Sold by the piece, the kilo, the litre or the metre: the till
+              asks how much of what is weighed, so it is said up front. */}
+          <Field label={tr("Unit")} hint={tr("pcs, kg, litre, m, …")}>
+            <input value={form.unit_of_measure} onChange={update("unit_of_measure")} list="unit-names" />
+          </Field>
           <Field label={tr("Quantity in stock")} hint={tr("optional")}>
             <input value={form.opening_stock} onChange={update("opening_stock")} inputMode="decimal" />
           </Field>
@@ -629,26 +638,33 @@ function AddProduct({ onDone }: { onDone: () => void }) {
             <input value={form.category_name} onChange={update("category_name")} list="category-names" />
           </Field>
         </div>
+        <UnitOptions />
         {more ? (
-          <div className="grid">
-            <Field label={tr("Barcode")} hint={tr("optional")}>
-              <input value={form.barcode} onChange={update("barcode")} />
-            </Field>
-            <Field label={tr("SKU / code")} hint={tr("optional")}>
-              <input value={form.sku} onChange={update("sku")} />
-            </Field>
-            <Field label={tr("Unit")} hint={tr("pcs, kg, bag, …")}>
-              <input value={form.unit_of_measure} onChange={update("unit_of_measure")} />
-            </Field>
-          </div>
+          <>
+            <div className="grid">
+              <Field label={tr("Barcode")} hint={tr("optional")}>
+                <input value={form.barcode} onChange={update("barcode")} />
+              </Field>
+              <Field label={tr("SKU / code")} hint={tr("optional")}>
+                <input value={form.sku} onChange={update("sku")} />
+              </Field>
+            </div>
+            <PacksEditor
+              drafts={packs}
+              onChange={setPacks}
+              unit={form.unit_of_measure || "pcs"}
+              piecePrice={form.selling_price ? Number(form.selling_price) : null}
+              currency={currency}
+            />
+          </>
         ) : (
           <p>
             <button type="button" className="link" onClick={() => setMore(true)}>
-              {tr("More details (barcode, code, unit)")}
+              {tr("More details (barcode, code, packs)")}
             </button>
           </p>
         )}
-        <button type="submit" disabled={busy || !form.name.trim()}>
+        <button type="submit" disabled={busy || !form.name.trim() || packProblem(packs) !== null}>
           {busy ? tr("Saving…") : tr("Save product")}
         </button>
       </form>
@@ -669,6 +685,11 @@ function EditProduct({
   const { session, can, canWrite } = useSession();
   const currency = session?.currency ?? "ETB";
   const variant = product.variants[0];
+  // One price for the product, so one set of packs: a product with kinds
+  // keeps each kind's own.
+  const simple = product.variants.length <= 1;
+  const [packs, setPacks] = useState<PackDraft[]>(() => draftsOf(variant?.packs));
+  const packsBefore = JSON.stringify(packsToSend(draftsOf(variant?.packs)));
   const [form, setForm] = useState({
     name: product.name,
     local_name: product.local_name ?? "",
@@ -752,6 +773,8 @@ function EditProduct({
         description: form.description || null,
         track_stock: form.track_stock,
         is_active: form.is_active,
+        // Only when they changed, so two people editing do not undo each other.
+        ...(simple && JSON.stringify(packsToSend(packs)) !== packsBefore ? { packs: packsToSend(packs) } : {}),
       });
       if (variant) {
         const body: Record<string, unknown> = {
@@ -789,8 +812,8 @@ function EditProduct({
           <Field label={tr("Category")}>
             <input value={form.category_name} onChange={update("category_name")} list="category-names" />
           </Field>
-          <Field label={tr("Unit")}>
-            <input value={form.unit_of_measure} onChange={update("unit_of_measure")} />
+          <Field label={tr("Unit")} hint={tr("pcs, kg, litre, m, …")}>
+            <input value={form.unit_of_measure} onChange={update("unit_of_measure")} list="unit-names" />
           </Field>
           <Field label={tr("SKU / code")}>
             <input value={form.sku} onChange={update("sku")} />
@@ -875,6 +898,17 @@ function EditProduct({
           )}
         </div>
 
+        <UnitOptions />
+        {simple && (
+          <PacksEditor
+            drafts={packs}
+            onChange={setPacks}
+            unit={form.unit_of_measure || "pcs"}
+            piecePrice={form.selling_price ? Number(form.selling_price) : null}
+            currency={currency}
+          />
+        )}
+
         <div className="card">
           <div className="card-title">{tr("Stock control")}</div>
           <Toggle
@@ -900,7 +934,7 @@ function EditProduct({
         </div>
 
         <div className="row">
-          <button type="submit" disabled={busy || !canWrite}>
+          <button type="submit" disabled={busy || !canWrite || packProblem(packs) !== null}>
             {busy ? tr("Saving…") : tr("Save changes")}
           </button>
           <button type="button" className="secondary" onClick={onClose}>

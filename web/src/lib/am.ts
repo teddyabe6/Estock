@@ -447,12 +447,12 @@ export const amharic: Record<string, string> = {
   "optional — a search in either language finds it": "ግዴታ አይደለም — በሁለቱም ቋንቋ ቢፈልጉ ይገኛል",
   "Selling price": "መሸጫ ዋጋ",
   "Purchase price": "የተገዛበት ዋጋ",
+  "Unit": "መለኪያ",
+  "pcs, kg, litre, m, …": "ፍሬ፣ ኪ.ግ፣ ሊትር፣ ሜትር፣ …",
   "Quantity in stock": "በክምችት ያለው ብዛት",
   "Barcode": "ባርኮድ",
   "SKU / code": "የዕቃ ኮድ",
-  "Unit": "መለኪያ",
-  "pcs, kg, bag, …": "ፍሬ፣ ኪ.ግ፣ ከረጢት፣ …",
-  "More details (barcode, code, unit)": "ተጨማሪ ዝርዝር (ባርኮድ፣ ኮድ፣ መለኪያ)",
+  "More details (barcode, code, packs)": "ተጨማሪ ዝርዝር (ባርኮድ፣ ኮድ፣ ጥቅል)",
   "Save product": "ዕቃውን ያስቀምጡ",
   "Could not upload the photo": "ፎቶውን መጫን አልተቻለም",
   "Could not remove the photo": "ፎቶውን ማስወገድ አልተቻለም",
@@ -618,6 +618,8 @@ export const amharic: Record<string, string> = {
   "Coming back": "የሚመለስ",
   "Fit to sell again": "ዳግም ለሽያጭ ይሆናል",
   "{amount} each": "እያንዳንዱ {amount}",
+  "Coming back as": "እንዴት ይመለሳል",
+  "Single pieces": "በነጠላ",
   "How many {product} are coming back": "ስንት {product} ይመለሳሉ",
   "Only {quantity} can come back": "መመለስ የሚችለው {quantity} ብቻ ነው",
   "{product} can be sold again": "{product} ዳግም ሊሸጥ ይችላል",
@@ -662,6 +664,7 @@ export const amharic: Record<string, string> = {
   "Nothing added yet": "ገና ምንም አልተጨመረም",
   "Find a product by its name, or scan its barcode.": "ዕቃውን በስሙ ይፈልጉ ወይም ባርኮዱን ይቃኙ።",
   "only {quantity} in stock": "በክምችት {quantity} ብቻ አለ",
+  "For how much money?": "በስንት ብር?",
   "Payment": "ክፍያ",
   "Amount received": "የተቀበሉት ገንዘብ",
   "lower it to sell on credit": "በዱቤ ለመሸጥ ይቀንሱት",
@@ -1021,6 +1024,8 @@ export const amharic: Record<string, string> = {
   "What arrived": "የገባው ዕቃ",
   "Unit cost": "የአንዱ ዋጋ",
   "Line": "ዕቃ",
+  "Counted in": "መለኪያ",
+  "{quantity} on the shelf": "{quantity} ወደ መደርደሪያ ይገባል",
   "Supplier, costs and payment": "አቅራቢ፣ ወጪና ክፍያ",
   "Not recorded": "አልተመዘገበም",
   "+ New supplier…": "+ አዲስ አቅራቢ…",
@@ -1161,6 +1166,18 @@ export const amharic: Record<string, string> = {
   "Apply": "ይተግብሩ",
   "Clear filters": "ማጣሪያዎቹን ያጽዱ",
   "Adding to your basket reserves nothing. When you ask for prices, each shop gets only its own part of your basket and replies with its own quotation. You can accept one shop's price and leave another's.": "ወደ ቅርጫት መጨመር ምንም አይዝም። ዋጋ ሲጠይቁ እያንዳንዱ ሱቅ የራሱን ክፍል ብቻ ያያል። በራሱ ዋጋ ይመልሳል። የአንዱን ሱቅ ዋጋ ተቀብለው የሌላውን መተው ይችላሉ።",
+
+  // components/PacksEditor.tsx
+  "Give each pack a name": "ለእያንዳንዱ ጥቅል ስም ይስጡ",
+  "Say how many are in one {name}": "በአንድ {name} ውስጥ ስንት እንዳለ ይጻፉ",
+  "Check the numbers": "ቁጥሮቹን ያረጋግጡ",
+  "Packs": "ጥቅሎች",
+  "A carton or a sack of it, bought or sold whole.": "በሙሉ የሚገዛ ወይም የሚሸጥ ካርቶን ወይም ጆንያ።",
+  "Pack name": "የጥቅሉ ስም",
+  "How many in one?": "በአንዱ ውስጥ ስንት?",
+  "Price of one": "የአንዱ መሸጫ ዋጋ",
+  "Barcode of the pack": "የጥቅሉ ባርኮድ",
+  "Add a pack": "ጥቅል ይጨምሩ",
 
   // components/Storefront.tsx
   "Basket, {count} items": "ቅርጫት፣ {count} ዕቃዎች",
@@ -1337,4 +1354,7 @@ export const amharic: Record<string, string> = {
   "Declined": "አልተቀበሉም",
   "Expired": "ጊዜው አልፏል",
   "Draft": "ረቂቅ",
+
+  // lib/units.ts
+  "Type the {unit}, or the money": "መጠኑን በ{unit} ወይም ብሩን ይጻፉ",
 };
