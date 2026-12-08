@@ -39,6 +39,7 @@ def receive(payload: PurchaseIn, ctx: WritableCtx, db: DbSession) -> PurchaseRes
                     variant_id=line.variant_id,
                     quantity=line.quantity,
                     unit_cost=line.unit_cost,
+                    pack_id=line.pack_id,
                 )
                 for line in payload.lines
             ],

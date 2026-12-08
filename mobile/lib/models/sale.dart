@@ -1,3 +1,5 @@
+import '../core/money.dart';
+import '../core/units.dart';
 import '../l10n/strings.dart';
 // What was sold, what came back, and the receipt to hand over.
 //
@@ -14,15 +16,42 @@ class SaleLine {
     required this.lineTotal,
     this.id,
     this.discount = 0,
+    this.packName,
+    this.unitsPerPack = 1,
+    this.unit,
   });
 
   /// Null on a receipt line: the receipt is for reading, not for acting on.
   final String? id;
   final String description;
+
+  /// In what it was sold in: cartons when [packName] says so, else the
+  /// product's own unit.  [unitPrice] is per the same.
   final double quantity;
   final double unitPrice;
   final double lineTotal;
   final double discount;
+
+  /// The pack it was sold in — "Carton" — or null for the product's own unit.
+  final String? packName;
+
+  /// How many of the product's own unit one of [quantity] is.
+  final double unitsPerPack;
+
+  /// The product's own unit — pcs, kg — where the server said.
+  final String? unit;
+
+  /// "2 Carton (24)", "1.5 kg", or just "3": the quantity with what it
+  /// counts, where that is not plain pieces.
+  String get howMuch {
+    final count = Money.quantity(quantity);
+    final own = unit == null ? '' : unitLabel(unit!);
+    if (packName != null) {
+      return '$count $packName (${Money.quantity(unitsPerPack)}${own.isEmpty ? '' : ' $own'})';
+    }
+    if (unit != null && isMeasured(unit!)) return '$count $own';
+    return count;
+  }
 
   factory SaleLine.fromJson(Map<String, dynamic> json) => SaleLine(
         id: json['id'] as String?,
@@ -31,6 +60,9 @@ class SaleLine {
         unitPrice: double.tryParse('${json['unit_price']}') ?? 0,
         lineTotal: double.tryParse('${json['line_total']}') ?? 0,
         discount: double.tryParse('${json['discount_amount']}') ?? 0,
+        packName: json['pack_name'] as String?,
+        unitsPerPack: double.tryParse('${json['units_per_pack']}') ?? 1,
+        unit: json['unit'] as String?,
       );
 }
 
@@ -276,14 +308,40 @@ class ReturnableLine {
     required this.returned,
     required this.returnable,
     required this.unitPrice,
-  });
+    this.packName,
+    this.unitsPerPack = 1,
+    this.unit,
+    double? piecesReturnable,
+  }) : _piecesReturnable = piecesReturnable;
 
   final String saleLineId;
   final String description;
+
+  /// In what the line was sold in: cartons, for a line sold by the carton.
   final double sold;
   final double returned;
   final double returnable;
+
+  /// The price of one of what the line counts.
   final double unitPrice;
+
+  /// The pack it was sold in, or null for the product's own unit.
+  final String? packName;
+  final double unitsPerPack;
+
+  /// The product's own unit — pcs, kg — where the server said.
+  final String? unit;
+  final double? _piecesReturnable;
+
+  /// What can still come back in the product's own unit: 18 bars of a carton.
+  double get piecesReturnable =>
+      _piecesReturnable ?? returnable * unitsPerPack;
+
+  /// Sold by the pack, so part of one can come back as single pieces.
+  bool get inPacks => packName != null && unitsPerPack != 1;
+
+  /// The price of one piece of it: a 24th of the carton's.
+  double get piecePrice => unitPrice / unitsPerPack;
 
   factory ReturnableLine.fromJson(Map<String, dynamic> json) => ReturnableLine(
         saleLineId: json['sale_line_id'] as String,
@@ -292,5 +350,10 @@ class ReturnableLine {
         returned: double.tryParse('${json['quantity_returned']}') ?? 0,
         returnable: double.tryParse('${json['quantity_returnable']}') ?? 0,
         unitPrice: double.tryParse('${json['unit_price']}') ?? 0,
+        packName: json['pack_name'] as String?,
+        unitsPerPack: double.tryParse('${json['units_per_pack']}') ?? 1,
+        unit: json['unit'] as String?,
+        piecesReturnable:
+            double.tryParse('${json['base_quantity_returnable']}'),
       );
 }

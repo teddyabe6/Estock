@@ -172,6 +172,12 @@ void phone(WidgetTester tester) {
   addTearDown(tester.view.reset);
 }
 
+/// A tall phone, so a whole form — packs and all — is on the screen at once.
+Future<void> tall(WidgetTester tester) async {
+  tester.view.physicalSize = const Size(390 * 3, 1500 * 3);
+  await tester.pump();
+}
+
 Future<void> settle(WidgetTester tester) async {
   await tester.pump();
   await tester.pump(const Duration(seconds: 1));
@@ -298,6 +304,69 @@ void main() {
       expect(find.byType(StockProductScreen), findsOneWidget);
       expect(find.textContaining('Sells for 2,800.00 ETB a bag'),
           findsOneWidget);
+    });
+
+    testWidgets('a carton can come with it: name, size and its own price',
+        (tester) async {
+      final server = CatalogueServer();
+      await open(
+        tester,
+        await signedIn(server),
+        const ProductFormScreen(name: 'Soap'),
+      );
+      await tall(tester);
+      await tester.enterText(find.byKey(const Key('productPrice')), '25');
+      await tester.pump();
+
+      await tester.tap(find.byKey(const Key('addPack')));
+      await tester.pump();
+      // An empty pack is no pack: nothing is missing yet.
+      expect(buttonLabel(tester), 'Add it');
+
+      await tester.tap(find.text('Carton').last);
+      await tester.pump();
+      expect(buttonLabel(tester), 'Say how many are in one Carton');
+      expect(enabled(tester, const Key('productSave')), isFalse);
+
+      await tester.enterText(find.byKey(const Key('packUnits-0')), '24');
+      await tester.pump();
+      // Without a price of its own it sells for its bars: 24 × 25.
+      expect(find.text('600.00'), findsOneWidget);
+      await tester.enterText(find.byKey(const Key('packPrice-0')), '550');
+      await tester.pump();
+      expect(buttonLabel(tester), 'Add it');
+
+      await tester.tap(find.byKey(const Key('productSave')));
+      await settle(tester);
+      await tester.pumpAndSettle();
+
+      final (method, path, body) = server.done.single;
+      expect((method, path), ('POST', '/products'));
+      expect((body! as Map)['packs'], [
+        {
+          'name': 'Carton',
+          'units': '24',
+          'selling_price': '550',
+          'barcode': null,
+        },
+      ]);
+    });
+
+    testWidgets('a dozen knows its own size', (tester) async {
+      final server = CatalogueServer();
+      await open(
+        tester,
+        await signedIn(server),
+        const ProductFormScreen(name: 'Eggs'),
+      );
+      await tall(tester);
+      await tester.tap(find.byKey(const Key('addPack')));
+      await tester.pump();
+      await tester.tap(find.text('Dozen').last);
+      await tester.pump();
+
+      final units = tester.widget<TextField>(find.byKey(const Key('packUnits-0')));
+      expect(units.controller!.text, '12');
     });
 
     testWidgets('a new kind of thing needs its name before it is saved',

@@ -7,6 +7,7 @@ import '../core/app_state.dart';
 import '../core/money.dart';
 import '../core/theme.dart';
 import '../core/offline/outbox.dart';
+import '../core/units.dart';
 import '../models/customer.dart';
 import '../models/product.dart';
 import '../widgets/common.dart';
@@ -19,18 +20,40 @@ class _CartLine {
     required this.variantId,
     required this.name,
     required this.unitPrice,
+    required this.unit,
+    this.pack,
     this.available,
+    this.quantity = 1,
   });
 
   final String variantId;
   final String name;
-  final double unitPrice;
-  double quantity = 1;
 
-  /// What the device last knew about stock. Advisory only — the server decides.
+  /// The price of one of what the line counts: a bar, a kilo, a carton.
+  final double unitPrice;
+
+  /// The product's own unit — pcs, kg — which stock is counted in.
+  final String unit;
+
+  /// Sold by this pack, so the line counts cartons; null for the product's
+  /// own unit.
+  final Pack? pack;
+  double quantity;
+
+  /// What the device last knew about stock, in the product's own unit.
+  /// Advisory only — the server decides.
   final double? available;
 
-  double get total => unitPrice * quantity;
+  /// How many of the product's own unit one of [quantity] is.
+  double get units => pack?.units ?? 1;
+
+  /// Weighed or measured, so asked as an amount rather than counted.
+  bool get measured => pack == null && isMeasured(unit);
+
+  double get total => lineTotal(quantity, unitPrice);
+
+  bool same(String variant, Pack? other) =>
+      variantId == variant && pack?.id == other?.id;
 }
 
 const _paymentMethods = <(String, String)>[
@@ -132,19 +155,25 @@ class _SaleScreenState extends State<SaleScreen> {
     return sorted.take(3).toList();
   }
 
-  void _add(Product product) {
+  void _add(Product product, {Pack? pack, double quantity = 1}) {
     final variant = product.defaultVariant;
     if (variant == null) return;
     setState(() {
+      // A carton and loose bars of the same soap are two lines: two prices.
       final existing =
-          _lines.where((line) => line.variantId == variant.id).firstOrNull;
+          _lines.where((line) => line.same(variant.id, pack)).firstOrNull;
       if (existing != null) {
-        existing.quantity += 1;
+        existing.quantity = roundQuantity(existing.quantity + quantity);
       } else {
         _lines.add(_CartLine(
           variantId: variant.id,
           name: product.shownName,
-          unitPrice: Money.parse(variant.sellingPrice) ?? 0,
+          unitPrice:
+              Money.parse(pack != null ? pack.price : variant.sellingPrice) ??
+                  0,
+          unit: product.unitOfMeasure,
+          pack: pack,
+          quantity: roundQuantity(quantity),
           available: product.trackStock
               ? Money.parse(product.quantityOnHand) ?? 0
               : null,
@@ -154,6 +183,35 @@ class _SaleScreenState extends State<SaleScreen> {
       _paid.text = _total.toStringAsFixed(2);
     });
   }
+
+  /// A tap on a product: one piece, one pack — or, for what is weighed or
+  /// measured, the question of how much.
+  Future<void> _pick(Product product, {Pack? pack}) async {
+    if (pack == null && isMeasured(product.unitOfMeasure)) {
+      final state = AppScope.of(context);
+      final amount = await showModalBottomSheet<double>(
+        context: context,
+        isScrollControlled: true,
+        showDragHandle: true,
+        builder: (_) => MeasureSheet(
+          name: product.shownName,
+          unit: product.unitOfMeasure,
+          price: Money.parse(product.defaultVariant?.sellingPrice) ?? 0,
+          currency: state.session?.currency ?? 'ETB',
+        ),
+      );
+      if (!mounted || amount == null || amount <= 0) return;
+      _add(product, quantity: amount);
+      return;
+    }
+    _add(product, pack: pack);
+  }
+
+  /// How many of the product's own unit the basket holds of this one, across
+  /// its lines: two cartons and three loose bars are 51 bars.
+  double _inBasket(String variantId) => _lines
+      .where((line) => line.variantId == variantId)
+      .fold(0, (sum, line) => sum + line.quantity * line.units);
 
   Future<void> _complete() async {
     if (_lines.isEmpty) return;
@@ -183,7 +241,8 @@ class _SaleScreenState extends State<SaleScreen> {
         'lines': _lines
             .map((line) => {
                   'variant_id': line.variantId,
-                  'quantity': line.quantity.toString(),
+                  if (line.pack != null) 'pack_id': line.pack!.id,
+                  'quantity': roundQuantity(line.quantity).toString(),
                 })
             .toList(),
         'payments': _paidAmount > 0
@@ -301,12 +360,13 @@ class _SaleScreenState extends State<SaleScreen> {
             ),
             onChanged: (_) => setState(() {}),
             onSubmitted: (value) {
-              // A barcode scanner types fast and ends with Enter.
-              final found = state.findByBarcode(value);
+              // A barcode scanner types fast and ends with Enter.  A
+              // carton's own code adds the carton, not one bar.
+              final found = state.findCode(value);
               if (found != null) {
-                _add(found);
+                _pick(found.$1, pack: found.$2);
               } else if (matches.isNotEmpty) {
-                _add(matches.first);
+                _pick(matches.first);
               }
             },
           ),
@@ -323,29 +383,20 @@ class _SaleScreenState extends State<SaleScreen> {
             ),
           ),
         if (matches.isNotEmpty)
-          SizedBox(
-            height: 160,
+          ConstrainedBox(
+            // Room for the pack buttons under a product, where it has any.
+            constraints: BoxConstraints(
+              maxHeight: matches.any((p) =>
+                      (p.defaultVariant?.packs ?? const <Pack>[]).isNotEmpty)
+                  ? 230
+                  : 160,
+            ),
             child: ListView(
-              children: matches
-                  .map((product) => ListTile(
-                        dense: true,
-                        title: Text(product.shownName),
-                        subtitle: Text([
-                          if (product.otherName != null) product.otherName!,
-                          product.trackStock
-                              ? tr('{quantity} on hand', {
-                                  'quantity':
-                                      Money.quantity(product.quantityOnHand),
-                                })
-                              : tr('Not stocked'),
-                        ].join(' · ')),
-                        trailing: Text(
-                          Money.format(product.defaultVariant?.sellingPrice,
-                              currency: currency),
-                        ),
-                        onTap: () => _add(product),
-                      ))
-                  .toList(),
+              shrinkWrap: true,
+              children: [
+                for (final product in matches)
+                  _match(context, product, currency),
+              ],
             ),
           ),
         const Divider(height: 1),
@@ -372,6 +423,71 @@ class _SaleScreenState extends State<SaleScreen> {
     );
   }
 
+  /// A product found by the search.  A tap sells one of the product's own
+  /// unit — or asks how much, for what is weighed — and each pack it comes
+  /// in is a button of its own, so a whole carton is one tap too.
+  Widget _match(BuildContext context, Product product, String currency) {
+    final variant = product.defaultVariant;
+    final packs = variant?.packs ?? const <Pack>[];
+    final unit = product.unitOfMeasure;
+    final about = Text([
+      if (product.otherName != null) product.otherName!,
+      product.trackStock
+          ? tr('{quantity} on hand', {
+              'quantity':
+                  '${Money.quantity(product.quantityOnHand)} ${unitLabel(unit)}'
+                      .trim(),
+            })
+          : tr('Not stocked'),
+    ].join(' · '));
+    final price = Money.format(variant?.sellingPrice, currency: currency);
+    return ListTile(
+      key: Key('match-${product.id}'),
+      dense: true,
+      title: Text(product.shownName),
+      subtitle: packs.isEmpty
+          ? about
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                about,
+                const SizedBox(height: 4),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 4,
+                  children: [
+                    for (final pack in packs)
+                      ActionChip(
+                        key: Key('pack-${pack.id}'),
+                        visualDensity: VisualDensity.compact,
+                        avatar: const Icon(Icons.add, size: 16),
+                        label: Text(
+                          '${packLabel(pack, unit)} · ${Money.amount(pack.price)}',
+                        ),
+                        onPressed: () => _pick(product, pack: pack),
+                      ),
+                  ],
+                ),
+              ],
+            ),
+      // What is weighed is priced by the kilo, and says so.
+      trailing: Text(
+        isMeasured(unit) ? '$price / ${unitLabel(unit)}' : price,
+      ),
+      onTap: () => _pick(product),
+    );
+  }
+
+  /// "2 Carton (24 pcs)", "1.5 kg", or just "3": a line's quantity with
+  /// what it counts, where that is not plain pieces.
+  String _howMuch(_CartLine line) {
+    final count = Money.quantity(line.quantity);
+    if (line.pack != null) return '$count ${packLabel(line.pack!, line.unit)}';
+    if (line.measured) return '$count ${unitLabel(line.unit)}';
+    return count;
+  }
+
   /// One thing in the basket, with its sum shown.
   ///
   /// The price alone was all this said, so three coffees read "720.00" and
@@ -380,8 +496,9 @@ class _SaleScreenState extends State<SaleScreen> {
   /// did not.
   Widget _basketLine(BuildContext context, int index, String currency) {
     final line = _lines[index];
-    final short = line.available != null && line.quantity > line.available!;
-    final many = line.quantity != 1;
+    final short =
+        line.available != null && _inBasket(line.variantId) > line.available!;
+    final many = line.quantity != 1 || line.pack != null || line.measured;
 
     return ListTile(
       title: Text(line.name),
@@ -390,7 +507,7 @@ class _SaleScreenState extends State<SaleScreen> {
           Flexible(
             child: Text(
               many
-                  ? '${Money.quantity(line.quantity)} × '
+                  ? '${_howMuch(line)} × '
                       '${Money.amount(line.unitPrice)} = '
                       '${Money.format(line.total, currency: currency)}'
                   : Money.format(line.unitPrice, currency: currency),
@@ -401,8 +518,11 @@ class _SaleScreenState extends State<SaleScreen> {
             const SizedBox(width: 8),
             StatusChip(
               status: 'warning',
-              label: tr('only {quantity} known',
-                  {'quantity': Money.quantity(line.available)}),
+              label: tr('only {quantity} known', {
+                'quantity':
+                    '${Money.quantity(line.available)} ${unitLabel(line.unit)}'
+                        .trim(),
+              }),
             ),
           ],
         ],
@@ -452,18 +572,43 @@ class _SaleScreenState extends State<SaleScreen> {
     );
   }
 
-  /// Type a quantity rather than tapping up to it.
+  /// Type a quantity rather than tapping up to it — or, for what is
+  /// weighed, the weight or the money again.
   Future<void> _askQuantity(_CartLine line) async {
-    final typed = await showDialog<double>(
-      context: context,
-      builder: (_) => QuantityDialog(name: line.name, quantity: line.quantity),
-    );
+    final currency = AppScope.of(context).session?.currency ?? 'ETB';
+    final Future<double?> asked;
+    if (line.measured) {
+      asked = showModalBottomSheet<double>(
+        context: context,
+        isScrollControlled: true,
+        showDragHandle: true,
+        builder: (_) => MeasureSheet(
+          name: line.name,
+          unit: line.unit,
+          price: line.unitPrice,
+          currency: currency,
+          quantity: line.quantity,
+          changing: true,
+        ),
+      );
+    } else {
+      asked = showDialog<double>(
+        context: context,
+        builder: (_) => QuantityDialog(
+          name: line.pack == null
+              ? line.name
+              : '${line.name} · ${packLabel(line.pack!, line.unit)}',
+          quantity: line.quantity,
+        ),
+      );
+    }
+    final typed = await asked;
     if (!mounted || typed == null) return;
     setState(() {
       if (typed <= 0) {
         _lines.remove(line);
       } else {
-        line.quantity = typed;
+        line.quantity = roundQuantity(typed);
       }
       _paid.text = _total.toStringAsFixed(2);
     });
@@ -650,6 +795,180 @@ class _SaleScreenState extends State<SaleScreen> {
     );
   }
 }
+
+/// How much of something weighed or measured: 1.5 kg off the scale, or the
+/// 50 birr's worth the customer asked for.
+///
+/// Either is one field; the other is worked out as it is typed, so the
+/// counter never does the sum in their head.  Pops the quantity, rounded to
+/// the gram the server keeps.
+class MeasureSheet extends StatefulWidget {
+  const MeasureSheet({
+    super.key,
+    required this.name,
+    required this.unit,
+    required this.price,
+    required this.currency,
+    this.quantity,
+    this.changing = false,
+  });
+
+  final String name;
+
+  /// The product's own unit: kg, litre, metre.
+  final String unit;
+
+  /// The price of one [unit].
+  final double price;
+  final String currency;
+
+  /// What to start from: what the line holds now when [changing] it, else
+  /// one, so a plain kilo is a tap and "Add".
+  final double? quantity;
+  final bool changing;
+
+  @override
+  State<MeasureSheet> createState() => _MeasureSheetState();
+}
+
+class _MeasureSheetState extends State<MeasureSheet> {
+  late final _amount =
+      TextEditingController(text: Money.plain(widget.quantity ?? 1));
+  final _money = TextEditingController();
+  bool _byMoney = false;
+
+  @override
+  void initState() {
+    super.initState();
+    // Chosen whole, so the weight off the scale types straight over it.
+    _amount.selection =
+        TextSelection(baseOffset: 0, extentOffset: _amount.text.length);
+  }
+
+  @override
+  void dispose() {
+    _amount.dispose();
+    _money.dispose();
+    super.dispose();
+  }
+
+  double? get _quantity {
+    final field = _byMoney ? _money : _amount;
+    final typed = double.tryParse(field.text.trim());
+    if (typed == null || typed <= 0) return null;
+    if (!_byMoney) return roundQuantity(typed);
+    if (widget.price <= 0) return null;
+    return roundQuantity(typed / widget.price);
+  }
+
+  void _done() {
+    final quantity = _quantity;
+    if (quantity != null && quantity > 0) Navigator.of(context).pop(quantity);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final unit = unitLabel(widget.unit);
+    final quantity = _quantity;
+    final muted = theme.textTheme.bodySmall
+        ?.copyWith(color: theme.colorScheme.onSurfaceVariant);
+    final field = _byMoney ? _money : _amount;
+    final chips =
+        _byMoney ? const <double>[20, 50, 100, 200] : commonAmounts(widget.unit);
+
+    return Padding(
+      padding: EdgeInsets.fromLTRB(
+          20, 0, 20, 16 + MediaQuery.viewInsetsOf(context).bottom),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(widget.name, style: theme.textTheme.titleMedium),
+          Text(
+            tr('{price} for one {unit}', {
+              'price': Money.format(widget.price, currency: widget.currency),
+              'unit': unit,
+            }),
+            style: muted,
+          ),
+          const SizedBox(height: 12),
+          // The weight off the scale, or the money the customer holds out.
+          SegmentedButton<bool>(
+            segments: [
+              ButtonSegment(
+                value: false,
+                icon: const Icon(Icons.scale_outlined),
+                label: Text(tr('By amount')),
+              ),
+              ButtonSegment(
+                value: true,
+                icon: const Icon(Icons.payments_outlined),
+                label: Text(tr('By money')),
+              ),
+            ],
+            selected: {_byMoney},
+            onSelectionChanged: (choice) =>
+                setState(() => _byMoney = choice.first),
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            key: Key(_byMoney ? 'measureMoney' : 'measureAmount'),
+            controller: field,
+            autofocus: true,
+            textAlign: TextAlign.right,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            decoration: InputDecoration(
+              labelText:
+                  _byMoney ? tr('For how much money?') : tr('How much?'),
+              suffixText: _byMoney ? Money.symbol(widget.currency) : unit,
+            ),
+            onChanged: (_) => setState(() {}),
+            onSubmitted: (_) => _done(),
+          ),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 4,
+            children: [
+              for (final chip in chips)
+                ActionChip(
+                  label: Text(_byMoney
+                      ? Money.amount(chip)
+                      : '${Money.quantity(chip)} $unit'),
+                  onPressed: () =>
+                      setState(() => field.text = Money.plain(chip)),
+                ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          if (quantity != null)
+            Text(
+              '${Money.quantity(quantity)} $unit = '
+              '${Money.format(lineTotal(quantity, widget.price), currency: widget.currency)}',
+              key: const Key('measureResult'),
+              textAlign: TextAlign.right,
+              style: theme.textTheme.titleMedium
+                  ?.copyWith(fontWeight: FontWeight.w700),
+            ),
+          const SizedBox(height: 12),
+          DialogActions(
+            back: OutlinedButton(
+              onPressed: () => Navigator.of(context).pop(),
+              child: Text(tr('Cancel')),
+            ),
+            confirm: FilledButton(
+              key: const Key('measureDone'),
+              onPressed: quantity == null ? null : _done,
+              child: Text(widget.changing ? tr('Set') : tr('Add')),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 
 /// Ask how many of one thing, for a quantity nobody wants to tap up to.
 ///

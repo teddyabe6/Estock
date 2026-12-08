@@ -16,6 +16,7 @@ from app.core.language import say
 from app.core.permissions import Permission
 from app.core.tenancy import get_tenant_object, tenant_query
 from app.models.access import TenantMembership, User
+from app.models.catalogue import Product
 from app.models.contacts import Customer
 from app.models.organisation import Branch
 from app.models.sales import PaymentMethod, Sale, SaleStatus
@@ -56,6 +57,7 @@ def record_sale(
                 SaleLineInput(
                     variant_id=line.variant_id,
                     quantity=line.quantity,
+                    pack_id=line.pack_id,
                     unit_price=line.unit_price,
                     discount_amount=line.discount_amount,
                     discount_percent=line.discount_percent,
@@ -297,6 +299,7 @@ def record_return(
                     sale_line_id=line.sale_line_id,
                     quantity=line.quantity,
                     restock=line.restock,
+                    in_product_unit=line.in_product_unit,
                 )
                 for line in payload.lines
             ],
@@ -329,6 +332,15 @@ def receipt(sale_id: uuid.UUID, ctx: Ctx, db: DbSession) -> dict:
     branch = db.get(Branch, sale.branch_id)
     customer = db.get(Customer, sale.customer_id) if sale.customer_id else None
     seller = _salesperson_names(db, ctx, [sale]).get(sale.salesperson_id)
+    # What each line was counted in — kg, litre — so "1.5 kg" prints as such.
+    units = dict(
+        db.execute(
+            select(Product.id, Product.unit_of_measure).where(
+                Product.tenant_id == ctx.tenant_id,
+                Product.id.in_({line.product_id for line in sale.lines}),
+            )
+        ).all()
+    )
     return {
         "business": {
             "name": ctx.tenant.name,
@@ -355,6 +367,10 @@ def receipt(sale_id: uuid.UUID, ctx: Ctx, db: DbSession) -> dict:
             {
                 "description": line.description,
                 "quantity": str(line.quantity),
+                # Sold by the pack: "2 Carton (24)" at a carton's price.
+                "pack_name": line.pack_name,
+                "units_per_pack": str(line.units_per_pack),
+                "unit": units.get(line.product_id),
                 "unit_price": str(line.unit_price),
                 "discount_amount": str(line.discount_amount),
                 "line_total": str(line.line_total),

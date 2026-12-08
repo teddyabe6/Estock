@@ -33,6 +33,38 @@ class CategoryOut(Schema):
     product_count: int = 0
 
 
+class PackIn(BaseModel):
+    """A pack the product also comes in: a carton of 24, a sack of 50 kg.
+
+    Stock stays counted in the product's own unit; a pack is so many of it.
+    Sending a product's packs replaces them all: an ``id`` keeps that pack,
+    one without is added, and one left out is taken away.  Sales already made
+    in a pack keep its name and size, so taking one away rewrites nothing.
+    """
+
+    id: uuid.UUID | None = None
+    #: "Carton", "Pack", "Sack", "Dozen" — what the shop calls it.
+    name: str = Field(min_length=1, max_length=120)
+    #: How many of the product's own unit are in one: 24, or 50 for 50 kg.
+    units: Decimal = Field(gt=0, max_digits=14, decimal_places=3)
+    barcode: str | None = Field(None, max_length=64)
+    #: The whole pack's price; empty sells it for its pieces' price.
+    selling_price: Decimal | None = Field(None, ge=0)
+
+
+class PackOut(BaseModel):
+    id: uuid.UUID
+    name: str
+    units: Decimal
+    barcode: str | None = None
+    #: The whole pack's own price, when it has one.
+    selling_price: Decimal | None = None
+    #: What one whole pack sells for: its own price, else its pieces'.
+    price: Decimal | None = None
+    #: What one whole pack last cost to buy; for users holding cost:view.
+    purchase_price: Decimal | None = None
+
+
 class VariantIn(BaseModel):
     name: str | None = Field(None, max_length=120)
     attributes: dict[str, str] | None = None
@@ -47,6 +79,7 @@ class VariantIn(BaseModel):
     min_stock: Decimal | None = Field(None, ge=0)
     reorder_level: Decimal | None = Field(None, ge=0)
     opening_stock: Decimal | None = None
+    packs: list[PackIn] = []
 
 
 class ProductIn(BaseModel):
@@ -76,6 +109,9 @@ class ProductIn(BaseModel):
     reorder_level: Decimal | None = Field(None, ge=0)
     branch_id: uuid.UUID | None = None
     location_id: uuid.UUID | None = None
+    #: The packs a simple product comes in; a product with variants gives
+    #: each variant its own.
+    packs: list[PackIn] = []
 
     variants: list[VariantIn] = []
 
@@ -103,6 +139,8 @@ class ProductUpdate(BaseModel):
     on_marketplace: bool | None = None
     online_description: str | None = None
     track_stock: bool | None = None
+    #: For a simple product, its one variant's packs, all of them.
+    packs: list[PackIn] | None = None
 
 
 class VariantUpdate(BaseModel):
@@ -118,6 +156,8 @@ class VariantUpdate(BaseModel):
     min_stock: Decimal | None = Field(None, ge=0)
     reorder_level: Decimal | None = Field(None, ge=0)
     is_active: bool | None = None
+    #: All of the variant's packs; see PackIn.
+    packs: list[PackIn] | None = None
 
 
 class VariantOut(BaseModel):
@@ -141,6 +181,10 @@ class VariantOut(BaseModel):
     other_costs: Decimal | None = None
     landed_cost: Decimal | None = None
     average_cost: Decimal | None = None
+    #: The packs it also comes in, smallest first.
+    packs: list[PackOut] = []
+    #: The pack a barcode lookup found, when the code scanned was a pack's.
+    pack: PackOut | None = None
 
 
 class ProductOut(BaseModel):

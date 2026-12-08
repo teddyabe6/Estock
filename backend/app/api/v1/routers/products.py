@@ -19,6 +19,7 @@ from app.schemas.catalogue import (
     CategoryIn,
     CategoryOut,
     CategoryUpdate,
+    PackIn,
     PriceSuggestion,
     PricingRuleIn,
     PricingRuleOut,
@@ -31,6 +32,7 @@ from app.schemas.catalogue import (
 )
 from app.schemas.common import Page
 from app.services.catalogue import (
+    PackInput,
     ProductInput,
     VariantInput,
     create_product,
@@ -101,6 +103,19 @@ def list_products(
     )
 
 
+def _packs(packs: list[PackIn]) -> list[PackInput]:
+    return [
+        PackInput(
+            id=pack.id,
+            name=pack.name,
+            units=pack.units,
+            barcode=pack.barcode,
+            selling_price=pack.selling_price,
+        )
+        for pack in packs
+    ]
+
+
 @router.post("/products", response_model=ProductOut, status_code=status.HTTP_201_CREATED)
 def add_product(payload: ProductIn, ctx: Ctx, db: DbSession) -> ProductOut:
     """Add a product.  Name is the only required field (PRD A1)."""
@@ -127,6 +142,7 @@ def add_product(payload: ProductIn, ctx: Ctx, db: DbSession) -> ProductOut:
         reorder_level=payload.reorder_level,
         branch_id=payload.branch_id,
         location_id=payload.location_id,
+        packs=_packs(payload.packs),
         variants=[
             VariantInput(
                 name=v.name,
@@ -142,6 +158,7 @@ def add_product(payload: ProductIn, ctx: Ctx, db: DbSession) -> ProductOut:
                 min_stock=v.min_stock,
                 reorder_level=v.reorder_level,
                 opening_stock=v.opening_stock,
+                packs=_packs(v.packs),
             )
             for v in payload.variants
         ],
@@ -189,6 +206,7 @@ def add_variant(
             min_stock=payload.min_stock,
             reorder_level=payload.reorder_level,
             opening_stock=payload.opening_stock,
+            packs=_packs(payload.packs),
         ),
     )
     stock = stock_totals(db, ctx, [variant.product_id])
@@ -267,10 +285,14 @@ def delete_product_image(product_id: uuid.UUID, ctx: WritableCtx, db: DbSession)
 
 @router.get("/products/lookup/barcode/{barcode}", response_model=VariantOut)
 def lookup_barcode(barcode: str, ctx: Ctx, db: DbSession) -> VariantOut:
-    """Barcode scan on the sales screen (PRD 10)."""
-    variant = find_by_barcode(db, ctx, barcode)
+    """Barcode scan on the sales screen (PRD 10).
+
+    A pack's own barcode — the carton's — finds the product with ``pack`` set,
+    so the till adds a carton rather than a single bar.
+    """
+    variant, pack = find_by_barcode(db, ctx, barcode)
     stock = stock_totals(db, ctx, [variant.product_id])
-    return variant_out(ctx, variant, stock.get(variant.id))
+    return variant_out(ctx, variant, stock.get(variant.id), pack)
 
 
 # --------------------------------------------------------------------------- #

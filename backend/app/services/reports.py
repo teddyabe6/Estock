@@ -33,7 +33,7 @@ from app.models.sales import (
     SaleReturnLine,
     SaleStatus,
 )
-from app.services.pricing import quantize_money
+from app.services.pricing import quantize_money, quantize_quantity
 
 ZERO = Decimal("0.00")
 
@@ -145,13 +145,18 @@ def _returns_totals(
         ).select_from(scope)
     ).one()
     items = db.execute(
-        select(func.coalesce(func.sum(SaleReturnLine.quantity), 0))
+        # Counted in the product's own unit: a carton of 24 is 24.
+        select(
+            func.coalesce(
+                func.sum(SaleReturnLine.quantity * SaleReturnLine.units_per_pack), 0
+            )
+        )
         .select_from(SaleReturnLine)
         .join(scope, scope.c.id == SaleReturnLine.sale_return_id)
     ).scalar_one()
     return ReturnsTotals(
         count=int(row.count or 0),
-        items=Decimal(items or 0),
+        items=quantize_quantity(Decimal(items or 0)),
         value=Decimal(row.value or 0),
         tax=Decimal(row.tax or 0),
         cost=Decimal(row.cost or 0),
@@ -230,7 +235,8 @@ def sales_summary(
     ).one()
 
     items = db.execute(
-        select(func.coalesce(func.sum(SaleLine.quantity), 0))
+        # Counted in the product's own unit: a carton of 24 is 24.
+        select(func.coalesce(func.sum(SaleLine.quantity * SaleLine.units_per_pack), 0))
         .select_from(SaleLine)
         .join(scope, scope.c.id == SaleLine.sale_id)
     ).scalar_one()
@@ -248,7 +254,7 @@ def sales_summary(
         period=period,
         currency=ctx.tenant.currency,
         sale_count=int(row.sale_count or 0),
-        items_sold=Decimal(items or 0),
+        items_sold=quantize_quantity(Decimal(items or 0)),
         gross_sales=Decimal(row.gross or 0),
         discounts=Decimal(row.discounts or 0),
         tax=tax,
@@ -347,7 +353,9 @@ def product_performance(
         select(
             Product.id,
             Product.name,
-            func.coalesce(func.sum(SaleLine.quantity), 0).label("quantity"),
+            func.coalesce(
+                func.sum(SaleLine.quantity * SaleLine.units_per_pack), 0
+            ).label("quantity"),
             func.coalesce(func.sum(SaleLine.line_total), 0).label("revenue"),
             func.coalesce(
                 func.sum(SaleLine.quantity * func.coalesce(SaleLine.unit_cost, 0)), 0
@@ -371,7 +379,7 @@ def product_performance(
         entry = {
             "product_id": str(row.id),
             "name": row.name,
-            "quantity_sold": str(Decimal(row.quantity or 0)),
+            "quantity_sold": str(quantize_quantity(Decimal(row.quantity or 0))),
             "revenue": str(revenue),
             "quantity_returned": str(back[0]),
             "returns_value": str(returns_value),
@@ -401,7 +409,9 @@ def _returns_by_product(
     rows = db.execute(
         select(
             SaleReturnLine.product_id,
-            func.coalesce(func.sum(SaleReturnLine.quantity), 0),
+            func.coalesce(
+                func.sum(SaleReturnLine.quantity * SaleReturnLine.units_per_pack), 0
+            ),
             func.coalesce(func.sum(SaleReturnLine.line_total), 0),
             func.coalesce(
                 func.sum(
@@ -416,7 +426,7 @@ def _returns_by_product(
     )
     return {
         row[0]: (
-            Decimal(row[1] or 0),
+            quantize_quantity(Decimal(row[1] or 0)),
             quantize_money(Decimal(row[2] or 0)),
             quantize_money(Decimal(row[3] or 0)),
         )
@@ -432,7 +442,9 @@ def category_performance(
     rows = db.execute(
         select(
             func.coalesce(Category.name, "Uncategorised").label("category"),
-            func.coalesce(func.sum(SaleLine.quantity), 0).label("quantity"),
+            func.coalesce(
+                func.sum(SaleLine.quantity * SaleLine.units_per_pack), 0
+            ).label("quantity"),
             func.coalesce(func.sum(SaleLine.line_total), 0).label("revenue"),
         )
         .select_from(SaleLine)
@@ -445,7 +457,7 @@ def category_performance(
     return [
         {
             "category": row.category,
-            "quantity_sold": str(Decimal(row.quantity or 0)),
+            "quantity_sold": str(quantize_quantity(Decimal(row.quantity or 0))),
             "revenue": str(Decimal(row.revenue or 0)),
         }
         for row in rows

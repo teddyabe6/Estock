@@ -31,6 +31,18 @@ def quantize_money(value: Decimal) -> Decimal:
     return Decimal(value).quantize(MONEY_QUANT, rounding=ROUND_HALF_UP)
 
 
+QUANTITY_QUANT = Decimal("0.001")
+
+
+def quantize_quantity(value: Decimal) -> Decimal:
+    """Quantities hold three decimals: a gram in a kilo, a millilitre in a litre.
+
+    Rounded on the way in, so 50 birr of sugar at 45 a kilo is the 1.111 kg
+    that gets stored, and the stock, the money and the receipt all agree.
+    """
+    return Decimal(value).quantize(QUANTITY_QUANT, rounding=ROUND_HALF_UP)
+
+
 def landed_cost(
     purchase_price: Decimal | None,
     transport_cost: Decimal | None = None,

@@ -10,7 +10,7 @@ from enum import StrEnum
 from sqlalchemy import Boolean, ForeignKey, Index, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from app.core.db import GUID, Base, Money, Percent, Quantity, UTCDateTime
+from app.core.db import GUID, Base, Money, Percent, Quantity, UTCDateTime, as_base_quantity
 from app.models.base import (
     Auditable,
     CodeText,
@@ -197,7 +197,17 @@ class SaleLine(UUIDPrimaryKey, Base):
     )
     #: Name as it was at sale time, so receipts reprint faithfully.
     description: Mapped[str] = mapped_column(MediumText, nullable=False)
+    #: How many were sold, in what they were sold in: pieces, kg — or packs,
+    #: when ``pack_name`` says so.  ``unit_price`` and ``unit_cost`` are per
+    #: that same thing, so the line's money adds up exactly as it was agreed.
     quantity: Mapped[Decimal] = mapped_column(Quantity, nullable=False)
+    #: The pack it was sold in ("Carton"), or empty for the product's own unit.
+    pack_name: Mapped[str | None] = mapped_column(ShortText)
+    #: How many of the product's own unit one of ``quantity`` is: 24 for a
+    #: carton of 24, 1 otherwise.  Stock moves by quantity × this.
+    units_per_pack: Mapped[Decimal] = mapped_column(
+        Quantity, default=1, server_default="1", nullable=False
+    )
     unit_price: Mapped[Decimal] = mapped_column(Money, nullable=False)
     discount_amount: Mapped[Decimal] = mapped_column(Money, default=0, nullable=False)
     tax_rate: Mapped[Decimal] = mapped_column(Percent, default=0, nullable=False)
@@ -214,6 +224,11 @@ class SaleLine(UUIDPrimaryKey, Base):
     @property
     def cost_total(self) -> Decimal:
         return Decimal(self.unit_cost or 0) * Decimal(self.quantity)
+
+    @property
+    def base_quantity(self) -> Decimal:
+        """How many of the product's own unit left the shelf."""
+        return as_base_quantity(self.quantity, self.units_per_pack)
 
 
 class SaleReturn(UUIDPrimaryKey, Timestamped, TenantScoped, Auditable, Base):
@@ -317,7 +332,12 @@ class SaleReturnLine(UUIDPrimaryKey, Base):
         GUID, ForeignKey("product_variants.id", ondelete="RESTRICT"), nullable=False
     )
     description: Mapped[str] = mapped_column(MediumText, nullable=False)
+    #: In the sale line's own unit: packs, where the line was sold in packs.
     quantity: Mapped[Decimal] = mapped_column(Quantity, nullable=False)
+    pack_name: Mapped[str | None] = mapped_column(ShortText)
+    units_per_pack: Mapped[Decimal] = mapped_column(
+        Quantity, default=1, server_default="1", nullable=False
+    )
     unit_price: Mapped[Decimal] = mapped_column(Money, nullable=False)
     #: The returned quantity's share of the line's discount.
     discount_amount: Mapped[Decimal] = mapped_column(Money, default=0, nullable=False)
@@ -337,6 +357,11 @@ class SaleReturnLine(UUIDPrimaryKey, Base):
     @property
     def cost_total(self) -> Decimal:
         return Decimal(self.unit_cost or 0) * Decimal(self.quantity)
+
+    @property
+    def base_quantity(self) -> Decimal:
+        """How many of the product's own unit came back."""
+        return as_base_quantity(self.quantity, self.units_per_pack)
 
 
 class Payment(UUIDPrimaryKey, Timestamped, TenantScoped, Auditable, Base):

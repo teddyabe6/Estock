@@ -10,11 +10,12 @@ from enum import StrEnum
 from sqlalchemy import ForeignKey, Index, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from app.core.db import GUID, Base, Money, Quantity, UTCDateTime
+from app.core.db import GUID, Base, Money, Quantity, UTCDateTime, as_base_quantity
 from app.models.base import (
     Auditable,
     CodeText,
     MediumText,
+    ShortText,
     TenantScoped,
     Timestamped,
     UUIDPrimaryKey,
@@ -103,13 +104,26 @@ class PurchaseLine(UUIDPrimaryKey, Base):
         GUID, ForeignKey("product_variants.id", ondelete="RESTRICT"), nullable=False
     )
     description: Mapped[str] = mapped_column(MediumText, nullable=False)
+    #: How many came in, in what they came in: cartons, sacks — or the
+    #: product's own unit when ``pack_name`` is empty.  ``unit_cost`` is per
+    #: that same thing: the price of one carton.
     quantity: Mapped[Decimal] = mapped_column(Quantity, nullable=False)
+    pack_name: Mapped[str | None] = mapped_column(ShortText)
+    #: How many of the product's own unit one of ``quantity`` is.
+    units_per_pack: Mapped[Decimal] = mapped_column(
+        Quantity, default=1, server_default="1", nullable=False
+    )
     unit_cost: Mapped[Decimal] = mapped_column(Money, nullable=False)
     #: Share of the purchase's transport and other costs assigned to this line.
     allocated_cost: Mapped[Decimal] = mapped_column(Money, default=0, nullable=False)
     line_total: Mapped[Decimal] = mapped_column(Money, nullable=False)
 
     purchase: Mapped[Purchase] = relationship(back_populates="lines")
+
+    @property
+    def base_quantity(self) -> Decimal:
+        """How many of the product's own unit came in."""
+        return as_base_quantity(self.quantity, self.units_per_pack)
 
     @property
     def landed_unit_cost(self) -> Decimal:

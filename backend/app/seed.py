@@ -25,7 +25,7 @@ from app.models.catalogue import PricingBasis, PricingRule, PricingScope
 from app.models.commerce import OnlineStore
 from app.models.platform import PlatformAdmin, SubscriptionPlan
 from app.models.sales import PaymentMethod
-from app.services.catalogue import ProductInput, create_product
+from app.services.catalogue import PackInput, ProductInput, create_product
 from app.services.commerce import (
     BasketItem,
     QuotationInput,
@@ -57,11 +57,13 @@ ADMIN_PASSWORD = "admin-password-123"
 CATALOGUE = [
     # (name, category, unit, purchase price, selling price, opening stock, min, reorder)
     ("Teff flour 25kg", "Grains", "bag", "2400", "2800", "40", "5", "10"),
-    ("Berbere 1kg", "Spices", "kg", "320", "450", "60", "10", "20"),
-    ("Shiro powder 1kg", "Spices", "kg", "230", "320", "35", "10", "15"),
+    # A 1 kg packet is counted in packets; what is weighed out loose is
+    # sold by the kilo, like the ቡና and በርበሬ below.
+    ("Berbere 1kg", "Spices", "pack", "320", "450", "60", "10", "20"),
+    ("Shiro powder 1kg", "Spices", "pack", "230", "320", "35", "10", "15"),
     ("Sunflower oil 5L", "Cooking", "bottle", "780", "950", "24", "6", "12"),
     ("Sugar 50kg", "Grains", "bag", "4100", "4750", "12", "3", "6"),
-    ("Coffee beans 1kg", "Drinks", "kg", "520", "720", "50", "10", "20"),
+    ("Coffee beans 1kg", "Drinks", "pack", "520", "720", "50", "10", "20"),
     ("Macchiato cup", "Drinks", "pcs", "12", "45", "500", "50", "100"),
     ("Cement bag 50kg", "Building", "bag", "980", "1200", "150", "20", "40"),
     ("Steel bar 12mm", "Building", "pcs", "640", "820", "80", "15", "30"),
@@ -71,6 +73,16 @@ CATALOGUE = [
     ("ቡና (የአቢሲኒያ)", "መጠጦች", "kg", "520", "720", "25", "5", "10"),
     ("በርበሬ", "ቅመማ ቅመም", "kg", "320", "450", "40", "10", "20"),
 ]
+
+#: The packs some demo products also come in: exercise books bought and sold
+#: by the dozen as well as one at a time, oil by the carton, and loose coffee
+#: bought by the 60 kg sack and weighed out by the kilo (name, units, price
+#: of the whole pack or None for its pieces' price).
+PACKS = {
+    "Exercise book A4": [("Dozen", "12", "500"), ("Carton", "48", None)],
+    "Sunflower oil 5L": [("Carton", "4", "3700")],
+    "ቡና (የአቢሲኒያ)": [("ጆንያ", "60", "42000")],
+}
 
 #: Each demo product's name in the other language, so a search for ጤፍ finds
 #: "Teff flour 25kg" and a search for "berbere" finds በርበሬ (PRD 16).
@@ -275,6 +287,14 @@ def _add_products(db, ctx) -> list:
                     min_stock=Decimal(min_stock),
                     reorder_level=Decimal(reorder),
                     is_published=category in {"Grains", "Building", "Spices"},
+                    packs=[
+                        PackInput(
+                            name=pack,
+                            units=Decimal(units),
+                            selling_price=Decimal(price) if price else None,
+                        )
+                        for pack, units, price in PACKS.get(name, [])
+                    ],
                 ),
             )
         )

@@ -10,14 +10,14 @@ from __future__ import annotations
 import uuid
 from dataclasses import dataclass, field
 from datetime import date, datetime
-from decimal import Decimal
+from decimal import ROUND_DOWN, Decimal
 
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.core.audit import AuditAction, record_audit
 from app.core.clock import local_date
-from app.core.db import utcnow
+from app.core.db import as_base_quantity, utcnow
 from app.core.errors import ConflictError, NotFoundError, PermissionDenied, ValidationError
 from app.core.permissions import Permission
 from app.core.tenancy import (
@@ -28,7 +28,7 @@ from app.core.tenancy import (
     tenant_query,
 )
 from app.core.wording import count_of, plain_quantity
-from app.models.catalogue import ProductVariant
+from app.models.catalogue import Product, ProductVariant
 from app.models.contacts import Customer
 from app.models.credit import CreditKind, CreditTransaction
 from app.models.inventory import MovementReason
@@ -44,17 +44,23 @@ from app.models.sales import (
     SaleStatus,
 )
 from app.services import credit as credit_service
+from app.services.catalogue import pack_of
 from app.services.inventory import MovementRefs, StockPosting, post_movement
 from app.services.numbering import next_number
-from app.services.pricing import quantize_money
+from app.services.pricing import quantize_money, quantize_quantity
 
 ZERO = Decimal("0.00")
+ONE = Decimal("1")
 
 
 @dataclass(slots=True)
 class SaleLineInput:
     variant_id: uuid.UUID
+    #: In the pack named by ``pack_id`` when there is one — cartons — else in
+    #: the product's own unit: pieces, kg, litres, metres.
     quantity: Decimal
+    #: Sold by the pack: the quantity counts packs, and the price is a pack's.
+    pack_id: uuid.UUID | None = None
     #: Override the catalogue price; subject to the discount rules below.
     unit_price: Decimal | None = None
     discount_amount: Decimal | None = None
@@ -97,18 +103,23 @@ class SaleResult:
 
 
 def _line_amounts(
-    variant: ProductVariant, line: SaleLineInput, default_tax_rate: Decimal | None
+    variant: ProductVariant,
+    line: SaleLineInput,
+    default_tax_rate: Decimal | None,
+    list_price: Decimal | None = None,
 ) -> tuple[Decimal, Decimal, Decimal, Decimal, Decimal]:
-    """Return (unit_price, discount, taxable base, tax_rate, tax_amount)."""
-    quantity = Decimal(line.quantity)
+    """Return (unit_price, discount, taxable base, tax_rate, tax_amount).
+
+    ``list_price`` is the price of one of what is sold — a pack's price for a
+    line sold by the pack — and defaults to the product's own.
+    """
+    quantity = quantize_quantity(Decimal(line.quantity))
     if quantity <= 0:
         raise ValidationError("Sale quantities must be positive")
 
-    unit_price = (
-        Decimal(line.unit_price)
-        if line.unit_price is not None
-        else Decimal(variant.selling_price or 0)
-    )
+    if list_price is None:
+        list_price = Decimal(variant.selling_price or 0)
+    unit_price = Decimal(line.unit_price) if line.unit_price is not None else list_price
     if unit_price < 0:
         raise ValidationError("Unit price cannot be negative")
 
@@ -237,13 +248,28 @@ def create_sale(db: Session, ctx: AuthContext, data: SaleInput) -> SaleResult:
         if not variant.is_active or not variant.product.is_active:
             raise ValidationError(f"{variant.display_name} is no longer available")
 
-        quantity = Decimal(line_input.quantity)
+        # A pack is so many of the product's own unit: the line keeps what
+        # was sold and agreed — 2 cartons at 1,150 — and stock moves by the
+        # pieces in them.
+        pack = pack_of(variant, line_input.pack_id)
+        units = Decimal(pack.units) if pack is not None else ONE
+        quantity = quantize_quantity(Decimal(line_input.quantity))
         unit_price, discount, net, tax_rate, tax_amount = _line_amounts(
-            variant, line_input, default_tax_rate
+            variant,
+            line_input,
+            default_tax_rate,
+            list_price=(pack.price() or ZERO) if pack is not None else None,
         )
         _check_discount_allowance(ctx, variant, quantize_money(unit_price * quantity), discount)
 
-        unit_cost = variant.cost_for_valuation
+        # Cost per what was sold, so quantity × unit cost is the line's cost
+        # whichever it was sold in; the stock ledger keeps cost per piece.
+        base_cost = variant.cost_for_valuation
+        unit_cost = (
+            quantize_money(Decimal(base_cost) * units)
+            if base_cost is not None and pack is not None
+            else base_cost
+        )
         line_total = quantize_money(net + tax_amount)
 
         db.add(
@@ -253,6 +279,8 @@ def create_sale(db: Session, ctx: AuthContext, data: SaleInput) -> SaleResult:
                 variant_id=variant.id,
                 description=variant.display_name,
                 quantity=quantity,
+                pack_name=pack.name if pack is not None else None,
+                units_per_pack=units,
                 unit_price=unit_price,
                 discount_amount=discount,
                 tax_rate=tax_rate,
@@ -278,9 +306,9 @@ def create_sale(db: Session, ctx: AuthContext, data: SaleInput) -> SaleResult:
                 StockPosting(
                     variant_id=variant.id,
                     location_id=location.id,
-                    quantity=-quantity,
+                    quantity=-as_base_quantity(quantity, units),
                     reason=MovementReason.SALE,
-                    unit_cost=unit_cost,
+                    unit_cost=base_cost,
                     source_type="sale",
                     source_id=sale.id,
                     idempotency_key=f"sale:{sale.id}:{index}",
@@ -415,6 +443,14 @@ def create_sale(db: Session, ctx: AuthContext, data: SaleInput) -> SaleResult:
     return SaleResult(sale=sale, credit_transaction=credit_transaction, warnings=warnings)
 
 
+def _per_piece(cost: Decimal | None, units_per_pack: Decimal | None) -> Decimal | None:
+    """A cost per pack as a cost per one of the product's own unit."""
+    if cost is None:
+        return None
+    units = Decimal(units_per_pack or 1)
+    return Decimal(cost) if units == ONE else quantize_money(Decimal(cost) / units)
+
+
 def void_sale(db: Session, ctx: AuthContext, sale_id: uuid.UUID, *, reason: str) -> Sale:
     """Reverse a sale with compensating movements; nothing is deleted (PRD 1)."""
     ctx.require(Permission.SALE_VOID)
@@ -448,9 +484,9 @@ def void_sale(db: Session, ctx: AuthContext, sale_id: uuid.UUID, *, reason: str)
             StockPosting(
                 variant_id=line.variant_id,
                 location_id=sale.location_id,
-                quantity=Decimal(line.quantity),
+                quantity=line.base_quantity,
                 reason=MovementReason.SALE_VOID,
-                unit_cost=line.unit_cost,
+                unit_cost=_per_piece(line.unit_cost, line.units_per_pack),
                 source_type="sale_void",
                 source_id=sale.id,
                 idempotency_key=f"sale-void:{sale.id}:{index}",
@@ -514,9 +550,13 @@ def void_sale(db: Session, ctx: AuthContext, sale_id: uuid.UUID, *, reason: str)
 @dataclass(slots=True)
 class ReturnLineInput:
     sale_line_id: uuid.UUID
+    #: In what the line was sold in — cartons, for a line sold by the carton —
+    #: unless ``in_product_unit``.
     quantity: Decimal
     #: False when the goods cannot be sold again.
     restock: bool = True
+    #: The quantity is the product's own unit: six bars back out of a carton.
+    in_product_unit: bool = False
 
 
 @dataclass(slots=True)
@@ -533,7 +573,10 @@ class SaleReturnInput:
 
 @dataclass(slots=True)
 class ReturnedSoFar:
-    quantity: Decimal = ZERO
+    #: In the product's own unit, whatever each return was made in.
+    base_quantity: Decimal = ZERO
+    #: The line's price before discount, given back so far.
+    gross: Decimal = ZERO
     discount: Decimal = ZERO
     tax: Decimal = ZERO
 
@@ -545,7 +588,18 @@ def returned_so_far(
     rows = db.execute(
         select(
             SaleReturnLine.sale_line_id,
-            func.coalesce(func.sum(SaleReturnLine.quantity), 0),
+            func.coalesce(
+                func.sum(SaleReturnLine.quantity * SaleReturnLine.units_per_pack), 0
+            ),
+            # A return line's total is its gross less its discount plus its tax.
+            func.coalesce(
+                func.sum(
+                    SaleReturnLine.line_total
+                    - SaleReturnLine.tax_amount
+                    + SaleReturnLine.discount_amount
+                ),
+                0,
+            ),
             func.coalesce(func.sum(SaleReturnLine.discount_amount), 0),
             func.coalesce(func.sum(SaleReturnLine.tax_amount), 0),
         )
@@ -555,56 +609,106 @@ def returned_so_far(
     )
     return {
         row[0]: ReturnedSoFar(
-            quantity=Decimal(row[1] or 0),
-            discount=Decimal(row[2] or 0),
-            tax=Decimal(row[3] or 0),
+            base_quantity=quantize_quantity(Decimal(row[1] or 0)),
+            gross=Decimal(row[2] or 0),
+            discount=Decimal(row[3] or 0),
+            tax=Decimal(row[4] or 0),
         )
         for row in rows
     }
 
 
+def _in_line_unit(base: Decimal, units: Decimal) -> Decimal:
+    """So many of the product's own unit as so many of the line's packs.
+
+    Rounded down, so sending it straight back never asks for more than is
+    left; where it is not exact, part of a pack is left and the line's own
+    unit cannot say it — ask in the product's unit instead.
+    """
+    if units == ONE:
+        return base
+    return (base / units).quantize(Decimal("0.001"), rounding=ROUND_DOWN)
+
+
 def returnable(db: Session, ctx: AuthContext, sale_id: uuid.UUID) -> list[dict]:
-    """Each line of a sale with how much of it can still come back."""
+    """Each line of a sale with how much of it can still come back.
+
+    Quantities are in what the line was sold in — cartons for a line sold by
+    the carton — and again in the product's own unit, which is the one to
+    use once part of a pack has come back.
+    """
     ctx.require(Permission.SALE_VIEW)
     sale = get_tenant_object(db, Sale, sale_id, ctx.tenant_id, label="Sale")
     ctx.require_branch(sale.branch_id)
     already = returned_so_far(db, ctx.tenant_id, sale.id)
-    return [
-        {
-            "sale_line_id": str(line.id),
-            "variant_id": str(line.variant_id),
-            "description": line.description,
-            "quantity_sold": str(Decimal(line.quantity)),
-            "quantity_returned": str(already.get(line.id, ReturnedSoFar()).quantity),
-            "quantity_returnable": str(
-                Decimal(line.quantity) - already.get(line.id, ReturnedSoFar()).quantity
-            ),
-            "unit_price": str(Decimal(line.unit_price)),
-        }
-        for line in sale.lines
-    ]
+    # What each product is counted in, so "18 pcs" or "2.5 kg" can be said.
+    units = dict(
+        db.execute(
+            select(Product.id, Product.unit_of_measure).where(
+                Product.tenant_id == ctx.tenant_id,
+                Product.id.in_({line.product_id for line in sale.lines}),
+            )
+        ).all()
+    )
+    out = []
+    for line in sale.lines:
+        per = Decimal(line.units_per_pack or 1)
+        back = already.get(line.id, ReturnedSoFar()).base_quantity
+        left = line.base_quantity - back
+        out.append(
+            {
+                "sale_line_id": str(line.id),
+                "variant_id": str(line.variant_id),
+                "description": line.description,
+                "pack_name": line.pack_name,
+                "units_per_pack": str(per),
+                "unit": units.get(line.product_id),
+                "quantity_sold": str(Decimal(line.quantity)),
+                "quantity_returned": str(_in_line_unit(back, per)),
+                "quantity_returnable": str(_in_line_unit(left, per)),
+                "base_quantity_sold": str(line.base_quantity),
+                "base_quantity_returned": str(back),
+                "base_quantity_returnable": str(left),
+                "unit_price": str(Decimal(line.unit_price)),
+            }
+        )
+    return out
 
 
 def _line_value(
-    line: SaleLine, quantity: Decimal, already: ReturnedSoFar
-) -> tuple[Decimal, Decimal, Decimal]:
-    """The returned quantity's share of this line's discount, tax and total.
+    line: SaleLine, base: Decimal, already: ReturnedSoFar
+) -> tuple[Decimal, Decimal, Decimal, Decimal]:
+    """The returned share of this line's price, discount, tax and total.
 
-    Pro-rata, except for the return that takes the rest of a line: that one
-    gets exactly what is left, so returning a line in two goes gives back the
-    same total as returning it in one and no cent is lost to rounding.
+    ``base`` is in the product's own unit, so a part of a pack takes its part
+    of the pack's price.  Pro-rata, except for the return that takes the rest
+    of a line: that one gets exactly what is left, so returning a line in two
+    goes gives back the same total as returning it in one and no cent is lost
+    to rounding.
     """
-    sold = Decimal(line.quantity)
-    remaining = sold - already.quantity
-    if quantity == remaining:
+    sold = line.base_quantity
+    remaining = sold - already.base_quantity
+    line_gross = quantize_money(Decimal(line.unit_price) * Decimal(line.quantity))
+    if base == remaining:
+        gross = quantize_money(line_gross - already.gross)
         discount = quantize_money(Decimal(line.discount_amount) - already.discount)
         tax = quantize_money(Decimal(line.tax_amount) - already.tax)
     else:
-        share = quantity / sold
+        share = base / sold
+        gross = quantize_money(line_gross * share)
         discount = quantize_money(Decimal(line.discount_amount) * share)
         tax = quantize_money(Decimal(line.tax_amount) * share)
-    net = quantize_money(Decimal(line.unit_price) * quantity) - discount
-    return discount, tax, quantize_money(net + tax)
+    return gross, discount, tax, quantize_money(gross - discount + tax)
+
+
+def _said(base: Decimal, line: SaleLine, in_packs: bool) -> str:
+    """A returned quantity the way it was asked: "2 Carton", or "6"."""
+    units = Decimal(line.units_per_pack or 1)
+    if in_packs and line.pack_name and units != ONE:
+        packs = base / units
+        if packs == packs.quantize(Decimal("0.001")):
+            return f"{plain_quantity(packs)} {line.pack_name}"
+    return plain_quantity(base)
 
 
 def create_sale_return(
@@ -655,32 +759,40 @@ def create_sale_return(
     already = returned_so_far(db, ctx.tenant_id, sale.id)
     returned_at = data.returned_at or utcnow()
 
+    # Counted in the product's own unit, whichever way each was asked, so a
+    # carton and six loose bars of it add up.
     wanted: dict[uuid.UUID, Decimal] = {}
+    in_packs: dict[uuid.UUID, bool] = {}
     restock_of: dict[uuid.UUID, bool] = {}
     for line_input in data.lines:
         line = by_id.get(line_input.sale_line_id)
         if line is None:
             raise NotFoundError("That line is not part of this sale")
-        quantity = Decimal(line_input.quantity)
+        quantity = quantize_quantity(Decimal(line_input.quantity))
         if quantity <= 0:
             raise ValidationError("Return quantities must be positive")
-        wanted[line.id] = wanted.get(line.id, ZERO) + quantity
+        units = Decimal(line.units_per_pack or 1)
+        base = quantity if line_input.in_product_unit else as_base_quantity(quantity, units)
+        wanted[line.id] = wanted.get(line.id, ZERO) + base
+        in_packs[line.id] = in_packs.get(line.id, True) and not (
+            line_input.in_product_unit and units != ONE
+        )
         # Two entries for one line with different handling would be ambiguous;
         # the stricter answer wins, so damage is never quietly restocked.
         restock_of[line.id] = restock_of.get(line.id, True) and line_input.restock
 
-    for line_id, quantity in wanted.items():
+    for line_id, base in wanted.items():
         line = by_id[line_id]
-        remaining = Decimal(line.quantity) - already.get(line_id, ReturnedSoFar()).quantity
-        if quantity > remaining:
+        remaining = line.base_quantity - already.get(line_id, ReturnedSoFar()).base_quantity
+        if base > remaining:
             raise ValidationError(
-                f"Only {plain_quantity(remaining)} of {line.description} can still "
-                f"be returned; {plain_quantity(quantity)} was asked for.",
+                f"Only {_said(remaining, line, in_packs[line_id])} of {line.description} "
+                f"can still be returned; {_said(base, line, in_packs[line_id])} was asked for.",
                 code="return_exceeds_sold",
                 details={
                     "sale_line_id": str(line_id),
                     "returnable": str(remaining),
-                    "requested": str(quantity),
+                    "requested": str(base),
                 },
             )
 
@@ -717,12 +829,24 @@ def create_sale_return(
     )
 
     subtotal = discount_total = tax_total = total = cost_total = ZERO
-    for index, (line_id, quantity) in enumerate(wanted.items()):
+    for index, (line_id, base) in enumerate(wanted.items()):
         line = by_id[line_id]
-        discount, tax, line_total = _line_value(
-            line, quantity, already.get(line_id, ReturnedSoFar())
+        units = Decimal(line.units_per_pack or 1)
+        gross, discount, tax, line_total = _line_value(
+            line, base, already.get(line_id, ReturnedSoFar())
         )
         restock = restock_of[line_id]
+        piece_cost = _per_piece(line.unit_cost, units)
+
+        # Recorded in what it was asked in: whole cartons as cartons, loose
+        # bars from a carton as bars at a bar's share of the carton's price.
+        if in_packs[line_id]:
+            quantity, pack_name, per = base / units, line.pack_name, units
+            unit_price, unit_cost = Decimal(line.unit_price), line.unit_cost
+        else:
+            quantity, pack_name, per = base, None, ONE
+            unit_price = _per_piece(line.unit_price, units) or ZERO
+            unit_cost = piece_cost
 
         sale_return.lines.append(
             SaleReturnLine(
@@ -732,22 +856,24 @@ def create_sale_return(
                 variant_id=line.variant_id,
                 description=line.description,
                 quantity=quantity,
-                unit_price=line.unit_price,
+                pack_name=pack_name,
+                units_per_pack=per,
+                unit_price=unit_price,
                 discount_amount=discount,
                 tax_rate=line.tax_rate,
                 tax_amount=tax,
                 line_total=line_total,
-                unit_cost=line.unit_cost,
+                unit_cost=unit_cost,
                 restock=restock,
             )
         )
 
-        subtotal = quantize_money(subtotal + quantize_money(Decimal(line.unit_price) * quantity))
+        subtotal = quantize_money(subtotal + gross)
         discount_total = quantize_money(discount_total + discount)
         tax_total = quantize_money(tax_total + tax)
         total = quantize_money(total + line_total)
         if line.unit_cost is not None:
-            cost_total = quantize_money(cost_total + Decimal(line.unit_cost) * quantity)
+            cost_total = quantize_money(cost_total + Decimal(line.unit_cost) * base / units)
 
         if refs.variant(line.variant_id).product.track_stock:
             post_movement(
@@ -756,9 +882,9 @@ def create_sale_return(
                 StockPosting(
                     variant_id=line.variant_id,
                     location_id=sale.location_id,
-                    quantity=quantity,
+                    quantity=base,
                     reason=MovementReason.SALE_RETURN,
-                    unit_cost=line.unit_cost,
+                    unit_cost=piece_cost,
                     source_type="sale_return",
                     source_id=sale_return.id,
                     idempotency_key=f"return:{sale_return.id}:{index}",
@@ -777,9 +903,9 @@ def create_sale_return(
                     StockPosting(
                         variant_id=line.variant_id,
                         location_id=sale.location_id,
-                        quantity=-quantity,
+                        quantity=-base,
                         reason=MovementReason.LOSS,
-                        unit_cost=line.unit_cost,
+                        unit_cost=piece_cost,
                         source_type="sale_return",
                         source_id=sale_return.id,
                         idempotency_key=f"return-loss:{sale_return.id}:{index}",

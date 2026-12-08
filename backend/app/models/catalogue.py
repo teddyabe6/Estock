@@ -165,6 +165,13 @@ class ProductVariant(UUIDPrimaryKey, Timestamped, TenantScoped, Base):
     sort_order: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
 
     product: Mapped[Product] = relationship(back_populates="variants")
+    #: The packs it is also bought or sold in: a carton of 24, a sack of 50 kg.
+    packs: Mapped[list[ProductPack]] = relationship(
+        back_populates="variant",
+        cascade="all, delete-orphan",
+        lazy="selectin",
+        order_by="ProductPack.sort_order",
+    )
 
     @property
     def landed_cost(self) -> Decimal | None:
@@ -188,6 +195,52 @@ class ProductVariant(UUIDPrimaryKey, Timestamped, TenantScoped, Base):
     def display_name(self) -> str:
         base = self.product.name if self.product else ""
         return f"{base} — {self.name}" if self.name else base
+
+
+class ProductPack(UUIDPrimaryKey, Timestamped, TenantScoped, Base):
+    """A pack a product comes in: a carton of 24, a dozen, a sack of 50 kg.
+
+    Stock is always counted in the product's own unit — pieces, kg, litres,
+    metres — and a pack is just so many of them.  A shop buys sugar by the
+    50 kg sack and sells it by the kg, or soap by the carton of 24 and sells
+    the bars one at a time, or the whole carton to a trader; every one of
+    those moves the same stock, converted here.
+
+    A pack may have a barcode of its own (the carton's, not the bar's), and a
+    price of its own for selling the whole pack.  Without one, a pack sells
+    for its pieces' price.
+    """
+
+    __tablename__ = "product_packs"
+    __table_args__ = (
+        Index("ix_product_packs_variant", "variant_id"),
+        Index("uq_product_packs_tenant_barcode", "tenant_id", "barcode", unique=True),
+    )
+
+    variant_id: Mapped[uuid.UUID] = mapped_column(
+        GUID, ForeignKey("product_variants.id", ondelete="CASCADE"), nullable=False
+    )
+    #: "Carton", "Pack", "Sack", "Dozen" — what the shop calls it.
+    name: Mapped[str] = mapped_column(ShortText, nullable=False)
+    #: How many of the product's own unit are in one: 24 pieces, 50 kg.
+    units: Mapped[Decimal] = mapped_column(Quantity, nullable=False)
+    barcode: Mapped[str | None] = mapped_column(CodeText)
+    #: The price of the whole pack; empty means so many times the unit price.
+    selling_price: Mapped[Decimal | None] = mapped_column(Money)
+    #: What one whole pack last cost to buy, so the next delivery starts from
+    #: the carton's own price rather than 24 rounded piece prices.
+    purchase_price: Mapped[Decimal | None] = mapped_column(Money)
+    sort_order: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+
+    variant: Mapped[ProductVariant] = relationship(back_populates="packs")
+
+    def price(self) -> Decimal | None:
+        """What one whole pack sells for."""
+        if self.selling_price is not None:
+            return Decimal(self.selling_price)
+        if self.variant is None or self.variant.selling_price is None:
+            return None
+        return (Decimal(self.variant.selling_price) * Decimal(self.units)).quantize(Decimal("0.01"))
 
 
 class PricingRule(UUIDPrimaryKey, Timestamped, TenantScoped, Base):

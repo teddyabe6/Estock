@@ -297,6 +297,9 @@ class CountOut(Schema):
 
 class SaleLineIn(BaseModel):
     variant_id: uuid.UUID
+    #: Sold in this pack of the product: ``quantity`` counts packs and
+    #: ``unit_price`` is one pack's price.  Empty: the product's own unit.
+    pack_id: uuid.UUID | None = None
     quantity: Decimal = Field(gt=0)
     unit_price: Decimal | None = Field(None, ge=0)
     discount_amount: Decimal | None = Field(None, ge=0)
@@ -339,7 +342,13 @@ class SaleLineOut(Schema):
     product_id: uuid.UUID
     variant_id: uuid.UUID
     description: str
+    #: In what it was sold in: packs when ``pack_name`` says so, else the
+    #: product's own unit.  ``unit_price`` and ``unit_cost`` are per the same.
     quantity: Decimal
+    pack_name: str | None = None
+    units_per_pack: Decimal = Decimal("1")
+    #: How many of the product's own unit left the shelf.
+    base_quantity: Decimal | None = None
     unit_price: Decimal
     discount_amount: Decimal
     tax_rate: Decimal
@@ -383,6 +392,9 @@ class SaleReturnLineOut(Schema):
     variant_id: uuid.UUID
     description: str
     quantity: Decimal
+    pack_name: str | None = None
+    units_per_pack: Decimal = Decimal("1")
+    base_quantity: Decimal | None = None
     unit_price: Decimal
     discount_amount: Decimal
     tax_rate: Decimal
@@ -459,7 +471,11 @@ class VoidSaleIn(BaseModel):
 
 class SaleReturnLineIn(BaseModel):
     sale_line_id: uuid.UUID
+    #: In what the line was sold in — cartons, for a line sold by the carton —
+    #: unless ``in_product_unit`` says it is single pieces (or kg) of it.
     quantity: Decimal = Field(gt=0)
+    #: True to bring back part of a pack: six bars out of a carton of 24.
+    in_product_unit: bool = False
     #: False when the goods cannot be sold again; they still come back on the
     #: ledger and are then written off, so the loss has a reason.
     restock: bool = True
@@ -482,6 +498,9 @@ class SaleReturnIn(BaseModel):
 
 class PurchaseLineIn(BaseModel):
     variant_id: uuid.UUID
+    #: Bought in this pack of the product: ``quantity`` counts packs and
+    #: ``unit_cost`` is one pack's cost.  Empty: the product's own unit.
+    pack_id: uuid.UUID | None = None
     quantity: Decimal = Field(gt=0)
     unit_cost: Decimal = Field(ge=0)
 
@@ -510,7 +529,11 @@ class PurchaseLineOut(Schema):
     product_id: uuid.UUID
     variant_id: uuid.UUID
     description: str
+    #: In what it came in: packs when ``pack_name`` says so.
     quantity: Decimal
+    pack_name: str | None = None
+    units_per_pack: Decimal = Decimal("1")
+    base_quantity: Decimal | None = None
     unit_cost: Decimal
     allocated_cost: Decimal
     line_total: Decimal

@@ -93,7 +93,7 @@ class _SaleDetailScreenState extends State<SaleDetailScreen> {
     out.writeln();
     for (final line in receipt.lines) {
       out.writeln(line.description);
-      out.writeln('  ${Money.quantity(line.quantity)} × '
+      out.writeln('  ${line.howMuch} × '
           '${Money.amount(line.unitPrice)} = ${Money.amount(line.lineTotal)}');
     }
     out.writeln();
@@ -323,7 +323,7 @@ class _SaleDetailScreenState extends State<SaleDetailScreen> {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Text(
-                    '${Money.quantity(line.quantity)} × '
+                    '${line.howMuch} × '
                     '${Money.amount(line.unitPrice)}'
                     '${line.discount > 0 ? '  −${Money.amount(line.discount)}' : ''}',
                     style: theme.textTheme.bodySmall

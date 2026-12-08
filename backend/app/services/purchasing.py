@@ -15,7 +15,7 @@ from sqlalchemy.orm import Session
 
 from app.core.audit import AuditAction, record_audit
 from app.core.clock import local_date
-from app.core.db import utcnow
+from app.core.db import as_base_quantity, utcnow
 from app.core.errors import ValidationError
 from app.core.permissions import Permission
 from app.core.tenancy import (
@@ -25,13 +25,14 @@ from app.core.tenancy import (
     resolve_location,
     tenant_query,
 )
-from app.models.catalogue import ProductVariant
+from app.models.catalogue import ProductPack, ProductVariant
 from app.models.contacts import Supplier
 from app.models.credit import CreditKind, CreditTransaction
 from app.models.inventory import MovementReason
 from app.models.purchasing import Purchase, PurchaseLine, PurchaseStatus
 from app.models.sales import Payment, PaymentDirection, PaymentMethod
 from app.services import credit as credit_service
+from app.services.catalogue import pack_of
 from app.services.inventory import (
     MovementRefs,
     StockPosting,
@@ -39,7 +40,7 @@ from app.services.inventory import (
     update_average_cost,
 )
 from app.services.numbering import next_number
-from app.services.pricing import allocate_shared_cost, quantize_money
+from app.services.pricing import allocate_shared_cost, quantize_money, quantize_quantity
 
 ZERO = Decimal("0.00")
 
@@ -49,8 +50,11 @@ ALLOCATION_METHODS = {"by_value", "by_quantity"}
 @dataclass(slots=True)
 class PurchaseLineInput:
     variant_id: uuid.UUID
+    #: In the pack named by ``pack_id`` when there is one — cartons, sacks —
+    #: else in the product's own unit.  ``unit_cost`` is per the same.
     quantity: Decimal
     unit_cost: Decimal
+    pack_id: uuid.UUID | None = None
 
 
 @dataclass(slots=True)
@@ -124,8 +128,11 @@ def receive_purchase(db: Session, ctx: AuthContext, data: PurchaseInput) -> Purc
         location_ids=[location.id],
     )
     variants: list[ProductVariant] = []
+    packs: list[ProductPack | None] = []
+    quantities: list[Decimal] = []
     for line in data.lines:
-        if Decimal(line.quantity) <= 0:
+        quantity = quantize_quantity(Decimal(line.quantity))
+        if quantity <= 0:
             raise ValidationError("Purchase quantities must be positive")
         if Decimal(line.unit_cost) < 0:
             raise ValidationError("Unit cost cannot be negative")
@@ -133,9 +140,17 @@ def receive_purchase(db: Session, ctx: AuthContext, data: PurchaseInput) -> Purc
         if variant is None:
             raise ValidationError("Product not found")
         variants.append(variant)
+        packs.append(pack_of(variant, line.pack_id))
+        quantities.append(quantity)
+    # How many of each product's own unit came in: 2 cartons of 24 are 48.
+    base_quantities = [
+        as_base_quantity(quantity, pack.units if pack is not None else 1)
+        for quantity, pack in zip(quantities, packs, strict=True)
+    ]
 
     line_values = [
-        quantize_money(Decimal(line.unit_cost) * Decimal(line.quantity)) for line in data.lines
+        quantize_money(Decimal(line.unit_cost) * quantity)
+        for line, quantity in zip(data.lines, quantities, strict=True)
     ]
     goods_total = quantize_money(sum(line_values, ZERO))
     transport_total = quantize_money(Decimal(data.transport_cost))
@@ -144,7 +159,8 @@ def receive_purchase(db: Session, ctx: AuthContext, data: PurchaseInput) -> Purc
     weights = (
         line_values
         if data.cost_allocation_method == "by_value"
-        else [Decimal(line.quantity) for line in data.lines]
+        # Pieces, not cartons: a carton of 24 carries 24 pieces' share.
+        else base_quantities
     )
     allocations = allocate_shared_cost(shared_cost, weights)
     total_amount = quantize_money(goods_total + shared_cost)
@@ -172,21 +188,30 @@ def receive_purchase(db: Session, ctx: AuthContext, data: PurchaseInput) -> Purc
     db.flush()
 
     repriced: list[uuid.UUID] = []
-    for index, (line, variant, allocation) in enumerate(zip(data.lines, variants, allocations, strict=False)):
-        quantity = Decimal(line.quantity)
+    lines = zip(data.lines, variants, packs, quantities, base_quantities, allocations, strict=True)
+    for index, (line, variant, pack, quantity, base_quantity, allocation) in enumerate(lines):
         unit_cost = quantize_money(Decimal(line.unit_cost))
+        units = Decimal(pack.units) if pack is not None else Decimal(1)
         purchase_line = PurchaseLine(
             purchase_id=purchase.id,
             product_id=variant.product_id,
             variant_id=variant.id,
             description=variant.display_name,
             quantity=quantity,
+            pack_name=pack.name if pack is not None else None,
+            units_per_pack=units,
             unit_cost=unit_cost,
             allocated_cost=allocation,
             line_total=quantize_money(unit_cost * quantity + allocation),
         )
         db.add(purchase_line)
-        landed_unit_cost = quantize_money(purchase_line.landed_unit_cost)
+        # Stock, and so its cost, is kept per one of the product's own unit:
+        # a carton at 1,000 with its share of the transport makes a piece at
+        # a 24th of it.
+        landed_unit_cost = quantize_money(purchase_line.landed_unit_cost / units)
+        piece_cost = quantize_money(unit_cost / units)
+        if pack is not None:
+            pack.purchase_price = unit_cost
 
         if variant.product.track_stock:
             movement = post_movement(
@@ -195,7 +220,7 @@ def receive_purchase(db: Session, ctx: AuthContext, data: PurchaseInput) -> Purc
                 StockPosting(
                     variant_id=variant.id,
                     location_id=location.id,
-                    quantity=quantity,
+                    quantity=base_quantity,
                     reason=MovementReason.PURCHASE,
                     unit_cost=landed_unit_cost,
                     source_type="purchase",
@@ -209,19 +234,19 @@ def receive_purchase(db: Session, ctx: AuthContext, data: PurchaseInput) -> Purc
             # The movement already read the balance under its lock, so take the
             # before-quantity from it rather than reading the same row again.
             on_hand_before = Decimal(movement.balance_after) - Decimal(movement.quantity)
-            update_average_cost(variant, quantity, landed_unit_cost, on_hand_before)
+            update_average_cost(variant, base_quantity, landed_unit_cost, on_hand_before)
         else:
             variant.average_cost = landed_unit_cost
 
         # Keep the purchasing inputs current so the product page explains the
         # latest landed cost: the line's share of transport and of other costs,
         # each per unit.
-        variant.purchase_price = unit_cost
+        variant.purchase_price = piece_cost
         transport_share = (
             quantize_money(allocation * transport_total / shared_cost) if shared_cost else ZERO
         )
-        variant.transport_cost = quantize_money(transport_share / quantity)
-        variant.other_costs = quantize_money((allocation - transport_share) / quantity)
+        variant.transport_cost = quantize_money(transport_share / base_quantity)
+        variant.other_costs = quantize_money((allocation - transport_share) / base_quantity)
 
         if data.reprice_from_cost:
             from app.services.pricing import suggest_price_for_variant

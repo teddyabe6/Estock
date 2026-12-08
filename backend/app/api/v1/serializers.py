@@ -10,12 +10,12 @@ from sqlalchemy.orm import Session
 
 from app.core.permissions import Permission
 from app.core.tenancy import AuthContext
-from app.models.catalogue import Product, ProductVariant
+from app.models.catalogue import Product, ProductPack, ProductVariant
 from app.models.commerce import Quotation
 from app.models.credit import CreditTransaction
 from app.models.inventory import StockBalance
 from app.models.sales import Sale, SaleReturn
-from app.schemas.catalogue import ProductOut, VariantOut
+from app.schemas.catalogue import PackOut, ProductOut, VariantOut
 from app.schemas.operations import (
     CreditTransactionOut,
     PaymentOut,
@@ -30,8 +30,12 @@ from app.services.storage import public_file_url
 
 
 def variant_out(
-    ctx: AuthContext, variant: ProductVariant, quantity: Decimal | None = None
+    ctx: AuthContext,
+    variant: ProductVariant,
+    quantity: Decimal | None = None,
+    pack: ProductPack | None = None,
 ) -> VariantOut:
+    """A variant and its packs; ``pack`` is the one a barcode scan found."""
     show_cost = ctx.has(Permission.COST_VIEW)
     return VariantOut(
         id=variant.id,
@@ -52,6 +56,20 @@ def variant_out(
         other_costs=variant.other_costs if show_cost else None,
         landed_cost=variant.landed_cost if show_cost else None,
         average_cost=variant.average_cost if show_cost else None,
+        packs=[pack_out(pack, show_cost) for pack in variant.packs],
+        pack=pack_out(pack, show_cost) if pack is not None else None,
+    )
+
+
+def pack_out(pack: ProductPack, show_cost: bool) -> PackOut:
+    return PackOut(
+        id=pack.id,
+        name=pack.name,
+        units=pack.units,
+        barcode=pack.barcode,
+        selling_price=pack.selling_price,
+        price=pack.price(),
+        purchase_price=pack.purchase_price if show_cost else None,
     )
 
 
@@ -139,6 +157,9 @@ def sale_return_out(ctx: AuthContext, sale_return: SaleReturn) -> SaleReturnOut:
                 variant_id=line.variant_id,
                 description=line.description,
                 quantity=line.quantity,
+                pack_name=line.pack_name,
+                units_per_pack=line.units_per_pack,
+                base_quantity=line.base_quantity,
                 unit_price=line.unit_price,
                 discount_amount=line.discount_amount,
                 tax_rate=line.tax_rate,
@@ -186,6 +207,9 @@ def sale_out(
                 variant_id=line.variant_id,
                 description=line.description,
                 quantity=line.quantity,
+                pack_name=line.pack_name,
+                units_per_pack=line.units_per_pack,
+                base_quantity=line.base_quantity,
                 unit_price=line.unit_price,
                 discount_amount=line.discount_amount,
                 tax_rate=line.tax_rate,

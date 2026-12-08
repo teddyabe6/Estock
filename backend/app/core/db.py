@@ -10,7 +10,7 @@ from __future__ import annotations
 import uuid
 from collections.abc import Iterator
 from datetime import UTC, datetime
-from decimal import Decimal
+from decimal import ROUND_HALF_UP, Decimal
 from typing import Any
 
 from sqlalchemy import CHAR, DateTime, MetaData, Numeric, TypeDecorator, create_engine
@@ -80,6 +80,17 @@ class UTCDateTime(TypeDecorator):
 Money = Numeric(14, 2)
 #: Quantities.  Three decimals allows kg/litre style units of measure.
 Quantity = Numeric(14, 3)
+
+
+def as_base_quantity(quantity, units_per_pack) -> Decimal:
+    """So many packs as so many of the product's own unit, held as stored.
+
+    Two three-decimal numbers multiply into a six-decimal one; a quantity
+    column keeps three, so the figure is rounded to the same three here and
+    whatever is compared or reported reads as what was stored.
+    """
+    product = Decimal(quantity) * Decimal(units_per_pack or 1)
+    return product.quantize(Decimal("0.001"), rounding=ROUND_HALF_UP)
 #: Percentages (markup, margin, discount, tax).
 Percent = Numeric(7, 4)
 

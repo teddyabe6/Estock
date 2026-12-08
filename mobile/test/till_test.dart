@@ -18,12 +18,50 @@ final _catalogue = [
   {
     'id': 'p-coffee',
     'name': 'Coffee beans 1kg',
-    'unit_of_measure': 'kg',
+    // A 1 kg packet is counted, not weighed: one tap is one packet.
+    'unit_of_measure': 'pack',
     'track_stock': true,
     'quantity_on_hand': '50.000',
     'stock_status': 'ok',
     'variants': [
       {'id': 'v-coffee', 'name': null, 'selling_price': '720.00'}
+    ],
+  },
+  {
+    'id': 'p-soap',
+    'name': 'Soap',
+    'unit_of_measure': 'pcs',
+    'track_stock': true,
+    'quantity_on_hand': '30.000',
+    'stock_status': 'ok',
+    'variants': [
+      {
+        'id': 'v-soap',
+        'name': null,
+        'barcode': 'BAR-1',
+        'selling_price': '25.00',
+        'packs': [
+          {
+            'id': 'pk-carton',
+            'name': 'Carton',
+            'units': '24.000',
+            'barcode': 'CARTON-24',
+            'selling_price': '550.00',
+            'price': '550.00',
+          },
+        ],
+      }
+    ],
+  },
+  {
+    'id': 'p-sugar',
+    'name': 'Sugar',
+    'unit_of_measure': 'kg',
+    'track_stock': true,
+    'quantity_on_hand': '200.000',
+    'stock_status': 'ok',
+    'variants': [
+      {'id': 'v-sugar', 'name': null, 'selling_price': '45.00'}
     ],
   },
 ];
@@ -281,6 +319,149 @@ void main() {
 
       expect((posted.single['lines'] as List).single,
           {'variant_id': 'v-coffee', 'quantity': '12.0'});
+    });
+  });
+
+  group('packs and what is weighed', () {
+    Future<void> search(WidgetTester tester, String text) async {
+      await tester.enterText(find.byKey(const Key('productSearch')), text);
+      await tester.pump();
+    }
+
+    testWidgets('a whole carton is one tap, beside the single bar',
+        (tester) async {
+      final (state, posted) = await signedIn();
+      await openTill(tester, state);
+      await search(tester, 'soap');
+      expect(find.text('Carton (24 pcs) · 550.00'), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('pack-pk-carton')));
+      await tester.pump();
+      await search(tester, 'soap');
+      // The search result, not the carton already in the basket below it.
+      await tester.tap(find.byKey(const Key('match-p-soap')));
+      await tester.pump();
+
+      // Two lines at two prices: a carton, and one loose bar.
+      expect(find.text('1 Carton (24 pcs) × 550.00 = 550.00 ETB'),
+          findsOneWidget);
+      expect(find.text('575.00 ETB'), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('completeSale')));
+      await tester.pumpAndSettle();
+      expect(posted.single['lines'], [
+        {'variant_id': 'v-soap', 'pack_id': 'pk-carton', 'quantity': '1.0'},
+        {'variant_id': 'v-soap', 'quantity': '1.0'},
+      ]);
+      expect(posted.single['payments'], [
+        {'method': 'cash', 'amount': '575.00'},
+      ]);
+    });
+
+    testWidgets('scanning the carton\'s own code adds the carton',
+        (tester) async {
+      final (state, posted) = await signedIn();
+      await openTill(tester, state);
+      await tester.enterText(
+          find.byKey(const Key('productSearch')), 'CARTON-24');
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pump();
+
+      expect(find.text('1 Carton (24 pcs) × 550.00 = 550.00 ETB'),
+          findsOneWidget);
+    });
+
+    testWidgets('more cartons than are known is warned about in bars',
+        (tester) async {
+      final (state, _) = await signedIn();
+      await openTill(tester, state);
+      await search(tester, 'soap');
+      await tester.tap(find.byKey(const Key('pack-pk-carton')));
+      await tester.pump();
+      await tester.tap(find.byIcon(Icons.add_circle_outline));
+      await tester.pump();
+
+      // Two cartons are 48 bars; the phone knows of 30.
+      expect(find.text('only 30 pcs known'), findsOneWidget);
+    });
+
+    testWidgets('sugar is weighed: the till asks how much', (tester) async {
+      final (state, posted) = await signedIn();
+      await openTill(tester, state);
+      await search(tester, 'sugar');
+      expect(find.text('45.00 ETB / kg'), findsOneWidget);
+      await tester.tap(find.text('Sugar').last);
+      await tester.pumpAndSettle();
+
+      await tester.enterText(find.byKey(const Key('measureAmount')), '1.5');
+      await tester.pump();
+      expect(find.text('1.5 kg = 67.50 ETB'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('measureDone')));
+      await tester.pumpAndSettle();
+
+      expect(find.text('1.5 kg × 45.00 = 67.50 ETB'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('completeSale')));
+      await tester.pumpAndSettle();
+      expect((posted.single['lines'] as List).single,
+          {'variant_id': 'v-sugar', 'quantity': '1.5'});
+    });
+
+    testWidgets('or for so much money: 50 birr of sugar', (tester) async {
+      final (state, posted) = await signedIn();
+      await openTill(tester, state);
+      await search(tester, 'sugar');
+      await tester.tap(find.text('Sugar').last);
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('By money'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const Key('measureMoney')), '50');
+      await tester.pump();
+      // 50 / 45 is 1.111 kg, which comes to 50.00 to the cent, as the
+      // server will reckon it.
+      expect(find.text('1.111 kg = 50.00 ETB'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('measureDone')));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const Key('completeSale')));
+      await tester.pumpAndSettle();
+      expect((posted.single['lines'] as List).single,
+          {'variant_id': 'v-sugar', 'quantity': '1.111'});
+      expect(posted.single['payments'], [
+        {'method': 'cash', 'amount': '50.00'},
+      ]);
+    });
+
+    testWidgets('a plain kilo is a tap and Add', (tester) async {
+      final (state, posted) = await signedIn();
+      await openTill(tester, state);
+      await search(tester, 'sugar');
+      await tester.tap(find.text('Sugar').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('measureDone')));
+      await tester.pumpAndSettle();
+
+      expect(find.text('1 kg × 45.00 = 45.00 ETB'), findsOneWidget);
+    });
+
+    testWidgets('a weighed line is weighed again, not counted',
+        (tester) async {
+      final (state, _) = await signedIn();
+      await openTill(tester, state);
+      await search(tester, 'sugar');
+      await tester.tap(find.text('Sugar').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('measureDone')));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('1'));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('measureAmount')), findsOneWidget);
+      await tester.enterText(find.byKey(const Key('measureAmount')), '2.25');
+      await tester.tap(find.text('Set'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('2.25 kg × 45.00 = 101.25 ETB'), findsOneWidget);
     });
   });
 

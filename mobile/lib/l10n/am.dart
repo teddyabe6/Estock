@@ -2502,4 +2502,37 @@ const amharic = <String, String>{
       'እየተዘጋጀ ነው…',
   'A proforma needs a connection. Try again when you are back online.':
       'ፕሮፎርማ ኢንተርኔት ያስፈልገዋል። ኢንተርኔት ሲመለስ እንደገና ይሞክሩ።',
+  // Packs and what is weighed: a carton of 24, 1.5 kg of sugar.
+  'Single pieces':
+      'በነጠላ',
+  '{price} for one {unit}':
+      'አንድ {unit} {price}',
+  'By amount':
+      'በመጠን',
+  'By money':
+      'በብር',
+  'For how much money?':
+      'በስንት ብር?',
+  'How much?':
+      'ምን ያህል?',
+  'Give each pack a name':
+      'ለእያንዳንዱ ጥቅል ስም ይስጡ',
+  'Say how many are in one {name}':
+      'በአንድ {name} ውስጥ ስንት እንዳለ ይጻፉ',
+  'Packs':
+      'ጥቅሎች',
+  'A carton or a sack of it, bought or sold whole.':
+      'በሙሉ የሚገዛ ወይም የሚሸጥ ካርቶን ወይም ጆንያ።',
+  'Pack name':
+      'የጥቅሉ ስም',
+  'How many in one?':
+      'በአንዱ ውስጥ ስንት?',
+  'Price of one':
+      'የአንዱ መሸጫ ዋጋ',
+  'Barcode of the pack':
+      'የጥቅሉ ባርኮድ',
+  'Add a pack':
+      'ጥቅል ይጨምሩ',
+  'Cost of one {pack}':
+      'የአንድ {pack} ዋጋ',
 };

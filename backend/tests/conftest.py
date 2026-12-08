@@ -52,6 +52,16 @@ def engine():
             cursor = dbapi_connection.cursor()
             cursor.execute("PRAGMA foreign_keys=ON")
             cursor.close()
+            # The driver begins a transaction only before it writes, so the
+            # savepoint each test runs in was the outermost thing open, and
+            # a commit inside the app — keeping a count of wrong code tries
+            # — released it for real and left the rows in every later test.
+            # Begin explicitly instead, as SQLAlchemy's own SQLite notes do.
+            dbapi_connection.isolation_level = None
+
+        @event.listens_for(engine, "begin")
+        def _begin(connection):  # noqa: ANN001
+            connection.exec_driver_sql("BEGIN")
     else:
         engine = create_engine(TEST_DATABASE_URL, poolclass=StaticPool)
 

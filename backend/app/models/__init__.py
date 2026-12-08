@@ -17,6 +17,7 @@ from app.models.catalogue import (  # noqa: F401
     PricingBasis,
     PricingRule,
     Product,
+    ProductPack,
     ProductVariant,
 )
 from app.models.commerce import (  # noqa: F401

@@ -548,7 +548,9 @@ class AppState extends ChangeNotifier {
       if ((product.sku ?? '').toLowerCase().contains(text)) return true;
       return product.variants.any((variant) =>
           (variant.barcode ?? '').toLowerCase().contains(text) ||
-          (variant.sku ?? '').toLowerCase().contains(text));
+          (variant.sku ?? '').toLowerCase().contains(text) ||
+          variant.packs
+              .any((pack) => (pack.barcode ?? '').toLowerCase().contains(text)));
     }).toList();
   }
 
@@ -653,11 +655,19 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
-  Product? findByBarcode(String barcode) {
+  Product? findByBarcode(String barcode) => findCode(barcode)?.$1;
+
+  /// What a scanned code is: a product, and the pack when the code was a
+  /// pack's own — the carton's rather than the bar's.
+  (Product, Pack?)? findCode(String barcode) {
     final code = barcode.trim().toLowerCase();
+    if (code.isEmpty) return null;
     for (final product in products) {
       for (final variant in product.variants) {
-        if ((variant.barcode ?? '').toLowerCase() == code) return product;
+        if ((variant.barcode ?? '').toLowerCase() == code) return (product, null);
+        for (final pack in variant.packs) {
+          if ((pack.barcode ?? '').toLowerCase() == code) return (product, pack);
+        }
       }
     }
     return null;

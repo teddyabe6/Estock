@@ -5,6 +5,7 @@ import '../core/api_client.dart';
 import '../core/app_state.dart';
 import '../core/money.dart';
 import '../core/offline/outbox.dart';
+import '../core/units.dart';
 import '../models/product.dart';
 import '../models/stock.dart';
 import '../models/supplier.dart';
@@ -32,15 +33,36 @@ class _Line {
     required this.product,
     required this.quantity,
     required this.cost,
+    this.pack,
   });
 
   final Product product;
   final TextEditingController quantity;
   final TextEditingController cost;
 
+  /// Counted in this pack — 2 cartons — or null for the product's own unit.
+  Pack? pack;
+
   double get many => double.tryParse(quantity.text.trim()) ?? 0;
   double? get each => double.tryParse(cost.text.trim());
-  double get total => many * (each ?? 0);
+  double get total => lineTotal(many, each ?? 0);
+
+  /// How many of the product's own unit arrive: 2 cartons of 24 are 48.
+  double get pieces => many * (pack?.units ?? 1);
+
+  /// What the line counts, in words: "Carton", or the unit, "kg".
+  String get counted =>
+      pack?.name ?? unitLabel(product.unitOfMeasure);
+
+  /// What one of [pack] — or one piece, with none — cost last time, where
+  /// this user may see cost: a price that has not moved is nothing to type.
+  String costOf(Pack? pack) {
+    final piece = Money.parse(product.defaultVariant?.purchasePrice);
+    if (pack == null) return Money.plain(piece);
+    final last = Money.parse(pack.purchasePrice);
+    if (last != null) return Money.plain(last);
+    return piece == null ? '' : Money.plain(lineTotal(pack.units, piece));
+  }
 
   void dispose() {
     quantity.dispose();
@@ -226,16 +248,19 @@ class _StockReceiveScreenState extends State<StockReceiveScreen> {
       setState(_search.clear);
       return;
     }
+    // A delivery of something that comes in packs usually comes in the
+    // biggest of them: cartons, not loose bars.  One tap changes it.
+    final packs = product.defaultVariant!.packs;
+    final pack = packs.isEmpty ? null : packs.last;
     setState(() {
-      _lines.add(_Line(
+      final line = _Line(
         product: product,
         quantity: TextEditingController(),
-        // What it cost last time, where this user may see cost: a price
-        // that has not moved is then nothing to type.
-        cost: TextEditingController(
-          text: Money.plain(product.defaultVariant!.purchasePrice),
-        ),
-      ));
+        cost: TextEditingController(),
+        pack: pack,
+      );
+      line.cost.text = line.costOf(pack);
+      _lines.add(line);
       _search.clear();
     });
   }
@@ -312,11 +337,17 @@ class _StockReceiveScreenState extends State<StockReceiveScreen> {
                         dense: true,
                         title: Text(line.product.shownName),
                         subtitle: Text(
-                          tr('at {amount} each',
-                              {'amount': Money.amount(line.each)}),
+                          [
+                            tr('at {amount} each',
+                                {'amount': Money.amount(line.each)}),
+                            // Cartons on the note, pieces on the shelf.
+                            if (line.pack != null)
+                              '= ${Money.quantity(line.pieces)} '
+                                  '${unitLabel(line.product.unitOfMeasure)}',
+                          ].join(' · '),
                         ),
                         trailing: Text(
-                          '+${Money.quantity(line.many)} ${unitLabel(line.product.unitOfMeasure)}',
+                          '+${Money.quantity(line.many)} ${line.counted}',
                           style: const TextStyle(fontWeight: FontWeight.w600),
                         ),
                       ),
@@ -367,6 +398,7 @@ class _StockReceiveScreenState extends State<StockReceiveScreen> {
           for (final line in _lines)
             {
               'variant_id': line.product.defaultVariant!.id,
+              if (line.pack != null) 'pack_id': line.pack!.id,
               'quantity': Money.plain(line.many),
               'unit_cost': Money.plain(line.each),
             }
@@ -388,7 +420,7 @@ class _StockReceiveScreenState extends State<StockReceiveScreen> {
                       : '{quantity} {unit} of {product} added · {number}.',
                   {
                     'quantity': Money.quantity(_lines.first.many),
-                    'unit': unitLabel(_lines.first.product.unitOfMeasure),
+                    'unit': _lines.first.counted,
                     'product': _lines.first.product.name,
                     'number': number,
                   },
@@ -692,10 +724,19 @@ class _StockReceiveScreenState extends State<StockReceiveScreen> {
     );
   }
 
-  /// One product on the delivery note: how many, and what each cost.
+  /// One product on the delivery note: how many, in what, and what each cost.
   Widget _lineCard(BuildContext context, _Line line, String currency) {
     final theme = Theme.of(context);
-    final unit = unitLabel(line.product.unitOfMeasure);
+    final unit = line.counted;
+    final packs = line.product.defaultVariant?.packs ?? const <Pack>[];
+
+    /// Counted in another pack, or in pieces: the cost follows, unless
+    /// somebody has typed one of their own.
+    void countIn(Pack? pack) => setState(() {
+          final typedOwn = line.cost.text.trim() != line.costOf(line.pack);
+          line.pack = pack;
+          if (!typedOwn) line.cost.text = line.costOf(pack);
+        });
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
       child: Padding(
@@ -721,6 +762,30 @@ class _StockReceiveScreenState extends State<StockReceiveScreen> {
                 ),
               ],
             ),
+            // What the delivery note counts it in: loose, or by the pack.
+            if (packs.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(right: 8, bottom: 8),
+                child: Wrap(
+                  spacing: 6,
+                  runSpacing: 4,
+                  children: [
+                    ChoiceChip(
+                      key: Key('receiveIn-${line.product.id}-own'),
+                      label: Text(unitLabel(line.product.unitOfMeasure)),
+                      selected: line.pack == null,
+                      onSelected: (_) => countIn(null),
+                    ),
+                    for (final pack in packs)
+                      ChoiceChip(
+                        key: Key('receiveIn-${line.product.id}-${pack.id}'),
+                        label: Text(packLabel(pack, line.product.unitOfMeasure)),
+                        selected: line.pack?.id == pack.id,
+                        onSelected: (_) => countIn(pack),
+                      ),
+                  ],
+                ),
+              ),
             Padding(
               padding: const EdgeInsets.only(right: 8),
               child: Row(
@@ -754,7 +819,10 @@ class _StockReceiveScreenState extends State<StockReceiveScreen> {
                         FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),
                       ],
                       decoration: InputDecoration(
-                        labelText: tr('Cost each'),
+                        labelText: line.pack == null
+                            ? tr('Cost each')
+                            : tr('Cost of one {pack}',
+                                {'pack': line.pack!.name}),
                         isDense: true,
                       ),
                       onChanged: (_) => setState(() {}),
@@ -769,9 +837,14 @@ class _StockReceiveScreenState extends State<StockReceiveScreen> {
                 child: Align(
                   alignment: Alignment.centerRight,
                   child: Text(
-                    '${Money.quantity(line.many)} × '
-                    '${Money.amount(line.each)} = '
-                    '${Money.format(line.total, currency: currency)}',
+                    [
+                      '${Money.quantity(line.many)} × '
+                          '${Money.amount(line.each)} = '
+                          '${Money.format(line.total, currency: currency)}',
+                      if (line.pack != null)
+                        '${Money.quantity(line.pieces)} '
+                            '${unitLabel(line.product.unitOfMeasure)}',
+                    ].join(' · '),
                     style: theme.textTheme.bodySmall?.copyWith(
                       color: theme.colorScheme.onSurfaceVariant,
                     ),

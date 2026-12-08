@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -7,6 +8,7 @@ import '../core/api_client.dart';
 import '../core/app_state.dart';
 import '../core/money.dart';
 import '../core/theme.dart';
+import '../core/units.dart';
 import '../models/product.dart';
 import '../widgets/common.dart';
 import 'product_groups_screen.dart';
@@ -14,7 +16,65 @@ import 'stock_product_screen.dart';
 import '../l10n/strings.dart';
 
 /// Units a small shop sells by, for a shop with few of its own yet.
-const _commonUnits = ['pcs', 'kg', 'bag', 'litre', 'box', 'bottle', 'sack'];
+const _commonUnits = ['pcs', 'kg', 'litre', 'm', 'bag', 'box', 'bottle', 'sack'];
+
+/// Packs a shop buys or sells whole, offered as names to start from; a
+/// dozen knows its own size.
+const _packNames = <(String, double?)>[
+  ('carton', null),
+  ('pack', null),
+  ('dozen', 12),
+  ('sack', null),
+  ('box', null),
+];
+
+/// A pack being typed into the form: a carton of 24, maybe at 550.
+class _PackDraft {
+  _PackDraft({
+    this.id,
+    String name = '',
+    String units = '',
+    String price = '',
+    String barcode = '',
+  })  : name = TextEditingController(text: name),
+        units = TextEditingController(text: units),
+        price = TextEditingController(text: price),
+        barcode = TextEditingController(text: barcode);
+
+  factory _PackDraft.of(Pack pack) => _PackDraft(
+        id: pack.id,
+        name: pack.name,
+        units: Money.plain(pack.units),
+        price: Money.plain(pack.sellingPrice),
+        barcode: pack.barcode ?? '',
+      );
+
+  /// The pack it was loaded from, kept when the form is saved.
+  final String? id;
+  final TextEditingController name;
+  final TextEditingController units;
+  final TextEditingController price;
+  final TextEditingController barcode;
+
+  bool get empty => [name, units, price, barcode]
+      .every((field) => field.text.trim().isEmpty);
+
+  double? get many => double.tryParse(units.text.trim());
+
+  Map<String, dynamic> toJson() => {
+        if (id != null) 'id': id,
+        'name': name.text.trim(),
+        'units': units.text.trim(),
+        'selling_price': price.text.trim().isEmpty ? null : price.text.trim(),
+        'barcode': barcode.text.trim().isEmpty ? null : barcode.text.trim(),
+      };
+
+  void dispose() {
+    for (final field in [name, units, price, barcode]) {
+      field.dispose();
+    }
+  }
+}
 
 /// The marker for "a kind of thing not in the list yet" in the category
 /// dropdown; never a category name anybody would type.
@@ -136,6 +196,11 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
   final _categoryName = TextEditingController();
 
   late String _unit = _product?.unitOfMeasure ?? 'pcs';
+
+  /// The packs it also comes in, as typed; only a simple product's.
+  late final List<_PackDraft> _packs = [
+    for (final pack in _variant?.packs ?? const <Pack>[]) _PackDraft.of(pack),
+  ];
   bool _otherUnitChosen = false;
   late String? _category = _product?.categoryName;
   late bool _published = _product?.isPublished ?? false;
@@ -172,7 +237,51 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
     ]) {
       field.dispose();
     }
+    for (final pack in _packs) {
+      pack.dispose();
+    }
     super.dispose();
+  }
+
+  /// The packs as the server takes them: every one typed into, in order.
+  List<Map<String, dynamic>> get _packsTyped => [
+        for (final pack in _packs)
+          if (!pack.empty) pack.toJson(),
+      ];
+
+  /// The packs as they were, in the same shape, to tell whether they changed.
+  List<Map<String, dynamic>> get _packsBefore => [
+        for (final pack in _variant?.packs ?? const <Pack>[])
+          {
+            'id': pack.id,
+            'name': pack.name,
+            'units': Money.plain(pack.units),
+            'selling_price': pack.sellingPrice == null
+                ? null
+                : Money.plain(pack.sellingPrice),
+            'barcode': (pack.barcode ?? '').isEmpty ? null : pack.barcode,
+          },
+      ];
+
+  bool get _packsChanged =>
+      jsonEncode(_packsTyped) != jsonEncode(_packsBefore);
+
+  /// What is wrong with the packs typed, in words, or null when nothing is.
+  String? get _packProblem {
+    for (final pack in _packs) {
+      if (pack.empty) continue;
+      final name = pack.name.text.trim();
+      if (name.isEmpty) return tr('Give each pack a name');
+      final many = pack.many;
+      if (many == null || many <= 0) {
+        return tr('Say how many are in one {name}', {'name': name});
+      }
+      final price = pack.price.text.trim();
+      if (price.isNotEmpty && (double.tryParse(price) ?? -1) < 0) {
+        return tr('Check the numbers');
+      }
+    }
+    return null;
   }
 
   /// The units to offer: this shop's own, most used first, then the common
@@ -260,6 +369,7 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
       if (_sku.text.trim() != (product.sku ?? '')) 'sku': _sku.text.trim(),
       if (mayPublish && _published != product.isPublished)
         'is_published': _published,
+      if (_simple && _packsChanged) 'packs': _packsTyped,
     };
     final variantChanges = <String, dynamic>{
       if (_simple && _price.text.trim() != plain(variant?.sellingPrice))
@@ -324,6 +434,7 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
         if (_barcode.text.trim().isNotEmpty) 'barcode': _barcode.text.trim(),
         if (_sku.text.trim().isNotEmpty) 'sku': _sku.text.trim(),
         if (mayPublish && _published) 'is_published': true,
+        if (_packsTyped.isNotEmpty) 'packs': _packsTyped,
       });
       final product =
           Product.fromJson(Map<String, dynamic>.from(created as Map));
@@ -364,6 +475,8 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
       return (tr('Name the new kind'), false);
     }
     if (!_numbersRight) return (tr('Check the numbers'), false);
+    final packProblem = _packProblem;
+    if (packProblem != null) return (packProblem, false);
     if (_editing) {
       final (productChanges, variantChanges) = _changes(state);
       if (productChanges.isEmpty && variantChanges.isEmpty) {
@@ -383,6 +496,166 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
       );
     }
     return (tr('Add it'), true);
+  }
+
+  /// The packs it also comes in: soap by the carton of 24 as well as by the
+  /// bar, sugar by the 50 kg sack as well as by the kilo.  The till sells a
+  /// pack whole at one tap, and a delivery can be counted in them.
+  Widget _packsSection(BuildContext context, String currency) {
+    final theme = Theme.of(context);
+    final muted = theme.textTheme.bodySmall
+        ?.copyWith(color: theme.colorScheme.onSurfaceVariant);
+    final unit = unitLabel(_chosenUnit);
+    final piecePrice = _typed(_price);
+    void changed(_) => setState(() {});
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(tr('Packs'), style: theme.textTheme.labelLarge),
+        Text(
+          tr('A carton or a sack of it, bought or sold whole.'),
+          style: muted,
+        ),
+        for (final (index, pack) in _packs.indexed)
+          Card(
+            key: Key('packCard-$index'),
+            margin: const EdgeInsets.only(top: 8),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(12, 4, 4, 12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: TextField(
+                          key: Key('packName-$index'),
+                          controller: pack.name,
+                          textCapitalization: TextCapitalization.sentences,
+                          decoration: InputDecoration(
+                            labelText: tr('Pack name'),
+                            hintText: _packWord('carton'),
+                            isDense: true,
+                          ),
+                          onChanged: changed,
+                        ),
+                      ),
+                      IconButton(
+                        tooltip: tr('Remove'),
+                        icon: const Icon(Icons.close),
+                        onPressed: () => setState(() {
+                          _packs.removeAt(index).dispose();
+                        }),
+                      ),
+                    ],
+                  ),
+                  // A word to start from, while the name is still empty.
+                  if (pack.name.text.trim().isEmpty)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 6, right: 8),
+                      child: Wrap(
+                        spacing: 6,
+                        runSpacing: 4,
+                        children: [
+                          for (final (word, size) in _packNames)
+                            ActionChip(
+                              visualDensity: VisualDensity.compact,
+                              label: Text(_packWord(word)),
+                              onPressed: () => setState(() {
+                                pack.name.text = _packWord(word);
+                                if (size != null && pack.units.text.isEmpty) {
+                                  pack.units.text = Money.plain(size);
+                                }
+                              }),
+                            ),
+                        ],
+                      ),
+                    ),
+                  const SizedBox(height: 8),
+                  Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(
+                          child: TextField(
+                            key: Key('packUnits-$index'),
+                            controller: pack.units,
+                            textAlign: TextAlign.right,
+                            keyboardType: const TextInputType.numberWithOptions(
+                                decimal: true),
+                            inputFormatters: [_decimal],
+                            decoration: InputDecoration(
+                              labelText: tr('How many in one?'),
+                              suffixText: unit,
+                              isDense: true,
+                            ),
+                            onChanged: changed,
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: TextField(
+                            key: Key('packPrice-$index'),
+                            controller: pack.price,
+                            textAlign: TextAlign.right,
+                            keyboardType: const TextInputType.numberWithOptions(
+                                decimal: true),
+                            inputFormatters: [_decimal],
+                            decoration: InputDecoration(
+                              labelText: tr('Price of one'),
+                              suffixText: Money.symbol(currency),
+                              // Empty sells it for its pieces' price.
+                              hintText: piecePrice == null ||
+                                      piecePrice.isNaN ||
+                                      pack.many == null
+                                  ? null
+                                  : Money.amount(lineTotal(pack.many!, piecePrice)),
+                              helperText: tr('optional'),
+                              isDense: true,
+                            ),
+                            onChanged: changed,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  if (_more)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 8, right: 8),
+                      child: TextField(
+                        key: Key('packBarcode-$index'),
+                        controller: pack.barcode,
+                        decoration: InputDecoration(
+                          labelText: tr('Barcode of the pack'),
+                          helperText: tr('optional'),
+                          isDense: true,
+                        ),
+                        onChanged: changed,
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: TextButton.icon(
+            key: const Key('addPack'),
+            onPressed: () => setState(() => _packs.add(_PackDraft())),
+            icon: const Icon(Icons.add),
+            label: Text(tr('Add a pack')),
+          ),
+        ),
+      ],
+    );
+  }
+
+  /// A pack's name in the shop's language, ready to use: "Carton", ካርቶን.
+  String _packWord(String unit) {
+    final word = unitLabel(unit);
+    return word.isEmpty ? word : word[0].toUpperCase() + word.substring(1);
   }
 
   @override
@@ -633,6 +906,12 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
                   onChanged: changed,
                 ),
               ),
+            // Cartons, sacks, dozens: one price for the product, so only a
+            // simple product's packs are set here.
+            if (_simple) ...[
+              const SizedBox(height: 18),
+              _packsSection(context, currency),
+            ],
             const SizedBox(height: 8),
             Align(
               alignment: Alignment.centerLeft,

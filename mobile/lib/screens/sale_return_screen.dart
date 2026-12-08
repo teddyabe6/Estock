@@ -30,6 +30,33 @@ class _SaleReturnScreenState extends State<SaleReturnScreen> {
   final _quantities = <String, TextEditingController>{};
   final _restock = <String, bool>{};
 
+  /// Lines sold by the pack where single pieces are coming back instead:
+  /// six bars out of a carton.
+  final _inPieces = <String, bool>{};
+
+  bool _pieces(ReturnableLine line) =>
+      line.inPacks &&
+      (_inPieces[line.saleLineId] ??
+          // Part of a pack already back leaves a part only pieces can say.
+          line.piecesReturnable / line.unitsPerPack !=
+              (line.piecesReturnable / line.unitsPerPack).roundToDouble());
+
+  /// What can still come back, in what is being typed.
+  double _limit(ReturnableLine line) =>
+      _pieces(line) ? line.piecesReturnable : line.returnable;
+
+  /// The price of one of what is being typed.
+  double _price(ReturnableLine line) =>
+      _pieces(line) ? line.piecePrice : line.unitPrice;
+
+  /// "1 Carton", "18 pcs", "2.5 kg": a quantity of this line, said whole.
+  String _said(ReturnableLine line, double quantity) {
+    final count = Money.quantity(quantity);
+    if (line.inPacks && !_pieces(line)) return '$count ${line.packName}';
+    final unit = line.unit == null ? '' : unitLabel(line.unit!);
+    return '$count $unit'.trim();
+  }
+
   List<ReturnableLine> _lines = const [];
   bool _loading = true;
   bool _saving = false;
@@ -85,8 +112,8 @@ class _SaleReturnScreenState extends State<SaleReturnScreen> {
       if (text.isEmpty) continue;
       final typed = double.tryParse(text);
       if (typed == null || typed <= 0) continue;
-      coming[line.saleLineId] =
-          typed > line.returnable ? line.returnable : typed;
+      final limit = _limit(line);
+      coming[line.saleLineId] = typed > limit ? limit : typed;
     }
     return coming;
   }
@@ -103,7 +130,7 @@ class _SaleReturnScreenState extends State<SaleReturnScreen> {
     var total = 0.0;
     for (final line in _lines) {
       final quantity = coming[line.saleLineId];
-      if (quantity != null) total += quantity * line.unitPrice;
+      if (quantity != null) total += quantity * _price(line);
     }
     return total;
   }
@@ -111,7 +138,7 @@ class _SaleReturnScreenState extends State<SaleReturnScreen> {
   /// True where somebody typed more than the line can give back.
   bool _overTyped(ReturnableLine line) {
     final typed = double.tryParse(_quantities[line.saleLineId]?.text.trim() ?? '');
-    return typed != null && typed > line.returnable;
+    return typed != null && typed > _limit(line);
   }
 
   Future<void> _submit() async {
@@ -133,6 +160,9 @@ class _SaleReturnScreenState extends State<SaleReturnScreen> {
               'sale_line_id': entry.key,
               'quantity': entry.value.toString(),
               'restock': _restock[entry.key] ?? true,
+              if (_lines.any((line) =>
+                  line.saleLineId == entry.key && _pieces(line)))
+                'in_product_unit': true,
             }
         ],
         'reason': _reason.text.trim(),
@@ -280,11 +310,11 @@ class _SaleReturnScreenState extends State<SaleReturnScreen> {
           subtitle: Text(
             [
               tr('{quantity} can come back',
-                  {'quantity': Money.quantity(line.returnable)}),
-              tr('{amount} each', {'amount': Money.amount(line.unitPrice)}),
-              if (line.returned > 0)
+                  {'quantity': _said(line, _limit(line))}),
+              tr('{amount} each', {'amount': Money.amount(_price(line))}),
+              if (line.returned > 0 && !_pieces(line))
                 tr('{quantity} already back',
-                    {'quantity': Money.quantity(line.returned)}),
+                    {'quantity': _said(line, line.returned)}),
             ].join(' · '),
             style: _overTyped(line)
                 ? TextStyle(color: theme.colorScheme.error)
@@ -315,7 +345,7 @@ class _SaleReturnScreenState extends State<SaleReturnScreen> {
                 // Most returns are the whole line, so it is one tap.
                 TextButton(
                   onPressed: () => setState(() {
-                    field.text = Money.plain(line.returnable);
+                    field.text = Money.plain(_limit(line));
                   }),
                   style: TextButton.styleFrom(
                     padding: const EdgeInsets.symmetric(horizontal: 4),
@@ -327,6 +357,34 @@ class _SaleReturnScreenState extends State<SaleReturnScreen> {
             ),
           ),
         ),
+        // Sold by the carton: the whole carton, or loose pieces of it.
+        if (line.inPacks)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
+            child: Wrap(
+              spacing: 8,
+              children: [
+                ChoiceChip(
+                  key: Key('returnPacks-${line.saleLineId}'),
+                  label: Text(line.packName!),
+                  selected: !_pieces(line),
+                  onSelected: (_) => setState(() {
+                    _inPieces[line.saleLineId] = false;
+                    field.clear();
+                  }),
+                ),
+                ChoiceChip(
+                  key: Key('returnPieces-${line.saleLineId}'),
+                  label: Text(tr('Single pieces')),
+                  selected: _pieces(line),
+                  onSelected: (_) => setState(() {
+                    _inPieces[line.saleLineId] = true;
+                    field.clear();
+                  }),
+                ),
+              ],
+            ),
+          ),
         // Only once something is coming back: until then it is a question
         // about nothing.
         if (typed)
@@ -353,7 +411,7 @@ class _SaleReturnScreenState extends State<SaleReturnScreen> {
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
             child: Text(
               tr('Only {quantity} of this line can come back; that is what will be taken.',
-                  {'quantity': Money.quantity(line.returnable)}),
+                  {'quantity': _said(line, _limit(line))}),
               style: theme.textTheme.bodySmall
                   ?.copyWith(color: theme.colorScheme.error),
             ),

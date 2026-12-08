@@ -353,6 +353,83 @@ void main() {
     });
   });
 
+  group('a delivery in cartons', () {
+    /// Soap, sold by the bar, delivered by the carton of 24.
+    final soap = Product.fromJson({
+      'id': 'p-soap',
+      'name': 'Soap',
+      'unit_of_measure': 'pcs',
+      'track_stock': true,
+      'quantity_on_hand': '6.000',
+      'variants': [
+        {
+          'id': 'v-soap',
+          'selling_price': '25.00',
+          'purchase_price': '20.00',
+          'packs': [
+            {
+              'id': 'pk-carton',
+              'name': 'Carton',
+              'units': '24.000',
+              'price': '600.00',
+              'purchase_price': '470.00',
+            },
+          ],
+        }
+      ],
+    });
+
+    Future<void> addSoap(WidgetTester tester) async {
+      await tester.enterText(find.byKey(const Key('receiveSearch')), 'soap');
+      await tester.pump();
+      await tester.tap(find.text('Soap').last);
+      await tester.pump();
+    }
+
+    testWidgets('is counted in cartons, at what a carton cost last time',
+        (tester) async {
+      final (state, posted) = await signedIn();
+      state.products = [soap];
+      await open(tester, state, const StockReceiveScreen());
+      await addSoap(tester);
+
+      expect(find.text('470'), findsOneWidget);
+      expect(find.text('Cost of one Carton'), findsOneWidget);
+      await tester.enterText(find.widgetWithText(TextField, 'How many'), '2');
+      await tester.pump();
+      // Two cartons on the note are 48 bars on the shelf.
+      expect(find.text('2 × 470.00 = 940.00 ETB · 48 pcs'), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('receiveSave')));
+      await tester.pumpAndSettle();
+      expect(find.text('+2 Carton'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('receiveConfirm')));
+      await tester.pumpAndSettle();
+
+      final body = posted.single.$2! as Map;
+      expect(body['lines'], [
+        {
+          'variant_id': 'v-soap',
+          'pack_id': 'pk-carton',
+          'quantity': '2',
+          'unit_cost': '470',
+        },
+      ]);
+    });
+
+    testWidgets('or loose, at a piece\'s cost', (tester) async {
+      final (state, posted) = await signedIn();
+      state.products = [soap];
+      await open(tester, state, const StockReceiveScreen());
+      await addSoap(tester);
+
+      await tester.tap(find.byKey(const Key('receiveIn-p-soap-own')));
+      await tester.pump();
+      expect(find.text('20'), findsOneWidget);
+      expect(find.text('Cost each'), findsOneWidget);
+    });
+  });
+
   group('something broke or went missing', () {
     Future<void> openFor(WidgetTester tester, AppState state) => open(
           tester,

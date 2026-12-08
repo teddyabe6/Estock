@@ -112,6 +112,20 @@ MESSAGES: dict[str, str] = {
     "{display_name} is no longer available": "{display_name} ከአሁን በኋላ አይገኝም።",
     "Barcode '{barcode}' is already used by another product": "ባርኮድ '{barcode}' ለሌላ ዕቃ ተሰጥቷል።",
     "SKU '{sku}' is already used by another product": "የዕቃ ኮድ '{sku}' ለሌላ ዕቃ ተሰጥቷል።",
+    # Packs: a carton of 24, a sack of 50 kg.
+    "Barcode '{barcode}' is already on a pack of {display_name}": (
+        "ባርኮድ '{barcode}' በ{display_name} ጥቅል ላይ አለ።"
+    ),
+    "Give each pack a name, like Carton or Sack": "ለእያንዳንዱ ጥቅል ስም ይስጡ፤ ለምሳሌ ካርቶን ወይም ጆንያ።",
+    "Say how many are in one {name}": "በአንድ {name} ውስጥ ስንት እንዳለ ይጻፉ።",
+    "{display_name} has two packs called {name}": "{display_name} {name} የሚባሉ ሁለት ጥቅሎች አሉት።",
+    "That pack is not one of this product's": "ይህ ጥቅል የዚህ ዕቃ አይደለም።",
+    "That pack is not one of {display_name}'s. Choose the product again.": (
+        "ይህ ጥቅል የ{display_name} አይደለም። ዕቃውን እንደገና ይምረጡ።"
+    ),
+    "{name} comes in more than one kind. Set the packs of each kind.": (
+        "{name} ከአንድ በላይ ዓይነት አለው። የእያንዳንዱን ዓይነት ጥቅል ያስገቡ።"
+    ),
     "No product found for barcode {barcode}": "ባርኮድ {barcode} ያለው ዕቃ አልተገኘም።",
     "Prices cannot be negative": "ዋጋ ከዜሮ በታች ሊሆን አይችልም።",
     "Unit price cannot be negative": "የአንዱ ዋጋ ከዜሮ በታች ሊሆን አይችልም።",

@@ -1,5 +1,60 @@
 import '../l10n/strings.dart';
 
+/// A pack a product also comes in: a carton of 24, a sack of 50 kg.
+///
+/// Stock is always counted in the product's own unit — pieces, kg, litres —
+/// and a pack is just so many of it.  The till sells a pack whole, at its
+/// own price, and a delivery can arrive in it.
+class Pack {
+  const Pack({
+    required this.id,
+    required this.name,
+    required this.units,
+    this.barcode,
+    this.sellingPrice,
+    this.price,
+    this.purchasePrice,
+  });
+
+  final String id;
+
+  /// What the shop calls it: "Carton", "ካርቶን".
+  final String name;
+
+  /// How many of the product's own unit are in one.
+  final double units;
+  final String? barcode;
+
+  /// Its own price, when it has one.
+  final String? sellingPrice;
+
+  /// What one sells for: its own price, else its pieces'.
+  final String? price;
+
+  /// What one last cost to buy, for somebody allowed to see cost.
+  final String? purchasePrice;
+
+  factory Pack.fromJson(Map<String, dynamic> json) => Pack(
+        id: json['id'] as String,
+        name: json['name'] as String? ?? '',
+        units: double.tryParse('${json['units']}') ?? 1,
+        barcode: json['barcode'] as String?,
+        sellingPrice: json['selling_price']?.toString(),
+        price: json['price']?.toString(),
+        purchasePrice: json['purchase_price']?.toString(),
+      );
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'name': name,
+        'units': units.toString(),
+        'barcode': barcode,
+        'selling_price': sellingPrice,
+        'price': price,
+        'purchase_price': purchasePrice,
+      };
+}
+
 /// A sellable unit. Every product has at least one variant; simple products
 /// have exactly one, created for them by the server.
 class Variant {
@@ -12,6 +67,7 @@ class Variant {
     this.purchasePrice,
     this.quantityOnHand,
     this.reorderLevel,
+    this.packs = const [],
   });
 
   final String id;
@@ -30,6 +86,9 @@ class Variant {
   /// sets for themselves.
   final String? reorderLevel;
 
+  /// The packs it also comes in, smallest first.
+  final List<Pack> packs;
+
   factory Variant.fromJson(Map<String, dynamic> json) => Variant(
         id: json['id'] as String,
         name: json['name'] as String?,
@@ -39,6 +98,9 @@ class Variant {
         purchasePrice: json['purchase_price']?.toString(),
         quantityOnHand: json['quantity_on_hand']?.toString(),
         reorderLevel: json['reorder_level']?.toString(),
+        packs: ((json['packs'] as List<dynamic>?) ?? const [])
+            .map((item) => Pack.fromJson(Map<String, dynamic>.from(item as Map)))
+            .toList(),
       );
 
   Map<String, dynamic> toJson() => {
@@ -50,6 +112,7 @@ class Variant {
         'purchase_price': purchasePrice,
         'quantity_on_hand': quantityOnHand,
         'reorder_level': reorderLevel,
+        'packs': packs.map((pack) => pack.toJson()).toList(),
       };
 }
 

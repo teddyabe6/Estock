@@ -26,7 +26,7 @@ from app.core.tenancy import (
     resolve_location,
     tenant_query,
 )
-from app.models.catalogue import Category, Product, ProductVariant
+from app.models.catalogue import Category, Product, ProductPack, ProductVariant
 from app.models.commerce import OnlineStore
 from app.models.inventory import MovementReason, StockBalance
 from app.services.inventory import StockPosting, post_movement
@@ -46,6 +46,18 @@ def _money(value: Decimal | None) -> Decimal | None:
 
 
 @dataclass(slots=True)
+class PackInput:
+    """A pack the product also comes in; see ProductPack."""
+
+    name: str
+    units: Decimal
+    barcode: str | None = None
+    selling_price: Decimal | None = None
+    #: An existing pack of the same variant, to keep rather than replace.
+    id: uuid.UUID | None = None
+
+
+@dataclass(slots=True)
 class VariantInput:
     name: str | None = None
     attributes: dict[str, str] | None = None
@@ -60,6 +72,7 @@ class VariantInput:
     min_stock: Decimal | None = None
     reorder_level: Decimal | None = None
     opening_stock: Decimal | None = None
+    packs: list[PackInput] = field(default_factory=list)
 
 
 @dataclass(slots=True)
@@ -88,6 +101,7 @@ class ProductInput:
     reorder_level: Decimal | None = None
     branch_id: uuid.UUID | None = None
     location_id: uuid.UUID | None = None
+    packs: list[PackInput] = field(default_factory=list)
 
 
 def get_or_create_category(
@@ -109,8 +123,13 @@ def get_or_create_category(
 def _assert_unique_code(
     db: Session, tenant_id: uuid.UUID, *, sku: str | None, barcode: str | None,
     exclude_variant_id: uuid.UUID | None = None,
+    exclude_pack_ids: frozenset[uuid.UUID] = frozenset(),
 ) -> None:
-    """Codes are unique inside a business; two businesses may reuse the same one."""
+    """Codes are unique inside a business; two businesses may reuse the same one.
+
+    A barcode is unique across products and their packs together: a scan has
+    to find exactly one thing, the bar of soap or the carton it came in.
+    """
     if sku:
         clash = db.execute(
             tenant_query(ProductVariant, tenant_id).where(ProductVariant.sku == sku)
@@ -123,6 +142,97 @@ def _assert_unique_code(
         ).scalars().first()
         if clash and clash.id != exclude_variant_id:
             raise ConflictError(f"Barcode '{barcode}' is already used by another product")
+        pack = db.execute(
+            tenant_query(ProductPack, tenant_id).where(ProductPack.barcode == barcode)
+        ).scalars().first()
+        if pack is not None and pack.id not in exclude_pack_ids:
+            raise ConflictError(
+                f"Barcode '{barcode}' is already on a pack of {pack.variant.display_name}"
+            )
+
+
+def set_packs(
+    db: Session, ctx: AuthContext, variant: ProductVariant, packs: list[PackInput]
+) -> None:
+    """Make the variant's packs exactly ``packs``.
+
+    One given with the id of a pack it already has keeps that pack; the rest
+    are added, and packs left out are taken away.  Sales and purchases made in
+    a pack keep its name and size, so taking it away rewrites no history.
+    """
+    current = {pack.id: pack for pack in variant.packs}
+    names: set[str] = set()
+    barcodes: set[str] = set()
+    cleaned: list[PackInput] = []
+    for pack in packs:
+        name = (pack.name or "").strip()
+        if not name:
+            raise ValidationError("Give each pack a name, like Carton or Sack")
+        units = Decimal(pack.units)
+        if units <= 0:
+            raise ValidationError(f"Say how many are in one {name}")
+        if name.casefold() in names:
+            raise ValidationError(f"{variant.display_name} has two packs called {name}")
+        names.add(name.casefold())
+        barcode = (pack.barcode or "").strip() or None
+        if barcode is not None:
+            if barcode in barcodes or barcode == variant.barcode:
+                raise ConflictError(f"Barcode '{barcode}' is already used by another product")
+            barcodes.add(barcode)
+            _assert_unique_code(
+                db, ctx.tenant_id, sku=None, barcode=barcode,
+                exclude_pack_ids=frozenset(current),
+            )
+        if pack.id is not None and pack.id not in current:
+            raise NotFoundError("That pack is not one of this product's")
+        cleaned.append(
+            PackInput(
+                id=pack.id,
+                name=name,
+                units=units,
+                barcode=barcode,
+                selling_price=_money(pack.selling_price),
+            )
+        )
+
+    # Barcodes are unique across the business, so a carton's code moving from
+    # one pack to another — or a pack taken away and its code given to a new
+    # one — must leave its old row first.  Clear, remove, then write.
+    kept = {pack.id for pack in cleaned if pack.id is not None}
+    for pack in variant.packs:
+        pack.barcode = None
+    db.flush()
+    variant.packs[:] = [pack for pack in variant.packs if pack.id in kept]
+    db.flush()
+    for order, pack_input in enumerate(cleaned):
+        pack = current.get(pack_input.id) if pack_input.id is not None else None
+        if pack is None:
+            pack = ProductPack(tenant_id=ctx.tenant_id, variant_id=variant.id)
+            variant.packs.append(pack)
+        pack.name = pack_input.name
+        pack.units = pack_input.units
+        pack.barcode = pack_input.barcode
+        pack.selling_price = pack_input.selling_price
+        pack.sort_order = order
+    db.flush()
+    # Smallest first, as a list of them reads.
+    variant.packs.sort(key=lambda pack: (Decimal(pack.units), pack.sort_order))
+    for order, pack in enumerate(variant.packs):
+        pack.sort_order = order
+    db.flush()
+
+
+def pack_of(variant: ProductVariant, pack_id: uuid.UUID | None) -> ProductPack | None:
+    """The variant's pack with this id, or None for the product's own unit."""
+    if pack_id is None:
+        return None
+    for pack in variant.packs:
+        if pack.id == pack_id:
+            return pack
+    raise ValidationError(
+        f"That pack is not one of {variant.display_name}'s. Choose the product again.",
+        code="pack_not_found",
+    )
 
 
 def create_product(db: Session, ctx: AuthContext, data: ProductInput) -> Product:
@@ -175,6 +285,7 @@ def create_product(db: Session, ctx: AuthContext, data: ProductInput) -> Product
             min_stock=data.min_stock,
             reorder_level=data.reorder_level,
             opening_stock=data.opening_stock,
+            packs=data.packs,
         )
     ]
 
@@ -207,6 +318,8 @@ def create_product(db: Session, ctx: AuthContext, data: ProductInput) -> Product
             variant.average_cost = landed
         db.add(variant)
         db.flush()
+        if variant_input.packs:
+            set_packs(db, ctx, variant, variant_input.packs)
 
         opening = variant_input.opening_stock
         if opening is not None and Decimal(opening) != 0 and product.track_stock:
@@ -277,6 +390,8 @@ def add_variant(
         variant.average_cost = landed
     db.add(variant)
     db.flush()
+    if data.packs:
+        set_packs(db, ctx, variant, data.packs)
     if data.opening_stock is not None and Decimal(data.opening_stock) != 0 and product.track_stock:
         post_opening_stock(db, ctx, variant, Decimal(data.opening_stock))
     db.refresh(product)
@@ -309,6 +424,13 @@ def update_product(
     default = product.default_variant if not product.has_real_variants else None
     sku = changes.get("sku", product.sku) or None
     barcode = changes.pop("barcode", None)
+    packs = changes.pop("packs", None)
+    if packs is not None:
+        if default is None:
+            raise ValidationError(
+                f"{product.name} comes in more than one kind. Set the packs of each kind."
+            )
+        set_packs(db, ctx, default, [_pack_input(pack) for pack in packs])
     if "sku" in changes and sku:
         clash = db.execute(
             tenant_query(Product, ctx.tenant_id).where(
@@ -342,6 +464,19 @@ def update_product(
     return product
 
 
+def _pack_input(pack: PackInput | dict) -> PackInput:
+    """A pack as the API sent it, which arrives as a plain dict in ``changes``."""
+    if isinstance(pack, PackInput):
+        return pack
+    return PackInput(
+        id=pack.get("id"),
+        name=pack.get("name") or "",
+        units=Decimal(pack.get("units") or 0),
+        barcode=pack.get("barcode"),
+        selling_price=pack.get("selling_price"),
+    )
+
+
 def update_variant(
     db: Session, ctx: AuthContext, variant_id: uuid.UUID, changes: dict
 ) -> ProductVariant:
@@ -353,6 +488,8 @@ def update_variant(
     if cost_fields & set(changes):
         ctx.require(Permission.COST_VIEW)
 
+    changes = dict(changes)
+    packs = changes.pop("packs", None)
     _assert_unique_code(
         db,
         ctx.tenant_id,
@@ -360,6 +497,8 @@ def update_variant(
         barcode=changes.get("barcode"),
         exclude_variant_id=variant.id,
     )
+    if packs is not None:
+        set_packs(db, ctx, variant, [_pack_input(pack) for pack in packs])
     price_before = variant.selling_price
     for field_name, value in changes.items():
         if field_name in {"id", "tenant_id", "product_id", "created_at"}:
@@ -513,17 +652,29 @@ def search_products(
     return list(rows), total
 
 
-def find_by_barcode(db: Session, ctx: AuthContext, barcode: str) -> ProductVariant:
-    """Barcode lookup for the sales screen (PRD 10)."""
+def find_by_barcode(
+    db: Session, ctx: AuthContext, barcode: str
+) -> tuple[ProductVariant, ProductPack | None]:
+    """Barcode lookup for the sales screen (PRD 10).
+
+    The code may be a product's own or one of its packs' — the carton's code
+    rather than the bar's — and then the pack comes back with the product.
+    """
     ctx.require(Permission.PRODUCT_VIEW)
+    code = barcode.strip()
     variant = db.execute(
         tenant_query(ProductVariant, ctx.tenant_id).where(
-            ProductVariant.barcode == barcode.strip(), ProductVariant.is_active.is_(True)
+            ProductVariant.barcode == code, ProductVariant.is_active.is_(True)
         )
     ).scalar_one_or_none()
-    if variant is None:
-        raise NotFoundError(f"No product found for barcode {barcode}")
-    return variant
+    if variant is not None:
+        return variant, None
+    pack = db.execute(
+        tenant_query(ProductPack, ctx.tenant_id).where(ProductPack.barcode == code)
+    ).scalar_one_or_none()
+    if pack is not None and pack.variant.is_active:
+        return pack.variant, pack
+    raise NotFoundError(f"No product found for barcode {barcode}")
 
 
 def _shop_is_on_marketplace(db: Session, tenant_id: uuid.UUID) -> bool:
