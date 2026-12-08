@@ -140,6 +140,24 @@ open, because it only asked for subscription *state*, not subscription money:
 | Does pausing a shop change its own marketplace opt-in? | **No.** The operator's switch and the shop's choice are separate rows. | Rewriting the shop's decision would lose it, and it would have to be guessed at when the pause was lifted. The shop's setting is waiting, unchanged. |
 | What does a buyer see when a shop is paused mid-basket? | The same "no longer available" message as for anything else that has gone. | The basket lives in their browser and may be days old; a shop being paused is no different from a product being unlisted. |
 
+## Packs and measured units
+
+A shop buys soap by the carton of 24 and sells it by the bar, or the whole
+carton to a trader; it buys sugar by the 50 kg sack and sells it by the kilo,
+or 50 birr's worth.
+
+| Decision | Reasoning |
+| --- | --- |
+| Stock is always counted in the product's own unit; a pack is so many of it | One count per product, whatever it was bought or sold in. A carton is 24 bars on the shelf, and the low-stock warning, the reports and a stock count all speak bars. |
+| A line keeps what was agreed: 2 cartons at 550 | The sale, purchase or return line stores the pack's name and size beside the quantity and the price, so the receipt reprints as it was sold even after the pack is renamed, resized or removed. Stock moves by quantity × size. |
+| A pack sells for its own price, or its pieces' | A carton with no price of its own sells for 24 × the bar price. Most wholesale cartons are cheaper than their bars, so the pack's price is one field away in the product form. |
+| Cost on a line is per what the line counts; the stock ledger keeps cost per piece | Quantity × unit cost is then the line's cost whichever unit it was sold in, and the average cost stays per piece. A pack remembers what one last cost, so the next delivery starts from the carton's own price rather than 24 rounded piece costs. |
+| Barcodes are unique across products and packs | A scan has to find exactly one thing: the bar, or the carton it came in. Scanning a carton's own code adds the carton. |
+| Part of a pack can come back | Six bars out of a carton come back at six 24ths of the carton's price; whole cartons come back as cartons. The last return of a line takes exactly what is left, so the parts add up to the sale to the cent. |
+| Quantities hold three decimals and round half up on the way in | A gram in a kilo, a millilitre in a litre. The phone and the web round the same way, in whole numbers, so 50 birr of sugar at 45 is 1.111 kg costing 50.00 on the screen and on the server alike. |
+| Weighed and measured units are asked, not counted | For kg, g, litre, ml, metre and cm the till asks how much, by weight or by money, starting from 1. Everything else is one tap per piece. |
+| Transport shared "by quantity" is shared per piece | A carton of 24 carries 24 pieces' share, not one. |
+
 ## Decisions made while building that the PRD did not raise
 
 | Decision | Reasoning |
@@ -214,6 +232,9 @@ Listed here so the boundary is explicit rather than an oversight. See
   reserving stock until a defined fulfilment step exists. Acceptance is
   recorded and the seller is told; stock moves when they convert the proforma
   as the goods go out.
+- **Packs on proformas, the online shop and the marketplace, and stock counts
+  in packs.** These still count in the product's own unit; the till, deliveries,
+  returns and reports are where packs were needed first.
 - **A delivery charge on a converted proforma.** A sale has no delivery line,
   so conversion carries the goods only and returns a warning naming the charge
   to record separately. Modelling delivery on sales is a decision for the

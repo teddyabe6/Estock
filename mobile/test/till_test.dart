@@ -343,8 +343,8 @@ void main() {
       await tester.pump();
 
       // Two lines at two prices: a carton, and one loose bar.
-      expect(find.text('1 Carton (24 pcs) × 550.00 = 550.00 ETB'),
-          findsOneWidget);
+      expect(find.text('Carton (24 pcs)'), findsOneWidget);
+      expect(find.text('1 × 550.00 = 550.00 ETB'), findsOneWidget);
       expect(find.text('575.00 ETB'), findsOneWidget);
 
       await tester.tap(find.byKey(const Key('completeSale')));
@@ -367,8 +367,8 @@ void main() {
       await tester.testTextInput.receiveAction(TextInputAction.done);
       await tester.pump();
 
-      expect(find.text('1 Carton (24 pcs) × 550.00 = 550.00 ETB'),
-          findsOneWidget);
+      expect(find.text('Carton (24 pcs)'), findsOneWidget);
+      expect(find.text('1 × 550.00 = 550.00 ETB'), findsOneWidget);
     });
 
     testWidgets('more cartons than are known is warned about in bars',
@@ -415,6 +415,10 @@ void main() {
 
       await tester.tap(find.text('By money'));
       await tester.pumpAndSettle();
+      // The money box has the cursor: the counter types straight away.
+      final money =
+          tester.widget<TextField>(find.byKey(const Key('measureMoney')));
+      expect(money.focusNode!.hasFocus, isTrue);
       await tester.enterText(find.byKey(const Key('measureMoney')), '50');
       await tester.pump();
       // 50 / 45 is 1.111 kg, which comes to 50.00 to the cent, as the

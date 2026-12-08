@@ -479,11 +479,10 @@ class _SaleScreenState extends State<SaleScreen> {
     );
   }
 
-  /// "2 Carton (24 pcs)", "1.5 kg", or just "3": a line's quantity with
-  /// what it counts, where that is not plain pieces.
+  /// "1.5 kg", or just "3": a line's quantity with what it counts, where
+  /// that is weighed.  A pack is said on its own line above the sum.
   String _howMuch(_CartLine line) {
     final count = Money.quantity(line.quantity);
-    if (line.pack != null) return '$count ${packLabel(line.pack!, line.unit)}';
     if (line.measured) return '$count ${unitLabel(line.unit)}';
     return count;
   }
@@ -500,31 +499,38 @@ class _SaleScreenState extends State<SaleScreen> {
         line.available != null && _inBasket(line.variantId) > line.available!;
     final many = line.quantity != 1 || line.pack != null || line.measured;
 
+    final sum = many
+        ? '${_howMuch(line)} × '
+            '${Money.amount(line.unitPrice)} = '
+            '${Money.format(line.total, currency: currency)}'
+        : Money.format(line.unitPrice, currency: currency);
+
     return ListTile(
       title: Text(line.name),
-      subtitle: Row(
+      subtitle: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
         children: [
-          Flexible(
-            child: Text(
-              many
-                  ? '${_howMuch(line)} × '
-                      '${Money.amount(line.unitPrice)} = '
-                      '${Money.format(line.total, currency: currency)}'
-                  : Money.format(line.unitPrice, currency: currency),
-              overflow: TextOverflow.ellipsis,
-            ),
+          // The pack on a line of its own, so the sum under it is never cut
+          // short beside the buttons.
+          if (line.pack != null) Text(packLabel(line.pack!, line.unit)),
+          Wrap(
+            spacing: 8,
+            runSpacing: 4,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              Text(sum),
+              if (short)
+                StatusChip(
+                  status: 'warning',
+                  label: tr('only {quantity} known', {
+                    'quantity':
+                        '${Money.quantity(line.available)} ${unitLabel(line.unit)}'
+                            .trim(),
+                  }),
+                ),
+            ],
           ),
-          if (short) ...[
-            const SizedBox(width: 8),
-            StatusChip(
-              status: 'warning',
-              label: tr('only {quantity} known', {
-                'quantity':
-                    '${Money.quantity(line.available)} ${unitLabel(line.unit)}'
-                        .trim(),
-              }),
-            ),
-          ],
         ],
       ),
       trailing: Row(
@@ -835,6 +841,8 @@ class _MeasureSheetState extends State<MeasureSheet> {
   late final _amount =
       TextEditingController(text: Money.plain(widget.quantity ?? 1));
   final _money = TextEditingController();
+  final _amountFocus = FocusNode();
+  final _moneyFocus = FocusNode();
   bool _byMoney = false;
 
   @override
@@ -849,6 +857,8 @@ class _MeasureSheetState extends State<MeasureSheet> {
   void dispose() {
     _amount.dispose();
     _money.dispose();
+    _amountFocus.dispose();
+    _moneyFocus.dispose();
     super.dispose();
   }
 
@@ -908,13 +918,20 @@ class _MeasureSheetState extends State<MeasureSheet> {
               ),
             ],
             selected: {_byMoney},
-            onSelectionChanged: (choice) =>
-                setState(() => _byMoney = choice.first),
+            onSelectionChanged: (choice) {
+              setState(() => _byMoney = choice.first);
+              // The other box takes the typing straight away: a box that
+              // has to be tapped first is a second tap at a busy counter.
+              WidgetsBinding.instance.addPostFrameCallback((_) {
+                if (mounted) (_byMoney ? _moneyFocus : _amountFocus).requestFocus();
+              });
+            },
           ),
           const SizedBox(height: 12),
           TextField(
             key: Key(_byMoney ? 'measureMoney' : 'measureAmount'),
             controller: field,
+            focusNode: _byMoney ? _moneyFocus : _amountFocus,
             autofocus: true,
             textAlign: TextAlign.right,
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
