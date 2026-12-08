@@ -6,7 +6,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { AppShell } from "@/components/AppShell";
 import { Alert, Empty, Field, PageHead, Pick, PickList } from "@/components/ui";
 import { api, type Customer, type Product, type Variant } from "@/lib/api";
-import { money } from "@/lib/format";
+import { money, quantity } from "@/lib/format";
 import { describeError, useSession } from "@/lib/session";
 import { english, tr, trRich } from "@/lib/i18n";
 
@@ -277,7 +277,7 @@ function NewSale() {
                   name={product.name}
                   meta={[
                     money(product.variants[0]?.selling_price, currency),
-                    product.track_stock ? tr("{quantity} on hand", { quantity: product.quantity_on_hand ?? "0" }) : null,
+                    product.track_stock ? tr("{quantity} on hand", { quantity: quantity(product.quantity_on_hand ?? "0") }) : null,
                   ]
                     .filter(Boolean)
                     .join(" · ")}
