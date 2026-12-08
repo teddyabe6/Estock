@@ -5,7 +5,8 @@
 import Link from "next/link";
 import { useId, useState, type ReactNode } from "react";
 
-import { statusTone } from "@/lib/format";
+import { shortDate, statusLabel, statusTone } from "@/lib/format";
+import { tr, useLanguage } from "@/lib/i18n";
 
 /**
  * One figure, and where it came from.
@@ -49,7 +50,7 @@ export function Badge({ status, label }: { status: string; label?: string }) {
   const tone = statusTone(status);
   return (
     <span className={`badge ${tone}`}>
-      {label ?? status.replace(/_/g, " ")}
+      {label ?? statusLabel(status)}
     </span>
   );
 }
@@ -201,8 +202,8 @@ export function Drawer({
       >
         <div className="drawer-head">
           <h2>{title}</h2>
-          <button type="button" className="secondary" onClick={onClose} aria-label="Close">
-            Close
+          <button type="button" className="secondary" onClick={onClose} aria-label={tr("Close")}>
+            {tr("Close")}
           </button>
         </div>
         <div className="drawer-body">{children}</div>
@@ -247,7 +248,7 @@ export function FilterBar({
         aria-controls={id}
         onClick={() => setOpen((was) => !was)}
       >
-        {active > 0 ? `Filters (${active})` : "Filters"}
+        {active > 0 ? tr("Filters ({count})", { count: active }) : tr("Filters")}
       </button>
       <div className="filter-rest" id={id}>
         {children}
@@ -398,10 +399,10 @@ export function Pager({
         disabled={offset === 0}
         onClick={() => onOffset(Math.max(0, offset - limit))}
       >
-        Previous
+        {tr("Previous")}
       </button>
       <span className="muted">
-        {first}–{last} of {total} {noun}
+        {tr("{first}–{last} of {total} {noun}", { first, last, total, noun })}
       </span>
       <button
         type="button"
@@ -409,7 +410,7 @@ export function Pager({
         disabled={last >= total}
         onClick={() => onOffset(offset + limit)}
       >
-        Next
+        {tr("Next")}
       </button>
     </div>
   );
@@ -430,7 +431,7 @@ export function Pick({
   onPick,
   name,
   meta,
-  action = "Add",
+  action = tr("Add"),
 }: {
   onPick: () => void;
   name: ReactNode;
@@ -446,4 +447,16 @@ export function Pick({
       </button>
     </li>
   );
+}
+
+/**
+ * In Amharic, the Ethiopian day a date box holds, under it. The box is the
+ * browser's own and counts in the Gregorian calendar, while every date the
+ * pages show is Ethiopian; this says which day was picked in the calendar
+ * the reader counts in.
+ */
+export function EthiopianDay({ value }: { value: string }) {
+  const { language } = useLanguage();
+  if (language !== "am" || !value) return null;
+  return <span className="eth-day">{shortDate(value)}</span>;
 }

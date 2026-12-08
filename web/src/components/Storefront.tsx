@@ -8,8 +8,12 @@
 import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
 
-import { Alert, Field } from "@/components/ui";
-import { money } from "@/lib/format";
+import {
+  Alert,
+  EthiopianDay,
+  Field,
+} from "@/components/ui";
+import { currencySymbol, money, unitLabel } from "@/lib/format";
 import {
   SLIP_METHODS,
   defaultVariant,
@@ -19,6 +23,8 @@ import {
   type PublicProduct,
   type Shop,
 } from "@/lib/storefront";
+import { countOf, tr } from "@/lib/i18n";
+import { LanguageSwitch } from "@/components/LanguageSwitch";
 
 /**
  * The frame around every public page — one shop's storefront and the central
@@ -58,14 +64,17 @@ export function PublicShell({
           </Link>
           {tagline && <div className="who">{tagline}</div>}
         </div>
-        <Link
-          href={basketHref}
-          className="basket-button"
-          aria-label={`Basket, ${formatCount(basketCount)} items`}
-        >
-          Basket
-          {basketCount > 0 && <span className="basket-count">{formatCount(basketCount)}</span>}
-        </Link>
+        <div className="row store-actions">
+          <LanguageSwitch />
+          <Link
+            href={basketHref}
+            className="basket-button"
+            aria-label={tr("Basket, {count} items", { count: formatCount(basketCount) })}
+          >
+            {tr("Basket")}
+            {basketCount > 0 && <span className="basket-count">{formatCount(basketCount)}</span>}
+          </Link>
+        </div>
       </header>
 
       <main>{children}</main>
@@ -96,7 +105,7 @@ export function StorefrontShell({
   return (
     <PublicShell
       brandHref={`/shop/${slug}`}
-      brandName={shop?.display_name ?? "Loading…"}
+      brandName={shop?.display_name ?? tr("Loading…")}
       tagline={shop?.tagline}
       basketHref={`/shop/${slug}/basket`}
       basketCount={basketCount}
@@ -105,15 +114,15 @@ export function StorefrontShell({
         basketCount > 0 && (
           <div className="basket-bar no-print">
             <div>
-              <strong>{formatCount(basketCount)} in your basket</strong>
+              <strong>{tr("{count} in your basket", { count: formatCount(basketCount) })}</strong>
               {basketTotal !== null && (
                 <div className="muted" style={{ fontSize: "0.85rem" }}>
-                  About {money(basketTotal, currency)} before delivery
+                  {tr("About {amount} before delivery", { amount: money(basketTotal, currency) })}
                 </div>
               )}
             </div>
             <Link href={`/shop/${slug}/basket`} className="btn">
-              View basket
+              {tr("View basket")}
             </Link>
           </div>
         )
@@ -123,10 +132,10 @@ export function StorefrontShell({
           {shop && (
             <div>
               {[shop.address, shop.contact_phone, shop.contact_email].filter(Boolean).join(" · ")}
-              {shop.telegram_username ? ` · Telegram @${shop.telegram_username}` : ""}
+              {shop.telegram_username ? ` · ${tr("Telegram")} @${shop.telegram_username}` : ""}
             </div>
           )}
-          <div style={{ marginTop: 4 }}>Online shop by Suqe</div>
+          <div style={{ marginTop: 4 }}>{tr("Online shop by Suqe")}</div>
         </>
       }
     >
@@ -174,14 +183,14 @@ export function Stepper({
   const [text, setText] = useState<string | null>(null);
   const shown = text ?? formatCount(value);
   return (
-    <div className="stepper" role="group" aria-label="Quantity">
-      <button type="button" onClick={() => onChange(value - 1)} disabled={disabled} aria-label="Less">
+    <div className="stepper" role="group" aria-label={tr("Quantity")}>
+      <button type="button" onClick={() => onChange(value - 1)} disabled={disabled} aria-label={tr("Less")}>
         −
       </button>
       <input
         value={shown}
         inputMode="decimal"
-        aria-label="Quantity"
+        aria-label={tr("Quantity")}
         disabled={disabled}
         onChange={(e) => setText(e.target.value)}
         onBlur={() => {
@@ -190,7 +199,7 @@ export function Stepper({
           setText(null);
         }}
       />
-      <button type="button" onClick={() => onChange(value + 1)} disabled={disabled} aria-label="More">
+      <button type="button" onClick={() => onChange(value + 1)} disabled={disabled} aria-label={tr("More")}>
         +
       </button>
     </div>
@@ -224,20 +233,20 @@ export function ProductCard({
           {product.name}
         </Link>
         <div className="price">
-          {product.price ? money(product.price, currency) : <span className="muted">Ask for a price</span>}
-          <span className="muted unit"> / {product.unit_of_measure}</span>
+          {product.price ? money(product.price, currency) : <span className="muted">{tr("Ask for a price")}</span>}
+          <span className="muted unit"> / {unitLabel(product.unit_of_measure)}</span>
         </div>
-        {!product.in_stock && <span className="badge warn">Out of stock</span>}
+        {!product.in_stock && <span className="badge warn">{tr("Out of stock")}</span>}
         <div className="actions">
           {chooseOnPage ? (
             <Link href={`/shop/${slug}/p/${product.id}`} className="btn secondary">
-              Choose an option
+              {tr("Choose an option")}
             </Link>
           ) : inBasket > 0 ? (
             <Stepper value={inBasket} onChange={onChange} />
           ) : (
             <button type="button" onClick={onAdd} disabled={!defaultVariant(product)}>
-              Add to basket
+              {tr("Add to basket")}
             </button>
           )}
         </div>
@@ -252,7 +261,7 @@ export function SellerContact({ shop }: { shop: Shop }) {
     <div className="row">
       {phone && (
         <a href={`tel:${phone}`} className="btn secondary">
-          Call {shop.contact_phone}
+          {tr("Call {phone}", { phone: shop.contact_phone })}
         </a>
       )}
       {shop.telegram_username && (
@@ -262,12 +271,12 @@ export function SellerContact({ shop }: { shop: Shop }) {
           rel="noreferrer"
           className="btn secondary"
         >
-          Message on Telegram
+          {tr("Message on Telegram")}
         </a>
       )}
       {shop.contact_email && (
         <a href={`mailto:${shop.contact_email}`} className="btn secondary">
-          Email
+          {tr("Email")}
         </a>
       )}
     </div>
@@ -304,7 +313,7 @@ export function EnquiryForm({
       });
       setSent(result.reference);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Could not send your message");
+      setError(cause instanceof Error ? cause.message : tr("Could not send your message"));
     } finally {
       setBusy(false);
     }
@@ -313,9 +322,9 @@ export function EnquiryForm({
   if (sent) {
     return (
       <div className="card">
-        <Alert kind="ok">Thank you — the seller has your question. Your reference is {sent}.</Alert>
+        <Alert kind="ok">{tr("Thank you. The seller has your question. Your number is {reference}.", { reference: sent })}</Alert>
         <button type="button" className="secondary" onClick={onDone}>
-          Close
+          {tr("Close")}
         </button>
       </div>
     );
@@ -323,17 +332,19 @@ export function EnquiryForm({
 
   return (
     <form className="card" onSubmit={submit}>
-      <div className="card-title">{product ? `Ask about ${product.name}` : "Ask the seller a question"}</div>
+      <div className="card-title">
+        {product ? tr("Ask about {product}", { product: product.name }) : tr("Ask the seller a question")}
+      </div>
       <Alert>{error}</Alert>
       <div className="grid">
-        <Field label="Your name">
+        <Field label={tr("Your name")}>
           <input
             value={form.contact_name}
             onChange={(e) => setForm({ ...form, contact_name: e.target.value })}
             required
           />
         </Field>
-        <Field label="Phone">
+        <Field label={tr("Phone")}>
           <input
             value={form.contact_phone}
             onChange={(e) => setForm({ ...form, contact_phone: e.target.value })}
@@ -342,21 +353,21 @@ export function EnquiryForm({
           />
         </Field>
       </div>
-      <Field label="Your question">
+      <Field label={tr("Your question")}>
         <textarea
           rows={3}
           value={form.message}
           onChange={(e) => setForm({ ...form, message: e.target.value })}
-          placeholder={product ? "e.g. Do you have this in a larger size?" : "What would you like to know?"}
+          placeholder={product ? tr("e.g. Do you have this in a larger size?") : tr("What would you like to know?")}
           required
         />
       </Field>
       <div className="row">
         <button type="submit" disabled={busy}>
-          {busy ? "Sending…" : "Send"}
+          {busy ? tr("Sending…") : tr("Send")}
         </button>
         <button type="button" className="secondary" onClick={onDone}>
-          Cancel
+          {tr("Cancel")}
         </button>
       </div>
     </form>
@@ -425,23 +436,23 @@ export function ShopFilters({
         onClick={onToggle}
         aria-expanded={open}
       >
-        {open ? "Hide filters" : "Filters"}
+        {open ? tr("Hide filters") : tr("Filters")}
         {active > 0 && <span className="basket-count">{active}</span>}
       </button>
 
-      <aside className={open ? "shop-filters is-open" : "shop-filters"} aria-label="Filters">
+      <aside className={open ? "shop-filters is-open" : "shop-filters"} aria-label={tr("Filters")}>
         <div className="filter-group">
-          <h2>Sort by</h2>
+          <h2>{tr("Sort by")}</h2>
           <select value={sort} onChange={(e) => onSort(e.target.value as ProductSort)}>
-            <option value="name">Name</option>
-            <option value="price_low">Price, low to high</option>
-            <option value="price_high">Price, high to low</option>
+            <option value="name">{tr("Name")}</option>
+            <option value="price_low">{tr("Price, low to high")}</option>
+            <option value="price_high">{tr("Price, high to low")}</option>
           </select>
         </div>
 
         {categories.length > 0 && (
           <div className="filter-group">
-            <h2>Category</h2>
+            <h2>{tr("Category")}</h2>
             <ul className="filter-list">
               <li>
                 <button
@@ -449,7 +460,7 @@ export function ShopFilters({
                   className={category ? "" : "is-active"}
                   onClick={() => onCategory("")}
                 >
-                  All products
+                  {tr("All products")}
                 </button>
               </li>
               {categories.map((name) => (
@@ -475,34 +486,34 @@ export function ShopFilters({
               onPrice(draftMin.trim(), draftMax.trim());
             }}
           >
-            <h2>Price</h2>
+            <h2>{tr("Price")}</h2>
             <p className="muted" style={{ margin: "0 0 8px", fontSize: "0.82rem" }}>
-              This shop sells from {money(low, currency)} to {money(high, currency)}.
+              {tr("This shop sells from {low} to {high}.", { low: money(low, currency), high: money(high, currency) })}
             </p>
             <div className="price-inputs">
               <label>
-                <span>From</span>
+                <span>{tr("From|price")}</span>
                 <input
                   value={draftMin}
                   onChange={(e) => setDraftMin(e.target.value)}
                   inputMode="decimal"
                   placeholder={low ?? ""}
-                  aria-label={`Lowest price in ${currency}`}
+                  aria-label={tr("Lowest price in {currency}", { currency: currencySymbol(currency) })}
                 />
               </label>
               <label>
-                <span>To</span>
+                <span>{tr("To|price")}</span>
                 <input
                   value={draftMax}
                   onChange={(e) => setDraftMax(e.target.value)}
                   inputMode="decimal"
                   placeholder={high ?? ""}
-                  aria-label={`Highest price in ${currency}`}
+                  aria-label={tr("Highest price in {currency}", { currency: currencySymbol(currency) })}
                 />
               </label>
             </div>
             <button type="submit" className="secondary">
-              Apply
+              {tr("Apply")}
             </button>
           </form>
         )}
@@ -517,13 +528,13 @@ export function ShopFilters({
               onSort("name");
             }}
           >
-            Clear filters
+            {tr("Clear filters")}
           </button>
         )}
 
         {resultCount !== null && (
           <p className="muted result-count">
-            {resultCount} product{resultCount === 1 ? "" : "s"}
+            {countOf(resultCount, "1 product", "{count} products")}
           </p>
         )}
       </aside>
@@ -573,7 +584,7 @@ export function PaymentSlipForm({
   async function submit(event: React.FormEvent) {
     event.preventDefault();
     if (!file) {
-      setError("Attach a photo of the slip, or the PDF from your bank.");
+      setError(tr("Attach a photo of the slip, or the PDF from your bank."));
       return;
     }
     setBusy(true);
@@ -591,7 +602,7 @@ export function PaymentSlipForm({
       const result = await shopApi.sendPaymentSlip(token, form);
       onSent(result.message);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Could not send your slip");
+      setError(cause instanceof Error ? cause.message : tr("Could not send your slip"));
     } finally {
       setBusy(false);
     }
@@ -599,29 +610,29 @@ export function PaymentSlipForm({
 
   return (
     <form className="card slip-form" onSubmit={submit}>
-      <div className="card-title">I have paid</div>
+      <div className="card-title">{tr("I have paid")}</div>
       <p className="muted" style={{ marginTop: 0 }}>
-        There is no card payment here. Transfer the amount to {shopName ?? "the seller"}{" "}
-        by telebirr, CBE Birr or at a bank, then send the slip so they can check it
-        against their account.
+        {tr("There is no card payment here. Send the money to {seller} by telebirr, CBE Birr or a bank. Then send the slip so they can check it.", {
+          seller: shopName ?? tr("the seller"),
+        })}
       </p>
 
       <Alert>{error}</Alert>
 
       <div className="grid">
         <Field
-          label="How much you sent"
+          label={tr("How much you sent")}
           hint={
             owing
-              ? `${money(owing, currency)} is still to pay`
+              ? tr("{amount} is still to pay", { amount: money(owing, currency) })
               : total
-                ? `the proforma is ${money(total, currency)}`
+                ? tr("the proforma is {amount}", { amount: money(total, currency) })
                 : undefined
           }
         >
           <input value={amount} onChange={(e) => setAmount(e.target.value)} inputMode="decimal" />
         </Field>
-        <Field label="How you sent it">
+        <Field label={tr("How you sent it")}>
           <select value={method} onChange={(e) => setMethod(e.target.value)}>
             {SLIP_METHODS.map((value) => (
               <option key={value} value={value}>
@@ -630,16 +641,17 @@ export function PaymentSlipForm({
             ))}
           </select>
         </Field>
-        <Field label="Transaction number" hint="from the SMS or the slip">
+        <Field label={tr("Transaction number")} hint={tr("from the SMS or the slip")}>
           <input value={reference} onChange={(e) => setReference(e.target.value)} />
         </Field>
-        <Field label="Date you paid">
+        <Field label={tr("Date you paid")}>
           <input type="date" value={paidOn} onChange={(e) => setPaidOn(e.target.value)} />
+          <EthiopianDay value={paidOn} />
         </Field>
-        <Field label="Your name">
+        <Field label={tr("Your name")}>
           <input value={senderName} onChange={(e) => setSenderName(e.target.value)} />
         </Field>
-        <Field label="Your phone">
+        <Field label={tr("Your phone")}>
           <input
             value={senderPhone}
             onChange={(e) => setSenderPhone(e.target.value)}
@@ -648,7 +660,7 @@ export function PaymentSlipForm({
         </Field>
       </div>
 
-      <Field label="The slip" hint="a photo or a PDF, up to 10MB">
+      <Field label={tr("The slip")} hint={tr("a photo or a PDF, up to 10MB")}>
         <input
           type="file"
           accept="image/jpeg,image/png,image/webp,application/pdf"
@@ -662,16 +674,15 @@ export function PaymentSlipForm({
         </p>
       )}
 
-      <Field label="Anything else they should know" hint="optional">
+      <Field label={tr("Anything else they should know")} hint={tr("optional")}>
         <textarea rows={2} value={note} onChange={(e) => setNote(e.target.value)} />
       </Field>
 
       <button type="submit" disabled={busy}>
-        {busy ? "Sending…" : "Send the slip"}
+        {busy ? tr("Sending…") : tr("Send the slip")}
       </button>
       <p className="disclaimer">
-        Sending a slip is not the same as the seller confirming it. Keep your own copy
-        until they do.
+        {tr("Sending a slip is not the same as the seller confirming it. Keep your own copy until they do.")}
       </p>
     </form>
   );

@@ -1,5 +1,8 @@
 /** Formatting helpers for ETB amounts, quantities and dates (PRD 16). */
 
+import { ethiopianClock, ethiopianMonth, toEthiopian } from "./calendar";
+import { currentLanguage, tr } from "./i18n";
+
 const AMOUNT_FORMATTER = new Intl.NumberFormat("en-ET", {
   minimumFractionDigits: 2,
   maximumFractionDigits: 2,
@@ -14,7 +17,15 @@ export function money(value: string | number | null | undefined, currency = "ETB
   if (value === null || value === undefined || value === "") return "—";
   const amount = Number(value);
   if (Number.isNaN(amount)) return "—";
-  return `${AMOUNT_FORMATTER.format(amount)} ${currency}`;
+  return `${AMOUNT_FORMATTER.format(amount)} ${currencySymbol(currency)}`;
+}
+
+/**
+ * The currency as its reader says it: birr is ብር to somebody reading
+ * Amharic, on a price and beside the box a price is typed into.
+ */
+export function currencySymbol(currency: string): string {
+  return currentLanguage() === "am" && currency === "ETB" ? "ብር" : currency;
 }
 
 /**
@@ -35,10 +46,26 @@ export function quantity(value: string | number | null | undefined): string {
   return QUANTITY_FORMATTER.format(amount);
 }
 
+/**
+ * A day the server sent. "2026-12-08" is a day on the calendar, not midnight
+ * in London, so it is read as local: a computer behind UTC would otherwise
+ * show it as the 7th.
+ */
+function parseDate(value: string | null | undefined): Date | null {
+  if (!value) return null;
+  const day = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  const date = day ? new Date(Number(day[1]), Number(day[2]) - 1, Number(day[3])) : new Date(value);
+  return Number.isNaN(date.getTime()) ? null : date;
+}
+
+/** "ህዳር 29, 2019" in Amharic, by the Ethiopian calendar; "08 Dec 2026" in English. */
 export function shortDate(value: string | null | undefined): string {
-  if (!value) return "—";
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "—";
+  const date = parseDate(value);
+  if (!date) return "—";
+  if (currentLanguage() === "am") {
+    const day = toEthiopian(date);
+    return `${ethiopianMonth(day.month)} ${day.day}, ${day.year}`;
+  }
   return date.toLocaleDateString("en-GB", {
     day: "2-digit",
     month: "short",
@@ -46,10 +73,14 @@ export function shortDate(value: string | null | undefined): string {
   });
 }
 
+/** "ህዳር 29, ጠዋት 3:56" in Amharic, on the Ethiopian clock; "08 Dec, 09:56" in English. */
 export function dateTime(value: string | null | undefined): string {
-  if (!value) return "—";
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "—";
+  const date = parseDate(value);
+  if (!date) return "—";
+  if (currentLanguage() === "am") {
+    const day = toEthiopian(date);
+    return `${ethiopianMonth(day.month)} ${day.day}, ${ethiopianClock(date)}`;
+  }
   return date.toLocaleString("en-GB", {
     day: "2-digit",
     month: "short",
@@ -58,23 +89,99 @@ export function dateTime(value: string | null | undefined): string {
   });
 }
 
+const ISO_DAY = /\b(\d{4})-(\d{2})-(\d{2})\b/g;
+
+/**
+ * [text] with every "2026-12-08" in it said as shortDate says a day — for
+ * sentences the server writes, which carry dates as the computer keeps them.
+ */
+export function datesIn(text: string): string {
+  return text.replace(ISO_DAY, (found) => shortDate(found));
+}
+
+/**
+ * A time zone as people say it. The server keeps Africa/Addis_Ababa; in
+ * Amharic that is simply ኢትዮጵያ. Any other zone is shown as it is kept.
+ */
+export function timezoneName(zone: string): string {
+  return zone === "Africa/Addis_Ababa" ? tr("Africa/Addis_Ababa|timezone") : zone;
+}
+
+/**
+ * A sentence the server writes in English to say how a figure was worked
+ * out, in the web's language when it is one the web knows. Anything else is
+ * shown as the server sent it.
+ */
+export function serverNote(text: string | null | undefined): string {
+  if (!text) return "";
+  switch (text) {
+    case "net sales after returns, excluding tax, minus sale-time cost snapshots":
+      return tr("net sales after returns, excluding tax, minus sale-time cost snapshots");
+    case "average landed cost where known, otherwise entered purchase cost":
+      return tr("average landed cost where known, otherwise entered purchase cost");
+    case "Balance is the transaction amount minus payments received. A balance with no due date is outstanding but never overdue.":
+      return tr(
+        "Balance is the transaction amount minus payments received. A balance with no due date is outstanding but never overdue.",
+      );
+  }
+  const sales = /^Completed sales only; voided sales are excluded\. Days follow the business timezone \((.+)\)\.$/.exec(text);
+  if (sales) {
+    return tr("Completed sales only; voided sales are excluded. Days follow the business timezone ({timezone}).", {
+      timezone: timezoneName(sales[1]),
+    });
+  }
+  return text;
+}
+
+/** What each role may do, as the team screen offers them. */
+export function roleDescription(role: string, sent: string | null): string {
+  switch (role) {
+    case "owner":
+      return tr("Full authority over the business, its branches, users and settings.");
+    case "manager":
+      return tr("Operational access for assigned branches, including reports.");
+    case "salesperson":
+      return tr("Sales and customer workflows without cost or profit visibility.");
+    case "stock_user":
+      return tr("Receiving, transfers, counts and adjustments.");
+    default:
+      return sent ?? "";
+  }
+}
+
+/** A role as the people in a shop say it: owner, manager, salesperson. */
+export function roleName(role: string): string {
+  switch (role) {
+    case "owner":
+      return tr("owner");
+    case "manager":
+      return tr("manager");
+    case "salesperson":
+      return tr("salesperson");
+    case "stock_user":
+      return tr("stock user");
+    default:
+      return role.replace(/_/g, " ");
+  }
+}
+
 /**
  * Plain-language due-date text. A balance with no due date is outstanding but
  * never overdue (PRD 11.3), so it must not read as late.
  */
 export function dueLabel(dueDate: string | null, isOverdue: boolean, daysOverdue: number | null): string {
-  if (!dueDate) return "No due date";
+  if (!dueDate) return tr("No due date");
   if (isOverdue) {
     const days = daysOverdue ?? 0;
-    return days === 1 ? "1 day overdue" : `${days} days overdue`;
+    return days === 1 ? tr("1 day overdue") : tr("{days} days overdue", { days });
   }
-  const due = new Date(dueDate);
+  const due = parseDate(dueDate) ?? new Date(dueDate);
   const today = new Date();
   today.setHours(0, 0, 0, 0);
   const days = Math.round((due.getTime() - today.getTime()) / 86_400_000);
-  if (days === 0) return "Due today";
-  if (days === 1) return "Due tomorrow";
-  return `Due in ${days} days`;
+  if (days === 0) return tr("Due today");
+  if (days === 1) return tr("Due tomorrow");
+  return tr("Due in {days} days", { days });
 }
 
 /**
@@ -117,6 +224,248 @@ export function worstBranchStatus(row: {
     if ((rank[here] ?? 3) < (rank[worst] ?? 3)) worst = here;
   }
   return worst;
+}
+
+/**
+ * A status the server sends — a sale's, a balance's, a transfer's, a stock
+ * line's — as a word on a badge. Each is its own key, with |status after it:
+ * "sale" on a stock movement is not the same word as the Sales page.
+ */
+export function statusLabel(status: string): string {
+  switch (status) {
+    case "completed":
+      return tr("completed|status");
+    case "voided":
+      return tr("voided|status");
+    case "received":
+      return tr("received|status");
+    case "cancelled":
+      return tr("cancelled|status");
+    case "invited":
+      return tr("invited|status");
+    case "active":
+      return tr("active|status");
+    case "disabled":
+      return tr("disabled|status");
+    case "uploaded":
+      return tr("uploaded|status");
+    case "mapped":
+      return tr("mapped|status");
+    case "validated":
+      return tr("validated|status");
+    case "failed":
+      return tr("failed|status");
+    case "opening":
+      return tr("opening|status");
+    case "purchase":
+      return tr("purchase|status");
+    case "sale":
+      return tr("sale|status");
+    case "sale_return":
+      return tr("sale return|status");
+    case "purchase_return":
+      return tr("purchase return|status");
+    case "transfer_out":
+      return tr("transfer out|status");
+    case "transfer_in":
+      return tr("transfer in|status");
+    case "adjustment":
+      return tr("adjustment|status");
+    case "count_adjustment":
+      return tr("count adjustment|status");
+    case "damage":
+      return tr("damage|status");
+    case "loss":
+      return tr("loss|status");
+    case "sale_void":
+      return tr("sale void|status");
+    case "draft":
+      return tr("draft|status");
+    case "requested":
+      return tr("requested|status");
+    case "approved":
+      return tr("approved|status");
+    case "rejected":
+      return tr("rejected|status");
+    case "dispatched":
+      return tr("dispatched|status");
+    case "in_progress":
+      return tr("in progress|status");
+    case "posted":
+      return tr("posted|status");
+    case "trial":
+      return tr("trial|status");
+    case "restricted":
+      return tr("restricted|status");
+    case "suspended":
+      return tr("suspended|status");
+    case "trialing":
+      return tr("trialing|status");
+    case "expired":
+      return tr("expired|status");
+    case "new":
+      return tr("new|status");
+    case "in_review":
+      return tr("in review|status");
+    case "quoted":
+      return tr("quoted|status");
+    case "closed":
+      return tr("closed|status");
+    case "sent":
+      return tr("sent|status");
+    case "accepted":
+      return tr("accepted|status");
+    case "declined":
+      return tr("declined|status");
+    case "converted":
+      return tr("converted|status");
+    case "open":
+      return tr("open|status");
+    case "answered":
+      return tr("answered|status");
+    case "withdrawn":
+      return tr("withdrawn|status");
+    case "submitted":
+      return tr("submitted|status");
+    case "outstanding":
+      return tr("outstanding|status");
+    case "partially_paid":
+      return tr("partially paid|status");
+    case "paid":
+      return tr("paid|status");
+    case "overdue":
+      return tr("overdue|status");
+    case "scheduled":
+      return tr("scheduled|status");
+    case "ok":
+      return tr("ok|status");
+    case "warning":
+      return tr("warning|status");
+    case "critical":
+      return tr("critical|status");
+    case "out_of_stock":
+      return tr("out of stock|status");
+    case "published":
+      return tr("published|status");
+    case "hidden":
+      return tr("hidden|status");
+    default:
+      return status.replace(/_/g, " ");
+  }
+}
+
+/** How money was paid, as the till offers it: Cash, Telebirr, CBE Birr… */
+export function paymentMethodLabel(method: string): string {
+  switch (method) {
+    case "cash":
+      return tr("Cash");
+    case "telebirr":
+      return tr("Telebirr");
+    case "cbe_birr":
+      return tr("CBE Birr");
+    case "bank_transfer":
+      return tr("Bank transfer");
+    case "mobile_money":
+      return tr("Mobile money");
+    case "card":
+      return tr("Card");
+    case "cheque":
+      return tr("Cheque");
+    case "credit_note":
+      return tr("Credit note");
+    case "other":
+      return tr("Other|payment");
+    default:
+      return method.replace(/_/g, " ");
+  }
+}
+
+/** What happened when somebody followed up on what a customer owes. */
+export function followUpLabel(kind: string): string {
+  switch (kind) {
+    case "called":
+      return tr("Called them");
+    case "message_sent":
+      return tr("Sent a message");
+    case "promise_to_pay":
+      return tr("Promised to pay");
+    case "arrangement":
+      return tr("Agreed a plan");
+    case "note":
+      return tr("Just a note");
+    default:
+      return kind.replace(/_/g, " ");
+  }
+}
+
+/** What happens when a sale on credit would go past a customer's limit. */
+export function limitBehaviourLabel(behaviour: string): string {
+  switch (behaviour) {
+    case "warn":
+      return tr("Warn but allow");
+    case "require_approval":
+      return tr("Need an approver's explicit override");
+    case "block":
+      return tr("Block the sale");
+    default:
+      return behaviour.replace(/_/g, " ");
+  }
+}
+
+/**
+ * A unit of measure in the web's language: kg is ኪ.ግ in Amharic. A unit a
+ * shop typed for itself has no translation and is shown as it was typed.
+ */
+export function unitLabel(unit: string | null | undefined): string {
+  if (!unit) return "";
+  switch (unit.trim().toLowerCase()) {
+    case "pcs":
+      return tr("pcs|unit");
+    case "pc":
+      return tr("pc|unit");
+    case "piece":
+      return tr("piece|unit");
+    case "kg":
+      return tr("kg|unit");
+    case "g":
+      return tr("g|unit");
+    case "bag":
+      return tr("bag|unit");
+    case "litre":
+      return tr("litre|unit");
+    case "l":
+      return tr("l|unit");
+    case "ml":
+      return tr("ml|unit");
+    case "box":
+      return tr("box|unit");
+    case "bottle":
+      return tr("bottle|unit");
+    case "sack":
+      return tr("sack|unit");
+    case "pack":
+      return tr("pack|unit");
+    case "carton":
+      return tr("carton|unit");
+    case "dozen":
+      return tr("dozen|unit");
+    case "m":
+      return tr("m|unit");
+    case "metre":
+      return tr("metre|unit");
+    case "pair":
+      return tr("pair|unit");
+    case "roll":
+      return tr("roll|unit");
+    case "quintal":
+      return tr("quintal|unit");
+    case "can":
+      return tr("can|unit");
+    case "tin":
+      return tr("tin|unit");
+    default:
+      return unit;
+  }
 }
 
 export function statusTone(status: string): "ok" | "warn" | "danger" | "muted" {

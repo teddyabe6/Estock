@@ -13,13 +13,14 @@ import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
 
 import { ProductImage, PublicShell, Stepper } from "@/components/Storefront";
-import { money } from "@/lib/format";
+import { money, unitLabel } from "@/lib/format";
 import {
   defaultMarketVariant,
   type MarketProduct,
   type MarketShop,
   type MarketSort,
 } from "@/lib/market";
+import { countOf, tr } from "@/lib/i18n";
 
 export function MarketShell({
   basketCount,
@@ -37,29 +38,27 @@ export function MarketShell({
   return (
     <PublicShell
       brandHref="/market"
-      brandName="Marketplace"
-      tagline="Products from every shop on the platform, in one place."
+      brandName={tr("Marketplace")}
+      tagline={tr("Products from every shop on the platform, in one place.")}
       basketHref="/market/basket"
       basketCount={basketCount}
       bar={
         showBar && basketCount > 0 ? (
           <div className="basket-bar no-print" role="status">
             <div>
-              <strong>
-                {basketCount} item{basketCount === 1 ? "" : "s"}
-              </strong>
+              <strong>{countOf(basketCount, "1 item", "{count} items")}</strong>
               <div className="muted" style={{ fontSize: "0.85rem" }}>
-                From {shopCount} shop{shopCount === 1 ? "" : "s"}
-                {basketTotal !== null ? ` · about ${money(basketTotal)}` : ""}
+                {countOf(shopCount, "From 1 shop", "From {count} shops")}
+                {basketTotal !== null ? ` · ${tr("about {amount}", { amount: money(basketTotal) })}` : ""}
               </div>
             </div>
             <Link href="/market/basket" className="btn">
-              Ask for prices
+              {tr("Ask for prices")}
             </Link>
           </div>
         ) : null
       }
-      footer={<div>Marketplace by Suqe</div>}
+      footer={<div>{tr("Marketplace by Suqe")}</div>}
     >
       {children}
     </PublicShell>
@@ -137,27 +136,27 @@ export function MarketFilters({
         onClick={onToggle}
         aria-expanded={open}
       >
-        {open ? "Hide filters" : "Filters"}
+        {open ? tr("Hide filters") : tr("Filters")}
         {active > 0 && <span className="basket-count">{active}</span>}
       </button>
 
-      <aside className={open ? "shop-filters is-open" : "shop-filters"} aria-label="Filters">
+      <aside className={open ? "shop-filters is-open" : "shop-filters"} aria-label={tr("Filters")}>
         <div className="filter-group">
-          <h2>Sort by</h2>
+          <h2>{tr("Sort by")}</h2>
           <select value={sort} onChange={(e) => onSort(e.target.value as MarketSort)}>
-            <option value="name">Name</option>
-            <option value="price_low">Price, low to high</option>
-            <option value="price_high">Price, high to low</option>
+            <option value="name">{tr("Name")}</option>
+            <option value="price_low">{tr("Price, low to high")}</option>
+            <option value="price_high">{tr("Price, high to low")}</option>
           </select>
         </div>
 
         {shops.length > 1 && (
           <div className="filter-group">
-            <h2>Shop</h2>
+            <h2>{tr("Shop")}</h2>
             <ul className="filter-list">
               <li>
                 <button type="button" className={shop ? "" : "is-active"} onClick={() => onShop("")}>
-                  Every shop
+                  {tr("Every shop")}
                 </button>
               </li>
               {shops.map((entry) => (
@@ -177,7 +176,7 @@ export function MarketFilters({
 
         {categories.length > 0 && (
           <div className="filter-group">
-            <h2>Category</h2>
+            <h2>{tr("Category")}</h2>
             <ul className="filter-list">
               <li>
                 <button
@@ -185,7 +184,7 @@ export function MarketFilters({
                   className={category ? "" : "is-active"}
                   onClick={() => onCategory("")}
                 >
-                  All products
+                  {tr("All products")}
                 </button>
               </li>
               {categories.map((name) => (
@@ -211,34 +210,34 @@ export function MarketFilters({
               onPrice(draftMin.trim(), draftMax.trim());
             }}
           >
-            <h2>Price</h2>
+            <h2>{tr("Price")}</h2>
             <p className="muted" style={{ margin: "0 0 8px", fontSize: "0.82rem" }}>
-              The marketplace runs from {money(low)} to {money(high)}.
+              {tr("The marketplace runs from {low} to {high}.", { low: money(low), high: money(high) })}
             </p>
             <div className="price-inputs">
               <label>
-                <span>From</span>
+                <span>{tr("From|price")}</span>
                 <input
                   value={draftMin}
                   onChange={(e) => setDraftMin(e.target.value)}
                   inputMode="decimal"
                   placeholder={low ?? ""}
-                  aria-label="Lowest price"
+                  aria-label={tr("Lowest price")}
                 />
               </label>
               <label>
-                <span>To</span>
+                <span>{tr("To|price")}</span>
                 <input
                   value={draftMax}
                   onChange={(e) => setDraftMax(e.target.value)}
                   inputMode="decimal"
                   placeholder={high ?? ""}
-                  aria-label="Highest price"
+                  aria-label={tr("Highest price")}
                 />
               </label>
             </div>
             <button type="submit" className="secondary">
-              Apply
+              {tr("Apply")}
             </button>
           </form>
         )}
@@ -254,13 +253,13 @@ export function MarketFilters({
               onSort("name");
             }}
           >
-            Clear filters
+            {tr("Clear filters")}
           </button>
         )}
 
         {resultCount !== null && (
           <p className="muted result-count">
-            {resultCount} product{resultCount === 1 ? "" : "s"}
+            {countOf(resultCount, "1 product", "{count} products")}
           </p>
         )}
       </aside>
@@ -302,24 +301,24 @@ export function MarketProductCard({
         </Link>
         <div className="price">
           {askForPrice ? (
-            <span className="muted">Ask for a price</span>
+            <span className="muted">{tr("Ask for a price")}</span>
           ) : (
             <>
               {money(variant!.price!)}
-              <span className="muted unit"> / {product.unit_of_measure}</span>
+              <span className="muted unit"> / {unitLabel(product.unit_of_measure)}</span>
             </>
           )}
         </div>
         <div className="product-foot">
           <ShopBadge shop={product.shop} />
-          {!product.in_stock ? <span className="badge warn">Out of stock</span> : null}
+          {!product.in_stock ? <span className="badge warn">{tr("Out of stock")}</span> : null}
         </div>
         <div className="actions">
           {quantity > 0 ? (
             <Stepper value={quantity} onChange={onSetQuantity} />
           ) : (
             <button type="button" onClick={onAdd} disabled={!variant}>
-              Add
+              {tr("Add")}
             </button>
           )}
         </div>
@@ -331,9 +330,7 @@ export function MarketProductCard({
 export function MarketNotice() {
   return (
     <p className="disclaimer">
-      Adding to your basket reserves nothing. When you ask for prices, each shop
-      gets only its own part of your basket and replies with its own quotation.
-      You can accept one shop&apos;s price and leave another&apos;s.
+      {tr("Adding to your basket reserves nothing. When you ask for prices, each shop gets only its own part of your basket and replies with its own quotation. You can accept one shop's price and leave another's.")}
     </p>
   );
 }

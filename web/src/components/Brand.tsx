@@ -35,7 +35,9 @@ export function BrandLockup({ size = 34 }: { size?: number }) {
         <span className="brand-name" lang="am">
           ሱቄ
         </span>
-        <span className="brand-latin">Suqe</span>
+        <span className="brand-latin" lang="en">
+          Suqe
+        </span>
       </span>
     </span>
   );

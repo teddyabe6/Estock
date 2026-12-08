@@ -5,6 +5,8 @@
  * token and turns API errors into something the UI can show (PRD 18).
  */
 
+import { currentLanguage, tr } from "./i18n";
+
 const CONFIGURED_BASE_URL =
   process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:8000/api/v1";
 
@@ -87,10 +89,13 @@ type RequestOptions = {
 };
 
 function authHeaders(anonymous: boolean, token?: string | null): Record<string, string> {
-  // The web is in English. Without this the browser sends its own language,
-  // and a browser set to Amharic would get the server's messages in Amharic
-  // inside English pages — the server says Amharic to whoever asks for it.
-  const headers: Record<string, string> = { Accept: "application/json", "Accept-Language": "en" };
+  // The server says its messages in the language it is asked for, so ask in
+  // the one on the screen rather than the browser's own: a browser set to
+  // English would otherwise get English refusals inside Amharic pages.
+  const headers: Record<string, string> = {
+    Accept: "application/json",
+    "Accept-Language": currentLanguage(),
+  };
   if (!anonymous) {
     // undefined means "use the shop session"; null means "no token at all".
     const bearer = token === undefined ? getToken() : token;
@@ -109,12 +114,15 @@ async function toError(response: Response): Promise<ApiError> {
   return new ApiError(
     response.status,
     payload?.code ?? "error",
-    payload?.message ?? `Request failed (${response.status})`,
+    payload?.message ?? tr("Something went wrong ({status}). Try again.", { status: response.status }),
     payload?.details,
   );
 }
 
-const NETWORK_MESSAGE = "Could not reach the server. Check your connection and try again.";
+/** Said when the request never reached the server, so in the screen's language. */
+function networkMessage(): string {
+  return tr("No connection. Check the internet and try again.");
+}
 
 export async function request<T>(
   path: string,
@@ -133,7 +141,7 @@ export async function request<T>(
     });
   } catch (cause) {
     // A network failure is not the same as a rejected request; say so plainly.
-    throw new ApiError(0, "network_error", NETWORK_MESSAGE, cause);
+    throw new ApiError(0, "network_error", networkMessage(), cause);
   }
 
   if (response.status === 204) return undefined as T;
@@ -153,7 +161,7 @@ export async function upload<T>(path: string, form: FormData): Promise<T> {
       body: form,
     });
   } catch (cause) {
-    throw new ApiError(0, "network_error", NETWORK_MESSAGE, cause);
+    throw new ApiError(0, "network_error", networkMessage(), cause);
   }
   if (!response.ok) throw await toError(response);
   return (await response.json()) as T;
@@ -165,7 +173,7 @@ export async function download(path: string, fallbackName: string): Promise<void
   try {
     response = await fetch(`${resolveBaseUrl()}${path}`, { headers: authHeaders(false) });
   } catch (cause) {
-    throw new ApiError(0, "network_error", NETWORK_MESSAGE, cause);
+    throw new ApiError(0, "network_error", networkMessage(), cause);
   }
   if (!response.ok) throw await toError(response);
   const blob = await response.blob();
@@ -1025,7 +1033,9 @@ export const api = {
   }) =>
     request<{ access_token: string; user: User; tenant_id: string }>(
       "/auth/register",
-      { method: "POST", body, anonymous: true },
+      // A shop that signs up in Amharic gets its starter categories and its
+      // walk-in customer named in Amharic.
+      { method: "POST", body: { ...body, locale: currentLanguage() }, anonymous: true },
     ),
   acceptInvitation: (body: { token: string; password?: string; full_name?: string }) =>
     request<{ access_token: string }>("/auth/accept-invitation", {

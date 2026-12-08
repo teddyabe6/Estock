@@ -690,3 +690,35 @@ def test_a_category_and_a_price_range_narrow_together(client, business, priced_s
 
     page = _listed(client, priced_shelf, category="Grains", max_price=1000)
     assert {item["name"] for item in page["items"]} == {"Barley"}
+
+
+# --------------------------------------------------------------------------- #
+# A customer who reads Amharic
+# --------------------------------------------------------------------------- #
+
+
+def test_the_customer_s_link_answers_in_the_language_asked_for(client, business):
+    """The web shows the public shop in Amharic too, so what the server
+    writes there for a customer — the next step, the small print, the thanks —
+    comes back in Amharic when the page asks for it."""
+    store = publish(business)
+    product = business.add_product("Item", selling_price="100", opening_stock="5", is_published=True)
+    amharic = {"Accept-Language": "am"}
+    created = client.post(
+        f"/api/v1/public/shops/{store.slug}/proforma-requests",
+        json={
+            "items": [{"variant_id": str(product.default_variant.id), "quantity": "1"}],
+            "contact_name": "Meseret Tadesse",
+            "contact_phone": "0912 00 04 44",
+        },
+        headers=amharic,
+    ).json()
+    assert created["message"].startswith("እናመሰግናለን።")
+    assert created["number"] in created["message"]
+
+    english = client.get(f"/api/v1/public/quotations/{created['token']}").json()
+    said = client.get(f"/api/v1/public/quotations/{created['token']}", headers=amharic).json()
+    assert english["next_step"].startswith("The seller is reviewing your request")
+    assert said["next_step"] == "ሻጩ ጥያቄዎን እያዩ ነው። ዋጋ የተሰጠበትን ፕሮፎርማ እዚህ ይልካሉ።"
+    assert said["disclaimer"] == "ይህ ፕሮፎርማ ነው። ደረሰኝ አይደለም፤ ምንም ክፍያም አልተመዘገበበትም።"
+    assert said["status"] == english["status"] == "requested", "codes stay English for the page"

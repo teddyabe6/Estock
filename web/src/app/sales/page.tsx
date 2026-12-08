@@ -19,18 +19,20 @@ import {
   Alert,
   Badge,
   Empty,
+  EthiopianDay,
   FilterBar,
   GroupRow,
+  nextOrder,
+  ordering,
   PageHead,
   Pager,
   Picker,
   SortableHead,
-  nextOrder,
-  ordering,
 } from "@/components/ui";
 import { api, type Page, type Sale, type SaleSort } from "@/lib/api";
-import { amount, dateTime } from "@/lib/format";
+import { amount, currencySymbol, dateTime } from "@/lib/format";
 import { describeError, useSession } from "@/lib/session";
+import { english, translated, tr } from "@/lib/i18n";
 
 const PAGE = 50;
 
@@ -39,11 +41,11 @@ const PAGE = 50;
  * "biggest first" is a thing somebody wants.
  */
 const ORDERS = [
-  { value: "newest", label: "Newest first", sort: "when", direction: "desc" },
-  { value: "oldest", label: "Oldest first", sort: "when", direction: "asc" },
-  { value: "biggest", label: "Biggest first", sort: "total", direction: "desc" },
-  { value: "smallest", label: "Smallest first", sort: "total", direction: "asc" },
-  { value: "branch", label: "By branch", sort: "branch", direction: "asc" },
+  { value: "newest", label: english("Newest first"), sort: "when", direction: "desc" },
+  { value: "oldest", label: english("Oldest first"), sort: "when", direction: "asc" },
+  { value: "biggest", label: english("Biggest first"), sort: "total", direction: "desc" },
+  { value: "smallest", label: english("Smallest first"), sort: "total", direction: "asc" },
+  { value: "branch", label: english("By branch"), sort: "branch", direction: "asc" },
 ] as const satisfies ReadonlyArray<{
   value: string;
   label: string;
@@ -52,15 +54,15 @@ const ORDERS = [
 }>;
 
 const STATUSES = [
-  { value: "completed", label: "Completed" },
-  { value: "voided", label: "Voided" },
-  { value: "all", label: "Both" },
+  { value: "completed", label: english("Completed") },
+  { value: "voided", label: english("Voided") },
+  { value: "all", label: english("Both") },
 ] as const;
 
 export default function SalesPage() {
   return (
     <AppShell>
-      <Suspense fallback={<p className="muted">Loading…</p>}>
+      <Suspense fallback={<p className="muted">{tr("Loading…")}</p>}>
         <Sales />
       </Suspense>
     </AppShell>
@@ -114,7 +116,7 @@ function Sales() {
           setPage(result);
           setError(null);
         })
-        .catch((cause) => setError(describeError(cause, "Could not load sales")))
+        .catch((cause) => setError(describeError(cause, tr("Could not load sales"))))
         .finally(() => setLoading(false));
     }, 200);
     return () => clearTimeout(timer);
@@ -122,19 +124,19 @@ function Sales() {
 
   const headSort = (by: SaleSort) => setOrder(nextOrder(ORDERS, chosen, by).value);
 
-  const nameOf = (id: string) => branches.find((b) => b.id === id)?.name ?? "Another branch";
+  const nameOf = (id: string) => branches.find((b) => b.id === id)?.name ?? tr("Another branch");
   const rows = page?.items ?? [];
   const narrowed = Boolean(search || branchId || from || to || status !== "completed");
 
   return (
     <>
       <PageHead
-        title="Sales"
-        subtitle={loading && !page ? "Loading…" : `${page?.total ?? 0} recorded`}
+        title={tr("Sales")}
+        subtitle={loading && !page ? tr("Loading…") : tr("{count} recorded", { count: page?.total ?? 0 })}
         actions={
           canWrite && can("sale:create") ? (
             <Link href="/sales/new">
-              <button type="button">New sale</button>
+              <button type="button">{tr("New sale")}</button>
             </Link>
           ) : null
         }
@@ -151,60 +153,62 @@ function Sales() {
           primary={
             <label className="field filter wide">
               <span>
-                Search <em className="hint">number or customer</em>
+                {tr("Search")} <em className="hint">{tr("number or customer")}</em>
               </span>
               <input
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="S-2026-000012, or a name…"
+                placeholder={tr("S-2026-000012, or a name…")}
               />
             </label>
           }
         >
           {branches.length > 1 && (
             <Picker
-              label="Branch"
+              label={tr("Branch")}
               value={branchId}
               onChange={setBranchId}
               options={[
-                { value: "", label: "All branches" },
+                { value: "", label: tr("All branches") },
                 ...branches.map((branch) => ({ value: branch.id, label: branch.name })),
               ]}
             />
           )}
           <Picker
-            label="Status"
+            label={tr("Status")}
             value={status}
             onChange={(value) => setStatus(value as typeof status)}
-            options={STATUSES}
+            options={translated(STATUSES)}
           />
           <label className="field filter">
-            <span>From</span>
+            <span>{tr("From|date")}</span>
             <input
               type="date"
               value={from}
               max={to || undefined}
               onChange={(e) => setFrom(e.target.value)}
             />
+            <EthiopianDay value={from} />
           </label>
           <label className="field filter">
-            <span>To</span>
+            <span>{tr("To|date")}</span>
             <input
               type="date"
               value={to}
               min={from || undefined}
               onChange={(e) => setTo(e.target.value)}
             />
+            <EthiopianDay value={to} />
           </label>
-          <Picker label="Order" value={order} onChange={setOrder} options={ORDERS} />
+          <Picker label={tr("Order|sort")} value={order} onChange={setOrder} options={translated(ORDERS)} />
         </FilterBar>
 
         {rows.length === 0 && !loading ? (
-          <Empty title={narrowed ? "Nothing matches that" : "No sales yet"}>
+          <Empty title={narrowed ? tr("Nothing matches that") : tr("No sales yet")}>
             <p>
               {narrowed
-                ? "Widen the dates, or clear the search."
-                : "Your first sale will appear here."}
+                ? tr("Widen the dates, or clear the search.")
+                : tr("Your first sale will appear here.")}
             </p>
           </Empty>
         ) : (
@@ -212,26 +216,26 @@ function Sales() {
             <table>
               <thead>
                 <tr>
-                  <th>Number</th>
-                  <th>Customer</th>
+                  <th>{tr("Number")}</th>
+                  <th>{tr("Customer")}</th>
                   <SortableHead
-                    label="When"
+                    label={tr("When")}
                     by="when"
                     sort={chosen.sort}
                     direction={chosen.direction}
                     onSort={headSort}
                   />
                   <SortableHead
-                    label={`Total (${currency})`}
+                    label={tr("Total ({currency})", { currency: currencySymbol(currency) })}
                     by="total"
                     className="num"
                     sort={chosen.sort}
                     direction={chosen.direction}
                     onSort={headSort}
                   />
-                  <th className="num">Paid</th>
-                  <th className="num">Balance</th>
-                  <th>Status</th>
+                  <th className="num">{tr("Paid|amount")}</th>
+                  <th className="num">{tr("Balance")}</th>
+                  <th>{tr("Status")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -252,7 +256,7 @@ function Sales() {
                             the results do not say which one you found. */}
                         <td>
                           {sale.customer_name ?? (
-                            <span className="muted">Walk-in</span>
+                            <span className="muted">{tr("Walk-in")}</span>
                           )}
                         </td>
                         <td className="muted nowrap">{dateTime(sale.sold_at)}</td>
@@ -283,7 +287,7 @@ function Sales() {
             limit={PAGE}
             offset={offset}
             onOffset={setOffset}
-            noun="sales"
+            noun={tr("sales|count")}
           />
         )}
       </div>

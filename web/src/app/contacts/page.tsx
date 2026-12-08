@@ -9,8 +9,9 @@ import { Suspense, useCallback, useEffect, useState } from "react";
 import { AppShell } from "@/components/AppShell";
 import { Alert, Badge, Drawer, Empty, Field, PageHead, Tabs } from "@/components/ui";
 import { api, type Customer, type CustomerHistory, type Supplier } from "@/lib/api";
-import { dateTime, dueLabel, money } from "@/lib/format";
+import { currencySymbol, dateTime, dueLabel, limitBehaviourLabel, money } from "@/lib/format";
 import { describeError, useSession } from "@/lib/session";
+import { tr } from "@/lib/i18n";
 
 type Tab = "customers" | "suppliers";
 
@@ -25,18 +26,18 @@ export default function ContactsPage() {
 function Contacts() {
   const { can } = useSession();
   const tabs = [
-    { value: "customers" as const, label: "Customers", show: can("customer:view") },
-    { value: "suppliers" as const, label: "Suppliers", show: can("supplier:view") },
+    { value: "customers" as const, label: tr("Customers"), show: can("customer:view") },
+    { value: "suppliers" as const, label: tr("Suppliers"), show: can("supplier:view") },
   ].filter((t) => t.show);
   const [tab, setTab] = useState<Tab>(tabs[0]?.value ?? "customers");
 
   return (
     <>
-      <PageHead title="Customers & suppliers" subtitle="Who you sell to and who you buy from" />
+      <PageHead title={tr("Customers & suppliers")} subtitle={tr("Who you sell to and who you buy from")} />
       <Tabs value={tab} options={tabs} onChange={setTab} />
       {/* ?add=1 — the home checklist's "Add your customers" — opens the form. */}
       {tab === "customers" && (
-        <Suspense fallback={<p className="muted">Loading…</p>}>
+        <Suspense fallback={<p className="muted">{tr("Loading…")}</p>}>
           <Customers />
         </Suspense>
       )}
@@ -68,7 +69,7 @@ function Customers() {
       setItems((await api.customers({ q: q || undefined, limit: 200 })).items);
       setError(null);
     } catch (cause) {
-      setError(describeError(cause, "Could not load customers"));
+      setError(describeError(cause, tr("Could not load customers")));
     }
   }, []);
 
@@ -81,7 +82,7 @@ function Customers() {
     try {
       setHistory(await api.customerHistory(customer.id));
     } catch (cause) {
-      setError(describeError(cause, "Could not load the history"));
+      setError(describeError(cause, tr("Could not load the history")));
     }
   }
 
@@ -91,28 +92,28 @@ function Customers() {
       <div className="card">
         <div className="row" style={{ justifyContent: "space-between", marginBottom: 8 }}>
           <div style={{ flex: 1, minWidth: 220 }}>
-            <Field label="Search" hint="name, phone or company">
+            <Field label={tr("Search")} hint={tr("name, phone or company")}>
               <input value={search} onChange={(e) => setSearch(e.target.value)} />
             </Field>
           </div>
           {manage && (
             <button type="button" onClick={() => setEditing("new")}>
-              New customer
+              {tr("New customer")}
             </button>
           )}
         </div>
         {items.length === 0 ? (
-          <Empty title="No customers yet">
-            <p>A walk-in sale needs no customer; credit does. Add them here or from the sale screen.</p>
+          <Empty title={tr("No customers yet")}>
+            <p>{tr("A walk-in sale needs no customer; credit does. Add them here or from the sale screen.")}</p>
           </Empty>
         ) : (
           <div className="table-wrap">
             <table>
               <thead>
                 <tr>
-                  <th>Name</th>
-                  <th>Phone</th>
-                  {can("credit:view") && <th className="num">Owes ({currency})</th>}
+                  <th>{tr("Name")}</th>
+                  <th>{tr("Phone")}</th>
+                  {can("credit:view") && <th className="num">{tr("Owes ({currency})", { currency: currencySymbol(currency) })}</th>}
                   <th />
                 </tr>
               </thead>
@@ -125,7 +126,7 @@ function Customers() {
                       </button>
                       {customer.is_walk_in && (
                         <div className="muted" style={{ fontSize: "0.82rem" }}>
-                          For people who buy and go. Sales with no customer chosen go here; it never buys on credit.
+                          {tr("For people who buy and go. Sales with no customer chosen go here; it never buys on credit.")}
                         </div>
                       )}
                       {customer.company && <div className="muted" style={{ fontSize: "0.82rem" }}>{customer.company}</div>}
@@ -139,7 +140,7 @@ function Customers() {
                     <td className="num">
                       {manage && (
                         <button type="button" className="link" onClick={() => setEditing(customer)}>
-                          Edit
+                          {tr("Edit")}
                         </button>
                       )}
                     </td>
@@ -151,7 +152,7 @@ function Customers() {
         )}
         {onlyWalkIn && (
           <p className="muted" style={{ marginTop: 12 }}>
-            Add the people who buy on credit, or who come back often, so you know who owes you.
+            {tr("Add the people who buy on credit, or who come back often, so you know who owes you.")}
           </p>
         )}
       </div>
@@ -170,23 +171,24 @@ function Customers() {
       {history && (
         <Drawer title={history.customer.name} onClose={() => setHistory(null)}>
           <p className="muted">
-            {[history.customer.phone, history.customer.email, history.customer.address].filter(Boolean).join(" · ") || "No contact details"}
+            {[history.customer.phone, history.customer.email, history.customer.address].filter(Boolean).join(" · ") || tr("No contact details")}
           </p>
           {history.outstanding_balance !== null && (
             <div className="stat" style={{ marginBottom: 14 }}>
-              <div className="label">Outstanding balance</div>
+              <div className="label">{tr("Outstanding balance")}</div>
               <div className="value">{money(history.outstanding_balance, currency)}</div>
               {history.customer.credit_limit && (
                 <div className="note">
-                  Credit limit {money(history.customer.credit_limit, currency)} · {history.customer.credit_limit_behaviour ?? "warn"}
+                  {tr("Credit limit {amount}", { amount: money(history.customer.credit_limit, currency) })} ·{" "}
+                  {limitBehaviourLabel(history.customer.credit_limit_behaviour ?? "warn")}
                 </div>
               )}
             </div>
           )}
           <div className="card">
-            <div className="card-title">Credit</div>
+            <div className="card-title">{tr("Credit")}</div>
             {history.credit_transactions.length === 0 ? (
-              <p className="muted" style={{ margin: 0 }}>No credit history.</p>
+              <p className="muted" style={{ margin: 0 }}>{tr("No credit history.")}</p>
             ) : (
               <ul className="checklist">
                 {history.credit_transactions.map((t) => (
@@ -205,9 +207,9 @@ function Customers() {
             )}
           </div>
           <div className="card">
-            <div className="card-title">Sales</div>
+            <div className="card-title">{tr("Sales")}</div>
             {history.sales.length === 0 ? (
-              <p className="muted" style={{ margin: 0 }}>No sales yet.</p>
+              <p className="muted" style={{ margin: 0 }}>{tr("No sales yet.")}</p>
             ) : (
               <ul className="checklist">
                 {history.sales.map((sale) => (
@@ -274,51 +276,51 @@ function CustomerForm({ customer, onClose, onSaved }: { customer: Customer | nul
       else await api.createCustomer(body);
       onSaved();
     } catch (cause) {
-      setError(describeError(cause, "Could not save the customer"));
+      setError(describeError(cause, tr("Could not save the customer")));
     } finally {
       setBusy(false);
     }
   }
 
   return (
-    <Drawer title={customer ? customer.name : "New customer"} onClose={onClose}>
+    <Drawer title={customer ? customer.name : tr("New customer")} onClose={onClose}>
       <Alert>{error}</Alert>
       <form onSubmit={save}>
-        <Field label="Name">
+        <Field label={tr("Name")}>
           <input value={form.name} onChange={update("name")} required autoFocus />
         </Field>
         <div className="grid">
-          <Field label="Phone" hint="optional">
+          <Field label={tr("Phone")} hint={tr("optional")}>
             <input value={form.phone} onChange={update("phone")} inputMode="tel" placeholder="0911234567" />
           </Field>
-          <Field label="Telegram" hint="optional">
+          <Field label={tr("Telegram")} hint={tr("optional")}>
             <input value={form.telegram_username} onChange={update("telegram_username")} />
           </Field>
-          <Field label="Email" hint="optional">
+          <Field label={tr("Email")} hint={tr("optional")}>
             <input type="email" value={form.email} onChange={update("email")} />
           </Field>
-          <Field label="Company" hint="optional">
+          <Field label={tr("Company")} hint={tr("optional")}>
             <input value={form.company} onChange={update("company")} />
           </Field>
         </div>
-        <Field label="Address" hint="optional">
+        <Field label={tr("Address")} hint={tr("optional")}>
           <input value={form.address} onChange={update("address")} />
         </Field>
-        <Field label="Notes" hint="optional">
+        <Field label={tr("Notes")} hint={tr("optional")}>
           <textarea rows={2} value={form.notes} onChange={update("notes")} />
         </Field>
         {canLimit && (
           <div className="card">
-            <div className="card-title">Credit limit</div>
+            <div className="card-title">{tr("Credit limit")}</div>
             <div className="grid">
-              <Field label="Limit" hint="blank for none">
+              <Field label={tr("Limit")} hint={tr("blank for none")}>
                 <input value={form.credit_limit} onChange={update("credit_limit")} inputMode="decimal" />
               </Field>
-              <Field label="When exceeded">
+              <Field label={tr("When exceeded")}>
                 <select value={form.credit_limit_behaviour} onChange={update("credit_limit_behaviour")}>
-                  <option value="warn">Warn but allow</option>
-                  <option value="require_approval">Need an approver&apos;s explicit override</option>
-                  <option value="block">Block the sale</option>
+                  <option value="warn">{tr("Warn but allow")}</option>
+                  <option value="require_approval">{tr("Need an approver's explicit override")}</option>
+                  <option value="block">{tr("Block the sale")}</option>
                 </select>
               </Field>
             </div>
@@ -326,10 +328,10 @@ function CustomerForm({ customer, onClose, onSaved }: { customer: Customer | nul
         )}
         <div className="row">
           <button type="submit" disabled={busy}>
-            {busy ? "Saving…" : "Save"}
+            {busy ? tr("Saving…") : tr("Save")}
           </button>
           <button type="button" className="secondary" onClick={onClose}>
-            Cancel
+            {tr("Cancel")}
           </button>
         </div>
       </form>
@@ -350,7 +352,7 @@ function Suppliers() {
       setItems((await api.suppliers({ limit: 200 })).items);
       setError(null);
     } catch (cause) {
-      setError(describeError(cause, "Could not load suppliers"));
+      setError(describeError(cause, tr("Could not load suppliers")));
     }
   }, []);
 
@@ -365,22 +367,24 @@ function Suppliers() {
         {manage && (
           <p style={{ marginTop: 0 }}>
             <button type="button" onClick={() => setEditing("new")}>
-              New supplier
+              {tr("New supplier")}
             </button>
           </p>
         )}
         {items.length === 0 ? (
-          <Empty title="No suppliers yet">
-            <p>Suppliers are recorded when you receive stock, so payables can be tracked.</p>
+          <Empty title={tr("No suppliers yet")}>
+            <p>{tr("Suppliers are recorded when you receive stock, so payables can be tracked.")}</p>
           </Empty>
         ) : (
           <div className="table-wrap">
             <table>
               <thead>
                 <tr>
-                  <th>Name</th>
-                  <th>Contact</th>
-                  {can("purchase:view") && can("credit:view") && <th className="num">You owe ({currency})</th>}
+                  <th>{tr("Name")}</th>
+                  <th>{tr("Contact")}</th>
+                  {can("purchase:view") && can("credit:view") && (
+                    <th className="num">{tr("You owe ({currency})", { currency: currencySymbol(currency) })}</th>
+                  )}
                   <th />
                 </tr>
               </thead>
@@ -401,7 +405,7 @@ function Suppliers() {
                     <td className="num">
                       {manage && (
                         <button type="button" className="link" onClick={() => setEditing(supplier)}>
-                          Edit
+                          {tr("Edit")}
                         </button>
                       )}
                     </td>
@@ -462,45 +466,45 @@ function SupplierForm({ supplier, onClose, onSaved }: { supplier: Supplier | nul
       else await api.createSupplier(body);
       onSaved();
     } catch (cause) {
-      setError(describeError(cause, "Could not save the supplier"));
+      setError(describeError(cause, tr("Could not save the supplier")));
     } finally {
       setBusy(false);
     }
   }
 
   return (
-    <Drawer title={supplier ? supplier.name : "New supplier"} onClose={onClose}>
+    <Drawer title={supplier ? supplier.name : tr("New supplier")} onClose={onClose}>
       <Alert>{error}</Alert>
       <form onSubmit={save}>
-        <Field label="Name">
+        <Field label={tr("Name")}>
           <input value={form.name} onChange={update("name")} required autoFocus />
         </Field>
         <div className="grid">
-          <Field label="Contact person" hint="optional">
+          <Field label={tr("Contact person")} hint={tr("optional")}>
             <input value={form.contact_person} onChange={update("contact_person")} />
           </Field>
-          <Field label="Phone" hint="optional">
+          <Field label={tr("Phone")} hint={tr("optional")}>
             <input value={form.phone} onChange={update("phone")} inputMode="tel" />
           </Field>
-          <Field label="Email" hint="optional">
+          <Field label={tr("Email")} hint={tr("optional")}>
             <input type="email" value={form.email} onChange={update("email")} />
           </Field>
-          <Field label="TIN" hint="optional">
+          <Field label={tr("TIN")} hint={tr("optional")}>
             <input value={form.tin} onChange={update("tin")} />
           </Field>
         </div>
-        <Field label="Address" hint="optional">
+        <Field label={tr("Address")} hint={tr("optional")}>
           <input value={form.address} onChange={update("address")} />
         </Field>
-        <Field label="Notes" hint="optional">
+        <Field label={tr("Notes")} hint={tr("optional")}>
           <textarea rows={2} value={form.notes} onChange={update("notes")} />
         </Field>
         <div className="row">
           <button type="submit" disabled={busy}>
-            {busy ? "Saving…" : "Save"}
+            {busy ? tr("Saving…") : tr("Save")}
           </button>
           <button type="button" className="secondary" onClick={onClose}>
-            Cancel
+            {tr("Cancel")}
           </button>
         </div>
       </form>

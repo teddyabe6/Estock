@@ -14,6 +14,7 @@ import {
 import { useRouter } from "next/navigation";
 
 import { ApiError, api, getToken, setToken, type Session } from "./api";
+import { tr } from "./i18n";
 
 type SessionState = {
   session: Session | null;
@@ -50,7 +51,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         setToken(null);
         setSession(null);
       } else {
-        setError(cause instanceof Error ? cause.message : "Something went wrong");
+        setError(cause instanceof Error ? cause.message : tr("Something went wrong"));
       }
     } finally {
       setLoading(false);
@@ -101,6 +102,6 @@ export function useSession(): SessionState {
 }
 
 /** Turn any thrown value into a sentence the user can read. */
-export function describeError(cause: unknown, fallback = "Something went wrong"): string {
+export function describeError(cause: unknown, fallback = tr("Something went wrong")): string {
   return cause instanceof Error && cause.message ? cause.message : fallback;
 }

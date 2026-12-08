@@ -12,18 +12,14 @@ from app.core.language import language_of, say, say_parts
 APP = pathlib.Path(__file__).resolve().parents[1] / "app"
 AMHARIC = {"Accept-Language": "am"}
 
-#: Where the phone app never goes: the platform's own admin, billing between
-#: the platform and a shop, spreadsheet imports, file storage, and the public
-#: shop a customer browses in a web browser.
+#: What only the platform's own staff read, in the operator console, which
+#: stays in English: the platform's admin and settings, and billing between
+#: the platform and a shop.  Everything else is read in Amharic too — in the
+#: phone app, and in the web app, its public shop and the marketplace.
 WEB_ONLY = (
     "services/billing.py",
-    "services/imports.py",
-    "services/storage.py",
     "routers/platform_admin.py",
     "services/platform_settings.py",
-    "routers/public.py",
-    "routers/market.py",
-    "services/marketplace.py",
 )
 _ERROR_CLASS = re.compile(r"(Error|Denied|Stock|Inactive|Reached|Closed|Limited|AccessCode)$")
 

@@ -8,6 +8,7 @@ import { Alert, Empty, PageHead } from "@/components/ui";
 import { api, type Notification } from "@/lib/api";
 import { dateTime } from "@/lib/format";
 import { describeError } from "@/lib/session";
+import { tr } from "@/lib/i18n";
 
 /**
  * In-app notifications: credit reminders, low-stock digests, new enquiries and
@@ -35,7 +36,7 @@ function Notifications() {
       setUnread(page.unread);
       setError(null);
     } catch (cause) {
-      setError(describeError(cause, "Could not load notifications"));
+      setError(describeError(cause, tr("Could not load notifications")));
     } finally {
       setLoading(false);
     }
@@ -65,12 +66,12 @@ function Notifications() {
   return (
     <>
       <PageHead
-        title="Notifications"
-        subtitle={loading ? "Loading…" : unread ? `${unread} unread` : "Nothing unread"}
+        title={tr("Notifications")}
+        subtitle={loading ? tr("Loading…") : unread ? tr("{count} unread", { count: unread }) : tr("Nothing unread")}
         actions={
           unread > 0 ? (
             <button type="button" className="secondary" onClick={() => void markAllRead()}>
-              Mark all as read
+              {tr("Mark all as read")}
             </button>
           ) : null
         }
@@ -78,8 +79,8 @@ function Notifications() {
       <Alert>{error}</Alert>
       <div className="card">
         {items.length === 0 && !loading ? (
-          <Empty title="No notifications yet">
-            <p>Credit reminders, low-stock alerts and new enquiries appear here.</p>
+          <Empty title={tr("No notifications yet")}>
+            <p>{tr("Credit reminders, low-stock alerts and new enquiries appear here.")}</p>
           </Empty>
         ) : (
           <ul className="notice-list checklist">
@@ -100,12 +101,12 @@ function Notifications() {
                   <div className="row">
                     {notification.link && (
                       <Link href={notification.link} onClick={() => void markRead(notification)}>
-                        Open →
+                        {tr("Open →")}
                       </Link>
                     )}
                     {!notification.read && (
                       <button type="button" className="link" onClick={() => void markRead(notification)}>
-                        Mark as read
+                        {tr("Mark as read")}
                       </button>
                     )}
                   </div>

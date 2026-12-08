@@ -9,17 +9,18 @@ import {
   Badge,
   Drawer,
   Empty,
+  EthiopianDay,
   Field,
   FilterBar,
   GroupRow,
+  nextOrder,
+  ordering,
   PageHead,
   Pager,
   Picker,
   SortableHead,
   Stat,
   Tabs,
-  nextOrder,
-  ordering,
 } from "@/components/ui";
 import {
   api,
@@ -30,17 +31,18 @@ import {
   type Page,
   type Payment,
 } from "@/lib/api";
-import { amount, dateTime, dueLabel, money, shortDate } from "@/lib/format";
+import { amount, currencySymbol, dateTime, dueLabel, followUpLabel, money, paymentMethodLabel, shortDate } from "@/lib/format";
 import { describeError, useSession } from "@/lib/session";
+import { countOf, english, translated, tr, trRich } from "@/lib/i18n";
 
 const VIEWS = [
-  { value: "outstanding", label: "Outstanding" },
-  { value: "due_today", label: "Due today" },
-  { value: "due_soon", label: "Due soon" },
-  { value: "overdue", label: "Overdue" },
-  { value: "partially_paid", label: "Part paid" },
-  { value: "paid", label: "Paid" },
-  { value: "all", label: "All" },
+  { value: "outstanding", label: english("Outstanding") },
+  { value: "due_today", label: english("Due today") },
+  { value: "due_soon", label: english("Due soon") },
+  { value: "overdue", label: english("Overdue") },
+  { value: "partially_paid", label: english("Part paid") },
+  { value: "paid", label: english("Paid") },
+  { value: "all", label: english("All") },
 ] as const;
 
 type View = (typeof VIEWS)[number]["value"];
@@ -54,12 +56,12 @@ const PAGE = 50;
  * owes arrives together, which is all grouping is.
  */
 const ORDERS = [
-  { value: "due", label: "Due soonest", sort: "due", direction: "asc" },
-  { value: "latest", label: "Due latest", sort: "due", direction: "desc" },
-  { value: "most", label: "Most outstanding", sort: "outstanding", direction: "desc" },
-  { value: "least", label: "Least outstanding", sort: "outstanding", direction: "asc" },
-  { value: "newest", label: "Newest first", sort: "issued", direction: "desc" },
-  { value: "name", label: "By name", sort: "name", direction: "asc" },
+  { value: "due", label: english("Due soonest"), sort: "due", direction: "asc" },
+  { value: "latest", label: english("Due latest"), sort: "due", direction: "desc" },
+  { value: "most", label: english("Most outstanding"), sort: "outstanding", direction: "desc" },
+  { value: "least", label: english("Least outstanding"), sort: "outstanding", direction: "asc" },
+  { value: "newest", label: english("Newest first"), sort: "issued", direction: "desc" },
+  { value: "name", label: english("By name"), sort: "name", direction: "asc" },
 ] as const satisfies ReadonlyArray<{
   value: string;
   label: string;
@@ -68,19 +70,19 @@ const ORDERS = [
 }>;
 
 const PAYMENT_METHODS = [
-  ["cash", "Cash"],
-  ["telebirr", "Telebirr"],
-  ["cbe_birr", "CBE Birr"],
-  ["bank_transfer", "Bank transfer"],
-  ["cheque", "Cheque"],
-  ["mobile_money", "Mobile money"],
-  ["other", "Other"],
+  ["cash", english("Cash")],
+  ["telebirr", english("Telebirr")],
+  ["cbe_birr", english("CBE Birr")],
+  ["bank_transfer", english("Bank transfer")],
+  ["cheque", english("Cheque")],
+  ["mobile_money", english("Mobile money")],
+  ["other", english("Other")],
 ] as const;
 
 export default function CreditPage() {
   return (
     <AppShell>
-      <Suspense fallback={<p className="muted">Loading…</p>}>
+      <Suspense fallback={<p className="muted">{tr("Loading…")}</p>}>
         <Credit />
       </Suspense>
     </AppShell>
@@ -136,7 +138,7 @@ function Credit() {
       setPage(result);
       setError(null);
     } catch (cause) {
-      setError(describeError(cause, "Could not load credit"));
+      setError(describeError(cause, tr("Could not load credit")));
     } finally {
       setLoading(false);
     }
@@ -158,16 +160,16 @@ function Credit() {
   return (
     <>
       <PageHead
-        title="Credit"
-        subtitle={kind === "receivable" ? "What customers owe you" : "What you owe suppliers"}
+        title={tr("Credit")}
+        subtitle={kind === "receivable" ? tr("What customers owe you") : tr("What you owe suppliers")}
         actions={
           <>
             {canSeePayables && (
               <Tabs
                 value={kind}
                 options={[
-                  { value: "receivable", label: "Receivables" },
-                  { value: "payable", label: "Payables" },
+                  { value: "receivable", label: tr("Receivables") },
+                  { value: "payable", label: tr("Payables") },
                 ]}
                 onChange={setKind}
               />
@@ -182,7 +184,7 @@ function Credit() {
                     .catch((c) => setError(describeError(c)))
                 }
               >
-                Export CSV
+                {tr("Export CSV")}
               </button>
             )}
           </>
@@ -194,100 +196,100 @@ function Credit() {
       {summary && (
         <div className="grid">
           <Stat
-            label="Total outstanding"
+            label={tr("Total outstanding")}
             value={money(summary.total_outstanding, currency)}
-            note={`${summary.transaction_count} balance(s)`}
+            note={countOf(summary.transaction_count, "1 balance", "{count} balances")}
           />
           <Stat
-            label="Due today"
+            label={tr("Due today")}
             value={money(summary.due_today, currency)}
             tone={Number(summary.due_today) > 0 ? "warn" : "muted"}
           />
           <Stat
-            label="Due within 7 days"
+            label={tr("Due within 7 days")}
             value={money(summary.due_within_7_days, currency)}
             tone={Number(summary.due_within_7_days) > 0 ? "warn" : "muted"}
           />
           <Stat
-            label="Overdue"
+            label={tr("Overdue")}
             value={money(summary.overdue, currency)}
             tone={Number(summary.overdue) > 0 ? "danger" : "muted"}
           />
           <Stat
-            label="No due date"
+            label={tr("No due date")}
             value={money(summary.no_due_date, currency)}
-            note="Outstanding, but never marked overdue"
+            note={tr("Outstanding, but never marked overdue")}
           />
         </div>
       )}
 
       <div className="card" style={{ marginTop: 14 }}>
-        <Tabs value={view} options={VIEWS} onChange={setView} />
+        <Tabs value={view} options={translated(VIEWS)} onChange={setView} />
 
         <FilterBar
           active={[branchId, order === "due" ? "" : order].filter(Boolean).length}
           primary={
             <label className="field filter wide">
               <span>
-                Search <em className="hint">reference or name</em>
+                {tr("Search")} <em className="hint">{tr("reference or name")}</em>
               </span>
               <input
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder={kind === "receivable" ? "A customer, or CR-…" : "A supplier, or CR-…"}
+                placeholder={kind === "receivable" ? tr("A customer, or CR-…") : tr("A supplier, or CR-…")}
               />
             </label>
           }
         >
           {branches.length > 1 && (
             <Picker
-              label="Branch"
+              label={tr("Branch")}
               value={branchId}
               onChange={setBranchId}
               options={[
-                { value: "", label: "All branches" },
+                { value: "", label: tr("All branches") },
                 ...branches.map((branch) => ({ value: branch.id, label: branch.name })),
               ]}
             />
           )}
-          <Picker label="Order" value={order} onChange={setOrder} options={ORDERS} />
+          <Picker label={tr("Order|sort")} value={order} onChange={setOrder} options={translated(ORDERS)} />
         </FilterBar>
 
         {items.length === 0 && !loading ? (
-          <Empty title={search ? "Nothing matches that" : "Nothing here"}>
-            <p>{search ? "Try part of the name, or the reference." : "No balances match this view."}</p>
+          <Empty title={search ? tr("Nothing matches that") : tr("Nothing here")}>
+            <p>{search ? tr("Try part of the name, or the reference.") : tr("No balances match this view.")}</p>
           </Empty>
         ) : (
           <div className="table-wrap">
             <table>
               <thead>
                 <tr>
-                  <th>Reference</th>
+                  <th>{tr("Reference")}</th>
                   <SortableHead
-                    label={kind === "receivable" ? "Customer" : "Supplier"}
+                    label={kind === "receivable" ? tr("Customer") : tr("Supplier")}
                     by="name"
                     sort={chosen.sort}
                     direction={chosen.direction}
                     onSort={headSort}
                   />
                   <SortableHead
-                    label="Due"
+                    label={tr("Due")}
                     by="due"
                     sort={chosen.sort}
                     direction={chosen.direction}
                     onSort={headSort}
                   />
-                  <th className="num">Total ({currency})</th>
-                  <th className="num">Paid</th>
+                  <th className="num">{tr("Total ({currency})", { currency: currencySymbol(currency) })}</th>
+                  <th className="num">{tr("Paid|amount")}</th>
                   <SortableHead
-                    label="Balance"
+                    label={tr("Balance")}
                     by="outstanding"
                     className="num"
                     sort={chosen.sort}
                     direction={chosen.direction}
                     onSort={headSort}
                   />
-                  <th>Status</th>
+                  <th>{tr("Status")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -296,7 +298,7 @@ function Credit() {
                     chosen.sort === "name" &&
                     (index === 0 ||
                       items[index - 1].counterparty_name !== row.counterparty_name)
-                      ? (row.counterparty_name ?? "Not named")
+                      ? (row.counterparty_name ?? tr("Not named"))
                       : null;
                   return (
                     <Fragment key={row.id}>
@@ -313,7 +315,7 @@ function Credit() {
                           {chosen.sort === "name" ? (
                             ""
                           ) : (
-                            (row.counterparty_name ?? <span className="muted">Not named</span>)
+                            (row.counterparty_name ?? <span className="muted">{tr("Not named")}</span>)
                           )}
                         </td>
                         <td className={row.is_overdue ? "nowrap" : "muted nowrap"}>
@@ -342,7 +344,7 @@ function Credit() {
             limit={PAGE}
             offset={offset}
             onOffset={setOffset}
-            noun="balances"
+            noun={tr("balances|count")}
           />
         )}
       </div>
@@ -394,7 +396,7 @@ function TransactionDrawer({
       setActivities(a);
       setError(null);
     } catch (cause) {
-      setError(describeError(cause, "Could not load this balance"));
+      setError(describeError(cause, tr("Could not load this balance")));
     }
   }, [id]);
 
@@ -417,36 +419,41 @@ function TransactionDrawer({
     transaction && transaction.status !== "cancelled" && Number(transaction.balance) > 0;
 
   return (
-    <Drawer title={transaction ? transaction.reference : "Loading…"} onClose={onClose}>
+    <Drawer title={transaction ? transaction.reference : tr("Loading…")} onClose={onClose}>
       <Alert>{error}</Alert>
       {transaction && (
         <>
           <div className="grid">
             <Stat
-              label="Balance"
+              label={tr("Balance")}
               value={money(transaction.balance, currency)}
               tone={transaction.is_overdue ? "danger" : "muted"}
             />
             <Stat
-              label="Due"
+              label={tr("Due")}
               value={dueLabel(transaction.due_date, transaction.is_overdue, transaction.days_overdue)}
-              note={transaction.due_date ? shortDate(transaction.due_date) : "Outstanding, never overdue"}
+              note={transaction.due_date ? shortDate(transaction.due_date) : tr("Outstanding, never overdue")}
             />
           </div>
           <p className="muted" style={{ fontSize: "0.9rem" }}>
-            {transaction.counterparty_name ?? "Not named"} · issued {shortDate(transaction.issued_on)} ·{" "}
-            {money(transaction.original_amount, currency)} total,{" "}
-            {money(transaction.amount_paid, currency)} paid · <Badge status={transaction.status} />
+            {transaction.counterparty_name ?? tr("Not named")} ·{" "}
+            {tr("issued {date}", { date: shortDate(transaction.issued_on) })} ·{" "}
+            {tr("{total} total, {paid} paid", {
+              total: money(transaction.original_amount, currency),
+              paid: money(transaction.amount_paid, currency),
+            })}{" "}
+            · <Badge status={transaction.status} />
           </p>
           {transaction.agreement_note && (
             <p className="muted" style={{ fontSize: "0.9rem" }}>
-              Agreement: {transaction.agreement_note}
+              {tr("Agreement: {note}", { note: transaction.agreement_note })}
             </p>
           )}
           {transaction.status === "cancelled" && (
             <Alert kind="warn">
-              Cancelled{transaction.cancel_reason ? `: ${transaction.cancel_reason}` : ""}. The
-              record is kept.
+              {transaction.cancel_reason
+                ? tr("Cancelled: {reason}. The record is kept.", { reason: transaction.cancel_reason })
+                : tr("Cancelled. The record is kept.")}
             </Alert>
           )}
 
@@ -454,17 +461,17 @@ function TransactionDrawer({
             <div className="row" style={{ marginBottom: 14 }}>
               {can("credit:payment") && (
                 <button type="button" onClick={() => setPanel("pay")}>
-                  Record payment
+                  {tr("Record payment")}
                 </button>
               )}
               {can("credit:followup") && (
                 <button type="button" className="secondary" onClick={() => setPanel("followup")}>
-                  Log follow-up
+                  {tr("Log follow-up")}
                 </button>
               )}
               {can("credit:duedate") && (
                 <button type="button" className="secondary" onClick={() => setPanel("due")}>
-                  Change due date
+                  {tr("Change due date")}
                 </button>
               )}
               {can("credit:cancel") && (
@@ -473,14 +480,14 @@ function TransactionDrawer({
                   className="secondary"
                   onClick={() => {
                     const reason = window.prompt(
-                      "Why cancel this balance? It stays on record as cancelled.",
+                      tr("Why cancel this balance? It stays on record as cancelled."),
                     );
                     if (reason && reason.trim().length >= 3) {
-                      void run(() => api.cancelCredit(id, reason.trim()), "Could not cancel");
+                      void run(() => api.cancelCredit(id, reason.trim()), tr("Could not cancel"));
                     }
                   }}
                 >
-                  Cancel balance
+                  {tr("Cancel balance")}
                 </button>
               )}
             </div>
@@ -491,14 +498,14 @@ function TransactionDrawer({
               balance={transaction.balance}
               currency={currency}
               onSubmit={(body) =>
-                run(() => api.recordCreditPayment(id, body), "Could not record the payment")
+                run(() => api.recordCreditPayment(id, body), tr("Could not record the payment"))
               }
               onCancel={() => setPanel("none")}
             />
           )}
           {panel === "followup" && (
             <FollowUpForm
-              onSubmit={(body) => run(() => api.addFollowUp(id, body), "Could not log the follow-up")}
+              onSubmit={(body) => run(() => api.addFollowUp(id, body), tr("Could not log the follow-up"))}
               onCancel={() => setPanel("none")}
             />
           )}
@@ -506,26 +513,26 @@ function TransactionDrawer({
             <DueDateForm
               current={transaction.due_date}
               onSubmit={(body) =>
-                run(() => api.changeDueDate(id, body), "Could not change the due date")
+                run(() => api.changeDueDate(id, body), tr("Could not change the due date"))
               }
               onCancel={() => setPanel("none")}
             />
           )}
 
           <div className="card">
-            <div className="card-title">Payments</div>
+            <div className="card-title">{tr("Payments")}</div>
             {payments.length === 0 ? (
               <p className="muted" style={{ margin: 0 }}>
-                No payments yet.
+                {tr("No payments yet.")}
               </p>
             ) : (
               <div className="table-wrap">
                 <table>
                   <thead>
                     <tr>
-                      <th>When</th>
-                      <th>Method</th>
-                      <th className="num">Amount</th>
+                      <th>{tr("When")}</th>
+                      <th>{tr("Method")}</th>
+                      <th className="num">{tr("Amount")}</th>
                       <th />
                     </tr>
                   </thead>
@@ -534,11 +541,13 @@ function TransactionDrawer({
                       <tr key={payment.id} style={payment.is_reversed ? { opacity: 0.6 } : undefined}>
                         <td className="nowrap">{dateTime(payment.paid_at)}</td>
                         <td>
-                          {payment.method.replace(/_/g, " ")}
+                          {paymentMethodLabel(payment.method)}
                           {payment.reference ? <span className="muted"> · {payment.reference}</span> : null}
                           {payment.is_reversed && (
                             <div className="muted" style={{ fontSize: "0.8rem" }}>
-                              reversed{payment.reversal_reason ? `: ${payment.reversal_reason}` : ""}
+                              {payment.reversal_reason
+                                ? tr("reversed: {reason}", { reason: payment.reversal_reason })
+                                : tr("reversed")}
                             </div>
                           )}
                         </td>
@@ -558,17 +567,17 @@ function TransactionDrawer({
                                 className="link"
                                 onClick={() => {
                                   const reason = window.prompt(
-                                    "Why reverse this payment? The original row is kept.",
+                                    tr("Why reverse this payment? The original row is kept."),
                                   );
                                   if (reason && reason.trim().length >= 3) {
                                     void run(
                                       () => api.reversePayment(payment.id, reason.trim()),
-                                      "Could not reverse",
+                                      tr("Could not reverse"),
                                     );
                                   }
                                 }}
                               >
-                                Reverse
+                                {tr("Reverse")}
                               </button>
                             )}
                         </td>
@@ -581,33 +590,37 @@ function TransactionDrawer({
           </div>
 
           <div className="card">
-            <div className="card-title">Follow-up</div>
+            <div className="card-title">{tr("Follow-up")}</div>
             <p className="muted" style={{ fontSize: "0.85rem", marginTop: 0 }}>
-              A logged call or promise never changes the balance; only a payment does.
+              {tr("A logged call or promise never changes the balance; only a payment does.")}
             </p>
             {activities.length === 0 ? (
               <p className="muted" style={{ margin: 0 }}>
-                Nothing logged yet.
+                {tr("Nothing logged yet.")}
               </p>
             ) : (
               <ul className="checklist">
                 {activities.map((activity) => (
                   <li key={activity.id}>
                     <div>
-                      <strong>{activity.kind.replace(/_/g, " ")}</strong>{" "}
+                      <strong>{followUpLabel(activity.kind)}</strong>{" "}
                       <span className="muted" style={{ fontSize: "0.85rem" }}>
                         {dateTime(activity.occurred_at)}
                       </span>
                       {activity.promised_amount && (
                         <div className="muted" style={{ fontSize: "0.9rem" }}>
-                          Promised {money(activity.promised_amount, currency)}
-                          {activity.promised_date ? ` by ${shortDate(activity.promised_date)}` : ""}
+                          {activity.promised_date
+                            ? tr("Promised {amount} by {date}", {
+                                amount: money(activity.promised_amount, currency),
+                                date: shortDate(activity.promised_date),
+                              })
+                            : tr("Promised {amount}", { amount: money(activity.promised_amount, currency) })}
                         </div>
                       )}
                       {activity.note && <div style={{ fontSize: "0.9rem" }}>{activity.note}</div>}
                       {activity.outcome && (
                         <div className="muted" style={{ fontSize: "0.85rem" }}>
-                          Outcome: {activity.outcome}
+                          {tr("Outcome: {outcome}", { outcome: activity.outcome })}
                         </div>
                       )}
                     </div>
@@ -653,37 +666,38 @@ function PaymentForm({
         }).finally(() => setBusy(false));
       }}
     >
-      <div className="card-title">Record a payment</div>
+      <div className="card-title">{tr("Record a payment")}</div>
       <p className="muted" style={{ marginTop: 0 }}>
-        Outstanding: {money(balance, currency)}. Partial payments are fine; more than the balance is
-        refused.
+        {tr("Outstanding: {amount}. Part payments are fine; more than the balance is refused.", {
+          amount: money(balance, currency),
+        })}
       </p>
       <div className="grid">
-        <Field label="Amount">
+        <Field label={tr("Amount")}>
           <input value={amountValue} onChange={(e) => setAmountValue(e.target.value)} inputMode="decimal" required />
         </Field>
-        <Field label="Method">
+        <Field label={tr("Method")}>
           <select value={method} onChange={(e) => setMethod(e.target.value)}>
             {PAYMENT_METHODS.map(([value, label]) => (
               <option key={value} value={value}>
-                {label}
+                {tr(label)}
               </option>
             ))}
           </select>
         </Field>
-        <Field label="Reference" hint="optional">
+        <Field label={tr("Reference")} hint={tr("optional")}>
           <input value={reference} onChange={(e) => setReference(e.target.value)} />
         </Field>
-        <Field label="Note" hint="optional">
+        <Field label={tr("Note")} hint={tr("optional")}>
           <input value={note} onChange={(e) => setNote(e.target.value)} />
         </Field>
       </div>
       <div className="row">
         <button type="submit" disabled={busy}>
-          {busy ? "Saving…" : "Record payment"}
+          {busy ? tr("Saving…") : tr("Record payment")}
         </button>
         <button type="button" className="secondary" onClick={onCancel}>
-          Cancel
+          {tr("Cancel")}
         </button>
       </div>
     </form>
@@ -717,37 +731,38 @@ function FollowUpForm({
         }).finally(() => setBusy(false));
       }}
     >
-      <div className="card-title">Log a follow-up</div>
+      <div className="card-title">{tr("Log a follow-up")}</div>
       <div className="grid">
-        <Field label="What happened">
+        <Field label={tr("What happened")}>
           <select value={kind} onChange={(e) => setKind(e.target.value)}>
-            <option value="called">Called</option>
-            <option value="message_sent">Message sent</option>
-            <option value="promise_to_pay">Promise to pay</option>
-            <option value="arrangement">Arrangement discussed</option>
-            <option value="note">Note</option>
+            <option value="called">{tr("Called")}</option>
+            <option value="message_sent">{tr("Message sent")}</option>
+            <option value="promise_to_pay">{tr("Promise to pay")}</option>
+            <option value="arrangement">{tr("Arrangement discussed")}</option>
+            <option value="note">{tr("Note")}</option>
           </select>
         </Field>
         {kind === "promise_to_pay" && (
           <>
-            <Field label="Promised amount" hint="optional">
+            <Field label={tr("Promised amount")} hint={tr("optional")}>
               <input value={promisedAmount} onChange={(e) => setPromisedAmount(e.target.value)} inputMode="decimal" />
             </Field>
-            <Field label="Promised by" hint="optional">
+            <Field label={tr("Promised by")} hint={tr("optional")}>
               <input type="date" value={promisedDate} onChange={(e) => setPromisedDate(e.target.value)} />
+              <EthiopianDay value={promisedDate} />
             </Field>
           </>
         )}
       </div>
-      <Field label="Note" hint="optional">
+      <Field label={tr("Note")} hint={tr("optional")}>
         <textarea rows={2} value={note} onChange={(e) => setNote(e.target.value)} />
       </Field>
       <div className="row">
         <button type="submit" disabled={busy}>
-          {busy ? "Saving…" : "Log it"}
+          {busy ? tr("Saving…") : tr("Log it")}
         </button>
         <button type="button" className="secondary" onClick={onCancel}>
-          Cancel
+          {tr("Cancel")}
         </button>
       </div>
     </form>
@@ -783,37 +798,38 @@ function DueDateForm({
         void onSubmit(body).finally(() => setBusy(false));
       }}
     >
-      <div className="card-title">Change the due date</div>
+      <div className="card-title">{tr("Change the due date")}</div>
       <p className="muted" style={{ marginTop: 0, fontSize: "0.9rem" }}>
-        Reminders are rescheduled and the overdue state recomputed. The change is audited.
+        {tr("Reminders are rescheduled and the overdue state recomputed. The change is audited.")}
       </p>
       <div className="grid">
-        <Field label="Due">
+        <Field label={tr("Due")}>
           <select value={choice} onChange={(e) => setChoice(e.target.value)}>
-            <option value="none">No due date</option>
-            <option value="today">Today</option>
-            <option value="tomorrow">Tomorrow</option>
-            <option value="7_days">In 7 days</option>
-            <option value="15_days">In 15 days</option>
-            <option value="30_days">In 30 days</option>
-            <option value="custom">A specific date</option>
+            <option value="none">{tr("No due date")}</option>
+            <option value="today">{tr("Today")}</option>
+            <option value="tomorrow">{tr("Tomorrow")}</option>
+            <option value="7_days">{tr("In 7 days")}</option>
+            <option value="15_days">{tr("In 15 days")}</option>
+            <option value="30_days">{tr("In 30 days")}</option>
+            <option value="custom">{tr("A specific date")}</option>
           </select>
         </Field>
         {choice === "custom" && (
-          <Field label="Date">
+          <Field label={tr("Date")}>
             <input type="date" value={date} onChange={(e) => setDate(e.target.value)} required />
+            <EthiopianDay value={date} />
           </Field>
         )}
       </div>
-      <Field label="Why" hint="optional">
+      <Field label={tr("Why")} hint={tr("optional")}>
         <input value={note} onChange={(e) => setNote(e.target.value)} />
       </Field>
       <div className="row">
         <button type="submit" disabled={busy}>
-          {busy ? "Saving…" : "Save due date"}
+          {busy ? tr("Saving…") : tr("Save due date")}
         </button>
         <button type="button" className="secondary" onClick={onCancel}>
-          Cancel
+          {tr("Cancel")}
         </button>
       </div>
     </form>

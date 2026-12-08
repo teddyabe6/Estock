@@ -10,6 +10,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { apiBaseUrl, request } from "@/lib/api";
+import { currentLanguage, tr } from "@/lib/i18n";
 
 export type Shop = {
   slug: string;
@@ -169,13 +170,17 @@ export const SLIP_METHODS = [
 export function slipMethodLabel(method: string): string {
   switch (method) {
     case "telebirr":
-      return "telebirr";
+      return tr("Telebirr");
     case "cbe_birr":
-      return "CBE Birr";
+      return tr("CBE Birr");
     case "bank_transfer":
-      return "Bank transfer";
+      return tr("Bank transfer");
     case "mobile_money":
-      return "Mobile money";
+      return tr("Mobile money");
+    case "cash":
+      return tr("Cash");
+    case "other":
+      return tr("Other|payment");
     default:
       return method.charAt(0).toUpperCase() + method.slice(1).replace(/_/g, " ");
   }
@@ -217,12 +222,14 @@ export const shopApi = {
     const base = apiBaseUrl();
     const response = await fetch(`${base}/public/quotations/${token}/payment-slip`, {
       method: "POST",
+      // So a refusal comes back in the language on the screen.
+      headers: { "Accept-Language": currentLanguage() },
       body: form,
     });
     const text = await response.text();
     const payload = text ? JSON.parse(text) : null;
     if (!response.ok) {
-      throw new Error(payload?.message ?? "Could not send your slip");
+      throw new Error(payload?.message ?? tr("Could not send your slip"));
     }
     return payload as PaymentSlip & { message: string };
   },
@@ -384,13 +391,13 @@ export function paymentBadge(
 ): { label: string; tone: "ok" | "warn" | "danger" } | null {
   switch (state) {
     case "paid":
-      return { label: "Paid", tone: "ok" };
+      return { label: tr("paid|status"), tone: "ok" };
     case "part_paid":
-      return { label: "Part paid", tone: "warn" };
+      return { label: tr("Part paid"), tone: "warn" };
     case "checking":
-      return { label: "Payment being checked", tone: "warn" };
+      return { label: tr("Payment being checked"), tone: "warn" };
     case "not_found":
-      return { label: "Payment not found", tone: "danger" };
+      return { label: tr("Payment not found"), tone: "danger" };
     default:
       return null;
   }
@@ -399,19 +406,19 @@ export function paymentBadge(
 export function proformaLabel(status: string): string {
   switch (status) {
     case "requested":
-      return "Waiting for the seller";
+      return tr("Waiting for the seller");
     case "sent":
-      return "Ready to accept";
+      return tr("Ready to accept");
     case "accepted":
-      return "Accepted";
+      return tr("Accepted");
     case "declined":
-      return "Declined";
+      return tr("Declined");
     case "expired":
-      return "Expired";
+      return tr("Expired");
     case "converted":
-      return "Completed";
+      return tr("Completed");
     case "draft":
-      return "Draft";
+      return tr("Draft");
     default:
       return status.replace(/_/g, " ");
   }

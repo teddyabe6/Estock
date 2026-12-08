@@ -14,24 +14,26 @@ import { Suspense, use, useEffect, useState } from "react";
 import { PaymentSlipForm } from "@/components/Storefront";
 import { Alert } from "@/components/ui";
 import { money, shortDate } from "@/lib/format";
-import { paymentBadge, proformaLabel, proformaTone, shopApi, type ProformaView } from "@/lib/storefront";
-
-const METHODS: Record<string, string> = {
-  telebirr: "telebirr",
-  cbe_birr: "CBE Birr",
-  bank_transfer: "bank transfer",
-  cash: "cash",
-};
+import {
+  paymentBadge,
+  proformaLabel,
+  proformaTone,
+  shopApi,
+  slipMethodLabel,
+  type ProformaView,
+} from "@/lib/storefront";
+import { tr } from "@/lib/i18n";
+import { LanguageSwitch } from "@/components/LanguageSwitch";
 
 /** Where one slip has got to, in the customer's words. */
 function slipStatus(status: string): { label: string; tone: "ok" | "warn" | "danger" } {
   switch (status) {
     case "accepted":
-      return { label: "found by the seller", tone: "ok" };
+      return { label: tr("found by the seller"), tone: "ok" };
     case "rejected":
-      return { label: "not found", tone: "danger" };
+      return { label: tr("not found"), tone: "danger" };
     default:
-      return { label: "being checked", tone: "warn" };
+      return { label: tr("being checked"), tone: "warn" };
   }
 }
 
@@ -60,7 +62,7 @@ function Proforma({ token }: { token: string }) {
     shopApi
       .quotation(token)
       .then(setProforma)
-      .catch((cause) => setError(cause instanceof Error ? cause.message : "This link is no longer valid"));
+      .catch((cause) => setError(cause instanceof Error ? cause.message : tr("This link is no longer valid")));
   }, [token, version]);
 
   async function respond(accept: boolean) {
@@ -70,7 +72,7 @@ function Proforma({ token }: { token: string }) {
       setResponded(result.message);
       setProforma((current) => (current ? { ...current, status: result.status, can_respond: false } : current));
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Could not send your answer");
+      setError(cause instanceof Error ? cause.message : tr("Could not send your answer"));
     } finally {
       setBusy(false);
     }
@@ -87,7 +89,7 @@ function Proforma({ token }: { token: string }) {
   if (!proforma) {
     return (
       <main style={{ maxWidth: 720, margin: "10vh auto", padding: "0 16px" }}>
-        <p className="muted">Loading…</p>
+        <p className="muted">{tr("Loading…")}</p>
       </main>
     );
   }
@@ -95,7 +97,7 @@ function Proforma({ token }: { token: string }) {
   const { currency } = proforma;
   const amount = (value: string | null) => (value === null ? "—" : money(value, currency));
   const phone = proforma.shop?.contact_phone?.replace(/[^\d+]/g, "");
-  const title = proforma.status === "requested" ? "Proforma request" : "Proforma";
+  const title = proforma.status === "requested" ? tr("Proforma request") : tr("Proforma");
   const payment = proforma.payment ?? { state: null, items: [] };
   // A completed order says so; until then, where the money has got to says
   // more than "ready to accept" does.
@@ -112,10 +114,16 @@ function Proforma({ token }: { token: string }) {
 
   return (
     <main style={{ maxWidth: 760, margin: "32px auto", padding: "0 16px 60px" }}>
+      <div className="row no-print" style={{ justifyContent: "flex-end", marginBottom: 12 }}>
+        <LanguageSwitch />
+      </div>
       {justRequested && proforma.status === "requested" && (
         <Alert kind="ok">
-          Thank you — your request {proforma.number} has reached {proforma.shop?.display_name ?? "the seller"}.
-          Keep this link: your proforma will appear here once it is confirmed.
+          {tr("Thank you. Your request {number} has reached {seller}.", {
+            number: proforma.number,
+            seller: proforma.shop?.display_name ?? tr("the seller"),
+          })}{" "}
+          {tr("Keep this link. Your proforma will appear here once it is confirmed.")}
         </Alert>
       )}
 
@@ -126,8 +134,10 @@ function Proforma({ token }: { token: string }) {
               {title} {proforma.number}
             </h1>
             <p>
-              {proforma.status === "requested" ? "Requested" : "Issued"} {shortDate(proforma.issued_on)}
-              {proforma.valid_until ? ` · valid until ${shortDate(proforma.valid_until)}` : ""}
+              {proforma.status === "requested"
+                ? tr("Requested {date}", { date: shortDate(proforma.issued_on) })
+                : tr("Issued {date}", { date: shortDate(proforma.issued_on) })}
+              {proforma.valid_until ? ` · ${tr("valid until {date}", { date: shortDate(proforma.valid_until) })}` : ""}
             </p>
           </div>
           {badge ? (
@@ -144,17 +154,17 @@ function Proforma({ token }: { token: string }) {
         <div className="grid" style={{ marginBottom: 14 }}>
           <div>
             <div className="label muted" style={{ fontSize: "0.78rem" }}>
-              FROM
+              {tr("FROM")}
             </div>
             <strong>{proforma.seller.name}</strong>
             <div className="muted" style={{ fontSize: "0.88rem" }}>
               {[proforma.seller.address, proforma.seller.phone].filter(Boolean).join(" · ")}
-              {proforma.seller.tin ? ` · TIN ${proforma.seller.tin}` : ""}
+              {proforma.seller.tin ? ` · ${tr("TIN {tin}", { tin: proforma.seller.tin })}` : ""}
             </div>
           </div>
           <div>
             <div className="label muted" style={{ fontSize: "0.78rem" }}>
-              FOR
+              {tr("FOR")}
             </div>
             <strong>{proforma.customer.company || proforma.customer.name}</strong>
             <div className="muted" style={{ fontSize: "0.88rem" }}>
@@ -167,10 +177,10 @@ function Proforma({ token }: { token: string }) {
           <table>
             <thead>
               <tr>
-                <th>Item</th>
-                <th className="num">Qty</th>
-                {proforma.amounts_visible && <th className="num">Unit price</th>}
-                {proforma.amounts_visible && <th className="num">Total</th>}
+                <th>{tr("Item")}</th>
+                <th className="num">{tr("Qty")}</th>
+                {proforma.amounts_visible && <th className="num">{tr("Unit price")}</th>}
+                {proforma.amounts_visible && <th className="num">{tr("Total")}</th>}
               </tr>
             </thead>
             <tbody>
@@ -187,14 +197,14 @@ function Proforma({ token }: { token: string }) {
               <tfoot>
                 <tr>
                   <td colSpan={3} className="num muted">
-                    Subtotal
+                    {tr("Subtotal")}
                   </td>
                   <td className="num">{amount(proforma.subtotal)}</td>
                 </tr>
                 {Number(proforma.discount_total) > 0 && (
                   <tr>
                     <td colSpan={3} className="num muted">
-                      Discount
+                      {tr("Discount")}
                     </td>
                     <td className="num">−{amount(proforma.discount_total)}</td>
                   </tr>
@@ -202,7 +212,7 @@ function Proforma({ token }: { token: string }) {
                 {Number(proforma.tax_total) > 0 && (
                   <tr>
                     <td colSpan={3} className="num muted">
-                      Tax
+                      {tr("Tax")}
                     </td>
                     <td className="num">{amount(proforma.tax_total)}</td>
                   </tr>
@@ -210,14 +220,14 @@ function Proforma({ token }: { token: string }) {
                 {Number(proforma.delivery_charge) > 0 && (
                   <tr>
                     <td colSpan={3} className="num muted">
-                      Delivery
+                      {tr("Delivery|charge")}
                     </td>
                     <td className="num">{amount(proforma.delivery_charge)}</td>
                   </tr>
                 )}
                 <tr>
                   <td colSpan={3} className="num">
-                    <strong>{proforma.status === "requested" ? "Estimated total" : "Total"}</strong>
+                    <strong>{proforma.status === "requested" ? tr("Estimated total") : tr("Total")}</strong>
                   </td>
                   <td className="num">
                     <strong>{amount(proforma.total_amount)}</strong>
@@ -229,13 +239,13 @@ function Proforma({ token }: { token: string }) {
         </div>
         {!proforma.amounts_visible && (
           <p className="muted" style={{ fontSize: "0.88rem" }}>
-            Prices will appear here once the seller confirms your proforma.
+            {tr("Prices will appear here once the seller confirms your proforma.")}
           </p>
         )}
 
         {proforma.customer_message && (
           <p className="muted" style={{ fontSize: "0.88rem" }}>
-            Your note: {proforma.customer_message}
+            {tr("Your note: {note}", { note: proforma.customer_message })}
           </p>
         )}
         {proforma.note && <p>{proforma.note}</p>}
@@ -251,10 +261,10 @@ function Proforma({ token }: { token: string }) {
           proforma.can_respond && (
             <div className="row no-print" style={{ marginTop: 14 }}>
               <button type="button" disabled={busy} onClick={() => void respond(true)}>
-                Accept this proforma
+                {tr("Accept this proforma")}
               </button>
               <button type="button" className="secondary" disabled={busy} onClick={() => void respond(false)}>
-                Not right now
+                {tr("Not right now")}
               </button>
             </div>
           )
@@ -272,27 +282,29 @@ function Proforma({ token }: { token: string }) {
           link is where they come back to find out. */}
       {payment.items.length > 0 && (
         <div className="card">
-          <div className="card-title">Your payment</div>
+          <div className="card-title">{tr("Your payment")}</div>
           <ul className="plain-list" style={{ listStyle: "none", padding: 0, margin: 0 }}>
             {payment.items.map((item, index) => {
               const status = slipStatus(item.status);
               return (
                 <li key={`${item.submitted_at}-${index}`} style={{ padding: "8px 0", borderTop: index ? "1px solid var(--border, #e5e7eb)" : undefined }}>
                   <div className="row" style={{ justifyContent: "space-between", alignItems: "baseline" }}>
-                    <strong>{item.amount_claimed ? money(item.amount_claimed, currency) : "Amount not given"}</strong>
+                    <strong>{item.amount_claimed ? money(item.amount_claimed, currency) : tr("Amount not given")}</strong>
                     <span className={`badge ${status.tone}`}>{status.label}</span>
                   </div>
                   <div className="muted" style={{ fontSize: "0.88rem" }}>
                     {[
-                      item.method ? (METHODS[item.method] ?? item.method.replace(/_/g, " ")) : null,
-                      item.reference ? `ref ${item.reference}` : null,
-                      item.submitted_at ? `sent ${shortDate(item.submitted_at)}` : null,
+                      item.method ? slipMethodLabel(item.method) : null,
+                      item.reference ? tr("ref {reference}", { reference: item.reference }) : null,
+                      item.submitted_at ? tr("sent {date}", { date: shortDate(item.submitted_at) }) : null,
                     ]
                       .filter(Boolean)
                       .join(" · ")}
                   </div>
                   {item.review_note && (
-                    <div style={{ fontSize: "0.88rem" }}>The seller said: “{item.review_note}”</div>
+                    <div style={{ fontSize: "0.88rem" }}>
+                      {tr("The seller said: “{note}”", { note: item.review_note })}
+                    </div>
                   )}
                 </li>
               );
@@ -300,7 +312,7 @@ function Proforma({ token }: { token: string }) {
           </ul>
           {waiting && !another && !slipSent && proforma.can_send_payment && (
             <button type="button" className="secondary no-print" style={{ marginTop: 8 }} onClick={() => setAnother(true)}>
-              Paid in two parts? Send another slip
+              {tr("Paid in two parts? Send another slip")}
             </button>
           )}
         </div>
@@ -332,18 +344,18 @@ function Proforma({ token }: { token: string }) {
               setAnother(true);
             }}
           >
-            Send another slip
+            {tr("Send another slip")}
           </button>
         </div>
       )}
 
       {proforma.shop && (
         <div className="card no-print">
-          <div className="card-title">Questions about this proforma?</div>
+          <div className="card-title">{tr("Questions about this proforma?")}</div>
           <div className="row">
             {phone && (
               <a href={`tel:${phone}`} className="btn secondary">
-                Call {proforma.shop.contact_phone}
+                {tr("Call {phone}", { phone: proforma.shop.contact_phone })}
               </a>
             )}
             {proforma.shop.telegram_username && (
@@ -353,16 +365,16 @@ function Proforma({ token }: { token: string }) {
                 rel="noreferrer"
                 className="btn secondary"
               >
-                Message on Telegram
+                {tr("Message on Telegram")}
               </a>
             )}
             {proforma.shop.contact_email && (
-              <a href={`mailto:${proforma.shop.contact_email}?subject=${encodeURIComponent(`Proforma ${proforma.number}`)}`} className="btn secondary">
-                Email
+              <a href={`mailto:${proforma.shop.contact_email}?subject=${encodeURIComponent(tr("Proforma {number}", { number: proforma.number }))}`} className="btn secondary">
+                {tr("Email")}
               </a>
             )}
             <Link href={`/shop/${proforma.shop.slug}`} className="btn secondary">
-              Back to {proforma.shop.display_name}
+              {tr("Back to {shop}", { shop: proforma.shop.display_name })}
             </Link>
           </div>
         </div>
@@ -370,7 +382,7 @@ function Proforma({ token }: { token: string }) {
 
       <p className="muted no-print" style={{ textAlign: "center", fontSize: "0.82rem" }}>
         <button type="button" className="link" onClick={() => window.print()}>
-          Print or save as PDF
+          {tr("Print or save as PDF")}
         </button>
       </p>
     </main>

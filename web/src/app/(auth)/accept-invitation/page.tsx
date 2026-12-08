@@ -7,6 +7,7 @@ import { Suspense, useState } from "react";
 import { Alert, Field } from "@/components/ui";
 import { api, setToken } from "@/lib/api";
 import { describeError, useSession } from "@/lib/session";
+import { tr } from "@/lib/i18n";
 
 /**
  * Where a staff invitation lands (PRD 6). Someone who already has a Suqe
@@ -14,7 +15,7 @@ import { describeError, useSession } from "@/lib/session";
  */
 export default function AcceptInvitationPage() {
   return (
-    <Suspense fallback={<div className="auth"><p className="muted">Loading…</p></div>}>
+    <Suspense fallback={<div className="auth"><p className="muted">{tr("Loading…")}</p></div>}>
       <AcceptInvitation />
     </Suspense>
   );
@@ -45,7 +46,7 @@ function AcceptInvitation() {
       await refresh();
       router.replace("/");
     } catch (cause) {
-      setError(describeError(cause, "Could not accept the invitation"));
+      setError(describeError(cause, tr("Could not accept the invitation")));
     } finally {
       setBusy(false);
     }
@@ -54,20 +55,20 @@ function AcceptInvitation() {
   return (
     <div className="auth">
       <div className="card">
-        <h1>Join the team</h1>
-        <p className="sub">You have been invited to work in a business on Suqe.</p>
-        <Alert>{!token ? "This link is missing its token." : error}</Alert>
+        <h1>{tr("Join the team")}</h1>
+        <p className="sub">{tr("You have been invited to work in a business on Suqe.")}</p>
+        <Alert>{!token ? tr("This link is missing its token.") : error}</Alert>
         <form onSubmit={onSubmit}>
           <label className="toggle">
             <input type="checkbox" checked={existing} onChange={(e) => setExisting(e.target.checked)} />
-            <span>I already have a Suqe account with this email</span>
+            <span>{tr("I already have a Suqe account with this email")}</span>
           </label>
           {!existing && (
             <>
-              <Field label="Your name" hint="optional">
+              <Field label={tr("Your name")} hint={tr("optional")}>
                 <input value={fullName} onChange={(e) => setFullName(e.target.value)} />
               </Field>
-              <Field label="Choose a password" hint="at least 8 characters">
+              <Field label={tr("Choose a password")} hint={tr("at least 8 characters")}>
                 <input
                   type="password"
                   value={password}
@@ -80,11 +81,11 @@ function AcceptInvitation() {
             </>
           )}
           <button type="submit" disabled={busy || !token} style={{ width: "100%" }}>
-            {busy ? "Joining…" : "Accept invitation"}
+            {busy ? tr("Joining…") : tr("Accept invitation")}
           </button>
         </form>
         <p className="sub" style={{ marginTop: 16, marginBottom: 0 }}>
-          <Link href="/sign-in">Sign in instead</Link>
+          <Link href="/sign-in">{tr("Sign in instead")}</Link>
         </p>
       </div>
     </div>

@@ -8,6 +8,7 @@ import { Alert, Empty, Field, PageHead, Pick, PickList } from "@/components/ui";
 import { api, type Customer, type Product, type Variant } from "@/lib/api";
 import { money } from "@/lib/format";
 import { describeError, useSession } from "@/lib/session";
+import { english, tr, trRich } from "@/lib/i18n";
 
 type CartLine = {
   variantId: string;
@@ -19,21 +20,21 @@ type CartLine = {
 };
 
 const PAYMENT_METHODS = [
-  { value: "cash", label: "Cash" },
-  { value: "telebirr", label: "Telebirr" },
-  { value: "cbe_birr", label: "CBE Birr" },
-  { value: "bank_transfer", label: "Bank transfer" },
-  { value: "card", label: "Card" },
-  { value: "cheque", label: "Cheque" },
+  { value: "cash", label: english("Cash") },
+  { value: "telebirr", label: english("Telebirr") },
+  { value: "cbe_birr", label: english("CBE Birr") },
+  { value: "bank_transfer", label: english("Bank transfer") },
+  { value: "card", label: english("Card") },
+  { value: "cheque", label: english("Cheque") },
 ];
 
 const DUE_PRESETS = [
-  { value: "", label: "No due date" },
-  { value: "today", label: "Today" },
-  { value: "tomorrow", label: "Tomorrow" },
-  { value: "7_days", label: "In 7 days" },
-  { value: "15_days", label: "In 15 days" },
-  { value: "30_days", label: "In 30 days" },
+  { value: "", label: english("No due date") },
+  { value: "today", label: english("Today") },
+  { value: "tomorrow", label: english("Tomorrow") },
+  { value: "7_days", label: english("In 7 days") },
+  { value: "15_days", label: english("In 15 days") },
+  { value: "30_days", label: english("In 30 days") },
 ];
 
 export default function NewSalePage() {
@@ -163,13 +164,13 @@ function NewSale() {
       addVariant(
         variant,
         variant.product_id ?? variant.id,
-        variant.display_name ?? variant.product_name ?? variant.sku ?? "Scanned item",
+        variant.display_name ?? variant.product_name ?? variant.sku ?? tr("Scanned item"),
         variant.quantity_on_hand !== null,
       );
       setSearch("");
       setError(null);
     } catch (cause) {
-      setError(describeError(cause, "Barcode not found"));
+      setError(describeError(cause, tr("Barcode not found")));
     }
   }
 
@@ -210,7 +211,7 @@ function NewSale() {
       setCreditNote("");
       setIdempotencyKey(crypto.randomUUID());
     } catch (cause) {
-      setError(describeError(cause, "Could not complete the sale"));
+      setError(describeError(cause, tr("Could not complete the sale")));
     } finally {
       setBusy(false);
     }
@@ -219,24 +220,26 @@ function NewSale() {
   if (!canWrite || !can("sale:create")) {
     return (
       <>
-        <PageHead title="New sale" />
-        <Alert kind="warn">You cannot record sales with this account.</Alert>
+        <PageHead title={tr("New sale")} />
+        <Alert kind="warn">{tr("You cannot record sales with this account.")}</Alert>
       </>
     );
   }
 
   return (
     <>
-      <PageHead title="New sale" subtitle="Find products, take payment, done." />
+      <PageHead title={tr("New sale")} subtitle={tr("Find products, take payment, done.")} />
 
       <Alert>{error}</Alert>
       {lastSale && (
         <Alert kind="ok">
-          Sale {lastSale.number} recorded
           {Number(lastSale.balance) > 0
-            ? ` with ${money(lastSale.balance, currency)} on credit`
-            : ""}
-          . <Link href={`/sales/${lastSale.id}`}>Receipt →</Link>
+            ? tr("Sale {number} recorded with {amount} on credit.", {
+                number: lastSale.number,
+                amount: money(lastSale.balance, currency),
+              })
+            : tr("Sale {number} recorded.", { number: lastSale.number })}{" "}
+          <Link href={`/sales/${lastSale.id}`}>{tr("Receipt →")}</Link>
         </Alert>
       )}
       {warnings.map((warning) => (
@@ -249,7 +252,7 @@ function NewSale() {
           money on the right, so neither scrolls the other out of sight. */}
       <div className="pos">
         <div className="card pos-find">
-          <Field label="Find a product" hint="name, or scan a barcode">
+          <Field label={tr("Find a product")} hint={tr("name, or scan a barcode")}>
             <input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
@@ -260,7 +263,7 @@ function NewSale() {
                   void scanBarcode(search.trim());
                 }
               }}
-              placeholder="Start typing or scan…"
+              placeholder={tr("Start typing or scan…")}
               autoFocus
             />
           </Field>
@@ -274,7 +277,7 @@ function NewSale() {
                   name={product.name}
                   meta={[
                     money(product.variants[0]?.selling_price, currency),
-                    product.track_stock ? `${product.quantity_on_hand ?? "0"} on hand` : null,
+                    product.track_stock ? tr("{quantity} on hand", { quantity: product.quantity_on_hand ?? "0" }) : null,
                   ]
                     .filter(Boolean)
                     .join(" · ")}
@@ -286,20 +289,20 @@ function NewSale() {
 
         <form onSubmit={submit} className="pos-till">
           <div className="card">
-            <div className="card-title">Cart</div>
+            <div className="card-title">{tr("Cart")}</div>
             {cart.length === 0 ? (
-              <Empty title="Nothing added yet">
-                <p>Find a product by its name, or scan its barcode.</p>
+              <Empty title={tr("Nothing added yet")}>
+                <p>{tr("Find a product by its name, or scan its barcode.")}</p>
               </Empty>
             ) : (
               <div className="table-wrap">
                 <table>
                   <thead>
                     <tr>
-                      <th>Item</th>
-                      <th className="num">Price</th>
-                      <th className="num">Qty</th>
-                      <th className="num">Total</th>
+                      <th>{tr("Item")}</th>
+                      <th className="num">{tr("Price")}</th>
+                      <th className="num">{tr("Qty")}</th>
+                      <th className="num">{tr("Total")}</th>
                       <th />
                     </tr>
                   </thead>
@@ -311,7 +314,9 @@ function NewSale() {
                           {line.available !== null && line.quantity > line.available && (
                             <>
                               {" "}
-                              <span className="badge danger">only {line.available} in stock</span>
+                              <span className="badge danger">
+                                {tr("only {quantity} in stock", { quantity: line.available })}
+                              </span>
                             </>
                           )}
                         </td>
@@ -343,7 +348,7 @@ function NewSale() {
                               setCart((lines) => lines.filter((item) => item.variantId !== line.variantId))
                             }
                           >
-                            Remove
+                            {tr("Remove")}
                           </button>
                         </td>
                       </tr>
@@ -356,10 +361,10 @@ function NewSale() {
 
           {cart.length > 0 && (
             <div className="card">
-              <div className="card-title">Payment</div>
+              <div className="card-title">{tr("Payment")}</div>
               <div className="grid">
                 {branches.length > 1 && (
-                  <Field label="Branch">
+                  <Field label={tr("Branch")}>
                     <select value={branchId} onChange={(e) => setBranchId(e.target.value)}>
                       {branches.map((branch) => (
                         <option key={branch.id} value={branch.id}>
@@ -369,19 +374,19 @@ function NewSale() {
                     </select>
                   </Field>
                 )}
-                <Field label="Method">
+                <Field label={tr("Method")}>
                   <select value={method} onChange={(e) => setMethod(e.target.value)}>
                     {PAYMENT_METHODS.map((option) => (
                       <option key={option.value} value={option.value}>
-                        {option.label}
+                        {tr(option.label)}
                       </option>
                     ))}
                   </select>
                 </Field>
-                <Field label="Amount received" hint="lower it to sell on credit">
+                <Field label={tr("Amount received")} hint={tr("lower it to sell on credit")}>
                   <input value={amountPaid} onChange={(e) => setAmountPaid(e.target.value)} inputMode="decimal" />
                 </Field>
-                <Field label="Customer" hint={balance > 0 ? "required for credit" : "optional"}>
+                <Field label={tr("Customer")} hint={balance > 0 ? tr("required for credit") : tr("optional")}>
                   <select
                     value={customerId}
                     onChange={(e) => {
@@ -393,32 +398,32 @@ function NewSale() {
                     }}
                     required={balance > 0}
                   >
-                    <option value="">{walkIn?.name ?? "Walk-in customer"}</option>
+                    <option value="">{walkIn?.name ?? tr("Walk-in customer")}</option>
                     {customers.filter((customer) => !customer.is_walk_in).map((customer) => (
                       <option key={customer.id} value={customer.id}>
                         {customer.name}
                         {customer.phone ? ` · ${customer.phone}` : ""}
                       </option>
                     ))}
-                    {can("customer:manage") && <option value="__new__">+ New customer…</option>}
+                    {can("customer:manage") && <option value="__new__">{tr("+ New customer…")}</option>}
                   </select>
                 </Field>
                 {balance > 0 && (
                   <>
-                    <Field label="Payment due" hint="optional">
+                    <Field label={tr("Payment due")} hint={tr("optional")}>
                       <select value={duePreset} onChange={(e) => setDuePreset(e.target.value)}>
                         {DUE_PRESETS.map((option) => (
                           <option key={option.value} value={option.value}>
-                            {option.label}
+                            {tr(option.label)}
                           </option>
                         ))}
                       </select>
                     </Field>
-                    <Field label="Agreement" hint="optional">
+                    <Field label={tr("Agreement")} hint={tr("optional")}>
                       <input
                         value={creditNote}
                         onChange={(e) => setCreditNote(e.target.value)}
-                        placeholder="e.g. pays after delivery"
+                        placeholder={tr("e.g. pays after delivery")}
                       />
                     </Field>
                   </>
@@ -441,23 +446,23 @@ function NewSale() {
 
               <div className="grid" style={{ marginTop: 6 }}>
                 <div className="stat">
-                  <div className="label">Total</div>
+                  <div className="label">{tr("Total")}</div>
                   <div className="value">{money(total, currency)}</div>
                 </div>
                 <div className={balance > 0 ? "stat is-warn" : "stat"}>
-                  <div className="label">{balance > 0 ? "On credit" : "Change due"}</div>
+                  <div className="label">{balance > 0 ? tr("On credit") : tr("Change due")}</div>
                   <div className="value">{money(balance > 0 ? balance : paid - total, currency)}</div>
                   {balance > 0 && !duePreset && (
-                    <div className="note">No due date: stays outstanding, never marked overdue.</div>
+                    <div className="note">{tr("No due date: stays outstanding, never marked overdue.")}</div>
                   )}
                   {balance > 0 && duePreset && (
-                    <div className="note">A reminder is scheduled for staff. Nothing is sent to the customer.</div>
+                    <div className="note">{tr("A reminder is scheduled for staff. Nothing is sent to the customer.")}</div>
                   )}
                 </div>
               </div>
 
               <button type="submit" disabled={busy} style={{ marginTop: 10 }}>
-                {busy ? "Recording…" : `Complete sale · ${money(total, currency)}`}
+                {busy ? tr("Recording…") : tr("Complete sale · {amount}", { amount: money(total, currency) })}
               </button>
             </div>
           )}
@@ -482,7 +487,7 @@ function NewSale() {
         const customer = await api.createCustomer({ name: name.trim(), phone: phone || undefined });
         onDone(customer);
       } catch (cause) {
-        setError(describeError(cause, "Could not save the customer"));
+        setError(describeError(cause, tr("Could not save the customer")));
       } finally {
         setBusy(false);
       }
@@ -490,13 +495,13 @@ function NewSale() {
 
     return (
       <div className="card" style={{ marginTop: 0, marginBottom: 12 }}>
-        <div className="card-title">New customer</div>
+        <div className="card-title">{tr("New customer")}</div>
         <Alert>{error}</Alert>
         <div className="grid">
-          <Field label="Name">
+          <Field label={tr("Name")}>
             <input value={name} onChange={(e) => setName(e.target.value)} autoFocus />
           </Field>
-          <Field label="Phone" hint="optional">
+          <Field label={tr("Phone")} hint={tr("optional")}>
             <input
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
@@ -507,10 +512,10 @@ function NewSale() {
         </div>
         <div className="row">
           <button type="button" disabled={busy || !name.trim()} onClick={() => void save()}>
-            {busy ? "Saving…" : "Save customer"}
+            {busy ? tr("Saving…") : tr("Save customer")}
           </button>
           <button type="button" className="secondary" onClick={() => onDone(null)}>
-            Cancel
+            {tr("Cancel")}
           </button>
       </div>
     </div>

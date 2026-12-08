@@ -146,8 +146,8 @@ lint: lint-backend lint-web lint-mobile ## Lint everything
 lint-backend: ## Lint the backend
 	@cd backend && ../$(VENV)/bin/ruff check .
 
-lint-web: ## Typecheck and lint the web app
-	@cd web && npx tsc --noEmit && npm run lint
+lint-web: ## Typecheck and lint the web app, and check its Amharic
+	@cd web && npx tsc --noEmit && npm run lint && npm run check:amharic
 
 lint-mobile: ## Analyze the Flutter app
 	@cd mobile && flutter analyze

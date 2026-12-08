@@ -3,8 +3,11 @@
 import Link from "next/link";
 
 import { AppShell } from "@/components/AppShell";
+import { LanguageSwitch } from "@/components/LanguageSwitch";
 import { PageHead } from "@/components/ui";
+import { roleName } from "@/lib/format";
 import { useSession } from "@/lib/session";
+import { tr } from "@/lib/i18n";
 
 /** Everything that does not earn a place in the primary navigation (PRD 7). */
 export default function MorePage() {
@@ -22,40 +25,40 @@ function More() {
     // well — hidden on a wider screen, where the bar already has them.
     {
       href: "/products",
-      label: "Products",
-      sub: "Catalogue, prices, barcodes and stock levels",
+      label: tr("Products"),
+      sub: tr("Catalogue, prices, barcodes and stock levels"),
       show: can("product:view"),
       phoneOnly: true,
     },
     {
       href: "/reports",
-      label: "Reports",
-      sub: "Sales, profit, stock movement and credit",
+      label: tr("Reports"),
+      sub: tr("Sales, profit, stock movement and credit"),
       show: can("report:sales"),
       phoneOnly: true,
     },
     {
       href: "/credit",
-      label: "Credit",
-      sub: "Receivables, payables, payments and follow-up",
+      label: tr("Credit"),
+      sub: tr("Receivables, payables, payments and follow-up"),
       show: can("credit:view"),
     },
     {
       href: "/contacts",
-      label: "Customers & suppliers",
-      sub: "Contact details, history and balances",
+      label: tr("Customers & suppliers"),
+      sub: tr("Contact details, history and balances"),
       show: can("customer:view") || can("supplier:view"),
     },
     {
       href: "/notifications",
-      label: "Notifications",
-      sub: "Reminders, low-stock alerts and new enquiries",
+      label: tr("Notifications"),
+      sub: tr("Reminders, low-stock alerts and new enquiries"),
       show: true,
     },
     {
       href: "/settings",
-      label: "Settings",
-      sub: "Business details, branches, team, pricing and subscription",
+      label: tr("Settings"),
+      sub: tr("Business details, branches, team, pricing and subscription"),
       show: can("business:view"),
     },
   ].filter((item) => item.show);
@@ -63,8 +66,8 @@ function More() {
   return (
     <>
       <PageHead
-        title="More"
-        subtitle={session ? `${session.user.full_name} · ${session.role.replace("_", " ")}` : ""}
+        title={tr("More")}
+        subtitle={session ? `${session.user.full_name} · ${roleName(session.role)}` : ""}
       />
       <div className="card">
         <ul className="menu-list">
@@ -79,8 +82,12 @@ function More() {
         </ul>
       </div>
       <div className="card">
+        <div className="card-title">{tr("Language")}</div>
+        <LanguageSwitch />
+      </div>
+      <div className="card">
         <button type="button" className="secondary" onClick={signOut}>
-          Sign out
+          {tr("Sign out")}
         </button>
       </div>
     </>

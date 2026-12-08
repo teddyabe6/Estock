@@ -8,6 +8,8 @@
  * stylesheet having loaded, so the few styles it needs are inline.
  */
 
+import { tr } from "@/lib/i18n";
+
 export default function GlobalError({
   error,
   reset,
@@ -29,10 +31,9 @@ export default function GlobalError({
         }}
       >
         <div style={{ maxWidth: 520, margin: "0 auto" }}>
-          <h1 style={{ fontSize: "1.3rem", marginTop: 0 }}>Suqe could not start this page</h1>
+          <h1 style={{ fontSize: "1.3rem", marginTop: 0 }}>{tr("Suqe could not start this page")}</h1>
           <p style={{ color: "#5b6876" }}>
-            This is a fault in the app rather than anything you did. Reloading usually
-            clears it.
+            {tr("This is a fault in the app rather than anything you did. Reloading usually clears it.")}
           </p>
           <pre
             style={{
@@ -44,8 +45,8 @@ export default function GlobalError({
               fontSize: "0.85rem",
             }}
           >
-            {error.message || "No message was given."}
-            {error.digest ? `\nReference ${error.digest}` : ""}
+            {error.message || tr("No message was given.")}
+            {error.digest ? `\n${tr("Reference {digest}", { digest: error.digest })}` : ""}
           </pre>
           <button
             type="button"
@@ -60,7 +61,7 @@ export default function GlobalError({
               cursor: "pointer",
             }}
           >
-            Reload
+            {tr("Reload")}
           </button>
         </div>
       </body>

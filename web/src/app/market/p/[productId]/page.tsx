@@ -14,7 +14,7 @@ import { useEffect, useState } from "react";
 import { MarketNotice, MarketProductCard, MarketShell } from "@/components/Market";
 import { ProductImage, Stepper } from "@/components/Storefront";
 import { Alert, Empty } from "@/components/ui";
-import { money } from "@/lib/format";
+import { money, unitLabel } from "@/lib/format";
 import { describeError } from "@/lib/session";
 import {
   defaultMarketVariant,
@@ -23,6 +23,7 @@ import {
   type MarketProduct,
   type MarketVariant,
 } from "@/lib/market";
+import { tr, trRich } from "@/lib/i18n";
 
 export default function MarketProductPage() {
   const params = useParams<{ productId: string }>();
@@ -58,7 +59,7 @@ export default function MarketProductPage() {
   if (loading) {
     return (
       <MarketShell basketCount={basket.count} shopCount={basket.shopCount} basketTotal={basket.total}>
-        <p className="muted">Loading…</p>
+        <p className="muted">{tr("Loading…")}</p>
       </MarketShell>
     );
   }
@@ -67,9 +68,10 @@ export default function MarketProductPage() {
     return (
       <MarketShell basketCount={basket.count} shopCount={basket.shopCount} basketTotal={basket.total}>
         {error ? <Alert>{error}</Alert> : null}
-        <Empty title="This product is not available">
+        <Empty title={tr("This product is not available")}>
           <p className="muted">
-            It may have been taken off the marketplace. <Link href="/market">Browse everything</Link>.
+            {tr("It may have been taken off the marketplace.")}{" "}
+            <Link href="/market">{tr("Browse everything")}</Link>
           </p>
         </Empty>
       </MarketShell>
@@ -86,7 +88,7 @@ export default function MarketProductPage() {
       basketTotal={basket.total}
     >
       <nav className="crumbs">
-        <Link href="/market">Marketplace</Link>
+        <Link href="/market">{tr("Marketplace")}</Link>
         {" / "}
         <Link href={`/market?shop=${encodeURIComponent(product.shop.slug)}`}>
           {product.shop.name}
@@ -101,10 +103,13 @@ export default function MarketProductPage() {
           {product.brand ? <p className="muted">{product.brand}</p> : null}
 
           <p className="sold-by">
-            Sold by{" "}
-            <Link href={`/market?shop=${encodeURIComponent(product.shop.slug)}`}>
-              <strong>{product.shop.name}</strong>
-            </Link>
+            {trRich("Sold by {shop}", {
+              shop: (
+                <Link href={`/market?shop=${encodeURIComponent(product.shop.slug)}`}>
+                  <strong>{product.shop.name}</strong>
+                </Link>
+              ),
+            })}
             {product.shop.address ? <span className="muted"> · {product.shop.address}</span> : null}
           </p>
 
@@ -120,7 +125,7 @@ export default function MarketProductPage() {
                   {product.category}
                 </Link>
               ) : null}
-              {product.in_stock ? <span className="badge ok">In stock</span> : null}
+              {product.in_stock ? <span className="badge ok">{tr("In stock")}</span> : null}
             </p>
           ) : null}
 
@@ -128,22 +133,21 @@ export default function MarketProductPage() {
             {variant?.price ? (
               <>
                 {money(variant.price)}
-                <span className="muted small"> / {product.unit_of_measure}</span>
+                <span className="muted small"> / {unitLabel(product.unit_of_measure)}</span>
               </>
             ) : (
-              <span className="muted">Ask this shop for a price</span>
+              <span className="muted">{tr("Ask this shop for a price")}</span>
             )}
           </p>
 
           {!product.in_stock ? (
             <Alert kind="warn">
-              This shop shows none in stock. You can still ask — they may be
-              able to order it.
+              {tr("This shop shows none in stock. You can still ask — they may be able to order it.")}
             </Alert>
           ) : null}
 
           {hasOptions ? (
-            <div className="variant-picker" role="group" aria-label="Options">
+            <div className="variant-picker" role="group" aria-label={tr("Options")}>
               {product.variants.map((option) => (
                 <button
                   key={option.id}
@@ -151,7 +155,7 @@ export default function MarketProductPage() {
                   className={`chip${variant?.id === option.id ? " active" : ""}`}
                   onClick={() => setVariant(option)}
                 >
-                  {option.name ?? "Standard"}
+                  {option.name ?? tr("Standard")}
                   {option.price ? <span className="muted small"> · {money(option.price)}</span> : null}
                 </button>
               ))}
@@ -166,7 +170,7 @@ export default function MarketProductPage() {
                   onChange={(next) => variant && basket.setQuantity(variant.id, next)}
                 />
                 <Link href="/market/basket" className="btn">
-                  Go to basket
+                  {tr("Go to basket")}
                 </Link>
               </>
             ) : (
@@ -188,14 +192,14 @@ export default function MarketProductPage() {
                   });
                 }}
               >
-                Add to basket
+                {tr("Add to basket")}
               </button>
             )}
           </div>
 
           {product.description ? (
             <div className="product-description">
-              <h2>About this product</h2>
+              <h2>{tr("About this product")}</h2>
               <p>{product.description}</p>
             </div>
           ) : null}
@@ -203,7 +207,7 @@ export default function MarketProductPage() {
           {product.shop.has_own_page ? (
             <p className="muted small">
               <Link href={`/shop/${product.shop.slug}`}>
-                See everything from {product.shop.name}
+                {tr("See everything from {shop}", { shop: product.shop.name })}
               </Link>
             </p>
           ) : null}
@@ -212,11 +216,9 @@ export default function MarketProductPage() {
 
       {related.length > 0 ? (
         <section className="related">
-          <h2>The same sort of thing at other shops</h2>
+          <h2>{tr("The same sort of thing at other shops")}</h2>
           <p className="muted small">
-            The same item elsewhere first, cheapest of those at the top, then other
-            things those shops sell in this category. Add any of them and ask every
-            shop at once — each replies with its own price.
+            {tr("The same item elsewhere first, cheapest of those at the top, then other things those shops sell in this category. Add any of them and ask every shop at once — each replies with its own price.")}
           </p>
           <div className="product-grid">
             {related.map((item) => {

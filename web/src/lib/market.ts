@@ -13,6 +13,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { request } from "@/lib/api";
+import { tr } from "@/lib/i18n";
 
 export type MarketShop = {
   id: string;
@@ -320,13 +321,13 @@ export function useMyMarketRequests() {
 export function requestStatusLabel(status: string): string {
   switch (status) {
     case "open":
-      return "Waiting for shops to price it";
+      return tr("Waiting for shops to price it");
     case "answered":
-      return "Every shop has answered";
+      return tr("Every shop has answered");
     case "accepted":
-      return "You accepted a quotation";
+      return tr("You accepted a quotation");
     case "withdrawn":
-      return "Withdrawn";
+      return tr("Withdrawn");
     default:
       return status.replace(/_/g, " ");
   }

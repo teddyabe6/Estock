@@ -7,11 +7,12 @@ import { Suspense, useState } from "react";
 import { Alert, Field } from "@/components/ui";
 import { api } from "@/lib/api";
 import { describeError } from "@/lib/session";
+import { tr } from "@/lib/i18n";
 
 /** Account recovery, step two: the link from the email lands here. */
 export default function ResetPasswordPage() {
   return (
-    <Suspense fallback={<div className="auth"><p className="muted">Loading…</p></div>}>
+    <Suspense fallback={<div className="auth"><p className="muted">{tr("Loading…")}</p></div>}>
       <ResetPassword />
     </Suspense>
   );
@@ -29,7 +30,7 @@ function ResetPassword() {
   async function onSubmit(event: React.FormEvent) {
     event.preventDefault();
     if (password !== confirm) {
-      setError("The two passwords do not match.");
+      setError(tr("The two passwords do not match."));
       return;
     }
     setBusy(true);
@@ -38,7 +39,7 @@ function ResetPassword() {
       const result = await api.confirmPasswordReset(token, password);
       setDone(result.message);
     } catch (cause) {
-      setError(describeError(cause, "Could not change the password"));
+      setError(describeError(cause, tr("Could not change the password")));
     } finally {
       setBusy(false);
     }
@@ -47,20 +48,20 @@ function ResetPassword() {
   return (
     <div className="auth">
       <div className="card">
-        <h1>Choose a new password</h1>
-        <Alert>{!token ? "This link is missing its token. Request a new one." : error}</Alert>
+        <h1>{tr("Choose a new password")}</h1>
+        <Alert>{!token ? tr("This link is missing its token. Request a new one.") : error}</Alert>
         {done ? (
           <>
             <Alert kind="ok">{done}</Alert>
             <Link href="/sign-in">
               <button type="button" style={{ width: "100%" }}>
-                Sign in
+                {tr("Sign in")}
               </button>
             </Link>
           </>
         ) : (
           <form onSubmit={onSubmit}>
-            <Field label="New password" hint="at least 8 characters">
+            <Field label={tr("New password")} hint={tr("at least 8 characters")}>
               <input
                 type="password"
                 value={password}
@@ -70,7 +71,7 @@ function ResetPassword() {
                 required
               />
             </Field>
-            <Field label="Repeat it">
+            <Field label={tr("Repeat it")}>
               <input
                 type="password"
                 value={confirm}
@@ -81,7 +82,7 @@ function ResetPassword() {
               />
             </Field>
             <button type="submit" disabled={busy || !token} style={{ width: "100%" }}>
-              {busy ? "Saving…" : "Change password"}
+              {busy ? tr("Saving…") : tr("Change password")}
             </button>
           </form>
         )}

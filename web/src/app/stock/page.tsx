@@ -14,10 +14,12 @@ import {
   Alert,
   Badge,
   Empty,
+  EthiopianDay,
   Field,
   FilterBar,
   GroupRow,
-  type Ordering,
+  nextOrder,
+  ordering,
   PageHead,
   Pager,
   Pick,
@@ -25,8 +27,7 @@ import {
   PickList,
   SortableHead,
   Tabs,
-  nextOrder,
-  ordering,
+  type Ordering,
 } from "@/components/ui";
 import {
   api,
@@ -45,8 +46,9 @@ import {
   type Transfer,
   type TransferBranch,
 } from "@/lib/api";
-import { dateTime, money, quantity, worstBranchStatus } from "@/lib/format";
+import { dateTime, money, quantity, unitLabel, worstBranchStatus } from "@/lib/format";
 import { describeError, useSession } from "@/lib/session";
+import { countOf, english, translated, tr, trRich } from "@/lib/i18n";
 
 const TABS = [
   "overview",
@@ -63,7 +65,7 @@ type Tab = (typeof TABS)[number];
 export default function StockPage() {
   return (
     <AppShell>
-      <Suspense fallback={<p className="muted">Loading…</p>}>
+      <Suspense fallback={<p className="muted">{tr("Loading…")}</p>}>
         <Stock />
       </Suspense>
     </AppShell>
@@ -102,19 +104,19 @@ function Stock() {
   const tabs = useMemo(
     () =>
       [
-        { value: "overview" as const, label: "All branches", show: manyBranches },
-        { value: "levels" as const, label: "On hand", show: true },
+        { value: "overview" as const, label: tr("All branches"), show: manyBranches },
+        { value: "levels" as const, label: tr("On hand"), show: true },
         // Offered while there is a branch to count, and whenever somebody has
         // followed a link here, so the guide is never a dead end.
         {
           value: "opening" as const,
-          label: "Opening stock",
+          label: tr("Opening stock"),
           show: mayCount && ((awaiting?.length ?? 0) > 0 || tab === "opening"),
         },
-        { value: "receive" as const, label: "Receive stock", show: canWrite && can("stock:receive") && can("purchase:create") },
-        { value: "adjust" as const, label: "Adjust", show: canWrite && can("stock:adjust") },
-        { value: "transfers" as const, label: "Transfers", show: can("stock:transfer") },
-        { value: "movements" as const, label: "History", show: true },
+        { value: "receive" as const, label: tr("Receive stock"), show: canWrite && can("stock:receive") && can("purchase:create") },
+        { value: "adjust" as const, label: tr("Adjust"), show: canWrite && can("stock:adjust") },
+        { value: "transfers" as const, label: tr("Transfers"), show: can("stock:transfer") },
+        { value: "movements" as const, label: tr("History"), show: true },
       ].filter((t) => t.show),
     [can, canWrite, manyBranches, mayCount, awaiting, tab],
   );
@@ -122,8 +124,8 @@ function Stock() {
   return (
     <>
       <PageHead
-        title="Stock"
-        subtitle="One ledger for the counter and the online shop"
+        title={tr("Stock")}
+        subtitle={tr("One ledger for the counter and the online shop")}
         actions={
           can("report:inventory") ? (
             <button
@@ -131,7 +133,7 @@ function Stock() {
               className="secondary"
               onClick={() => api.exportStock().catch((c) => setError(describeError(c)))}
             >
-              Export CSV
+              {tr("Export CSV")}
             </button>
           ) : null
         }
@@ -141,12 +143,12 @@ function Stock() {
         <div className="alert warn" role="status" style={{ marginBottom: 12 }}>
           <strong>
             {awaiting.length === 1
-              ? `${awaiting[0].branch_name} has no stock recorded yet.`
-              : `${awaiting.length} branches have no stock recorded yet.`}
+              ? tr("{branch} has no stock recorded yet.", { branch: awaiting[0].branch_name })
+              : tr("{count} branches have no stock recorded yet.", { count: awaiting.length })}
           </strong>{" "}
-          The products are already there — the quantities are not.{" "}
+          {tr("The products are already there — the quantities are not.")}{" "}
           <button type="button" className="link" onClick={() => setTab("opening")}>
-            Record what is on the shelves
+            {tr("Record what is on the shelves")}
           </button>
         </div>
       )}
@@ -155,7 +157,7 @@ function Stock() {
       {tab === "levels" && <Levels initialLow={params.get("view") === "low"} />}
       {tab === "opening" &&
         (awaiting === null ? (
-          <p className="muted">Loading…</p>
+          <p className="muted">{tr("Loading…")}</p>
         ) : (
           <Opening
             awaiting={awaiting}
@@ -219,34 +221,34 @@ function useCategories() {
  * have to assemble.
  */
 const LEVEL_ORDERS: ReadonlyArray<Ordering<StockSort>> = [
-  { value: "product", label: "Product A–Z", sort: "product", direction: "asc" },
-  { value: "urgent", label: "Most urgent", sort: "status", direction: "asc" },
-  { value: "fewest", label: "Fewest on hand", sort: "quantity", direction: "asc" },
-  { value: "most", label: "Most on hand", sort: "quantity", direction: "desc" },
-  { value: "branch", label: "By branch", sort: "branch", direction: "asc" },
-  { value: "category", label: "By category", sort: "category", direction: "asc" },
+  { value: "product", label: english("Product A–Z"), sort: "product", direction: "asc" },
+  { value: "urgent", label: english("Most urgent"), sort: "status", direction: "asc" },
+  { value: "fewest", label: english("Fewest on hand"), sort: "quantity", direction: "asc" },
+  { value: "most", label: english("Most on hand"), sort: "quantity", direction: "desc" },
+  { value: "branch", label: english("By branch"), sort: "branch", direction: "asc" },
+  { value: "category", label: english("By category"), sort: "category", direction: "asc" },
 ];
 
 const OVERVIEW_ORDERS: ReadonlyArray<Ordering<OverviewSort>> = [
-  { value: "product", label: "Product A–Z", sort: "product", direction: "asc" },
-  { value: "most", label: "Most held", sort: "total", direction: "desc" },
-  { value: "fewest", label: "Least held", sort: "total", direction: "asc" },
-  { value: "category", label: "By category", sort: "category", direction: "asc" },
+  { value: "product", label: english("Product A–Z"), sort: "product", direction: "asc" },
+  { value: "most", label: english("Most held"), sort: "total", direction: "desc" },
+  { value: "fewest", label: english("Least held"), sort: "total", direction: "asc" },
+  { value: "category", label: english("By category"), sort: "category", direction: "asc" },
 ];
 
 /** The statuses worth filtering a stock list down to. */
 const STATUS_FILTERS = [
-  { value: "", label: "Any status" },
-  { value: "low", label: "Needs attention" },
-  { value: "out_of_stock", label: "Out of stock" },
-  { value: "critical", label: "Critical" },
-  { value: "warning", label: "Warning" },
-  { value: "ok", label: "Ok" },
+  { value: "", label: english("Any status") },
+  { value: "low", label: english("Needs attention") },
+  { value: "out_of_stock", label: english("Out of stock") },
+  { value: "critical", label: english("Critical") },
+  { value: "warning", label: english("Warning") },
+  { value: "ok", label: english("Ok") },
 ] as const;
 
 function ProductPicker({
   onPick,
-  label = "Find a product",
+  label = tr("Find a product"),
 }: {
   onPick: (product: Product) => void;
   label?: string;
@@ -280,7 +282,7 @@ function ProductPicker({
 
   return (
     <div>
-      <Field label={label} hint="name, SKU or barcode">
+      <Field label={label} hint={tr("name, SKU or barcode")}>
         <input
           value={search}
           onChange={(e) => setSearch(e.target.value)}
@@ -291,7 +293,7 @@ function ProductPicker({
             e.preventDefault();
             if (results[0]) take(results[0]);
           }}
-          placeholder="Start typing…"
+          placeholder={tr("Start typing…")}
         />
       </Field>
       {results.length > 0 && (
@@ -303,8 +305,8 @@ function ProductPicker({
               name={product.name}
               meta={
                 product.track_stock
-                  ? `· ${quantity(product.quantity_on_hand)} on hand`
-                  : "· not stocked"
+                  ? `· ${tr("{quantity} on hand", { quantity: quantity(product.quantity_on_hand) })}`
+                  : `· ${tr("not stocked")}`
               }
             />
           ))}
@@ -363,7 +365,7 @@ function Overview() {
           setData(result);
           setError(null);
         })
-        .catch((cause) => setError(describeError(cause, "Could not load the overview")))
+        .catch((cause) => setError(describeError(cause, tr("Could not load the overview"))))
         .finally(() => setLoading(false));
     }, 200);
     return () => clearTimeout(timer);
@@ -378,56 +380,55 @@ function Overview() {
 
   return (
     <div className="card">
-      <div className="card-title">Stock across the business</div>
+      <div className="card-title">{tr("Stock across the business")}</div>
       <p className="muted" style={{ marginTop: 0, fontSize: "0.9rem" }}>
-        Every stocked product against every branch you can see. A branch that has nothing
-        recorded yet still gets a column, holding zero.
+        {tr("Every stocked product against every branch you can see. A branch that has nothing recorded yet still gets a column, holding zero.")}
       </p>
       <Alert>{error}</Alert>
       <FilterBar
         active={[branchId, categoryId, order === "product" ? "" : order].filter(Boolean).length}
         primary={
           <label className="field filter wide">
-            <span>Search</span>
+            <span>{tr("Search")}</span>
             <input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Product name…"
+              placeholder={tr("Product name…")}
             />
           </label>
         }
       >
         {branches.length > 1 && (
           <Picker
-            label="Branch"
+            label={tr("Branch")}
             value={branchId}
             onChange={setBranchId}
             options={[
-              { value: "", label: "All branches" },
+              { value: "", label: tr("All branches") },
               ...branches.map((branch) => ({ value: branch.id, label: branch.name })),
             ]}
           />
         )}
         {categories.length > 0 && (
           <Picker
-            label="Category"
+            label={tr("Category")}
             value={categoryId}
             onChange={setCategoryId}
             options={[
-              { value: "", label: "Every category" },
+              { value: "", label: tr("Every category") },
               ...categories.map((c) => ({ value: c.id, label: c.name })),
             ]}
           />
         )}
-        <Picker label="Order" value={order} onChange={setOrder} options={OVERVIEW_ORDERS} />
+        <Picker label={tr("Order|sort")} value={order} onChange={setOrder} options={translated(OVERVIEW_ORDERS)} />
       </FilterBar>
 
       {data && data.rows.length === 0 && !loading ? (
-        <Empty title={narrowed ? "Nothing matches that" : "No stocked products yet"}>
+        <Empty title={narrowed ? tr("Nothing matches that") : tr("No stocked products yet")}>
           <p>
             {narrowed
-              ? "Try part of the product name, or widen the filters."
-              : "Add products, then record what each branch actually has."}
+              ? tr("Try part of the product name, or widen the filters.")
+              : tr("Add products, then record what each branch actually has.")}
           </p>
         </Empty>
       ) : (
@@ -436,7 +437,7 @@ function Overview() {
             <thead>
               <tr>
                 <SortableHead
-                  label="Product"
+                  label={tr("Product")}
                   by="product"
                   sort={chosen.sort}
                   direction={chosen.direction}
@@ -448,14 +449,14 @@ function Overview() {
                   </th>
                 ))}
                 <SortableHead
-                  label="All branches"
+                  label={tr("All branches")}
                   by="total"
                   className="num"
                   sort={chosen.sort}
                   direction={chosen.direction}
                   onSort={headSort}
                 />
-                <th>Status</th>
+                <th>{tr("Status")}</th>
               </tr>
             </thead>
             <tbody>
@@ -464,7 +465,7 @@ function Overview() {
                 const heading =
                   chosen.sort === "category" &&
                   (index === 0 || previous?.category_name !== row.category_name)
-                    ? (row.category_name ?? "No category")
+                    ? (row.category_name ?? tr("No category"))
                     : null;
                 return (
                   <Fragment key={row.variant_id}>
@@ -491,7 +492,7 @@ function Overview() {
                           <td
                             key={branch.branch_id}
                             className={Number(held) === 0 ? "num muted" : "num"}
-                            title={carries ? undefined : "Not stocked here"}
+                            title={carries ? undefined : tr("Not stocked here")}
                           >
                             {carries ? quantity(held) : "—"}
                           </td>
@@ -516,9 +517,9 @@ function Overview() {
               <tfoot>
                 <tr>
                   <td>
-                    Total held
+                    {tr("Total held")}
                     <div className="muted" style={{ fontSize: "0.8rem" }}>
-                      {data.total} product{data.total === 1 ? "" : "s"}
+                      {countOf(data.total, "1 product", "{count} products")}
                     </div>
                   </td>
                   {shown.map((branch) => (
@@ -543,7 +544,7 @@ function Overview() {
           limit={OVERVIEW_PAGE}
           offset={offset}
           onOffset={setOffset}
-          noun="products"
+          noun={tr("products|count")}
         />
       )}
     </div>
@@ -604,7 +605,7 @@ function Levels({ initialLow }: { initialLow: boolean }) {
           setPage(result);
           setError(null);
         })
-        .catch((cause) => setError(describeError(cause, "Could not load stock")))
+        .catch((cause) => setError(describeError(cause, tr("Could not load stock"))))
         .finally(() => setLoading(false));
     }, 200);
     return () => clearTimeout(timer);
@@ -614,8 +615,8 @@ function Levels({ initialLow }: { initialLow: boolean }) {
 
   /** What a row sits under, when the list is grouped at all. */
   function grouped(row: StockLevel): string | null {
-    if (chosen.sort === "branch") return row.branch_name ?? "No branch";
-    if (chosen.sort === "category") return row.category_name ?? "No category";
+    if (chosen.sort === "branch") return row.branch_name ?? tr("No branch");
+    if (chosen.sort === "category") return row.category_name ?? tr("No category");
     return null;
   }
 
@@ -632,47 +633,47 @@ function Levels({ initialLow }: { initialLow: boolean }) {
         }
         primary={
           <label className="field filter wide">
-            <span>Search</span>
+            <span>{tr("Search")}</span>
             <input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Product name…"
+              placeholder={tr("Product name…")}
             />
           </label>
         }
       >
         {branches.length > 1 && (
           <Picker
-            label="Branch"
+            label={tr("Branch")}
             value={branchId}
             onChange={setBranchId}
             options={[
-              { value: "", label: "All branches" },
+              { value: "", label: tr("All branches") },
               ...branches.map((branch) => ({ value: branch.id, label: branch.name })),
             ]}
           />
         )}
         {categories.length > 0 && (
           <Picker
-            label="Category"
+            label={tr("Category")}
             value={categoryId}
             onChange={setCategoryId}
             options={[
-              { value: "", label: "Every category" },
+              { value: "", label: tr("Every category") },
               ...categories.map((c) => ({ value: c.id, label: c.name })),
             ]}
           />
         )}
-        <Picker label="Status" value={status} onChange={setStatus} options={STATUS_FILTERS} />
-        <Picker label="Order" value={order} onChange={setOrder} options={LEVEL_ORDERS} />
+        <Picker label={tr("Status")} value={status} onChange={setStatus} options={translated(STATUS_FILTERS)} />
+        <Picker label={tr("Order|sort")} value={order} onChange={setOrder} options={translated(LEVEL_ORDERS)} />
       </FilterBar>
 
       {rows.length === 0 && !loading ? (
-        <Empty title={narrowed ? "Nothing matches that" : "No stock recorded"}>
+        <Empty title={narrowed ? tr("Nothing matches that") : tr("No stock recorded")}>
           <p>
             {narrowed
-              ? "Widen the filters, or clear the search."
-              : "Add products with an opening quantity, or receive stock from a supplier."}
+              ? tr("Widen the filters, or clear the search.")
+              : tr("Add products with an opening quantity, or receive stock from a supplier.")}
           </p>
         </Empty>
       ) : (
@@ -681,31 +682,31 @@ function Levels({ initialLow }: { initialLow: boolean }) {
             <thead>
               <tr>
                 <SortableHead
-                  label="Product"
+                  label={tr("Product")}
                   by="product"
                   sort={chosen.sort}
                   direction={chosen.direction}
                   onSort={headSort}
                 />
                 <SortableHead
-                  label="Branch"
+                  label={tr("Branch")}
                   by="branch"
                   sort={chosen.sort}
                   direction={chosen.direction}
                   onSort={headSort}
                 />
                 <SortableHead
-                  label="On hand"
+                  label={tr("On hand")}
                   by="quantity"
                   className="num"
                   sort={chosen.sort}
                   direction={chosen.direction}
                   onSort={headSort}
                 />
-                <th className="num">Min</th>
-                <th className="num">Reorder at</th>
+                <th className="num">{tr("Min")}</th>
+                <th className="num">{tr("Reorder at")}</th>
                 <SortableHead
-                  label="Status"
+                  label={tr("Status")}
                   by="status"
                   sort={chosen.sort}
                   direction={chosen.direction}
@@ -757,7 +758,7 @@ function Levels({ initialLow }: { initialLow: boolean }) {
           limit={LEVELS_PAGE}
           offset={offset}
           onOffset={setOffset}
-          noun="lines"
+          noun={tr("lines|count")}
         />
       )}
     </div>
@@ -826,7 +827,7 @@ function Opening({
             ...Object.fromEntries(result.rows.map((row) => [row.variant_id, row.quantity])),
           }));
         })
-        .catch((cause) => setError(describeError(cause, "Could not load the products")));
+        .catch((cause) => setError(describeError(cause, tr("Could not load the products"))));
     }, 200);
     return () => clearTimeout(timer);
   }, [branchId, search, offset, reloads]);
@@ -853,17 +854,21 @@ function Opening({
         lines: changes.map(([variant_id, quantity]) => ({ variant_id, quantity })),
         idempotency_key: submitKey,
       });
+      const recorded = tr("Recorded {count} products at {branch}.", {
+        count: result.recorded,
+        branch: sheet?.branch_name ?? tr("this branch"),
+      });
       setDone(
-        `Recorded ${result.recorded} product${result.recorded === 1 ? "" : "s"} at ${
-          sheet?.branch_name ?? "this branch"
-        }.` + (result.unchanged > 0 ? ` ${result.unchanged} were already right.` : ""),
+        result.unchanged > 0
+          ? `${recorded} ${tr("{count} were already right.", { count: result.unchanged })}`
+          : recorded,
       );
       setCounted({});
       setSubmitKey(crypto.randomUUID());
       setReloads((n) => n + 1);
       onRecorded();
     } catch (cause) {
-      setError(describeError(cause, "Could not record the quantities"));
+      setError(describeError(cause, tr("Could not record the quantities")));
     } finally {
       setBusy(false);
     }
@@ -872,18 +877,16 @@ function Opening({
   if (branches.length === 0) {
     return (
       <div className="card">
-        <Alert kind="warn">No branch to count. Add one under Settings first.</Alert>
+        <Alert kind="warn">{tr("No branch to count. Add one under Settings first.")}</Alert>
       </div>
     );
   }
 
   return (
     <form className="card" onSubmit={submit}>
-      <div className="card-title">Record what is on the shelves</div>
+      <div className="card-title">{tr("Record what is on the shelves")}</div>
       <p className="muted" style={{ marginTop: 0, fontSize: "0.9rem" }}>
-        Type the quantity you can actually count for each product and leave the rest alone.
-        Each figure becomes a stock movement with your name on it, so a mistake can be traced
-        and corrected rather than overwritten.
+        {tr("Type the quantity you can actually count for each product and leave the rest alone. Each figure becomes a stock movement with your name on it, so a mistake can be traced and corrected rather than overwritten.")}
       </p>
       <Alert>{error}</Alert>
       {done && (
@@ -894,26 +897,26 @@ function Opening({
 
       <div className="row" style={{ marginBottom: 8 }}>
         <div style={{ minWidth: 180 }}>
-          <Field label="Branch">
+          <Field label={tr("Branch")}>
             <select value={branchId} onChange={(e) => setBranchId(e.target.value)}>
               {branches.map((branch) => (
                 <option key={branch.id} value={branch.id}>
                   {branch.name}
-                  {awaiting.some((b) => b.branch_id === branch.id) ? " — nothing recorded" : ""}
+                  {awaiting.some((b) => b.branch_id === branch.id) ? tr(" — nothing recorded") : ""}
                 </option>
               ))}
             </select>
           </Field>
         </div>
         <div style={{ flex: 1, minWidth: 180 }}>
-          <Field label="Find a product" hint="optional — typed quantities are kept">
+          <Field label={tr("Find a product")} hint={tr("optional — typed quantities are kept")}>
             <input
               value={search}
               onChange={(e) => {
                 setSearch(e.target.value);
                 setOffset(0);
               }}
-              placeholder="Product name…"
+              placeholder={tr("Product name…")}
             />
           </Field>
         </div>
@@ -921,24 +924,26 @@ function Opening({
 
       {ready && (
         <p className="muted" style={{ fontSize: "0.88rem", marginTop: 0 }}>
-          Recording against <strong>{sheet.location_name}</strong> · {sheet.recorded} of{" "}
-          {sheet.product_count} product{sheet.product_count === 1 ? " has" : "s have"} a quantity
-          here
+          {trRich("Recording at {branch} · {recorded} of {count} products have a quantity here", {
+            branch: <strong>{sheet.location_name}</strong>,
+            recorded: sheet.recorded,
+            count: sheet.product_count,
+          })}
         </p>
       )}
 
       {ready && sheet.rows.length === 0 ? (
-        <Empty title={search ? "Nothing matches that" : "No products to count"}>
-          <p>{search ? "Try part of the product name." : "Add products to your catalogue first."}</p>
+        <Empty title={search ? tr("Nothing matches that") : tr("No products to count")}>
+          <p>{search ? tr("Try part of the product name.") : tr("Add products to your catalogue first.")}</p>
         </Empty>
       ) : (
         <div className="table-wrap">
           <table>
             <thead>
               <tr>
-                <th>Product</th>
-                <th className="num">Recorded now</th>
-                <th className="num">Counted</th>
+                <th>{tr("Product")}</th>
+                <th className="num">{tr("Recorded now")}</th>
+                <th className="num">{tr("Counted|quantity")}</th>
               </tr>
             </thead>
             <tbody>
@@ -948,7 +953,7 @@ function Opening({
                     {row.name}
                     <div className="muted" style={{ fontSize: "0.8rem" }}>
                       {row.sku ? `${row.sku} · ` : ""}
-                      {row.unit}
+                      {unitLabel(row.unit)}
                     </div>
                   </td>
                   <td className="num muted">{quantity(row.quantity)}</td>
@@ -956,7 +961,7 @@ function Opening({
                     <input
                       style={{ width: 100, textAlign: "right" }}
                       inputMode="decimal"
-                      aria-label={`Counted quantity for ${row.name}`}
+                      aria-label={tr("How many {product} you counted", { product: row.name })}
                       placeholder={row.quantity}
                       value={counted[row.variant_id] ?? ""}
                       onChange={(e) =>
@@ -979,10 +984,14 @@ function Opening({
             disabled={offset === 0}
             onClick={() => setOffset((o) => Math.max(0, o - SHEET_PAGE))}
           >
-            Previous
+            {tr("Previous")}
           </button>
           <span className="muted" style={{ fontSize: "0.88rem" }}>
-            {offset + 1}–{Math.min(offset + SHEET_PAGE, sheet.total)} of {sheet.total}
+            {tr("{first}–{last} of {total}", {
+              first: offset + 1,
+              last: Math.min(offset + SHEET_PAGE, sheet.total),
+              total: sheet.total,
+            })}
           </span>
           <button
             type="button"
@@ -990,7 +999,7 @@ function Opening({
             disabled={offset + SHEET_PAGE >= sheet.total}
             onClick={() => setOffset((o) => o + SHEET_PAGE)}
           >
-            Next
+            {tr("Next")}
           </button>
         </div>
       )}
@@ -998,16 +1007,16 @@ function Opening({
       <div className="row" style={{ marginTop: 12 }}>
         <button type="submit" disabled={busy || !ready || changes.length === 0}>
           {busy
-            ? "Saving…"
+            ? tr("Saving…")
             : !ready
-              ? "Loading…"
+              ? tr("Loading…")
               : changes.length === 0
-                ? "Nothing to save yet"
-                : `Save ${changes.length} quantit${changes.length === 1 ? "y" : "ies"}`}
+                ? tr("Nothing to save yet")
+                : countOf(changes.length, "Save 1 quantity", "Save {count} quantities")}
         </button>
         {changes.length > 0 && (
           <button type="button" className="secondary" onClick={() => setCounted({})}>
-            Clear what I typed
+            {tr("Clear what I typed")}
           </button>
         )}
       </div>
@@ -1083,8 +1092,16 @@ function Receive({ onDone }: { onDone: () => void }) {
         idempotency_key: idempotencyKey,
       });
       setDone(
-        `Received ${result.purchase.number} for ${money(result.purchase.total_amount, currency)}` +
-          (result.credit_transaction_id ? ` with ${money(result.purchase.balance_due, currency)} owed to the supplier.` : "."),
+        result.credit_transaction_id
+          ? tr("Received {number} for {amount}, with {owed} owed to the supplier.", {
+              number: result.purchase.number,
+              amount: money(result.purchase.total_amount, currency),
+              owed: money(result.purchase.balance_due, currency),
+            })
+          : tr("Received {number} for {amount}.", {
+              number: result.purchase.number,
+              amount: money(result.purchase.total_amount, currency),
+            }),
       );
       setLines([]);
       setTransport("");
@@ -1093,7 +1110,7 @@ function Receive({ onDone }: { onDone: () => void }) {
       setInvoiceRef("");
       setIdempotencyKey(crypto.randomUUID());
     } catch (cause) {
-      setError(describeError(cause, "Could not receive the stock"));
+      setError(describeError(cause, tr("Could not receive the stock")));
     } finally {
       setBusy(false);
     }
@@ -1106,12 +1123,12 @@ function Receive({ onDone }: { onDone: () => void }) {
         <Alert kind="ok">
           {done}{" "}
           <button type="button" className="link" onClick={onDone}>
-            See the movements →
+            {tr("See the movements →")}
           </button>
         </Alert>
       )}
       <div className="card">
-        <div className="card-title">What arrived</div>
+        <div className="card-title">{tr("What arrived")}</div>
         <ProductPicker
           onPick={(product) => {
             const variant = product.variants[0];
@@ -1129,10 +1146,10 @@ function Receive({ onDone }: { onDone: () => void }) {
             <table>
               <thead>
                 <tr>
-                  <th>Product</th>
-                  <th className="num">Quantity</th>
-                  <th className="num">Unit cost</th>
-                  <th className="num">Line</th>
+                  <th>{tr("Product")}</th>
+                  <th className="num">{tr("Quantity")}</th>
+                  <th className="num">{tr("Unit cost")}</th>
+                  <th className="num">{tr("Line")}</th>
                   <th />
                 </tr>
               </thead>
@@ -1160,7 +1177,7 @@ function Receive({ onDone }: { onDone: () => void }) {
                     <td className="num">{money(Number(line.quantity || 0) * Number(line.unitCost || 0), currency)}</td>
                     <td className="num">
                       <button type="button" className="link" onClick={() => setLines((all) => all.filter((l) => l.variantId !== line.variantId))}>
-                        Remove
+                        {tr("Remove")}
                       </button>
                     </td>
                   </tr>
@@ -1173,26 +1190,26 @@ function Receive({ onDone }: { onDone: () => void }) {
 
       {lines.length > 0 && (
         <div className="card">
-          <div className="card-title">Supplier, costs and payment</div>
+          <div className="card-title">{tr("Supplier, costs and payment")}</div>
           <div className="grid">
-            <Field label="Supplier" hint="optional">
+            <Field label={tr("Supplier")} hint={tr("optional")}>
               <select value={supplierId} onChange={(e) => setSupplierId(e.target.value)}>
-                <option value="">Not recorded</option>
+                <option value="">{tr("Not recorded")}</option>
                 {suppliers.map((s) => (
                   <option key={s.id} value={s.id}>
                     {s.name}
                   </option>
                 ))}
-                {can("supplier:manage") && <option value="__new__">+ New supplier…</option>}
+                {can("supplier:manage") && <option value="__new__">{tr("+ New supplier…")}</option>}
               </select>
             </Field>
             {supplierId === "__new__" && (
-              <Field label="New supplier name">
+              <Field label={tr("New supplier name")}>
                 <input value={newSupplier} onChange={(e) => setNewSupplier(e.target.value)} required />
               </Field>
             )}
             {locations.length > 1 && (
-              <Field label="Received into">
+              <Field label={tr("Received into")}>
                 <select value={locationId} onChange={(e) => setLocationId(e.target.value)}>
                   {locations.map((l) => (
                     <option key={l.id} value={l.id}>
@@ -1202,44 +1219,44 @@ function Receive({ onDone }: { onDone: () => void }) {
                 </select>
               </Field>
             )}
-            <Field label="Supplier invoice" hint="optional">
+            <Field label={tr("Supplier invoice")} hint={tr("optional")}>
               <input value={invoiceRef} onChange={(e) => setInvoiceRef(e.target.value)} />
             </Field>
-            <Field label="Transport cost" hint="shared across the lines">
+            <Field label={tr("Transport cost")} hint={tr("shared across the lines")}>
               <input value={transport} onChange={(e) => setTransport(e.target.value)} inputMode="decimal" />
             </Field>
-            <Field label="Other costs" hint="loading, duty, …">
+            <Field label={tr("Other costs")} hint={tr("loading, duty, …")}>
               <input value={other} onChange={(e) => setOther(e.target.value)} inputMode="decimal" />
             </Field>
             {(Number(transport) > 0 || Number(other) > 0) && lines.length > 1 && (
-              <Field label="Share costs" hint="how transport and other costs are split">
+              <Field label={tr("Share costs")} hint={tr("how transport and other costs are split")}>
                 <select value={allocation} onChange={(e) => setAllocation(e.target.value)}>
-                  <option value="by_value">In proportion to line value</option>
-                  <option value="by_quantity">In proportion to quantity</option>
+                  <option value="by_value">{tr("In proportion to line value")}</option>
+                  <option value="by_quantity">{tr("In proportion to quantity")}</option>
                 </select>
               </Field>
             )}
-            <Field label="Amount paid now" hint="leave it short to record supplier credit">
+            <Field label={tr("Amount paid now")} hint={tr("leave it short to record supplier credit")}>
               <input value={amountPaid} onChange={(e) => setAmountPaid(e.target.value)} inputMode="decimal" />
             </Field>
             {Number(amountPaid) > 0 && (
-              <Field label="Paid by">
+              <Field label={tr("Paid by")}>
                 <select value={method} onChange={(e) => setMethod(e.target.value)}>
-                  <option value="cash">Cash</option>
-                  <option value="bank_transfer">Bank transfer</option>
-                  <option value="telebirr">Telebirr</option>
-                  <option value="cbe_birr">CBE Birr</option>
-                  <option value="cheque">Cheque</option>
+                  <option value="cash">{tr("Cash")}</option>
+                  <option value="bank_transfer">{tr("Bank transfer")}</option>
+                  <option value="telebirr">{tr("Telebirr")}</option>
+                  <option value="cbe_birr">{tr("CBE Birr")}</option>
+                  <option value="cheque">{tr("Cheque")}</option>
                 </select>
               </Field>
             )}
             {balance > 0 && (
-              <Field label="Payment due" hint="optional">
+              <Field label={tr("Payment due")} hint={tr("optional")}>
                 <select value={duePreset} onChange={(e) => setDuePreset(e.target.value)}>
-                  <option value="">No due date</option>
-                  <option value="7_days">In 7 days</option>
-                  <option value="15_days">In 15 days</option>
-                  <option value="30_days">In 30 days</option>
+                  <option value="">{tr("No due date")}</option>
+                  <option value="7_days">{tr("In 7 days")}</option>
+                  <option value="15_days">{tr("In 15 days")}</option>
+                  <option value="30_days">{tr("In 30 days")}</option>
                 </select>
               </Field>
             )}
@@ -1248,27 +1265,27 @@ function Receive({ onDone }: { onDone: () => void }) {
             <label className="toggle">
               <input type="checkbox" checked={reprice} onChange={(e) => setReprice(e.target.checked)} />
               <span>
-                Update selling prices from the new landed cost using the pricing rule
-                <em className="hint"> — you will see the result on each product</em>
+                {tr("Update selling prices from the new landed cost using the pricing rule")}
+                <em className="hint"> — {tr("you will see the result on each product")}</em>
               </span>
             </label>
           )}
           <div className="grid" style={{ marginTop: 6 }}>
             <div className="stat">
-              <div className="label">Goods</div>
+              <div className="label">{tr("Goods")}</div>
               <div className="value">{money(goodsTotal, currency)}</div>
             </div>
             <div className="stat">
-              <div className="label">Total landed</div>
+              <div className="label">{tr("Total landed")}</div>
               <div className="value">{money(total, currency)}</div>
             </div>
             <div className={balance > 0 ? "stat is-warn" : "stat"}>
-              <div className="label">Owed to supplier</div>
+              <div className="label">{tr("Owed to supplier")}</div>
               <div className="value">{money(balance, currency)}</div>
             </div>
           </div>
           <button type="submit" disabled={busy} style={{ marginTop: 10 }}>
-            {busy ? "Receiving…" : "Receive stock"}
+            {busy ? tr("Receiving…") : tr("Receive stock")}
           </button>
         </div>
       )}
@@ -1310,12 +1327,17 @@ function Adjust({ onDone }: { onDone: () => void }) {
         reason: direction === "add" ? "adjustment" : reason,
         note,
       });
-      setDone(`Recorded. ${product.name} now ${quantity(movement.balance_after)} at this location.`);
+      setDone(
+        tr("Recorded. {product} is now {quantity} here.", {
+          product: product.name,
+          quantity: quantity(movement.balance_after),
+        }),
+      );
       setProduct(null);
       setQty("1");
       setNote("");
     } catch (cause) {
-      setError(describeError(cause, "Could not record the adjustment"));
+      setError(describeError(cause, tr("Could not record the adjustment")));
     } finally {
       setBusy(false);
     }
@@ -1323,17 +1345,16 @@ function Adjust({ onDone }: { onDone: () => void }) {
 
   return (
     <form className="card" onSubmit={submit}>
-      <div className="card-title">Adjust stock</div>
+      <div className="card-title">{tr("Adjust stock")}</div>
       <p className="muted" style={{ marginTop: 0, fontSize: "0.9rem" }}>
-        For damage, loss and corrections. Sales, receipts and transfers have their own screens so the
-        ledger says why each unit moved. Every adjustment is audited.
+        {tr("For damage, loss and corrections. Sales, receipts and transfers have their own screens so the ledger says why each unit moved. Every adjustment is audited.")}
       </p>
       <Alert>{error}</Alert>
       {done && (
         <Alert kind="ok">
           {done}{" "}
           <button type="button" className="link" onClick={onDone}>
-            See the movements →
+            {tr("See the movements →")}
           </button>
         </Alert>
       )}
@@ -1341,7 +1362,7 @@ function Adjust({ onDone }: { onDone: () => void }) {
         <p>
           <strong>{product.name}</strong>{" "}
           <button type="button" className="link" onClick={() => setProduct(null)}>
-            change
+            {tr("change")}
           </button>
         </p>
       ) : (
@@ -1350,12 +1371,12 @@ function Adjust({ onDone }: { onDone: () => void }) {
             setProduct(p);
             setDone(null);
           }}
-          label="Product"
+          label={tr("Product")}
         />
       )}
       <div className="grid">
         {locations.length > 1 && (
-          <Field label="Location">
+          <Field label={tr("Location")}>
             <select value={locationId} onChange={(e) => setLocationId(e.target.value)}>
               {locations.map((l) => (
                 <option key={l.id} value={l.id}>
@@ -1365,30 +1386,30 @@ function Adjust({ onDone }: { onDone: () => void }) {
             </select>
           </Field>
         )}
-        <Field label="Direction">
+        <Field label={tr("Direction")}>
           <select value={direction} onChange={(e) => setDirection(e.target.value as "remove" | "add")}>
-            <option value="remove">Remove from stock</option>
-            <option value="add">Add to stock (correction)</option>
+            <option value="remove">{tr("Remove from stock")}</option>
+            <option value="add">{tr("Add to stock (correction)")}</option>
           </select>
         </Field>
         {direction === "remove" && (
-          <Field label="Reason">
+          <Field label={tr("Reason")}>
             <select value={reason} onChange={(e) => setReason(e.target.value)}>
-              <option value="damage">Damaged</option>
-              <option value="loss">Lost or stolen</option>
-              <option value="adjustment">Correction</option>
+              <option value="damage">{tr("Damaged")}</option>
+              <option value="loss">{tr("Lost or stolen")}</option>
+              <option value="adjustment">{tr("Correction")}</option>
             </select>
           </Field>
         )}
-        <Field label="Quantity">
+        <Field label={tr("Quantity")}>
           <input value={qty} onChange={(e) => setQty(e.target.value)} inputMode="decimal" required />
         </Field>
       </div>
-      <Field label="Note" hint="required — say what happened">
+      <Field label={tr("Note")} hint={tr("required — say what happened")}>
         <input value={note} onChange={(e) => setNote(e.target.value)} minLength={3} required />
       </Field>
       <button type="submit" disabled={busy || !product}>
-        {busy ? "Saving…" : "Record adjustment"}
+        {busy ? tr("Saving…") : tr("Record adjustment")}
       </button>
     </form>
   );
@@ -1423,7 +1444,7 @@ function Transfers() {
       setTransfers(await api.transfers({ limit: 200 }));
       setError(null);
     } catch (cause) {
-      setError(describeError(cause, "Could not load transfers"));
+      setError(describeError(cause, tr("Could not load transfers")));
     }
   }, []);
 
@@ -1448,7 +1469,7 @@ function Transfers() {
       setDecision(null);
       await load();
     } catch (cause) {
-      setError(describeError(cause, "Could not update the transfer"));
+      setError(describeError(cause, tr("Could not update the transfer")));
     }
   }
 
@@ -1460,10 +1481,10 @@ function Transfers() {
   const lines = (transfer: Transfer) =>
     transfer.lines.map((line) => (
       <div key={line.id} style={{ fontSize: "0.88rem" }}>
-        {line.name ?? "Product"} × {quantity(line.quantity_sent)}
+        {line.name ?? tr("Product")} × {quantity(line.quantity_sent)}
         {line.quantity_received !== null && line.quantity_received !== line.quantity_sent && (
           <span className="badge warn" style={{ marginLeft: 6 }}>
-            received {quantity(line.quantity_received)}
+            {tr("received {quantity}", { quantity: quantity(line.quantity_received) })}
           </span>
         )}
       </div>
@@ -1475,10 +1496,10 @@ function Transfers() {
       {mayMove && form === "none" && (
         <div className="row" style={{ marginBottom: 12 }}>
           <button type="button" onClick={() => setForm("request")}>
-            Ask another branch for stock
+            {tr("Ask another branch for stock")}
           </button>
           <button type="button" className="secondary" onClick={() => setForm("send")}>
-            Send stock to another branch
+            {tr("Send stock to another branch")}
           </button>
         </div>
       )}
@@ -1523,18 +1544,18 @@ function Transfers() {
 
       {toDecide.length > 0 && (
         <div className="card">
-          <div className="card-title">Waiting for your decision ({toDecide.length})</div>
+          <div className="card-title">{tr("Waiting for your decision ({count})", { count: toDecide.length })}</div>
           <p className="muted" style={{ marginTop: 0, fontSize: "0.9rem" }}>
-            Approving does not move anything yet — the branch that asked still has to accept.
+            {tr("Approving does not move anything yet — the branch that asked still has to accept.")}
           </p>
           <div className="table-wrap">
             <table>
               <thead>
                 <tr>
-                  <th>Reference</th>
-                  <th>From → to</th>
-                  <th>Asked for</th>
-                  <th>Why</th>
+                  <th>{tr("Reference")}</th>
+                  <th>{tr("From → to")}</th>
+                  <th>{tr("Asked for")}</th>
+                  <th>{tr("Why")}</th>
                   <th />
                 </tr>
               </thead>
@@ -1547,7 +1568,7 @@ function Transfers() {
                     <td className="muted">
                       {transfer.note ?? "—"}
                       <div style={{ fontSize: "0.8rem" }}>
-                        {transfer.requested_by_name ?? "someone"}
+                        {transfer.requested_by_name ?? tr("someone")}
                         {transfer.requested_at ? `, ${dateTime(transfer.requested_at)}` : ""}
                       </div>
                     </td>
@@ -1557,7 +1578,7 @@ function Transfers() {
                         className="link"
                         onClick={() => setDecision({ transfer, action: "approve" })}
                       >
-                        Approve
+                        {tr("Approve")}
                       </button>
                       <span className="muted"> · </span>
                       <button
@@ -1565,7 +1586,7 @@ function Transfers() {
                         className="link"
                         onClick={() => setDecision({ transfer, action: "reject" })}
                       >
-                        Reject
+                        {tr("Reject")}
                       </button>
                     </td>
                   </tr>
@@ -1578,18 +1599,17 @@ function Transfers() {
 
       {mayMove && toAccept.length > 0 && (
         <div className="card">
-          <div className="card-title">Approved — yours to accept ({toAccept.length})</div>
+          <div className="card-title">{tr("Approved — yours to accept ({count})", { count: toAccept.length })}</div>
           <p className="muted" style={{ marginTop: 0, fontSize: "0.9rem" }}>
-            Accepting moves the stock now: it leaves the other branch and arrives at yours in one
-            step. Turn it down instead if you no longer need it.
+            {tr("Accepting moves the stock now: it leaves the other branch and arrives at yours in one step. Turn it down instead if you no longer need it.")}
           </p>
           <div className="table-wrap">
             <table>
               <thead>
                 <tr>
-                  <th>Reference</th>
-                  <th>From → to</th>
-                  <th>Approved</th>
+                  <th>{tr("Reference")}</th>
+                  <th>{tr("From → to")}</th>
+                  <th>{tr("Approved")}</th>
                   <th />
                 </tr>
               </thead>
@@ -1616,7 +1636,7 @@ function Transfers() {
                         className="link"
                         onClick={() => act(() => api.acceptTransfer(transfer.id))}
                       >
-                        Accept
+                        {tr("Accept")}
                       </button>
                       <span className="muted"> · </span>
                       <button
@@ -1624,7 +1644,7 @@ function Transfers() {
                         className="link"
                         onClick={() => setDecision({ transfer, action: "cancel" })}
                       >
-                        Turn down
+                        {tr("Turn down")}
                       </button>
                     </td>
                   </tr>
@@ -1636,23 +1656,21 @@ function Transfers() {
       )}
 
       <div className="card">
-        <div className="card-title">Transfers and requests</div>
+        <div className="card-title">{tr("Transfers and requests")}</div>
         <p className="muted" style={{ marginTop: 0, fontSize: "0.9rem" }}>
-          Everything asked for, allowed, refused and moved between branches. Stock sent the other
-          way — by a branch with some to spare — leaves on dispatch and arrives on receipt, and
-          anything received short is posted as a loss so every unit is accounted for.
+          {tr("Everything asked for, allowed, refused and moved between branches. Stock sent the other way — by a branch with some to spare — leaves on dispatch and arrives on receipt, and anything received short is posted as a loss so every unit is accounted for.")}
         </p>
         {transfers.length === 0 ? (
-          <Empty title="Nothing between branches yet" />
+          <Empty title={tr("Nothing between branches yet")} />
         ) : (
           <div className="table-wrap">
             <table>
               <thead>
                 <tr>
-                  <th>Reference</th>
-                  <th>From → to</th>
-                  <th>Lines</th>
-                  <th>Status</th>
+                  <th>{tr("Reference")}</th>
+                  <th>{tr("From → to")}</th>
+                  <th>{tr("Lines")}</th>
+                  <th>{tr("Status")}</th>
                   <th />
                 </tr>
               </thead>
@@ -1677,12 +1695,12 @@ function Transfers() {
                           className="link"
                           onClick={() => act(() => api.dispatchTransfer(transfer.id))}
                         >
-                          Dispatch
+                          {tr("Dispatch")}
                         </button>
                       )}
                       {mayMove && transfer.status === "dispatched" && (
                         <button type="button" className="link" onClick={() => setReceiving(transfer)}>
-                          Receive
+                          {tr("Receive")}
                         </button>
                       )}
                       {/* An approved request is called off from its own panel
@@ -1695,7 +1713,7 @@ function Transfers() {
                             className="link"
                             onClick={() => setDecision({ transfer, action: "cancel" })}
                           >
-                            Cancel
+                            {tr("Cancel")}
                           </button>
                         </>
                       )}
@@ -1761,7 +1779,7 @@ function RequestStock({
       });
       onDone(true);
     } catch (cause) {
-      setError(describeError(cause, "Could not send the request"));
+      setError(describeError(cause, tr("Could not send the request")));
     } finally {
       setBusy(false);
     }
@@ -1771,10 +1789,10 @@ function RequestStock({
     return (
       <div className="card">
         <Alert kind="warn">
-          A request needs two branches, one of them yours. Add a branch under Settings first.
+          {tr("A request needs two branches, one of them yours. Add a branch under Settings first.")}
         </Alert>
         <button type="button" className="secondary" onClick={() => onDone(false)}>
-          Close
+          {tr("Close")}
         </button>
       </div>
     );
@@ -1782,14 +1800,13 @@ function RequestStock({
 
   return (
     <form className="card" onSubmit={submit}>
-      <div className="card-title">Ask another branch for stock</div>
+      <div className="card-title">{tr("Ask another branch for stock")}</div>
       <p className="muted" style={{ marginTop: 0, fontSize: "0.9rem" }}>
-        Ask for what you need. Nothing moves until the owner approves it and you accept — and
-        whoever decides can see what every branch holds, so you do not have to.
+        {tr("Ask for what you need. Nothing moves until the owner approves it and you accept — and whoever decides can see what every branch holds, so you do not have to.")}
       </p>
       <Alert>{error}</Alert>
       <div className="grid">
-        <Field label="Ask">
+        <Field label={tr("Ask")}>
           <select value={from} onChange={(e) => setFrom(e.target.value)}>
             {sources.map((branch) => (
               <option key={branch.branch_id} value={branch.branch_id}>
@@ -1798,7 +1815,7 @@ function RequestStock({
             ))}
           </select>
         </Field>
-        <Field label="For">
+        <Field label={tr("For")}>
           <select value={to} onChange={(e) => setTo(e.target.value)}>
             {ours.map((branch) => (
               <option key={branch.branch_id} value={branch.branch_id}>
@@ -1825,7 +1842,7 @@ function RequestStock({
           <input
             style={{ width: 100, textAlign: "right" }}
             inputMode="decimal"
-            aria-label={`Quantity of ${line.name}`}
+            aria-label={tr("How many {product}", { product: line.name })}
             value={line.quantity}
             onChange={(e) =>
               setLines((all) =>
@@ -1840,23 +1857,23 @@ function RequestStock({
             className="link"
             onClick={() => setLines((all) => all.filter((l) => l.variantId !== line.variantId))}
           >
-            Remove
+            {tr("Remove")}
           </button>
         </div>
       ))}
-      <Field label="Why you need it" hint="optional, but it is what the owner reads">
+      <Field label={tr("Why you need it")} hint={tr("optional, but it is what the owner reads")}>
         <input
           value={note}
           onChange={(e) => setNote(e.target.value)}
-          placeholder="e.g. sold out before lunch"
+          placeholder={tr("e.g. sold out before lunch")}
         />
       </Field>
       <div className="row">
         <button type="submit" disabled={busy || lines.length === 0 || !from || from === to}>
-          {busy ? "Sending…" : "Send the request"}
+          {busy ? tr("Sending…") : tr("Send the request")}
         </button>
         <button type="button" className="secondary" onClick={() => onDone(false)}>
-          Cancel
+          {tr("Cancel")}
         </button>
       </div>
     </form>
@@ -1876,15 +1893,16 @@ function DecisionForm({
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
   const required = decision.action === "reject";
+  const reference = decision.transfer.reference;
   const titles = {
-    approve: `Approve ${decision.transfer.reference}`,
-    reject: `Turn down ${decision.transfer.reference}`,
-    cancel: `Cancel ${decision.transfer.reference}`,
+    approve: tr("Approve {reference}", { reference }),
+    reject: tr("Turn down {reference}", { reference }),
+    cancel: tr("Cancel {reference}", { reference }),
   };
   const hints = {
-    approve: "Nothing moves yet — the branch that asked still has to accept.",
-    reject: "Say why. Whoever asked will read it.",
-    cancel: "Nothing has moved, so nothing is reversed.",
+    approve: tr("Nothing moves yet — the branch that asked still has to accept."),
+    reject: tr("Say why. Whoever asked will read it."),
+    cancel: tr("Nothing has moved, so nothing is reversed."),
   };
 
   return (
@@ -1900,15 +1918,15 @@ function DecisionForm({
       <p className="muted" style={{ marginTop: 0, fontSize: "0.9rem" }}>
         {hints[decision.action]}
       </p>
-      <Field label={required ? "Reason" : "Note"} hint={required ? undefined : "optional"}>
+      <Field label={required ? tr("Reason") : tr("Note")} hint={required ? undefined : tr("optional")}>
         <input value={note} onChange={(e) => setNote(e.target.value)} autoFocus />
       </Field>
       <div className="row">
         <button type="submit" disabled={busy || (required && !note.trim())}>
-          {busy ? "Saving…" : titles[decision.action]}
+          {busy ? tr("Saving…") : titles[decision.action]}
         </button>
         <button type="button" className="secondary" onClick={onCancel}>
-          Back
+          {tr("Back")}
         </button>
       </div>
     </form>
@@ -1943,7 +1961,7 @@ function NewTransfer({ locations, onDone }: { locations: StockLocation[]; onDone
       });
       onDone();
     } catch (cause) {
-      setError(describeError(cause, "Could not create the transfer"));
+      setError(describeError(cause, tr("Could not create the transfer")));
     } finally {
       setBusy(false);
     }
@@ -1952,17 +1970,17 @@ function NewTransfer({ locations, onDone }: { locations: StockLocation[]; onDone
   if (locations.length < 2) {
     return (
       <div className="card">
-        <Alert kind="warn">A transfer needs two locations. Add a branch under Settings first.</Alert>
+        <Alert kind="warn">{tr("A transfer needs two locations. Add a branch under Settings first.")}</Alert>
       </div>
     );
   }
 
   return (
     <form className="card" onSubmit={submit}>
-      <div className="card-title">New transfer</div>
+      <div className="card-title">{tr("New transfer")}</div>
       <Alert>{error}</Alert>
       <div className="grid">
-        <Field label="From">
+        <Field label={tr("From")}>
           <select value={from} onChange={(e) => setFrom(e.target.value)}>
             {locations.map((l) => (
               <option key={l.id} value={l.id}>
@@ -1971,7 +1989,7 @@ function NewTransfer({ locations, onDone }: { locations: StockLocation[]; onDone
             ))}
           </select>
         </Field>
-        <Field label="To">
+        <Field label={tr("To")}>
           <select value={to} onChange={(e) => setTo(e.target.value)}>
             {locations.map((l) => (
               <option key={l.id} value={l.id}>
@@ -1997,19 +2015,19 @@ function NewTransfer({ locations, onDone }: { locations: StockLocation[]; onDone
             onChange={(e) => setLines((all) => all.map((l) => (l.variantId === line.variantId ? { ...l, quantity: e.target.value } : l)))}
           />
           <button type="button" className="link" onClick={() => setLines((all) => all.filter((l) => l.variantId !== line.variantId))}>
-            Remove
+            {tr("Remove")}
           </button>
         </div>
       ))}
-      <Field label="Note" hint="optional">
+      <Field label={tr("Note")} hint={tr("optional")}>
         <input value={note} onChange={(e) => setNote(e.target.value)} />
       </Field>
       <div className="row">
         <button type="submit" disabled={busy || lines.length === 0 || from === to}>
-          {busy ? "Saving…" : "Save as draft"}
+          {busy ? tr("Saving…") : tr("Save as draft")}
         </button>
         <button type="button" className="secondary" onClick={onDone}>
-          Cancel
+          {tr("Cancel")}
         </button>
       </div>
     </form>
@@ -2041,12 +2059,13 @@ function ReceiveTransfer({
     >
       <div className="card-title">Receive {transfer.reference}</div>
       <p className="muted" style={{ marginTop: 0, fontSize: "0.9rem" }}>
-        Enter what actually arrived. Less than was sent is recorded as a loss in transit.
+        {tr("Enter what actually arrived. Less than was sent is recorded as a loss in transit.")}
       </p>
       {transfer.lines.map((line) => (
         <div key={line.id} className="row" style={{ marginBottom: 8 }}>
           <span style={{ flex: 1 }}>
-            {line.name ?? "Product"} <span className="muted">(sent {quantity(line.quantity_sent)})</span>
+            {line.name ?? tr("Product")}{" "}
+            <span className="muted">{tr("(sent {quantity})", { quantity: quantity(line.quantity_sent) })}</span>
           </span>
           <input
             style={{ width: 110, textAlign: "right" }}
@@ -2058,10 +2077,10 @@ function ReceiveTransfer({
       ))}
       <div className="row">
         <button type="submit" disabled={busy}>
-          {busy ? "Saving…" : "Confirm receipt"}
+          {busy ? tr("Saving…") : tr("Confirm receipt")}
         </button>
         <button type="button" className="secondary" onClick={onCancel}>
-          Cancel
+          {tr("Cancel")}
         </button>
       </div>
     </form>
@@ -2076,19 +2095,19 @@ const LEDGER_PAGE = 50;
 
 /** Why stock moved, as a shopkeeper would say it. */
 const LEDGER_REASONS = [
-  { value: "", label: "Any reason" },
-  { value: "sale", label: "Sold" },
-  { value: "sale_return", label: "Came back" },
-  { value: "sale_void", label: "Sale voided" },
-  { value: "purchase", label: "Received" },
-  { value: "purchase_return", label: "Returned to supplier" },
-  { value: "transfer_out", label: "Sent to a branch" },
-  { value: "transfer_in", label: "Had from a branch" },
-  { value: "count_adjustment", label: "Counted" },
-  { value: "adjustment", label: "Adjusted" },
-  { value: "damage", label: "Damaged" },
-  { value: "loss", label: "Lost" },
-  { value: "opening", label: "Opening stock" },
+  { value: "", label: english("Any reason") },
+  { value: "sale", label: english("Sold") },
+  { value: "sale_return", label: english("Came back") },
+  { value: "sale_void", label: english("Sale voided") },
+  { value: "purchase", label: english("Received|delivery") },
+  { value: "purchase_return", label: english("Returned to supplier") },
+  { value: "transfer_out", label: english("Sent to a branch") },
+  { value: "transfer_in", label: english("Had from a branch") },
+  { value: "count_adjustment", label: english("Counted") },
+  { value: "adjustment", label: english("Adjusted") },
+  { value: "damage", label: english("Damaged") },
+  { value: "loss", label: english("Lost") },
+  { value: "opening", label: english("Opening stock") },
 ] as const;
 
 /**
@@ -2132,7 +2151,7 @@ function Movements() {
         setPage(result);
         setError(null);
       })
-      .catch((cause) => setError(describeError(cause, "Could not load the ledger")))
+      .catch((cause) => setError(describeError(cause, tr("Could not load the ledger"))))
       .finally(() => setLoading(false));
   }, [branchId, reason, since, until, offset]);
 
@@ -2141,32 +2160,33 @@ function Movements() {
 
   return (
     <div className="card">
-      <div className="card-title">Movements</div>
+      <div className="card-title">{tr("Movements")}</div>
       <p className="muted" style={{ marginTop: 0, fontSize: "0.9rem" }}>
-        Every change to stock, newest first. Nothing here is edited or removed — a mistake is
-        corrected by a movement that undoes it, and both stay on the record.
+        {tr("Every change to stock, newest first. Nothing here is edited or removed — a mistake is corrected by a movement that undoes it, and both stay on the record.")}
       </p>
       <Alert>{error}</Alert>
       <FilterBar active={[branchId, reason, since, until].filter(Boolean).length}>
         {branches.length > 1 && (
           <Picker
-            label="Branch"
+            label={tr("Branch")}
             value={branchId}
             onChange={setBranchId}
             options={[
-              { value: "", label: "All branches" },
+              { value: "", label: tr("All branches") },
               ...branches.map((branch) => ({ value: branch.id, label: branch.name })),
             ]}
           />
         )}
-        <Picker label="Reason" value={reason} onChange={setReason} options={LEDGER_REASONS} />
+        <Picker label={tr("Reason")} value={reason} onChange={setReason} options={translated(LEDGER_REASONS)} />
         <label className="field filter">
-          <span>From</span>
+          <span>{tr("From|date")}</span>
           <input type="date" value={since} max={until || undefined} onChange={(e) => setSince(e.target.value)} />
+          <EthiopianDay value={since} />
         </label>
         <label className="field filter">
-          <span>To</span>
+          <span>{tr("To|date")}</span>
           <input type="date" value={until} min={since || undefined} onChange={(e) => setUntil(e.target.value)} />
+          <EthiopianDay value={until} />
         </label>
         {narrowed && (
           <button
@@ -2179,27 +2199,27 @@ function Movements() {
               setUntil("");
             }}
           >
-            Clear
+            {tr("Clear")}
           </button>
         )}
       </FilterBar>
 
       {rows.length === 0 && !loading ? (
-        <Empty title={narrowed ? "Nothing moved in that window" : "Nothing has moved yet"}>
-          {narrowed ? <p>Widen the dates, or clear the filters.</p> : undefined}
+        <Empty title={narrowed ? tr("Nothing moved in that window") : tr("Nothing has moved yet")}>
+          {narrowed ? <p>{tr("Widen the dates, or clear the filters.")}</p> : undefined}
         </Empty>
       ) : (
         <div className="table-wrap">
           <table>
             <thead>
               <tr>
-                <th>When</th>
-                <th>Product</th>
-                {branches.length > 1 && <th>Branch</th>}
-                <th>Reason</th>
-                <th className="num">Change</th>
-                <th className="num">After</th>
-                <th>Who</th>
+                <th>{tr("When")}</th>
+                <th>{tr("Product")}</th>
+                {branches.length > 1 && <th>{tr("Branch")}</th>}
+                <th>{tr("Reason")}</th>
+                <th className="num">{tr("Change|quantity")}</th>
+                <th className="num">{tr("After")}</th>
+                <th>{tr("Who")}</th>
               </tr>
             </thead>
             <tbody>
@@ -2207,7 +2227,7 @@ function Movements() {
                 <tr key={m.id}>
                   <td className="muted nowrap">{dateTime(m.occurred_at)}</td>
                   <td>
-                    {m.product_name ?? "Product"}
+                    {m.product_name ?? tr("Product")}
                     {m.note && (
                       <div className="muted" style={{ fontSize: "0.8rem" }}>
                         {m.note}
@@ -2237,7 +2257,7 @@ function Movements() {
           limit={LEDGER_PAGE}
           offset={offset}
           onOffset={setOffset}
-          noun="movements"
+          noun={tr("movements|count")}
         />
       )}
     </div>

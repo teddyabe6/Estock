@@ -391,6 +391,76 @@ MESSAGES: dict[str, str] = {
         "የሱቅዎ መረጃ ደህና ነው፤ አሁንም ይታያል። እንደገና ለመመዝገብ የመጨረሻውን ደረሰኝ ይክፈሉ።"
     ),
     "{amount} ETB": "{amount} ብር",
+    # ------------------------------------------------------------------ #
+    # The public shop, the marketplace and a customer's proforma link, now
+    # that the web shows them in Amharic too
+    # ------------------------------------------------------------------ #
+    "The marketplace is not taking new requests at the moment. You can still contact a shop directly from its own page.": (
+        "ገበያው አሁን አዲስ ጥያቄ አይቀበልም። ሱቁን ከራሱ ገጽ በቀጥታ ማግኘት ይችላሉ።"
+    ),
+    "Sent to {shops}. Keep this link to see their prices as they answer.": (
+        "ለ{shops} ሱቆች ተልኳል። ሲመልሱ ዋጋቸውን ለማየት ይህን ሊንክ ያስቀምጡ።"
+    ),
+    "Thank you. {shop} will confirm prices and delivery, and your proforma {number} will appear at your link.": (
+        "እናመሰግናለን። {shop} ዋጋና ማድረሻን ያረጋግጣሉ። ፕሮፎርማ {number} በሊንክዎ ላይ ይታያል።"
+    ),
+    "The seller is reviewing your request and will send the priced proforma here.": (
+        "ሻጩ ጥያቄዎን እያዩ ነው። ዋጋ የተሰጠበትን ፕሮፎርማ እዚህ ይልካሉ።"
+    ),
+    "Accept below to confirm your order.": "ትዕዛዝዎን ለማረጋገጥ ከታች ይቀበሉ።",
+    "Accept below to confirm your order. Nothing is reserved until the seller confirms.": (
+        "ትዕዛዝዎን ለማረጋገጥ ከታች ይቀበሉ። ሻጩ እስኪያረጋግጡ ምንም አይያዝም።"
+    ),
+    "You accepted this proforma. The seller will contact you about delivery and payment.": (
+        "ይህን ፕሮፎርማ ተቀብለዋል። ሻጩ ስለ ማድረሻና ክፍያ ያገኙዎታል።"
+    ),
+    "You declined this proforma.": "ይህን ፕሮፎርማ አልተቀበሉም።",
+    "This order has been completed by the seller.": "ሻጩ ይህን ትዕዛዝ አጠናቀዋል።",
+    "The seller found your payment. They will be in touch about collection or delivery.": (
+        "ሻጩ ክፍያዎን አግኝተዋል። ስለ መውሰጃ ወይም ማድረሻ ያገኙዎታል።"
+    ),
+    "The seller found {found} of the {total}. Send the remaining {left} and its slip below.": (
+        "ሻጩ ከ{total} {found} አግኝተዋል። ቀሪውን {left} ከደረሰኙ ጋር ከታች ይላኩ።"
+    ),
+    "Your slip is with the seller. They are checking it against their account.": (
+        "ደረሰኝዎ ሻጩ ጋር ነው። በሂሳባቸው እያረጋገጡ ነው።"
+    ),
+    "The seller could not find your payment. Check the details and send the slip again, or call them.": (
+        "ሻጩ ክፍያዎን አላገኙም። ዝርዝሩን አይተው ደረሰኙን እንደገና ይላኩ፤ ወይም ይደውሉላቸው።"
+    ),
+    "This is a proforma invoice, not a receipt. The seller gives you a receipt when the sale is made.": (
+        "ይህ ፕሮፎርማ እንጂ ደረሰኝ አይደለም። ሽያጩ ሲደረግ ሻጩ ደረሰኝ ይሰጥዎታል።"
+    ),
+    "This is a proforma invoice. It is not a receipt and no payment has been recorded against it.": (
+        "ይህ ፕሮፎርማ ነው። ደረሰኝ አይደለም፤ ምንም ክፍያም አልተመዘገበበትም።"
+    ),
+    "Thank you. The seller has been notified and will confirm your order.": (
+        "እናመሰግናለን። ለሻጩ ተነግሯል፤ ትዕዛዝዎን ያረጋግጣሉ።"
+    ),
+    "Thank you for letting the seller know.": "ለሻጩ ስላሳወቁ እናመሰግናለን።",
+    "Sent. The seller will check their account and confirm. Keep your own copy of the slip until they do.": (
+        "ተልኳል። ሻጩ ሂሳባቸውን አይተው ያረጋግጣሉ። እስኪያረጋግጡ የደረሰኙን ቅጂ ያስቀምጡ።"
+    ),
+    # ------------------------------------------------------------------ #
+    # Importing products from a spreadsheet, and files
+    # ------------------------------------------------------------------ #
+    "This file could not be read as a spreadsheet. Save it as .xlsx or .csv and try again.": (
+        "ይህ ፋይል አልተነበበም። እንደ .xlsx ወይም .csv አስቀምጠው እንደገና ይሞክሩ።"
+    ),
+    "The file has no rows": "ፋይሉ ምንም ረድፍ የለውም።",
+    "This file has {rows} rows; the limit is {limit}. Split it into smaller files.": (
+        "ይህ ፋይል {rows} ረድፎች አሉት፤ ገደቡ {limit} ነው። በትንንሽ ፋይሎች ይክፈሉት።"
+    ),
+    "This import has already finished": "ይህ ማስገባት ቀድሞ ተጠናቋል።",
+    "Unknown import fields: {fields}": "የማይታወቁ ቦታዎች፦ {fields}",
+    "Map a column to the product name before continuing": "ከመቀጠልዎ በፊት አንድ አምድ ከዕቃ ስም ጋር ያዛምዱ።",
+    "This import has already been applied": "ይህ ማስገባት ቀድሞ ገብቷል።",
+    "Validate the import before applying it": "ከማስገባትዎ በፊት ረድፎቹን ይፈትሹ።",
+    "{rows} {need} attention. Fix {them}, or re-run allowing rows with problems to be skipped.": (
+        "ችግር ያለባቸው ረድፎች አሉ። አስተካክለው እንደገና ይጫኑ፤ ወይም ችግር ያለባቸውን ዘልለው ያስገቡ።"
+    ),
+    "Unknown storage backend '{backend}'": "ፋይሉን ማስቀመጥ አልተቻለም።",
+    "The uploaded file is empty": "የተጫነው ፋይል ባዶ ነው።",
 }
 
 #: A count and its noun inside a message ("3 items"), in Amharic.  Amharic
@@ -416,6 +486,8 @@ NOUNS: dict[str, str] = {
     "users": "ተጠቃሚ",
     "row": "ረድፍ",
     "rows": "ረድፍ",
+    "shop": "ሱቅ",
+    "shops": "ሱቅ",
     "sale": "ሽያጭ",
     "sales": "ሽያጭ",
 }

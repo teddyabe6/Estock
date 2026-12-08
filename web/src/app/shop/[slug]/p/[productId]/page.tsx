@@ -10,8 +10,9 @@ import { use, useEffect, useState } from "react";
 
 import { EnquiryForm, ProductImage, SellerContact, Stepper, StorefrontShell } from "@/components/Storefront";
 import { Alert } from "@/components/ui";
-import { money } from "@/lib/format";
+import { money, unitLabel } from "@/lib/format";
 import { shopApi, useBasket, type PublicProduct, type PublicVariant, type Shop } from "@/lib/storefront";
+import { tr } from "@/lib/i18n";
 
 export default function ProductPage({
   params,
@@ -37,7 +38,7 @@ export default function ProductPage({
         setProduct(p);
         setVariant(p.variants.find((v) => v.is_default && v.in_stock) ?? p.variants.find((v) => v.in_stock) ?? p.variants[0] ?? null);
       })
-      .catch((cause) => setError(cause instanceof Error ? cause.message : "This product is not available"));
+      .catch((cause) => setError(cause instanceof Error ? cause.message : tr("This product is not available")));
   }, [slug, productId]);
 
   function add() {
@@ -76,7 +77,7 @@ export default function ProductPage({
       <main style={{ maxWidth: 720, margin: "10vh auto", padding: "0 16px" }}>
         <Alert>{error}</Alert>
         <p>
-          <Link href={`/shop/${slug}`}>Back to the shop</Link>
+          <Link href={`/shop/${slug}`}>{tr("Back to the shop")}</Link>
         </p>
       </main>
     );
@@ -88,7 +89,7 @@ export default function ProductPage({
   return (
     <StorefrontShell slug={slug} shop={shop} basketCount={basket.count} basketTotal={basket.total}>
       <p className="crumbs">
-        <Link href={`/shop/${slug}`}>All products</Link>
+        <Link href={`/shop/${slug}`}>{tr("All products")}</Link>
         {product?.category && (
           <>
             {" › "}
@@ -98,7 +99,7 @@ export default function ProductPage({
       </p>
 
       {!product ? (
-        <p className="muted">Loading…</p>
+        <p className="muted">{tr("Loading…")}</p>
       ) : (
         <div className="product-hero">
           <ProductImage src={product.image_url} name={product.name} className="thumb hero" />
@@ -106,17 +107,17 @@ export default function ProductPage({
             {product.brand && <div className="label muted">{product.brand}</div>}
             <h1 style={{ marginTop: 0 }}>{product.name}</h1>
             <div className="price big">
-              {price ? money(price, currency) : <span className="muted">Ask for a price</span>}
-              <span className="muted unit"> / {product.unit_of_measure}</span>
+              {price ? money(price, currency) : <span className="muted">{tr("Ask for a price")}</span>}
+              <span className="muted unit"> / {unitLabel(product.unit_of_measure)}</span>
             </div>
             <p>
-              <span className={`badge ${inStock ? "ok" : "warn"}`}>{inStock ? "In stock" : "Out of stock"}</span>
+              <span className={`badge ${inStock ? "ok" : "warn"}`}>{inStock ? tr("In stock") : tr("Out of stock")}</span>
             </p>
             {product.description && <p className="description">{product.description}</p>}
 
             {product.variants.length > 1 && (
               <div className="variant-list">
-                <div className="label muted">Options</div>
+                <div className="label muted">{tr("Options")}</div>
                 <div className="row">
                   {product.variants.map((option) => (
                     <button
@@ -128,9 +129,9 @@ export default function ProductPage({
                         setAdded(false);
                       }}
                     >
-                      {option.name ?? "Standard"}
+                      {option.name ?? tr("Standard")}
                       {option.price ? ` · ${money(option.price, currency)}` : ""}
-                      {!option.in_stock ? " · out of stock" : ""}
+                      {!option.in_stock ? ` · ${tr("out of stock")}` : ""}
                     </button>
                   ))}
                 </div>
@@ -140,32 +141,32 @@ export default function ProductPage({
             <div className="row" style={{ marginTop: 14 }}>
               <Stepper value={quantity} onChange={(next) => setQuantity(Math.max(next, 0.001))} />
               <button type="button" onClick={add} disabled={!variant}>
-                Add to basket
+                {tr("Add to basket")}
               </button>
             </div>
             {added && (
               <Alert kind="ok">
-                Added to your basket.{" "}
-                <Link href={`/shop/${slug}/basket`}>View basket and request a proforma →</Link>
+                {tr("Added to your basket.")}{" "}
+                <Link href={`/shop/${slug}/basket`}>{tr("View basket and request a proforma →")}</Link>
               </Alert>
             )}
             {!inStock && (
               <p className="muted" style={{ fontSize: "0.88rem" }}>
-                You can still request it: the seller will tell you when it is available.
+                {tr("You can still request it: the seller will tell you when it is available.")}
               </p>
             )}
 
             <div className="row" style={{ marginTop: 18 }}>
               <button type="button" className="secondary" onClick={() => setAsking((v) => !v)}>
-                {asking ? "Close" : "Ask about this item"}
+                {asking ? tr("Close") : tr("Ask about this item")}
               </button>
               <button type="button" className="secondary" onClick={() => void share()}>
-                {shared ? "Link copied" : "Share"}
+                {shared ? tr("Link copied") : tr("Share")}
               </button>
             </div>
             {shop && (
               <div style={{ marginTop: 14 }}>
-                <div className="label muted">Contact the seller</div>
+                <div className="label muted">{tr("Contact the seller")}</div>
                 <SellerContact shop={shop} />
               </div>
             )}

@@ -15,8 +15,9 @@ import { use, useCallback, useEffect, useState } from "react";
 import { AppShell } from "@/components/AppShell";
 import { Alert, Badge, Field, PageHead } from "@/components/ui";
 import { api, type Receipt, type ReturnableLine, type Sale } from "@/lib/api";
-import { amount, dateTime, money, quantity } from "@/lib/format";
+import { amount, dateTime, money, paymentMethodLabel, quantity } from "@/lib/format";
 import { describeError, useSession } from "@/lib/session";
+import { countOf, tr } from "@/lib/i18n";
 
 export default function SalePage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
@@ -42,7 +43,7 @@ function SaleDetail({ id }: { id: string }) {
       setReceipt(receiptResult);
       setError(null);
     } catch (cause) {
-      setError(describeError(cause, "Could not load this sale"));
+      setError(describeError(cause, tr("Could not load this sale")));
     }
   }, [id]);
 
@@ -53,7 +54,7 @@ function SaleDetail({ id }: { id: string }) {
   if (!sale || !receipt) {
     return (
       <>
-        <PageHead title="Sale" subtitle="Loading…" />
+        <PageHead title={tr("Sale")} subtitle={tr("Loading…")} />
         <Alert>{error}</Alert>
       </>
     );
@@ -73,7 +74,7 @@ function SaleDetail({ id }: { id: string }) {
     <>
       <div className="no-print">
         <PageHead
-          title={`Sale ${sale.number}`}
+          title={tr("Sale {number}", { number: sale.number })}
           subtitle={
             <>
               {dateTime(sale.sold_at)} · <Badge status={sale.status} />
@@ -83,11 +84,11 @@ function SaleDetail({ id }: { id: string }) {
             <>
               <Link href="/sales">
                 <button type="button" className="secondary">
-                  All sales
+                  {tr("All sales")}
                 </button>
               </Link>
               <button type="button" className="secondary" onClick={() => window.print()}>
-                Print receipt
+                {tr("Print receipt")}
               </button>
               {sale.status === "completed" && canWrite && can("sale:refund") && (
                 <button
@@ -95,7 +96,7 @@ function SaleDetail({ id }: { id: string }) {
                   className="secondary"
                   onClick={() => setPanel(panel === "return" ? null : "return")}
                 >
-                  Take goods back
+                  {tr("Take goods back")}
                 </button>
               )}
               {sale.status === "completed" && canWrite && can("sale:void") && (
@@ -104,7 +105,7 @@ function SaleDetail({ id }: { id: string }) {
                   className="secondary"
                   onClick={() => setPanel(panel === "void" ? null : "void")}
                 >
-                  Void sale
+                  {tr("Void sale")}
                 </button>
               )}
             </>
@@ -113,7 +114,7 @@ function SaleDetail({ id }: { id: string }) {
         <Alert>{error}</Alert>
         {sale.status === "voided" && (
           <Alert kind="warn">
-            This sale was voided. Its stock went back and the record is kept for the audit trail.
+            {tr("This sale was voided. Its stock went back and the record is kept for the audit trail.")}
           </Alert>
         )}
         {panel === "return" && (
@@ -150,7 +151,7 @@ function SaleDetail({ id }: { id: string }) {
           </div>
           {receipt.business.tin && (
             <div className="muted" style={{ fontSize: "0.85rem" }}>
-              TIN {receipt.business.tin}
+              {tr("TIN {tin}", { tin: receipt.business.tin })}
             </div>
           )}
         </div>
@@ -161,7 +162,7 @@ function SaleDetail({ id }: { id: string }) {
         </div>
         {receipt.customer && (
           <div className="muted" style={{ fontSize: "0.85rem" }}>
-            Customer: {receipt.customer.name}
+            {tr("Customer: {name}", { name: receipt.customer.name })}
             {receipt.customer.phone ? ` · ${receipt.customer.phone}` : ""}
           </div>
         )}
@@ -169,10 +170,10 @@ function SaleDetail({ id }: { id: string }) {
           <table>
             <thead>
               <tr>
-                <th>Item</th>
-                <th className="num">Qty</th>
-                <th className="num">Price</th>
-                <th className="num">Total</th>
+                <th>{tr("Item")}</th>
+                <th className="num">{tr("Qty")}</th>
+                <th className="num">{tr("Price")}</th>
+                <th className="num">{tr("Total")}</th>
               </tr>
             </thead>
             <tbody>
@@ -182,7 +183,7 @@ function SaleDetail({ id }: { id: string }) {
                     {line.description}
                     {Number(line.discount_amount) > 0 && (
                       <div className="muted" style={{ fontSize: "0.8rem" }}>
-                        discount −{amount(line.discount_amount)}
+                        {tr("discount −{amount}", { amount: amount(line.discount_amount) })}
                       </div>
                     )}
                   </td>
@@ -195,18 +196,18 @@ function SaleDetail({ id }: { id: string }) {
             <tfoot>
               {Number(receipt.sale.discount_total) > 0 && (
                 <tr>
-                  <td colSpan={3} className="num muted">Discount</td>
+                  <td colSpan={3} className="num muted">{tr("Discount")}</td>
                   <td className="num">−{amount(receipt.sale.discount_total)}</td>
                 </tr>
               )}
               {Number(receipt.sale.tax_total) > 0 && (
                 <tr>
-                  <td colSpan={3} className="num muted">Tax</td>
+                  <td colSpan={3} className="num muted">{tr("Tax")}</td>
                   <td className="num">{amount(receipt.sale.tax_total)}</td>
                 </tr>
               )}
               <tr>
-                <td colSpan={3} className="num"><strong>Total</strong></td>
+                <td colSpan={3} className="num"><strong>{tr("Total")}</strong></td>
                 <td className="num"><strong>{money(receipt.sale.total_amount, currency)}</strong></td>
               </tr>
               {/* A refund is a payment on this sale too; listing it as money
@@ -214,8 +215,8 @@ function SaleDetail({ id }: { id: string }) {
               {receipt.payments.map((payment, index) => (
                 <tr key={`${payment.method}-${index}`}>
                   <td colSpan={3} className="num muted">
-                    {payment.direction === "out" ? "Refunded by" : "Paid by"}{" "}
-                    {payment.method.replace(/_/g, " ")}
+                    {payment.direction === "out" ? tr("Refunded by") : tr("Paid by")}{" "}
+                    {paymentMethodLabel(payment.method)}
                   </td>
                   <td className="num">
                     {payment.direction === "out" ? "−" : ""}
@@ -225,7 +226,7 @@ function SaleDetail({ id }: { id: string }) {
               ))}
               {Number(receipt.sale.balance_due) > 0 && (
                 <tr>
-                  <td colSpan={3} className="num"><strong>Balance on credit</strong></td>
+                  <td colSpan={3} className="num"><strong>{tr("Balance on credit")}</strong></td>
                   <td className="num"><strong>{amount(receipt.sale.balance_due)}</strong></td>
                 </tr>
               )}
@@ -233,25 +234,27 @@ function SaleDetail({ id }: { id: string }) {
           </table>
         </div>
         <p className="centre muted" style={{ fontSize: "0.82rem", marginBottom: 0 }}>
-          Thank you for your business.
+          {tr("Thank you for your business.")}
         </p>
       </div>
 
       {sale.gross_profit !== undefined && sale.gross_profit !== null && (
         <div className="card no-print">
-          <div className="card-title">For the books</div>
+          <div className="card-title">{tr("For the books")}</div>
           <div className="grid">
             <div className="stat">
-              <div className="label">Cost of goods</div>
+              <div className="label">{tr("Cost of goods")}</div>
               <div className="value">{money(costKept, currency)}</div>
               {returnedCost > 0 && (
-                <div className="note">{money(returnedCost, currency)} of it came back</div>
+                <div className="note">
+                  {tr("{amount} of it came back", { amount: money(returnedCost, currency) })}
+                </div>
               )}
             </div>
             <div className="stat">
-              <div className="label">Gross profit</div>
+              <div className="label">{tr("Gross profit")}</div>
               <div className="value">{money(sale.gross_profit, currency)}</div>
-              <div className="note">Sale-time cost snapshots, excluding tax</div>
+              <div className="note">{tr("Sale-time cost snapshots, excluding tax")}</div>
             </div>
           </div>
         </div>
@@ -290,7 +293,7 @@ function TakeGoodsBack({
     api
       .returnableLines(saleId)
       .then((result) => setLines(result.lines.filter((line) => Number(line.quantity_returnable) > 0)))
-      .catch((cause) => setError(describeError(cause, "Could not load this sale's lines")));
+      .catch((cause) => setError(describeError(cause, tr("Could not load this sale's lines"))));
   }, [saleId]);
 
   // Only what somebody typed, and never more than the line can give back.
@@ -317,7 +320,7 @@ function TakeGoodsBack({
       setIdempotencyKey(crypto.randomUUID());
       onDone();
     } catch (cause) {
-      setError(describeError(cause, "Could not record the return"));
+      setError(describeError(cause, tr("Could not record the return")));
     } finally {
       setBusy(false);
     }
@@ -326,10 +329,10 @@ function TakeGoodsBack({
   if (lines !== null && lines.length === 0) {
     return (
       <div className="card">
-        <div className="card-title">Take goods back</div>
-        <Alert kind="warn">Every line of this sale has already come back.</Alert>
+        <div className="card-title">{tr("Take goods back")}</div>
+        <Alert kind="warn">{tr("Every line of this sale has already come back.")}</Alert>
         <button type="button" className="secondary" onClick={onCancel}>
-          Close
+          {tr("Close")}
         </button>
       </div>
     );
@@ -337,25 +340,23 @@ function TakeGoodsBack({
 
   return (
     <form className="card" onSubmit={submit}>
-      <div className="card-title">Take goods back</div>
+      <div className="card-title">{tr("Take goods back")}</div>
       <p className="muted" style={{ marginTop: 0, fontSize: "0.9rem" }}>
-        Enter how many of each are coming back. Anything not fit to sell again still comes back on
-        the ledger and is then written off, so the loss has a reason. A customer who still owes on
-        this sale has the value taken off what they owe before any cash is handed over.
+        {tr("Enter how many of each are coming back. Anything not fit to sell again still comes back on the ledger and is then written off, so the loss has a reason. A customer who still owes on this sale has the value taken off what they owe before any cash is handed over.")}
       </p>
       <Alert>{error}</Alert>
       {lines === null ? (
-        <p className="muted">Loading…</p>
+        <p className="muted">{tr("Loading…")}</p>
       ) : (
         <div className="table-wrap">
           <table>
             <thead>
               <tr>
-                <th>Item</th>
-                <th className="num">Sold</th>
-                <th className="num">Already back</th>
-                <th className="num">Coming back</th>
-                <th>Fit to sell again</th>
+                <th>{tr("Item")}</th>
+                <th className="num">{tr("Sold|quantity")}</th>
+                <th className="num">{tr("Already back")}</th>
+                <th className="num">{tr("Coming back")}</th>
+                <th>{tr("Fit to sell again")}</th>
               </tr>
             </thead>
             <tbody>
@@ -364,7 +365,7 @@ function TakeGoodsBack({
                   <td>
                     {line.description}
                     <div className="muted" style={{ fontSize: "0.8rem" }}>
-                      {amount(line.unit_price)} each
+                      {tr("{amount} each", { amount: amount(line.unit_price) })}
                     </div>
                   </td>
                   <td className="num muted">{quantity(line.quantity_sold)}</td>
@@ -373,7 +374,7 @@ function TakeGoodsBack({
                     <input
                       style={{ width: 90, textAlign: "right" }}
                       inputMode="decimal"
-                      aria-label={`Quantity of ${line.description} coming back`}
+                      aria-label={tr("How many {product} are coming back", { product: line.description })}
                       placeholder="0"
                       value={coming[line.sale_line_id] ?? ""}
                       onChange={(e) =>
@@ -393,11 +394,11 @@ function TakeGoodsBack({
                         }))
                       }
                     >
-                      All
+                      {tr("All")}
                     </button>
                     {over(line) && (
                       <div className="muted" style={{ fontSize: "0.8rem", color: "var(--danger)" }}>
-                        Only {quantity(line.quantity_returnable)} can come back
+                        {tr("Only {quantity} can come back", { quantity: quantity(line.quantity_returnable) })}
                       </div>
                     )}
                   </td>
@@ -408,7 +409,7 @@ function TakeGoodsBack({
                     <label className="toggle" style={{ padding: 0 }}>
                       <input
                         type="checkbox"
-                        aria-label={`${line.description} is fit to sell again`}
+                        aria-label={tr("{product} can be sold again", { product: line.description })}
                         checked={restock[line.sale_line_id] ?? true}
                         disabled={!(Number(coming[line.sale_line_id] ?? 0) > 0)}
                         onChange={(e) =>
@@ -416,7 +417,7 @@ function TakeGoodsBack({
                         }
                       />
                       <span className="muted nowrap" style={{ fontSize: "0.82rem" }}>
-                        {restock[line.sale_line_id] ?? true ? "back on the shelf" : "written off"}
+                        {restock[line.sale_line_id] ?? true ? tr("back on the shelf") : tr("written off")}
                       </span>
                     </label>
                   </td>
@@ -426,21 +427,21 @@ function TakeGoodsBack({
           </table>
         </div>
       )}
-      <Field label="Why it is coming back" hint="the customer and the audit trail both see this">
-        <input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="e.g. wrong size" />
+      <Field label={tr("Why it is coming back")} hint={tr("the customer and the audit trail both see this")}>
+        <input value={reason} onChange={(e) => setReason(e.target.value)} placeholder={tr("e.g. wrong size")} />
       </Field>
       <div className="row">
         <button type="submit" disabled={busy || !ready}>
           {busy
-            ? "Saving…"
+            ? tr("Saving…")
             : chosen.length === 0
-              ? "Enter what is coming back"
+              ? tr("Enter what is coming back")
               : reason.trim().length < 3
-                ? "Say why it is coming back"
-                : `Take back ${chosen.length} line${chosen.length === 1 ? "" : "s"}`}
+                ? tr("Say why it is coming back")
+                : countOf(chosen.length, "Take back 1 line", "Take back {count} lines")}
         </button>
         <button type="button" className="secondary" onClick={onCancel}>
-          Cancel
+          {tr("Cancel")}
         </button>
       </div>
     </form>
@@ -470,7 +471,7 @@ function VoidSale({
       await api.voidSale(saleId, reason.trim());
       onDone();
     } catch (cause) {
-      setError(describeError(cause, "Could not void the sale"));
+      setError(describeError(cause, tr("Could not void the sale")));
     } finally {
       setBusy(false);
     }
@@ -478,26 +479,25 @@ function VoidSale({
 
   return (
     <form className="card" onSubmit={submit}>
-      <div className="card-title">Void this sale</div>
+      <div className="card-title">{tr("Void this sale")}</div>
       <p className="muted" style={{ marginTop: 0, fontSize: "0.9rem" }}>
-        The whole sale is reversed: the goods go back on the shelf and the sale is kept as a
-        record. Nothing is deleted. To take back only part of it, use Take goods back instead.
+        {tr("The whole sale is reversed: the goods go back on the shelf and the sale is kept as a record. Nothing is deleted. To take back only part of it, use Take goods back instead.")}
       </p>
       <Alert>{error}</Alert>
-      <Field label="Why">
+      <Field label={tr("Why")}>
         <input
           value={reason}
           onChange={(e) => setReason(e.target.value)}
-          placeholder="e.g. rung up twice"
+          placeholder={tr("e.g. rung up twice")}
           autoFocus
         />
       </Field>
       <div className="row">
         <button type="submit" disabled={busy || reason.trim().length < 3}>
-          {busy ? "Voiding…" : "Void the sale"}
+          {busy ? tr("Voiding…") : tr("Void the sale")}
         </button>
         <button type="button" className="secondary" onClick={onCancel}>
-          Cancel
+          {tr("Cancel")}
         </button>
       </div>
     </form>
@@ -508,17 +508,17 @@ function VoidSale({
 function CameBack({ sale }: { sale: Sale }) {
   return (
     <div className="card">
-      <div className="card-title">Came back</div>
+      <div className="card-title">{tr("Came back")}</div>
       <div className="table-wrap">
         <table>
           <thead>
             <tr>
-              <th>Return</th>
-              <th>When</th>
-              <th>Items</th>
-              <th>Why</th>
-              <th className="num">Value</th>
-              <th className="num">Given back</th>
+              <th>{tr("Return")}</th>
+              <th>{tr("When")}</th>
+              <th>{tr("Items")}</th>
+              <th>{tr("Why")}</th>
+              <th className="num">{tr("Value")}</th>
+              <th className="num">{tr("Given back")}</th>
             </tr>
           </thead>
           <tbody>
@@ -532,7 +532,7 @@ function CameBack({ sale }: { sale: Sale }) {
                       {line.description} × {quantity(line.quantity)}
                       {!line.restock && (
                         <span className="badge warn" style={{ marginLeft: 6 }}>
-                          written off
+                          {tr("written off")}
                         </span>
                       )}
                     </div>
@@ -544,10 +544,12 @@ function CameBack({ sale }: { sale: Sale }) {
                   {/* Money handed over and value taken off a balance are not
                       the same thing, and a shop needs to tell them apart. */}
                   {Number(item.refunded_amount) > 0 && (
-                    <div>{amount(item.refunded_amount)} refunded</div>
+                    <div>{tr("{amount} refunded", { amount: amount(item.refunded_amount) })}</div>
                   )}
                   {Number(item.credited_amount) > 0 && (
-                    <div className="muted">{amount(item.credited_amount)} off what was owed</div>
+                    <div className="muted">
+                      {tr("{amount} off what was owed", { amount: amount(item.credited_amount) })}
+                    </div>
                   )}
                   {Number(item.refunded_amount) === 0 && Number(item.credited_amount) === 0 && (
                     <span className="muted">—</span>

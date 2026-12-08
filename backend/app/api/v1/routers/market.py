@@ -14,8 +14,9 @@ from decimal import Decimal
 from fastapi import APIRouter, Depends, Query, Request, status
 
 from app.core.config import settings
-from app.core.deps import DbSession, client_ip, limit_public_requests
+from app.core.deps import DbSession, Language, client_ip, limit_public_requests
 from app.core.errors import ValidationError
+from app.core.language import say
 from app.core.wording import count_of
 from app.schemas.operations import MarketplaceRequestIn
 from app.services import marketplace, platform_settings
@@ -107,7 +108,7 @@ def related_products(product_id: uuid.UUID, db: DbSession) -> dict:
     dependencies=[Depends(limit_public_requests)],
 )
 def submit_request(
-    payload: MarketplaceRequestIn, db: DbSession, request: Request
+    payload: MarketplaceRequestIn, db: DbSession, request: Request, language: Language
 ) -> dict:
     """One basket spanning shops becomes one request each shop answers.
 
@@ -139,9 +140,10 @@ def submit_request(
         "token": result.request.share_token,
         "url": marketplace_request_url(result.request.share_token),
         "shop_count": len(result.quotations),
-        "message": (
+        "message": say(
             f"Sent to {count_of(len(result.quotations), 'shop')}. "
-            "Keep this link to see their prices as they answer."
+            "Keep this link to see their prices as they answer.",
+            language,
         ),
     }
 

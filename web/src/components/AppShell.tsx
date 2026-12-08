@@ -10,7 +10,10 @@ import { BrandLockup } from "@/components/Brand";
 import { NavIcon, type NavIconName } from "@/components/NavIcons";
 import { getAdminToken } from "@/lib/admin";
 import { api } from "@/lib/api";
+import { roleName } from "@/lib/format";
+import { LanguageSwitch } from "@/components/LanguageSwitch";
 import { useSession } from "@/lib/session";
+import { english, tr } from "@/lib/i18n";
 
 /**
  * Kept short on purpose, and in the order the PRD suggests for the web:
@@ -24,13 +27,13 @@ import { useSession } from "@/lib/session";
  * thing to aim a thumb at.
  */
 const NAV = [
-  { href: "/", label: "Home", permission: null, icon: "home", phone: true },
-  { href: "/sales", label: "Sales", permission: "sale:view", icon: "sales", phone: true },
-  { href: "/products", label: "Products", permission: "product:view", icon: "products", phone: false },
-  { href: "/stock", label: "Stock", permission: "stock:view", icon: "stock", phone: true },
-  { href: "/shop", label: "Shop", permission: "shop:view", icon: "shop", phone: true },
-  { href: "/reports", label: "Reports", permission: "report:sales", icon: "reports", phone: false },
-  { href: "/more", label: "More", permission: null, icon: "more", phone: true },
+  { href: "/", label: english("Home"), permission: null, icon: "home", phone: true },
+  { href: "/sales", label: english("Sales"), permission: "sale:view", icon: "sales", phone: true },
+  { href: "/products", label: english("Products"), permission: "product:view", icon: "products", phone: false },
+  { href: "/stock", label: english("Stock"), permission: "stock:view", icon: "stock", phone: true },
+  { href: "/shop", label: english("Shop"), permission: "shop:view", icon: "shop", phone: true },
+  { href: "/reports", label: english("Reports"), permission: "report:sales", icon: "reports", phone: false },
+  { href: "/more", label: english("More"), permission: null, icon: "more", phone: true },
 ] as const;
 
 /** Routes reached from More, so the More tab stays highlighted while on them. */
@@ -41,14 +44,14 @@ const MORE_ROUTES = ["/more", "/credit", "/contacts", "/notifications", "/settin
  * so Credit and Customers are a click away rather than behind More.
  */
 const SIDE: { href: string; label: string; icon: NavIconName; can: string[] }[] = [
-  { href: "/", label: "Home", icon: "home", can: [] },
-  { href: "/sales", label: "Sales", icon: "sales", can: ["sale:view"] },
-  { href: "/products", label: "Products", icon: "products", can: ["product:view"] },
-  { href: "/stock", label: "Stock", icon: "stock", can: ["stock:view"] },
-  { href: "/shop", label: "Online shop", icon: "shop", can: ["shop:view"] },
-  { href: "/contacts", label: "Customers & suppliers", icon: "customers", can: ["customer:view", "supplier:view"] },
-  { href: "/credit", label: "Credit", icon: "credit", can: ["credit:view"] },
-  { href: "/reports", label: "Reports", icon: "reports", can: ["report:sales"] },
+  { href: "/", label: english("Home"), icon: "home", can: [] },
+  { href: "/sales", label: english("Sales"), icon: "sales", can: ["sale:view"] },
+  { href: "/products", label: english("Products"), icon: "products", can: ["product:view"] },
+  { href: "/stock", label: english("Stock"), icon: "stock", can: ["stock:view"] },
+  { href: "/shop", label: english("Online shop"), icon: "shop", can: ["shop:view"] },
+  { href: "/contacts", label: english("Customers & suppliers"), icon: "customers", can: ["customer:view", "supplier:view"] },
+  { href: "/credit", label: english("Credit"), icon: "credit", can: ["credit:view"] },
+  { href: "/reports", label: english("Reports"), icon: "reports", can: ["report:sales"] },
 ];
 
 export function AppShell({ children }: { children: ReactNode }) {
@@ -102,7 +105,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     return (
       <div className="shell">
         <main>
-          <p className="muted">Loading…</p>
+          <p className="muted">{tr("Loading…")}</p>
         </main>
       </div>
     );
@@ -123,7 +126,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   return (
     <div className="shell has-tabbar has-sidebar">
       <aside className="sidebar">
-        <Link href="/" className="side-brand" aria-label="ሱቄ (Suqe) — Home">
+        <Link href="/" className="side-brand" aria-label={tr("ሱቄ (Suqe) — Home")}>
           <BrandLockup size={36} />
         </Link>
         {can("sale:create") && (
@@ -133,10 +136,10 @@ export function AppShell({ children }: { children: ReactNode }) {
             aria-current={pathname === "/sales/new" ? "page" : undefined}
           >
             <NavIcon name="plus" />
-            <span>New sale</span>
+            <span>{tr("New sale")}</span>
           </Link>
         )}
-        <nav className="side-nav" aria-label="Sections">
+        <nav className="side-nav" aria-label={tr("Sections")}>
           {sideItems.map((item) => (
             <Link
               key={item.href}
@@ -144,22 +147,25 @@ export function AppShell({ children }: { children: ReactNode }) {
               aria-current={onPage(item.href) && pathname !== "/sales/new" ? "page" : undefined}
             >
               <NavIcon name={item.icon} />
-              <span>{item.label}</span>
+              <span>{tr(item.label)}</span>
             </Link>
           ))}
           <div className="side-rule" role="separator" />
           <Link href="/notifications" aria-current={onPage("/notifications") ? "page" : undefined}>
             <NavIcon name="bell" />
-            <span>Notifications</span>
+            <span>{tr("Notifications")}</span>
             {unread > 0 && <span className="side-count">{unread > 99 ? "99+" : unread}</span>}
           </Link>
           {can("business:view") && (
             <Link href="/settings" aria-current={onPage("/settings") ? "page" : undefined}>
               <NavIcon name="settings" />
-              <span>Settings</span>
+              <span>{tr("Settings")}</span>
             </Link>
           )}
         </nav>
+        <div className="side-foot">
+          <LanguageSwitch />
+        </div>
       </aside>
 
       <div className="shell-main">
@@ -171,30 +177,30 @@ export function AppShell({ children }: { children: ReactNode }) {
             <Link
               href="/notifications"
               className="bell"
-              aria-label={unread ? `${unread} unread notifications` : "Notifications"}
+              aria-label={unread ? tr("{count} unread notifications", { count: unread }) : tr("Notifications")}
             >
               <span aria-hidden>🔔</span>
               {unread > 0 && <span className="bell-count">{unread > 99 ? "99+" : unread}</span>}
             </Link>
             {isOperator && (
               <Link href="/admin" className="btn secondary console-link">
-                Console
+                {tr("Console")}
               </Link>
             )}
             <div className="who">
               {session.user.full_name}
               <br />
               <span className="muted">
-                {session.is_support ? "support (read-only)" : session.role.replace("_", " ")}
+                {session.is_support ? tr("support (read-only)") : roleName(session.role)}
               </span>
             </div>
             <button type="button" className="secondary" onClick={signOut}>
-              Sign out
+              {tr("Sign out")}
             </button>
           </div>
         </header>
 
-        <nav className="nav tabbar" aria-label="Primary">
+        <nav className="nav tabbar" aria-label={tr("Primary")}>
           {items.map((item) => (
             <Link
               key={item.href}
@@ -203,7 +209,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               aria-current={isCurrent(item.href) ? "page" : undefined}
             >
               <NavIcon name={item.icon} />
-              <span>{item.label}</span>
+              <span>{tr(item.label)}</span>
             </Link>
           ))}
         </nav>
@@ -211,8 +217,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         {session.is_support && (
           <div style={{ padding: "0 var(--gutter)", marginTop: 12 }}>
             <div className="alert warn" role="status">
-              Platform support session: you can look at this business but not change anything.
-              The access is recorded in the business&apos;s audit log.
+              {tr("Platform support session: you can look at this business but not change anything. The access is recorded in the business's audit log.")}
             </div>
           </div>
         )}
@@ -221,7 +226,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           <div style={{ padding: "0 var(--gutter)", marginTop: 12 }}>
             <div className="alert warn" role="status">
               {session.subscription.message ??
-                "This account is read-only. Your data is safe — subscribe to record new transactions."}
+                tr("This account is read-only. Your data is safe — subscribe to record new transactions.")}
             </div>
           </div>
         )}

@@ -15,10 +15,11 @@ import { useCallback, useEffect, useState } from "react";
 
 import { MarketShell } from "@/components/Market";
 import { Alert, Empty } from "@/components/ui";
-import { money } from "@/lib/format";
+import { money, shortDate } from "@/lib/format";
 import { describeError } from "@/lib/session";
 import { marketApi, requestStatusLabel, type MarketRequestView } from "@/lib/market";
 import { proformaLabel, proformaTone } from "@/lib/storefront";
+import { countOf, tr, trRich } from "@/lib/i18n";
 
 export default function MarketRequestPage() {
   const params = useParams<{ token: string }>();
@@ -45,7 +46,7 @@ export default function MarketRequestPage() {
   }, [load]);
 
   async function withdraw() {
-    if (!window.confirm("Withdraw this request? Shops that have not answered will be told.")) {
+    if (!window.confirm(tr("Withdraw this request? Shops that have not answered will be told."))) {
       return;
     }
     setBusy(true);
@@ -61,7 +62,7 @@ export default function MarketRequestPage() {
   if (loading) {
     return (
       <MarketShell basketCount={0} shopCount={0} basketTotal={null} showBar={false}>
-        <p className="muted">Loading your request…</p>
+        <p className="muted">{tr("Loading your request…")}</p>
       </MarketShell>
     );
   }
@@ -70,9 +71,11 @@ export default function MarketRequestPage() {
     return (
       <MarketShell basketCount={0} shopCount={0} basketTotal={null} showBar={false}>
         {error ? <Alert>{error}</Alert> : null}
-        <Empty title="This link is not valid">
+        <Empty title={tr("This link is not valid")}>
           <p className="muted">
-            Check the link, or <Link href="/market">start a new request</Link>.
+            {trRich("Check the link, or {start}.", {
+              start: <Link href="/market">{tr("start a new request")}</Link>,
+            })}
           </p>
         </Empty>
       </MarketShell>
@@ -85,23 +88,23 @@ export default function MarketRequestPage() {
   return (
     <MarketShell basketCount={0} shopCount={0} basketTotal={null} showBar={false}>
       <nav className="crumbs">
-        <Link href="/market">Marketplace</Link>
+        <Link href="/market">{tr("Marketplace")}</Link>
         {" / "}
         <span>{view.reference}</span>
       </nav>
 
-      <h1>Request {view.reference}</h1>
+      <h1>{tr("Request {reference}", { reference: view.reference })}</h1>
       <p className="muted">
-        {requestStatusLabel(view.status)} · {view.answered_count} of {view.shop_count}{" "}
-        shop{view.shop_count === 1 ? "" : "s"} answered
+        {requestStatusLabel(view.status)} ·{" "}
+        {tr("{answered} of {count} shops answered", { answered: view.answered_count, count: view.shop_count })}
       </p>
 
       {error ? <Alert>{error}</Alert> : null}
 
       {view.status === "open" && waiting > 0 ? (
         <Alert kind="warn">
-          {waiting} shop{waiting === 1 ? " has" : "s have"} not replied yet. Keep
-          this link — it updates as they answer. Nothing has been ordered.
+          {countOf(waiting, "1 shop has not replied yet.", "{count} shops have not replied yet.")}{" "}
+          {tr("Keep this link. It changes as they answer. Nothing has been ordered.")}
         </Alert>
       ) : null}
 
@@ -113,7 +116,7 @@ export default function MarketRequestPage() {
                 <strong>{row.shop}</strong>
                 <span className="muted small">
                   {" "}
-                  · {row.item_count} item{row.item_count === 1 ? "" : "s"} · {row.number}
+                  · {countOf(row.item_count, "1 item", "{count} items")} · {row.number}
                 </span>
               </div>
               <span className={`badge ${proformaTone(row.status)}`}>
@@ -124,21 +127,23 @@ export default function MarketRequestPage() {
             <div className="request-shop-body">
               {row.answered && row.total_amount ? (
                 <p className="price">
-                  {money(row.total_amount)}
-                  <span className="muted small"> {row.currency}</span>
+                  {money(row.total_amount, row.currency)}
                   {row.valid_until ? (
-                    <span className="muted small"> · valid until {row.valid_until}</span>
+                    <span className="muted small">
+                      {" "}
+                      · {tr("valid until {date}", { date: shortDate(row.valid_until) })}
+                    </span>
                   ) : null}
                 </p>
               ) : row.status === "requested" ? (
-                <p className="muted">Waiting for this shop to price it.</p>
+                <p className="muted">{tr("Waiting for this shop to price it.")}</p>
               ) : (
-                <p className="muted">No price from this shop.</p>
+                <p className="muted">{tr("No price from this shop.")}</p>
               )}
 
               {row.token ? (
                 <Link href={`/q/${row.token}`} className="btn">
-                  {row.status === "sent" ? "See and accept" : "Open proforma"}
+                  {row.status === "sent" ? tr("See and accept") : tr("Open proforma")}
                 </Link>
               ) : null}
             </div>
@@ -148,15 +153,15 @@ export default function MarketRequestPage() {
 
       {view.delivery_location || view.message ? (
         <section className="request-details">
-          <h2>What you told them</h2>
+          <h2>{tr("What you told them")}</h2>
           {view.delivery_location ? (
             <p>
-              <span className="muted">Deliver to:</span> {view.delivery_location}
+              <span className="muted">{tr("Deliver to:")}</span> {view.delivery_location}
             </p>
           ) : null}
           {view.message ? (
             <p>
-              <span className="muted">Note:</span> {view.message}
+              <span className="muted">{tr("Note:")}</span> {view.message}
             </p>
           ) : null}
         </section>
@@ -164,14 +169,12 @@ export default function MarketRequestPage() {
 
       {canWithdraw ? (
         <button type="button" className="btn secondary" onClick={withdraw} disabled={busy}>
-          {busy ? "Withdrawing…" : "Withdraw this request"}
+          {busy ? tr("Withdrawing…") : tr("Withdraw this request")}
         </button>
       ) : null}
 
       <p className="disclaimer">
-        This is a request for prices, not an order. Nothing is reserved, and no
-        stock moves until you accept a shop&apos;s quotation and they confirm
-        the sale.
+        {tr("This is a request for prices, not an order. Nothing is reserved, and no stock moves until you accept a shop's quotation and they confirm the sale.")}
       </p>
     </MarketShell>
   );

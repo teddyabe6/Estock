@@ -7,6 +7,7 @@ import { useState } from "react";
 import { api, setToken } from "@/lib/api";
 import { useSession } from "@/lib/session";
 import { Alert, Field } from "@/components/ui";
+import { tr, trRich } from "@/lib/i18n";
 
 /**
  * Registration collects only what is needed to start: the business, the owner,
@@ -34,7 +35,7 @@ export default function RegisterPage() {
   async function onSubmit(event: React.FormEvent) {
     event.preventDefault();
     if (!form.phone.trim() && !form.email.trim()) {
-      setError("Give a phone number or an email to sign in with");
+      setError(tr("Give a phone number or an email to sign in with"));
       return;
     }
     setBusy(true);
@@ -49,7 +50,7 @@ export default function RegisterPage() {
       await refresh();
       router.replace("/");
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Could not create the account");
+      setError(cause instanceof Error ? cause.message : tr("Could not create the account"));
     } finally {
       setBusy(false);
     }
@@ -58,22 +59,21 @@ export default function RegisterPage() {
   return (
     <div className="auth">
       <div className="card">
-        <h1>Create your business</h1>
+        <h1>{tr("Create your business")}</h1>
         <p className="sub">
-          Takes a minute. Your first branch is set up for you — you can rename it
-          and add more later.
+          {tr("Takes a minute. Your first branch is set up for you — you can rename it and add more later.")}
         </p>
 
         <Alert>{error}</Alert>
 
         <form onSubmit={onSubmit}>
-          <Field label="Business name">
+          <Field label={tr("Business name")}>
             <input value={form.business_name} onChange={update("business_name")} required />
           </Field>
-          <Field label="Your name">
+          <Field label={tr("Your name")}>
             <input value={form.full_name} onChange={update("full_name")} required />
           </Field>
-          <Field label="Phone number" hint="you can sign in with it">
+          <Field label={tr("Phone number")} hint={tr("you can sign in with it")}>
             <input
               value={form.phone}
               onChange={update("phone")}
@@ -82,7 +82,7 @@ export default function RegisterPage() {
               autoComplete="tel"
             />
           </Field>
-          <Field label="Email" hint="optional if you gave a phone number">
+          <Field label={tr("Email")} hint={tr("optional if you gave a phone number")}>
             <input
               type="email"
               value={form.email}
@@ -90,7 +90,7 @@ export default function RegisterPage() {
               autoComplete="email"
             />
           </Field>
-          <Field label="Password" hint="at least 8 characters">
+          <Field label={tr("Password")} hint={tr("at least 8 characters")}>
             <input
               type="password"
               value={form.password}
@@ -101,12 +101,14 @@ export default function RegisterPage() {
             />
           </Field>
           <button type="submit" disabled={busy} style={{ width: "100%" }}>
-            {busy ? "Creating…" : "Create business"}
+            {busy ? tr("Creating…") : tr("Create business")}
           </button>
         </form>
 
         <p className="sub" style={{ marginTop: 16, marginBottom: 0 }}>
-          Already registered? <Link href="/sign-in">Sign in</Link>
+          {trRich("Already registered? {link}", {
+            link: <Link href="/sign-in">{tr("Sign in")}</Link>,
+          })}
         </p>
       </div>
     </div>

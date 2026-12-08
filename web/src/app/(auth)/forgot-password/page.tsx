@@ -6,6 +6,7 @@ import { useState } from "react";
 import { Alert, Field } from "@/components/ui";
 import { api } from "@/lib/api";
 import { describeError } from "@/lib/session";
+import { tr } from "@/lib/i18n";
 
 /** Account recovery, step one (PRD 20). The reply never reveals whether an address exists. */
 export default function ForgotPasswordPage() {
@@ -22,7 +23,7 @@ export default function ForgotPasswordPage() {
       const result = await api.requestPasswordReset(email);
       setDone(`${result.message} ${result.detail ?? ""}`.trim());
     } catch (cause) {
-      setError(describeError(cause, "Could not send the reset link"));
+      setError(describeError(cause, tr("Could not send the reset link")));
     } finally {
       setBusy(false);
     }
@@ -31,14 +32,14 @@ export default function ForgotPasswordPage() {
   return (
     <div className="auth">
       <div className="card">
-        <h1>Forgot your password?</h1>
-        <p className="sub">Enter your email and we will send a link to choose a new one.</p>
+        <h1>{tr("Forgot your password?")}</h1>
+        <p className="sub">{tr("Enter your email and we will send a link to choose a new one.")}</p>
         <Alert>{error}</Alert>
         {done ? (
           <Alert kind="ok">{done}</Alert>
         ) : (
           <form onSubmit={onSubmit}>
-            <Field label="Email">
+            <Field label={tr("Email")}>
               <input
                 type="email"
                 value={email}
@@ -48,17 +49,15 @@ export default function ForgotPasswordPage() {
               />
             </Field>
             <button type="submit" disabled={busy} style={{ width: "100%" }}>
-              {busy ? "Sending…" : "Send reset link"}
+              {busy ? tr("Sending…") : tr("Send reset link")}
             </button>
           </form>
         )}
         <p className="sub" style={{ marginTop: 16 }}>
-          No email on your account? If you work in a shop, ask the owner for a code and
-          type it into the Suqe app under “I have a code”. If you are the owner, call
-          Suqe support and they will give you one.
+          {tr("No email on your account? If you work in a shop, ask the owner for a code and type it into the Suqe app under “I have a code”. If you are the owner, call Suqe support and they will give you one.")}
         </p>
         <p className="sub" style={{ marginBottom: 0 }}>
-          <Link href="/sign-in">Back to sign in</Link>
+          <Link href="/sign-in">{tr("Back to sign in")}</Link>
         </p>
       </div>
     </div>

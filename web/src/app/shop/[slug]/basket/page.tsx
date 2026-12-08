@@ -11,8 +11,9 @@ import { use, useEffect, useState } from "react";
 
 import { ProductImage, Stepper, StorefrontShell } from "@/components/Storefront";
 import { Alert, Empty, Field } from "@/components/ui";
-import { money } from "@/lib/format";
+import { money, unitLabel } from "@/lib/format";
 import { shopApi, useBasket, useMyRequests, type Shop } from "@/lib/storefront";
+import { tr, trRich } from "@/lib/i18n";
 
 export default function BasketPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = use(params);
@@ -36,7 +37,7 @@ export default function BasketPage({ params }: { params: Promise<{ slug: string 
     shopApi
       .shop(slug)
       .then(setShop)
-      .catch((cause) => setError(cause instanceof Error ? cause.message : "Shop not found"));
+      .catch((cause) => setError(cause instanceof Error ? cause.message : tr("Shop not found")));
     try {
       const saved = window.localStorage.getItem("estock.visitor");
       if (saved) setForm((prev) => ({ ...prev, ...(JSON.parse(saved) as Partial<typeof form>) }));
@@ -72,20 +73,22 @@ export default function BasketPage({ params }: { params: Promise<{ slug: string 
       basket.clear();
       router.push(`/q/${result.token}?requested=1`);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Could not send your request");
+      setError(cause instanceof Error ? cause.message : tr("Could not send your request"));
       setBusy(false);
     }
   }
 
   return (
     <StorefrontShell slug={slug} shop={shop} basketCount={basket.count} basketTotal={basket.total} showBar={false}>
-      <h1 style={{ marginTop: 0 }}>Your basket</h1>
+      <h1 style={{ marginTop: 0 }}>{tr("Your basket")}</h1>
       <Alert>{error}</Alert>
 
       {basket.loaded && basket.lines.length === 0 ? (
-        <Empty title="Your basket is empty">
+        <Empty title={tr("Your basket is empty")}>
           <p>
-            <Link href={`/shop/${slug}`}>Browse the products</Link> and add what you need.
+            {trRich("{browse} and add what you need.", {
+              browse: <Link href={`/shop/${slug}`}>{tr("Browse the products")}</Link>,
+            })}
           </p>
         </Empty>
       ) : (
@@ -100,12 +103,12 @@ export default function BasketPage({ params }: { params: Promise<{ slug: string 
                     {line.variantName ? ` — ${line.variantName}` : ""}
                   </Link>
                   <div className="muted" style={{ fontSize: "0.85rem" }}>
-                    {line.price ? `${money(line.price, currency)} / ${line.unit}` : "Price on request"}
+                    {line.price ? `${money(line.price, currency)} / ${unitLabel(line.unit)}` : tr("Price on request")}
                   </div>
                   <div className="row" style={{ marginTop: 6 }}>
                     <Stepper value={line.quantity} onChange={(q) => basket.setQuantity(line.variantId, q)} />
                     <button type="button" className="link" onClick={() => basket.remove(line.variantId)}>
-                      Remove
+                      {tr("Remove")}
                     </button>
                   </div>
                 </div>
@@ -115,19 +118,19 @@ export default function BasketPage({ params }: { params: Promise<{ slug: string 
               </div>
             ))}
             <div className="totals">
-              <span className="muted">Estimated total, before delivery</span>
-              <strong>{basket.total !== null ? money(basket.total, currency) : "On request"}</strong>
+              <span className="muted">{tr("Estimated total, before delivery")}</span>
+              <strong>{basket.total !== null ? money(basket.total, currency) : tr("On request")}</strong>
             </div>
             <p className="muted" style={{ fontSize: "0.85rem", margin: "8px 0 0" }}>
-              The seller confirms prices, tax and delivery on the proforma. Nothing is paid or reserved yet.
+              {tr("The seller confirms prices, tax and delivery on the proforma. Nothing is paid or reserved yet.")}
             </p>
           </div>
 
           <form className="card" onSubmit={submit}>
-            <div className="card-title">Request a proforma</div>
+            <div className="card-title">{tr("Request a proforma")}</div>
             {shop?.checkout_note && <Alert kind="ok">{shop.checkout_note}</Alert>}
             <div className="grid">
-              <Field label="Your name">
+              <Field label={tr("Your name")}>
                 <input
                   value={form.contact_name}
                   onChange={(e) => setForm({ ...form, contact_name: e.target.value })}
@@ -135,7 +138,7 @@ export default function BasketPage({ params }: { params: Promise<{ slug: string 
                   autoComplete="name"
                 />
               </Field>
-              <Field label="Phone" hint="the seller confirms by phone">
+              <Field label={tr("Phone")} hint={tr("the seller confirms by phone")}>
                 <input
                   value={form.contact_phone}
                   onChange={(e) => setForm({ ...form, contact_phone: e.target.value })}
@@ -144,7 +147,7 @@ export default function BasketPage({ params }: { params: Promise<{ slug: string 
                   required
                 />
               </Field>
-              <Field label="Email" hint="optional, to receive the proforma">
+              <Field label={tr("Email")} hint={tr("optional, to receive the proforma")}>
                 <input
                   type="email"
                   value={form.contact_email}
@@ -152,31 +155,31 @@ export default function BasketPage({ params }: { params: Promise<{ slug: string 
                   autoComplete="email"
                 />
               </Field>
-              <Field label="Company" hint="optional">
+              <Field label={tr("Company")} hint={tr("optional")}>
                 <input value={form.company} onChange={(e) => setForm({ ...form, company: e.target.value })} />
               </Field>
-              <Field label="Delivery location" hint="optional">
+              <Field label={tr("Delivery location")} hint={tr("optional")}>
                 <input
                   value={form.delivery_location}
                   onChange={(e) => setForm({ ...form, delivery_location: e.target.value })}
-                  placeholder="e.g. Bole, near Edna Mall"
+                  placeholder={tr("e.g. Bole, near Edna Mall")}
                 />
               </Field>
             </div>
-            <Field label="Note to the seller" hint="optional">
+            <Field label={tr("Note to the seller")} hint={tr("optional")}>
               <textarea
                 rows={2}
                 value={form.message}
                 onChange={(e) => setForm({ ...form, message: e.target.value })}
-                placeholder="Delivery day, packaging, anything else"
+                placeholder={tr("Delivery day, packaging, anything else")}
               />
             </Field>
             <div className="row">
               <button type="submit" disabled={busy || basket.lines.length === 0}>
-                {busy ? "Sending…" : "Request proforma"}
+                {busy ? tr("Sending…") : tr("Request proforma")}
               </button>
               <Link href={`/shop/${slug}`} className="btn secondary">
-                Add more products
+                {tr("Add more products")}
               </Link>
             </div>
           </form>

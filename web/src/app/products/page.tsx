@@ -35,6 +35,7 @@ import {
 } from "@/lib/api";
 import { money, quantity } from "@/lib/format";
 import { describeError, useSession } from "@/lib/session";
+import { countOf, english, translated, tr } from "@/lib/i18n";
 
 const PAGE = 50;
 
@@ -44,13 +45,13 @@ const PAGE = 50;
  * products arrive together, which is all grouping is.
  */
 const ORDERS = [
-  { value: "name", label: "Name A–Z", sort: "name", direction: "asc" },
-  { value: "name-down", label: "Name Z–A", sort: "name", direction: "desc" },
-  { value: "dearest", label: "Dearest first", sort: "price", direction: "desc" },
-  { value: "cheapest", label: "Cheapest first", sort: "price", direction: "asc" },
-  { value: "most", label: "Most on hand", sort: "stock", direction: "desc" },
-  { value: "fewest", label: "Fewest on hand", sort: "stock", direction: "asc" },
-  { value: "category", label: "By category", sort: "category", direction: "asc" },
+  { value: "name", label: english("Name A–Z"), sort: "name", direction: "asc" },
+  { value: "name-down", label: english("Name Z–A"), sort: "name", direction: "desc" },
+  { value: "dearest", label: english("Dearest first"), sort: "price", direction: "desc" },
+  { value: "cheapest", label: english("Cheapest first"), sort: "price", direction: "asc" },
+  { value: "most", label: english("Most on hand"), sort: "stock", direction: "desc" },
+  { value: "fewest", label: english("Fewest on hand"), sort: "stock", direction: "asc" },
+  { value: "category", label: english("By category"), sort: "category", direction: "asc" },
 ] as const satisfies ReadonlyArray<{
   value: string;
   label: string;
@@ -60,15 +61,15 @@ const ORDERS = [
 
 /** Whether a product is on the shop's own storefront. */
 const ONLINE = [
-  { value: "", label: "On and off the shop" },
-  { value: "yes", label: "On the shop" },
-  { value: "no", label: "Not on the shop" },
+  { value: "", label: english("On and off the shop") },
+  { value: "yes", label: english("On the shop") },
+  { value: "no", label: english("Not on the shop") },
 ] as const;
 
 export default function ProductsPage() {
   return (
     <AppShell>
-      <Suspense fallback={<p className="muted">Loading…</p>}>
+      <Suspense fallback={<p className="muted">{tr("Loading…")}</p>}>
         <Products />
       </Suspense>
     </AppShell>
@@ -124,7 +125,7 @@ function Products() {
       setTotal(page.total);
       setError(null);
     } catch (cause) {
-      setError(describeError(cause, "Could not load products"));
+      setError(describeError(cause, tr("Could not load products")));
     } finally {
       setLoading(false);
     }
@@ -153,28 +154,28 @@ function Products() {
       const updated = await api.publishProduct(product.id, !product.is_published);
       setItems((all) => all.map((p) => (p.id === product.id ? updated : p)));
     } catch (cause) {
-      setError(describeError(cause, "Could not change online availability"));
+      setError(describeError(cause, tr("Could not change online availability")));
     }
   }
 
   return (
     <>
       <PageHead
-        title="Products"
-        subtitle={loading ? "Loading…" : `${total} product${total === 1 ? "" : "s"}`}
+        title={tr("Products")}
+        subtitle={loading ? tr("Loading…") : countOf(total, "1 product", "{count} products")}
         actions={
           manage ? (
             <>
               {can("product:import") && (
                 <button type="button" className="secondary" onClick={() => setImporting((v) => !v)}>
-                  {importing ? "Close import" : "Import spreadsheet"}
+                  {importing ? tr("Close import") : tr("Import spreadsheet")}
                 </button>
               )}
               <button type="button" className="secondary" onClick={() => setManagingCategories(true)}>
-                Categories
+                {tr("Categories")}
               </button>
               <button type="button" onClick={() => setAdding((value) => !value)}>
-                {adding ? "Cancel" : "Add product"}
+                {adding ? tr("Cancel") : tr("Add product")}
               </button>
             </>
           ) : null
@@ -227,48 +228,48 @@ function Products() {
           primary={
             <label className="field filter wide">
               <span>
-                Search <em className="hint">name, SKU or barcode</em>
+                {tr("Search")} <em className="hint">{tr("name, SKU or barcode")}</em>
               </span>
               <input
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="Start typing…"
+                placeholder={tr("Start typing…")}
               />
             </label>
           }
         >
           {categories.length > 0 && (
             <Picker
-              label="Category"
+              label={tr("Category")}
               value={categoryId}
               onChange={setCategoryId}
               options={[
-                { value: "", label: "Every category" },
+                { value: "", label: tr("Every category") },
                 ...categories.map((c) => ({ value: c.id, label: c.name })),
               ]}
             />
           )}
           {can("shop:view") && (
-            <Picker label="Online" value={online} onChange={setOnline} options={ONLINE} />
+            <Picker label={tr("Online")} value={online} onChange={setOnline} options={translated(ONLINE)} />
           )}
           <Picker
-            label="Shown"
+            label={tr("Shown")}
             value={archived ? "all" : "selling"}
             onChange={(value) => setArchived(value === "all")}
             options={[
-              { value: "selling", label: "Still selling" },
-              { value: "all", label: "Including archived" },
+              { value: "selling", label: tr("Still selling") },
+              { value: "all", label: tr("Including archived") },
             ]}
           />
-          <Picker label="Order" value={order} onChange={setOrder} options={ORDERS} />
+          <Picker label={tr("Order|sort")} value={order} onChange={setOrder} options={translated(ORDERS)} />
         </FilterBar>
 
         {items.length === 0 && !loading ? (
-          <Empty title={narrowed ? "Nothing matches that" : "No products yet"}>
+          <Empty title={narrowed ? tr("Nothing matches that") : tr("No products yet")}>
             <p>
               {narrowed
-                ? "Widen the filters, or clear the search."
-                : "Add your first product, or import a spreadsheet."}
+                ? tr("Widen the filters, or clear the search.")
+                : tr("Add your first product, or import a spreadsheet.")}
             </p>
           </Empty>
         ) : (
@@ -277,37 +278,37 @@ function Products() {
               <thead>
                 <tr>
                   <SortableHead
-                    label="Name"
+                    label={tr("Name")}
                     by="name"
                     sort={chosen.sort}
                     direction={chosen.direction}
                     onSort={headSort}
                   />
                   <SortableHead
-                    label="Category"
+                    label={tr("Category")}
                     by="category"
                     sort={chosen.sort}
                     direction={chosen.direction}
                     onSort={headSort}
                   />
                   <SortableHead
-                    label="Price"
+                    label={tr("Price")}
                     by="price"
                     className="num"
                     sort={chosen.sort}
                     direction={chosen.direction}
                     onSort={headSort}
                   />
-                  {showCost && <th className="num">Cost</th>}
+                  {showCost && <th className="num">{tr("Cost")}</th>}
                   <SortableHead
-                    label="On hand"
+                    label={tr("On hand")}
                     by="stock"
                     className="num"
                     sort={chosen.sort}
                     direction={chosen.direction}
                     onSort={headSort}
                   />
-                  <th>Status</th>
+                  <th>{tr("Status")}</th>
                   {(manage || can("shop:manage")) && <th />}
                 </tr>
               </thead>
@@ -318,7 +319,7 @@ function Products() {
                     chosen.sort === "category" &&
                     (index === 0 ||
                       items[index - 1].category_name !== product.category_name)
-                      ? (product.category_name ?? "No category")
+                      ? (product.category_name ?? tr("No category"))
                       : null;
                   return (
                     <Fragment key={product.id}>
@@ -343,7 +344,7 @@ function Products() {
                         {product.is_published && (
                           <>
                             {" "}
-                            <span className="badge ok">online</span>
+                            <span className="badge ok">{tr("online")}</span>
                           </>
                         )}
                         {/* Only worth saying once the archived ones are
@@ -351,7 +352,7 @@ function Products() {
                         {archived && product.is_active === false && (
                           <>
                             {" "}
-                            <span className="badge">archived</span>
+                            <span className="badge">{tr("archived")}</span>
                           </>
                         )}
                         {product.sku && (
@@ -374,14 +375,14 @@ function Products() {
                         {product.stock_status ? (
                           <Badge status={product.stock_status} />
                         ) : (
-                          <span className="muted">not stocked</span>
+                          <span className="muted">{tr("not stocked")}</span>
                         )}
                       </td>
                       {(manage || can("shop:manage")) && (
                         <td className="num nowrap">
                           {canWrite && can("shop:manage") && (
                             <button type="button" className="link" onClick={() => void togglePublish(product)}>
-                              {product.is_published ? "Take offline" : "Publish online"}
+                              {product.is_published ? tr("Take offline") : tr("Publish online")}
                             </button>
                           )}
                         </td>
@@ -400,7 +401,7 @@ function Products() {
           limit={PAGE}
           offset={offset}
           onOffset={setOffset}
-          noun="products"
+          noun={tr("products|count")}
         />
       </div>
 
@@ -440,7 +441,7 @@ function CategoriesDrawer({ onClose, onChanged }: { onClose: () => void; onChang
       setNames(Object.fromEntries(all.map((category) => [category.id, category.name])));
       setError(null);
     } catch (cause) {
-      setError(describeError(cause, "Could not load the categories"));
+      setError(describeError(cause, tr("Could not load the categories")));
     }
   }, []);
 
@@ -465,28 +466,29 @@ function CategoriesDrawer({ onClose, onChanged }: { onClose: () => void; onChang
     const count = category.product_count ?? 0;
     const sure = window.confirm(
       count === 0
-        ? `Remove "${category.name}"? No product is in it.`
-        : `Remove "${category.name}"? Its ${count} product${count === 1 ? "" : "s"} stay, with no category.`,
+        ? tr("Remove “{name}”? No product is in it.", { name: category.name })
+        : count === 1
+          ? tr("Remove “{name}”? Its 1 product stays, with no category.", { name: category.name })
+          : tr("Remove “{name}”? Its {count} products stay, with no category.", { name: category.name, count }),
     );
-    if (sure) void run(() => api.removeCategory(category.id), "Could not remove the category");
+    if (sure) void run(() => api.removeCategory(category.id), tr("Could not remove the category"));
   }
 
   return (
-    <Drawer title="Categories" onClose={onClose}>
+    <Drawer title={tr("Categories")} onClose={onClose}>
       <p className="muted">
-        Categories group your goods, like drinks or clothes, so lists can show one kind at a time.
-        Rename them, remove them, or add your own.
+        {tr("Categories group your goods, like drinks or clothes, so lists can show one kind at a time. Rename them, remove them, or add your own.")}
       </p>
       <Alert>{error}</Alert>
       {items.length === 0 ? (
-        <Empty title="No categories yet" />
+        <Empty title={tr("No categories yet")} />
       ) : (
         <div className="table-wrap">
           <table>
             <thead>
               <tr>
-                <th>Name</th>
-                <th className="num">Products</th>
+                <th>{tr("Name")}</th>
+                <th className="num">{tr("Products")}</th>
                 <th />
               </tr>
             </thead>
@@ -498,7 +500,7 @@ function CategoriesDrawer({ onClose, onChanged }: { onClose: () => void; onChang
                   <tr key={category.id}>
                     <td>
                       <input
-                        aria-label={`Name of ${category.name}`}
+                        aria-label={tr("Name of {category}", { category: category.name })}
                         value={names[category.id] ?? ""}
                         onChange={(e) => setNames((all) => ({ ...all, [category.id]: e.target.value }))}
                       />
@@ -511,14 +513,14 @@ function CategoriesDrawer({ onClose, onChanged }: { onClose: () => void; onChang
                           className="link"
                           disabled={busy}
                           onClick={() =>
-                            void run(() => api.renameCategory(category.id, typed), "Could not rename the category")
+                            void run(() => api.renameCategory(category.id, typed), tr("Could not rename the category"))
                           }
                         >
-                          Save
+                          {tr("Save")}
                         </button>
                       )}{" "}
                       <button type="button" className="link" disabled={busy} onClick={() => remove(category)}>
-                        Remove
+                        {tr("Remove")}
                       </button>
                     </td>
                   </tr>
@@ -538,16 +540,16 @@ function CategoriesDrawer({ onClose, onChanged }: { onClose: () => void; onChang
           void run(async () => {
             await api.createCategory(name);
             setAdding("");
-          }, "Could not add the category");
+          }, tr("Could not add the category"));
         }}
       >
         <div style={{ flex: 1 }}>
-          <Field label="New category">
-            <input value={adding} onChange={(e) => setAdding(e.target.value)} placeholder="Spices" />
+          <Field label={tr("New category")}>
+            <input value={adding} onChange={(e) => setAdding(e.target.value)} placeholder={tr("Spices")} />
           </Field>
         </div>
         <button type="submit" disabled={busy || !adding.trim()}>
-          Add
+          {tr("Add")}
         </button>
       </form>
     </Drawer>
@@ -594,7 +596,7 @@ function AddProduct({ onDone }: { onDone: () => void }) {
       });
       onDone();
     } catch (cause) {
-      setError(describeError(cause, "Could not save the product"));
+      setError(describeError(cause, tr("Could not save the product")));
     } finally {
       setBusy(false);
     }
@@ -602,52 +604,52 @@ function AddProduct({ onDone }: { onDone: () => void }) {
 
   return (
     <div className="card">
-      <div className="card-title">Add a product</div>
+      <div className="card-title">{tr("Add a product")}</div>
       <Alert>{error}</Alert>
       <form onSubmit={onSubmit}>
-        <Field label="Product name">
+        <Field label={tr("Product name")}>
           <input value={form.name} onChange={update("name")} required autoFocus />
         </Field>
-        <Field label="Name in Amharic" hint="optional — a search in either language finds it">
+        <Field label={tr("Name in Amharic")} hint={tr("optional — a search in either language finds it")}>
           <input value={form.local_name} onChange={update("local_name")} placeholder="ጤፍ ዱቄት" lang="am" />
         </Field>
         <div className="grid">
-          <Field label="Selling price" hint="optional">
+          <Field label={tr("Selling price")} hint={tr("optional")}>
             <input value={form.selling_price} onChange={update("selling_price")} inputMode="decimal" />
           </Field>
           {can("cost:view") && (
-            <Field label="Purchase price" hint="optional">
+            <Field label={tr("Purchase price")} hint={tr("optional")}>
               <input value={form.purchase_price} onChange={update("purchase_price")} inputMode="decimal" />
             </Field>
           )}
-          <Field label="Quantity in stock" hint="optional">
+          <Field label={tr("Quantity in stock")} hint={tr("optional")}>
             <input value={form.opening_stock} onChange={update("opening_stock")} inputMode="decimal" />
           </Field>
-          <Field label="Category" hint="optional">
+          <Field label={tr("Category")} hint={tr("optional")}>
             <input value={form.category_name} onChange={update("category_name")} list="category-names" />
           </Field>
         </div>
         {more ? (
           <div className="grid">
-            <Field label="Barcode" hint="optional">
+            <Field label={tr("Barcode")} hint={tr("optional")}>
               <input value={form.barcode} onChange={update("barcode")} />
             </Field>
-            <Field label="SKU / code" hint="optional">
+            <Field label={tr("SKU / code")} hint={tr("optional")}>
               <input value={form.sku} onChange={update("sku")} />
             </Field>
-            <Field label="Unit" hint="pcs, kg, bag, …">
+            <Field label={tr("Unit")} hint={tr("pcs, kg, bag, …")}>
               <input value={form.unit_of_measure} onChange={update("unit_of_measure")} />
             </Field>
           </div>
         ) : (
           <p>
             <button type="button" className="link" onClick={() => setMore(true)}>
-              More details (barcode, code, unit)
+              {tr("More details (barcode, code, unit)")}
             </button>
           </p>
         )}
         <button type="submit" disabled={busy || !form.name.trim()}>
-          {busy ? "Saving…" : "Save product"}
+          {busy ? tr("Saving…") : tr("Save product")}
         </button>
       </form>
     </div>
@@ -699,7 +701,7 @@ function EditProduct({
       const updated = await api.uploadProductImage(product.id, file);
       setImage(updated.image_url ?? null);
     } catch (cause) {
-      setError(describeError(cause, "Could not upload the photo"));
+      setError(describeError(cause, tr("Could not upload the photo")));
     } finally {
       setImageBusy(false);
     }
@@ -712,7 +714,7 @@ function EditProduct({
       await api.deleteProductImage(product.id);
       setImage(null);
     } catch (cause) {
-      setError(describeError(cause, "Could not remove the photo"));
+      setError(describeError(cause, tr("Could not remove the photo")));
     } finally {
       setImageBusy(false);
     }
@@ -731,7 +733,7 @@ function EditProduct({
       setSuggestion(`${money(result.suggested_price, currency)} — ${result.explanation}`);
       setForm((prev) => ({ ...prev, selling_price: result.suggested_price }));
     } catch (cause) {
-      setError(describeError(cause, "No pricing rule is set yet"));
+      setError(describeError(cause, tr("No pricing rule is set yet")));
     }
   }
 
@@ -767,7 +769,7 @@ function EditProduct({
       }
       onSaved();
     } catch (cause) {
-      setError(describeError(cause, "Could not save the product"));
+      setError(describeError(cause, tr("Could not save the product")));
     } finally {
       setBusy(false);
     }
@@ -777,32 +779,32 @@ function EditProduct({
     <Drawer title={product.name} onClose={onClose}>
       <Alert>{error}</Alert>
       <form onSubmit={save}>
-        <Field label="Product name">
+        <Field label={tr("Product name")}>
           <input value={form.name} onChange={update("name")} required />
         </Field>
-        <Field label="Name in Amharic" hint="optional — a search in either language finds it">
+        <Field label={tr("Name in Amharic")} hint={tr("optional — a search in either language finds it")}>
           <input value={form.local_name} onChange={update("local_name")} placeholder="ጤፍ ዱቄት" lang="am" />
         </Field>
         <div className="grid">
-          <Field label="Category">
+          <Field label={tr("Category")}>
             <input value={form.category_name} onChange={update("category_name")} list="category-names" />
           </Field>
-          <Field label="Unit">
+          <Field label={tr("Unit")}>
             <input value={form.unit_of_measure} onChange={update("unit_of_measure")} />
           </Field>
-          <Field label="SKU / code">
+          <Field label={tr("SKU / code")}>
             <input value={form.sku} onChange={update("sku")} />
           </Field>
-          <Field label="Barcode">
+          <Field label={tr("Barcode")}>
             <input value={form.barcode} onChange={update("barcode")} />
           </Field>
         </div>
-        <Field label="Description" hint="shown in the online shop">
+        <Field label={tr("Description")} hint={tr("shown in the online shop")}>
           <textarea rows={2} value={form.description} onChange={update("description")} />
         </Field>
 
         <div className="card">
-          <div className="card-title">Photo</div>
+          <div className="card-title">{tr("Photo")}</div>
           <div className="row" style={{ alignItems: "flex-start" }}>
             <div className="thumb small" style={{ width: 88, height: 88 }}>
               {image ? (
@@ -814,7 +816,7 @@ function EditProduct({
             </div>
             <div style={{ flex: 1, minWidth: 200 }}>
               <p className="muted" style={{ margin: "0 0 8px", fontSize: "0.85rem" }}>
-                Shown on the product card and page in your online shop. JPEG, PNG or WebP.
+                {tr("Shown on the product card and page in your online shop. JPEG, PNG or WebP.")}
               </p>
               <input
                 type="file"
@@ -825,7 +827,7 @@ function EditProduct({
               {image && (
                 <p style={{ margin: "8px 0 0" }}>
                   <button type="button" className="link" disabled={imageBusy} onClick={() => void removeImage()}>
-                    Remove photo
+                    {tr("Remove photo")}
                   </button>
                 </p>
               )}
@@ -834,63 +836,64 @@ function EditProduct({
         </div>
 
         <div className="card">
-          <div className="card-title">Pricing</div>
+          <div className="card-title">{tr("Pricing")}</div>
           <div className="grid">
             {can("cost:view") && (
               <>
-                <Field label="Purchase price">
+                <Field label={tr("Purchase price")}>
                   <input value={form.purchase_price} onChange={update("purchase_price")} inputMode="decimal" />
                 </Field>
-                <Field label="Transport per unit">
+                <Field label={tr("Transport per unit")}>
                   <input value={form.transport_cost} onChange={update("transport_cost")} inputMode="decimal" />
                 </Field>
-                <Field label="Other costs per unit">
+                <Field label={tr("Other costs per unit")}>
                   <input value={form.other_costs} onChange={update("other_costs")} inputMode="decimal" />
                 </Field>
               </>
             )}
-            <Field label="Selling price">
+            <Field label={tr("Selling price")}>
               <input value={form.selling_price} onChange={update("selling_price")} inputMode="decimal" />
             </Field>
-            <Field label="Tax rate" hint="0.15 for 15%; blank uses the business default">
+            <Field label={tr("Tax rate")} hint={tr("0.15 for 15%; blank uses the business default")}>
               <input value={form.tax_rate} onChange={update("tax_rate")} inputMode="decimal" />
             </Field>
           </div>
           {can("cost:view") && cost > 0 && (
             <p style={{ marginTop: 0 }}>
               <button type="button" className="link" onClick={() => void suggest()}>
-                Suggest a price from the landed cost of {money(cost, currency)}
+                {tr("Suggest a price from the landed cost of {amount}", { amount: money(cost, currency) })}
               </button>
               {suggestion && <span className="muted"> · {suggestion}</span>}
             </p>
           )}
           {variant?.average_cost && can("cost:view") && (
             <p className="muted" style={{ fontSize: "0.85rem", margin: 0 }}>
-              Average cost from receipts: {money(variant.average_cost, currency)} — this is what profit
-              reports use.
+              {tr("Average cost from deliveries: {amount}. Profit reports use this.", {
+                amount: money(variant.average_cost, currency),
+              })}
             </p>
           )}
         </div>
 
         <div className="card">
-          <div className="card-title">Stock control</div>
+          <div className="card-title">{tr("Stock control")}</div>
           <Toggle
-            label="Track stock for this product"
-            hint="turn off for services"
+            label={tr("Track stock for this product")}
+            hint={tr("turn off for services")}
             checked={form.track_stock}
             onChange={(checked) => setForm((prev) => ({ ...prev, track_stock: checked }))}
           />
           <div className="grid">
-            <Field label="Minimum stock" hint="critical below this">
+            <Field label={tr("Minimum stock")} hint={tr("critical below this")}>
               <input value={form.min_stock} onChange={update("min_stock")} inputMode="decimal" />
             </Field>
-            <Field label="Reorder level" hint="warning below this">
+            <Field label={tr("Reorder level")} hint={tr("warning below this")}>
               <input value={form.reorder_level} onChange={update("reorder_level")} inputMode="decimal" />
             </Field>
           </div>
           <Toggle
-            label="Active"
-            hint="an inactive product cannot be sold but keeps its history"
+            label={tr("Active|product")}
+            hint={tr("an inactive product cannot be sold but keeps its history")}
             checked={form.is_active}
             onChange={(checked) => setForm((prev) => ({ ...prev, is_active: checked }))}
           />
@@ -898,10 +901,10 @@ function EditProduct({
 
         <div className="row">
           <button type="submit" disabled={busy || !canWrite}>
-            {busy ? "Saving…" : "Save changes"}
+            {busy ? tr("Saving…") : tr("Save changes")}
           </button>
           <button type="button" className="secondary" onClick={onClose}>
-            Cancel
+            {tr("Cancel")}
           </button>
         </div>
       </form>
@@ -930,7 +933,7 @@ function ImportWizard({ onDone }: { onDone: () => void }) {
       setMapping(uploaded.suggested_mapping);
       setPreview(null);
     } catch (cause) {
-      setError(describeError(cause, "Could not read the file"));
+      setError(describeError(cause, tr("Could not read the file")));
     } finally {
       setBusy(false);
     }
@@ -944,7 +947,7 @@ function ImportWizard({ onDone }: { onDone: () => void }) {
       const cleaned = Object.fromEntries(Object.entries(mapping).filter(([, v]) => v));
       setPreview(await api.importValidate(uploadResult.job_id, cleaned));
     } catch (cause) {
-      setError(describeError(cause, "Could not check the file"));
+      setError(describeError(cause, tr("Could not check the file")));
     } finally {
       setBusy(false);
     }
@@ -957,12 +960,15 @@ function ImportWizard({ onDone }: { onDone: () => void }) {
     try {
       const done = await api.importCommit(uploadResult.job_id, skipErrors);
       setResult(
-        `Imported ${done.created_products} product(s)` +
-          (done.skipped_rows ? `, skipped ${done.skipped_rows} row(s) with problems` : "") +
-          ".",
+        done.skipped_rows
+          ? tr("Imported {count} products. Skipped {skipped} rows with problems.", {
+              count: done.created_products,
+              skipped: done.skipped_rows,
+            })
+          : tr("Imported {count} products.", { count: done.created_products }),
       );
     } catch (cause) {
-      setError(describeError(cause, "Could not import"));
+      setError(describeError(cause, tr("Could not import")));
     } finally {
       setBusy(false);
     }
@@ -970,11 +976,11 @@ function ImportWizard({ onDone }: { onDone: () => void }) {
 
   return (
     <div className="card">
-      <div className="card-title">Import products from a spreadsheet</div>
+      <div className="card-title">{tr("Import products from a spreadsheet")}</div>
       <p className="muted" style={{ marginTop: 0, fontSize: "0.9rem" }}>
-        Excel (.xlsx) or CSV, up to 5,000 rows. Nothing is written until every row has been checked.{" "}
+        {tr("Excel (.xlsx) or CSV, up to 5,000 rows. Nothing is saved until every row is checked.")}{" "}
         <button type="button" className="link" onClick={() => api.importTemplate().catch((c) => setError(describeError(c)))}>
-          Download the template
+          {tr("Download the template")}
         </button>
       </p>
       <Alert>{error}</Alert>
@@ -983,7 +989,7 @@ function ImportWizard({ onDone }: { onDone: () => void }) {
         <>
           <Alert kind="ok">{result}</Alert>
           <button type="button" onClick={onDone}>
-            Done
+            {tr("Done")}
           </button>
         </>
       ) : !uploadResult ? (
@@ -995,21 +1001,23 @@ function ImportWizard({ onDone }: { onDone: () => void }) {
             style={{ width: "auto" }}
           />
           <button type="button" disabled={!file || busy} onClick={() => void uploadFile()}>
-            {busy ? "Reading…" : "Upload"}
+            {busy ? tr("Reading…") : tr("Upload")}
           </button>
         </div>
       ) : (
         <>
           <p className="muted" style={{ fontSize: "0.9rem" }}>
-            {uploadResult.filename}: {uploadResult.total_rows} row(s). Match each column to a field; a product
-            name is required.
+            {tr("{file}: {rows} rows. Match each column to a field; a product name is required.", {
+              file: uploadResult.filename,
+              rows: uploadResult.total_rows,
+            })}
           </p>
           <div className="table-wrap">
             <table>
               <thead>
                 <tr>
-                  <th>Column in your file</th>
-                  <th>Becomes</th>
+                  <th>{tr("Column in your file")}</th>
+                  <th>{tr("Becomes")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -1021,11 +1029,11 @@ function ImportWizard({ onDone }: { onDone: () => void }) {
                         value={mapping[header] ?? ""}
                         onChange={(e) => setMapping((m) => ({ ...m, [header]: e.target.value }))}
                       >
-                        <option value="">— ignore —</option>
+                        <option value="">{tr("— ignore —")}</option>
                         {uploadResult.available_fields.map((field) => (
                           <option key={field.field} value={field.field}>
                             {field.label}
-                            {field.required ? " (required)" : ""}
+                            {field.required ? tr(" (required)") : ""}
                           </option>
                         ))}
                       </select>
@@ -1037,10 +1045,10 @@ function ImportWizard({ onDone }: { onDone: () => void }) {
           </div>
           <div className="row" style={{ marginTop: 10 }}>
             <button type="button" disabled={busy} onClick={() => void validate()}>
-              {busy ? "Checking…" : "Check the rows"}
+              {busy ? tr("Checking…") : tr("Check the rows")}
             </button>
             <button type="button" className="secondary" onClick={() => setUploadResult(null)}>
-              Choose another file
+              {tr("Choose another file")}
             </button>
           </div>
 
@@ -1048,15 +1056,15 @@ function ImportWizard({ onDone }: { onDone: () => void }) {
             <div style={{ marginTop: 14 }}>
               <div className="grid">
                 <div className="stat">
-                  <div className="label">Rows</div>
+                  <div className="label">{tr("Rows")}</div>
                   <div className="value">{preview.total_rows}</div>
                 </div>
                 <div className="stat">
-                  <div className="label">Ready</div>
+                  <div className="label">{tr("Ready")}</div>
                   <div className="value">{preview.valid_rows}</div>
                 </div>
                 <div className={preview.error_rows ? "stat is-warn" : "stat"}>
-                  <div className="label">Need attention</div>
+                  <div className="label">{tr("Need attention")}</div>
                   <div className="value">{preview.error_rows}</div>
                 </div>
               </div>
@@ -1065,9 +1073,9 @@ function ImportWizard({ onDone }: { onDone: () => void }) {
                   <table>
                     <thead>
                       <tr>
-                        <th>Row</th>
-                        <th>Column</th>
-                        <th>Problem</th>
+                        <th>{tr("Row")}</th>
+                        <th>{tr("Column")}</th>
+                        <th>{tr("Problem")}</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -1084,14 +1092,14 @@ function ImportWizard({ onDone }: { onDone: () => void }) {
               )}
               {preview.sample.length > 0 && (
                 <p className="muted" style={{ fontSize: "0.85rem" }}>
-                  First rows: {preview.sample.slice(0, 3).map((row) => row.name).join(", ")}
+                  {tr("First rows: {names}", { names: preview.sample.slice(0, 3).map((row) => row.name).join(", ") })}
                   {preview.sample.length > 3 ? ", …" : ""}
                 </p>
               )}
               {preview.error_rows > 0 && (
                 <Toggle
-                  label="Skip the rows with problems and import the rest"
-                  hint="or fix the file and upload it again"
+                  label={tr("Skip the rows with problems and import the rest")}
+                  hint={tr("or fix the file and upload it again")}
                   checked={skipErrors}
                   onChange={setSkipErrors}
                 />
@@ -1101,7 +1109,7 @@ function ImportWizard({ onDone }: { onDone: () => void }) {
                 disabled={busy || preview.valid_rows === 0 || (preview.error_rows > 0 && !skipErrors)}
                 onClick={() => void commit()}
               >
-                {busy ? "Importing…" : `Import ${preview.valid_rows} product(s)`}
+                {busy ? tr("Importing…") : countOf(preview.valid_rows, "Import 1 product", "Import {count} products")}
               </button>
             </div>
           )}

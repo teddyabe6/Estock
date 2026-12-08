@@ -19,8 +19,9 @@ import {
   type Role,
   type Subscription,
 } from "@/lib/api";
-import { dateTime, money, shortDate } from "@/lib/format";
+import { currencySymbol, dateTime, money, roleDescription, roleName, shortDate, statusLabel, timezoneName } from "@/lib/format";
 import { describeError, useSession } from "@/lib/session";
+import { countOf, tr } from "@/lib/i18n";
 
 export default function SettingsPage() {
   return (
@@ -34,7 +35,7 @@ function Settings() {
   const { can } = useSession();
   return (
     <>
-      <PageHead title="Settings" subtitle="Your business, its branches, team and rules" />
+      <PageHead title={tr("Settings")} subtitle={tr("Your business, its branches, team and rules")} />
       {can("business:view") && <BusinessSection />}
       {can("branch:view") && <BranchesSection />}
       {can("user:view") && <TeamSection />}
@@ -73,7 +74,7 @@ function BusinessSection() {
           reminder_lead_days: String(b.reminder_lead_days),
         });
       })
-      .catch((cause) => setError(describeError(cause, "Could not load the business")));
+      .catch((cause) => setError(describeError(cause, tr("Could not load the business"))));
   }, []);
 
   async function save(event: React.FormEvent) {
@@ -96,7 +97,7 @@ function BusinessSection() {
       setSaved(true);
       await refresh();
     } catch (cause) {
-      setError(describeError(cause, "Could not save"));
+      setError(describeError(cause, tr("Could not save")));
     } finally {
       setBusy(false);
     }
@@ -104,78 +105,82 @@ function BusinessSection() {
 
   async function setPolicy(key: keyof Business, value: boolean) {
     if (key === "allow_negative_stock" && value) {
-      if (!window.confirm("Allow stock to go below zero? Every negative posting is audited. Most shops should leave this off.")) return;
+      if (!window.confirm(tr("Allow stock to go below zero? Every negative posting is audited. Most shops should leave this off."))) return;
     }
     try {
       setBusiness(await api.updateBusiness({ [key]: value }));
     } catch (cause) {
-      setError(describeError(cause, "Could not save"));
+      setError(describeError(cause, tr("Could not save")));
     }
   }
 
   return (
     <section id="business" className="section-anchor">
       <form className="card" onSubmit={save}>
-        <div className="card-title">Business details</div>
+        <div className="card-title">{tr("Business details")}</div>
         <Alert>{error}</Alert>
-        {saved && <Alert kind="ok">Saved.</Alert>}
+        {saved && <Alert kind="ok">{tr("Saved.")}</Alert>}
         <div className="grid">
-          <Field label="Business name">
+          <Field label={tr("Business name")}>
             <input value={form.name ?? ""} onChange={(e) => setForm({ ...form, name: e.target.value })} required disabled={!manage} />
           </Field>
-          <Field label="Phone">
+          <Field label={tr("Phone")}>
             <input value={form.phone ?? ""} onChange={(e) => setForm({ ...form, phone: e.target.value })} inputMode="tel" disabled={!manage} />
           </Field>
-          <Field label="Email">
+          <Field label={tr("Email")}>
             <input type="email" value={form.email ?? ""} onChange={(e) => setForm({ ...form, email: e.target.value })} disabled={!manage} />
           </Field>
-          <Field label="Address">
+          <Field label={tr("Address")}>
             <input value={form.address ?? ""} onChange={(e) => setForm({ ...form, address: e.target.value })} disabled={!manage} />
           </Field>
-          <Field label="TIN" hint="shown on receipts and proformas">
+          <Field label={tr("TIN")} hint={tr("shown on receipts and proformas")}>
             <input value={form.tin ?? ""} onChange={(e) => setForm({ ...form, tin: e.target.value })} disabled={!manage} />
           </Field>
-          <Field label="Type of business" hint="optional">
+          <Field label={tr("Type of business")} hint={tr("optional")}>
             <input value={form.business_type ?? ""} onChange={(e) => setForm({ ...form, business_type: e.target.value })} disabled={!manage} />
           </Field>
-          <Field label="Default tax rate" hint="0.15 for 15%; blank for none">
+          <Field label={tr("Default tax rate")} hint={tr("0.15 for 15%; blank for none")}>
             <input value={form.default_tax_rate ?? ""} onChange={(e) => setForm({ ...form, default_tax_rate: e.target.value })} inputMode="decimal" disabled={!manage} />
           </Field>
-          <Field label="Remind staff (days before a due date)">
+          <Field label={tr("Remind staff (days before a due date)")}>
             <input value={form.reminder_lead_days ?? "3"} onChange={(e) => setForm({ ...form, reminder_lead_days: e.target.value })} inputMode="numeric" disabled={!manage} />
           </Field>
         </div>
         {business && (
           <p className="muted" style={{ fontSize: "0.85rem" }}>
-            Currency {business.currency} · timezone {business.timezone} · status <Badge status={business.status} />
+            {tr("Currency {currency} · timezone {timezone} · status", {
+              currency: currencySymbol(business.currency),
+              timezone: timezoneName(business.timezone),
+            })}{" "}
+            <Badge status={business.status} />
           </p>
         )}
         {manage && (
           <button type="submit" disabled={busy}>
-            {busy ? "Saving…" : "Save details"}
+            {busy ? tr("Saving…") : tr("Save details")}
           </button>
         )}
       </form>
 
       {business && manage && (
         <div className="card">
-          <div className="card-title">Policies</div>
+          <div className="card-title">{tr("Policies")}</div>
           <Toggle
-            label="A credit sale must name a customer"
-            hint="off allows anonymous credit, which cannot be chased"
+            label={tr("A credit sale must name a customer")}
+            hint={tr("off allows anonymous credit, which cannot be chased")}
             checked={business.require_customer_for_credit}
             onChange={(v) => void setPolicy("require_customer_for_credit", v)}
           />
           <Toggle
-            label="Hide out-of-stock products in the online shop"
-            hint="off shows them as out of stock"
+            label={tr("Hide out-of-stock products in the online shop")}
+            hint={tr("off shows them as out of stock")}
             checked={business.hide_out_of_stock_online}
             onChange={(v) => void setPolicy("hide_out_of_stock_online", v)}
           />
           {can("settings:manage") && (
             <Toggle
-              label="Allow stock to go negative"
-              hint="refused by default; every negative posting is audited"
+              label={tr("Allow stock to go negative")}
+              hint={tr("refused by default; every negative posting is audited")}
               checked={business.allow_negative_stock}
               onChange={(v) => void setPolicy("allow_negative_stock", v)}
             />
@@ -218,7 +223,7 @@ function BranchesSection() {
       await load();
       await refresh();
     } catch (cause) {
-      setError(describeError(cause, "Could not add the branch"));
+      setError(describeError(cause, tr("Could not add the branch")));
     } finally {
       setBusy(false);
     }
@@ -229,23 +234,23 @@ function BranchesSection() {
       await api.updateBranch(branch.id, { name: branch.name, is_active: active });
       await load();
     } catch (cause) {
-      setError(describeError(cause, "Could not update the branch"));
+      setError(describeError(cause, tr("Could not update the branch")));
     }
   }
 
   return (
     <section id="branches" className="section-anchor card">
-      <div className="card-title">Branches</div>
+      <div className="card-title">{tr("Branches")}</div>
       <Alert>{error}</Alert>
       <p className="muted" style={{ marginTop: 0, fontSize: "0.9rem" }}>
-        Each branch has its own stock location. Staff can be given one branch, several, or all.
+        {tr("Each branch has its own stock location. Staff can be given one branch, several, or all.")}
       </p>
       <div className="table-wrap">
         <table>
           <thead>
             <tr>
-              <th>Name</th>
-              <th>Address</th>
+              <th>{tr("Name")}</th>
+              <th>{tr("Address")}</th>
               <th />
             </tr>
           </thead>
@@ -254,14 +259,14 @@ function BranchesSection() {
               <tr key={branch.id}>
                 <td>
                   {branch.name}
-                  {branch.is_default && <span className="badge" style={{ marginLeft: 6 }}>main</span>}
-                  {branch.is_active === false && <span className="badge warn" style={{ marginLeft: 6 }}>inactive</span>}
+                  {branch.is_default && <span className="badge" style={{ marginLeft: 6 }}>{tr("main")}</span>}
+                  {branch.is_active === false && <span className="badge warn" style={{ marginLeft: 6 }}>{tr("inactive")}</span>}
                 </td>
                 <td className="muted">{branch.address ?? "—"}</td>
                 <td className="num">
                   {manage && !branch.is_default && (
                     <button type="button" className="link" onClick={() => void setActive(branch, branch.is_active === false)}>
-                      {branch.is_active === false ? "Reactivate" : "Deactivate"}
+                      {branch.is_active === false ? tr("Reactivate") : tr("Deactivate")}
                     </button>
                   )}
                 </td>
@@ -272,28 +277,28 @@ function BranchesSection() {
       </div>
       {created && (
         <div className="alert ok" role="status" style={{ marginTop: 12 }}>
-          <strong>{created.name} is open.</strong> Every product is already available there with
-          nothing on hand.{" "}
+          <strong>{tr("{branch} is open.", { branch: created.name })}</strong>{" "}
+          {tr("Every product is already available there with nothing on hand.")}{" "}
           {mayCount ? (
             <Link href={`/stock?tab=opening&branch=${created.id}`}>
-              Record what is on its shelves →
+              {tr("Record what is on its shelves →")}
             </Link>
           ) : (
-            "Someone who can adjust stock needs to record what is on its shelves."
+            tr("Someone who can adjust stock needs to record what is on its shelves.")
           )}
         </div>
       )}
       {manage && (
         <form onSubmit={add} className="grid" style={{ marginTop: 12, alignItems: "end" }}>
-          <Field label="New branch">
-            <input value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Bole Branch" required />
+          <Field label={tr("New branch")}>
+            <input value={name} onChange={(e) => setName(e.target.value)} placeholder={tr("e.g. Bole Branch")} required />
           </Field>
-          <Field label="Address" hint="optional">
+          <Field label={tr("Address")} hint={tr("optional")}>
             <input value={address} onChange={(e) => setAddress(e.target.value)} />
           </Field>
           <div className="field">
             <button type="submit" disabled={busy || !name.trim()}>
-              {busy ? "Adding…" : "Add branch"}
+              {busy ? tr("Adding…") : tr("Add branch")}
             </button>
           </div>
         </form>
@@ -319,7 +324,7 @@ function TeamSection() {
 
   function copy(text: string) {
     void navigator.clipboard?.writeText(text);
-    setNotice({ text: "Link copied. Send it to them by Telegram, WhatsApp or SMS.", link: text });
+    setNotice({ text: tr("Link copied. Send it to them by Telegram, WhatsApp or SMS."), link: text });
   }
 
   const load = useCallback(async () => {
@@ -333,7 +338,7 @@ function TeamSection() {
       }
       setError(null);
     } catch (cause) {
-      setError(describeError(cause, "Could not load the team"));
+      setError(describeError(cause, tr("Could not load the team")));
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -345,7 +350,7 @@ function TeamSection() {
   async function invite(event: React.FormEvent) {
     event.preventDefault();
     if (!form.phone.trim() && !form.email.trim()) {
-      setError("Give their phone number or email");
+      setError(tr("Give their phone number or email"));
       return;
     }
     setBusy(true);
@@ -362,19 +367,23 @@ function TeamSection() {
       setNotice(
         created.access_code
           ? {
-              text: `${form.full_name} has been invited.${created.user.phone ? " Give them this code — they open the Suqe app, tap “I have a code”, and type their phone number and the code. It works for 7 days." : " They can join with this code once their phone number is added, or with the link."}`,
+              text: `${tr("{name} has been invited.", { name: form.full_name })} ${
+                created.user.phone
+                  ? tr("Give them this code. They open the Suqe app, tap “I have a code”, and type their phone number and the code. It works for 7 days.")
+                  : tr("They can join with this code once their phone number is added, or with the link.")
+              }`,
               code: created.access_code,
               link: created.invitation_url ?? undefined,
             }
           : {
-              text: `${form.full_name} has been invited. Give them this link to finish setting up:`,
+              text: tr("{name} has been invited. Give them this link to finish setting up:", { name: form.full_name }),
               link: created.invitation_url ?? undefined,
             },
       );
       setForm((f) => ({ ...f, phone: "", email: "", full_name: "" }));
       await load();
     } catch (cause) {
-      setError(describeError(cause, "Could not invite"));
+      setError(describeError(cause, tr("Could not invite")));
     } finally {
       setBusy(false);
     }
@@ -388,13 +397,19 @@ function TeamSection() {
       setNotice({
         text:
           given.access_code_purpose === "reset"
-            ? `A code for ${member.user.full_name} to choose a new password. They open the Suqe app, tap “I have a code”, and type their phone number, this code and a new password. It works until ${dateTime(given.access_code_expires_at)}.`
-            : `A new code for ${member.user.full_name} to join. It works until ${dateTime(given.access_code_expires_at)}.`,
+            ? tr("A code for {name} to choose a new password. They open the Suqe app, tap “I have a code”, and type their phone number, this code and a new password. It works until {until}.", {
+                name: member.user.full_name,
+                until: dateTime(given.access_code_expires_at),
+              })
+            : tr("A new code for {name} to join. It works until {until}.", {
+                name: member.user.full_name,
+                until: dateTime(given.access_code_expires_at),
+              }),
         code: given.access_code ?? undefined,
       });
       await load();
     } catch (cause) {
-      setError(describeError(cause, "Could not give a code"));
+      setError(describeError(cause, tr("Could not give a code")));
     }
   }
 
@@ -403,13 +418,13 @@ function TeamSection() {
       await api.updateMembership(member.id, body);
       await load();
     } catch (cause) {
-      setError(describeError(cause, "Could not update"));
+      setError(describeError(cause, tr("Could not update")));
     }
   }
 
   return (
     <section id="team" className="section-anchor card">
-      <div className="card-title">Team</div>
+      <div className="card-title">{tr("Team")}</div>
       <Alert>{error}</Alert>
       {notice && (
         <Alert kind="ok">
@@ -423,27 +438,26 @@ function TeamSection() {
           )}
           {notice.link && (
             <div style={notice.code ? { fontSize: "0.88rem" } : undefined}>
-              {notice.code ? "Or, if they use the website, send them this link: " : " "}
+              {notice.code ? tr("Or, if they use the website, send them this link: ") : " "}
               <code style={{ wordBreak: "break-all" }}>{notice.link}</code>{" "}
               <button type="button" className="link" onClick={() => copy(notice.link!)}>
-                Copy
+                {tr("Copy")}
               </button>
             </div>
           )}
         </Alert>
       )}
       <p className="muted" style={{ marginTop: 0, fontSize: "0.9rem" }}>
-        Roles are bundles of permissions. A salesperson sees no costs or profit; a stock user cannot sell.
-        The server enforces this, not the screen.
+        {tr("Roles are bundles of permissions. A salesperson sees no costs or profit; a stock user cannot sell. The server enforces this, not the screen.")}
       </p>
       <div className="table-wrap">
         <table>
           <thead>
             <tr>
-              <th>Person</th>
-              <th>Role</th>
-              <th>Branches</th>
-              <th>Status</th>
+              <th>{tr("Person")}</th>
+              <th>{tr("Role")}</th>
+              <th>{tr("Branches")}</th>
+              <th>{tr("Status")}</th>
               {manage && <th />}
             </tr>
           </thead>
@@ -462,47 +476,47 @@ function TeamSection() {
                     {manage && !isMe ? (
                       <select value={member.role_name} onChange={(e) => void update(member, { role_name: e.target.value })}>
                         {roles.map((role) => (
-                          <option key={role.name} value={role.name}>{role.label}</option>
+                          <option key={role.name} value={role.name}>{roleName(role.name)}</option>
                         ))}
                       </select>
                     ) : (
-                      member.role_name.replace("_", " ")
+                      roleName(member.role_name)
                     )}
                   </td>
                   <td className="muted">
                     {member.has_all_branches
-                      ? "All branches"
+                      ? tr("All branches")
                       : member.branch_ids.map((id) => branches.find((b) => b.id === id)?.name ?? "…").join(", ") || "—"}
                   </td>
                   <td className="nowrap">
-                    <Badge status={member.status === "active" ? "ok" : member.status === "invited" ? "warning" : "muted"} label={member.status} />
+                    <Badge status={member.status === "active" ? "ok" : member.status === "invited" ? "warning" : "muted"} label={statusLabel(member.status)} />
                   </td>
                   {manage && (
                     <td className="num">
                       {member.access_code && (
-                        <span className="muted nowrap" title={`Good until ${dateTime(member.access_code_expires_at)}`}>
-                          {member.access_code_purpose === "reset" ? "Reset code" : "Code"}{" "}
+                        <span className="muted nowrap" title={tr("Good until {until}", { until: dateTime(member.access_code_expires_at) })}>
+                          {member.access_code_purpose === "reset" ? tr("Reset code") : tr("Code")}{" "}
                           <strong>{spaced(member.access_code)}</strong>{" "}
                         </span>
                       )}
                       {!isMe && member.status !== "disabled" && (member.status === "invited" || member.role_name !== "owner") && (
                         <button type="button" className="link" onClick={() => void giveCode(member)}>
-                          {member.status === "invited" ? "New code" : "Code for a new password"}
+                          {member.status === "invited" ? tr("New code") : tr("Code for a new password")}
                         </button>
                       )}{" "}
                       {member.invitation_url && (
                         <button type="button" className="link" onClick={() => copy(member.invitation_url!)}>
-                          Copy invite link
+                          {tr("Copy invite link")}
                         </button>
                       )}{" "}
                       {!isMe && member.status !== "disabled" && (
-                        <button type="button" className="link" onClick={() => { if (window.confirm(`Disable ${member.user.full_name}'s access?`)) void update(member, { status: "disabled" }); }}>
-                          Disable
+                        <button type="button" className="link" onClick={() => { if (window.confirm(tr("Stop {name} from signing in?", { name: member.user.full_name }))) void update(member, { status: "disabled" }); }}>
+                          {tr("Disable")}
                         </button>
                       )}
                       {!isMe && member.status === "disabled" && (
                         <button type="button" className="link" onClick={() => void update(member, { status: "active" })}>
-                          Reactivate
+                          {tr("Reactivate")}
                         </button>
                       )}
                     </td>
@@ -516,26 +530,28 @@ function TeamSection() {
 
       {manage && (
         <form onSubmit={invite} style={{ marginTop: 14 }}>
-          <div className="card-title">Invite someone</div>
+          <div className="card-title">{tr("Invite someone")}</div>
           <div className="grid">
-            <Field label="Name">
+            <Field label={tr("Name")}>
               <input value={form.full_name} onChange={(e) => setForm({ ...form, full_name: e.target.value })} required />
             </Field>
-            <Field label="Phone number" hint="they join with it and a code">
+            <Field label={tr("Phone number")} hint={tr("they join with it and a code")}>
               <input value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} inputMode="tel" placeholder="0911 22 33 44" />
             </Field>
-            <Field label="Email" hint="optional if you gave a phone number">
+            <Field label={tr("Email")} hint={tr("optional if you gave a phone number")}>
               <input type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
             </Field>
-            <Field label="Role">
+            <Field label={tr("Role")}>
               <select value={form.role_name} onChange={(e) => setForm({ ...form, role_name: e.target.value })}>
                 {roles.map((role) => (
-                  <option key={role.name} value={role.name}>{role.label} — {role.description}</option>
+                  <option key={role.name} value={role.name}>
+                    {roleName(role.name)} — {roleDescription(role.name, role.description)}
+                  </option>
                 ))}
               </select>
             </Field>
           </div>
-          <Toggle label="Access to every branch, including ones added later" checked={form.all_branches} onChange={(v) => setForm({ ...form, all_branches: v })} />
+          <Toggle label={tr("Access to every branch, including ones added later")} checked={form.all_branches} onChange={(v) => setForm({ ...form, all_branches: v })} />
           {!form.all_branches && branches.length > 1 && (
             <div className="row" style={{ marginBottom: 12 }}>
               {branches.map((branch) => (
@@ -557,7 +573,7 @@ function TeamSection() {
             </div>
           )}
           <button type="submit" disabled={busy}>
-            {busy ? "Inviting…" : "Send invitation"}
+            {busy ? tr("Inviting…") : tr("Send invitation")}
           </button>
         </form>
       )}
@@ -618,7 +634,7 @@ function PricingSection() {
       setRules((all) => [...all.filter((r) => r.id !== rule.id), rule]);
       setSaved(true);
     } catch (cause) {
-      setError(describeError(cause, "Could not save the rule"));
+      setError(describeError(cause, tr("Could not save the rule")));
     } finally {
       setBusy(false);
     }
@@ -627,41 +643,47 @@ function PricingSection() {
   return (
     <section id="pricing" className="section-anchor">
       <form className="card" onSubmit={save}>
-        <div className="card-title">Default pricing rule</div>
+        <div className="card-title">{tr("Default pricing rule")}</div>
         <Alert>{error}</Alert>
-        {saved && <Alert kind="ok">Saved. New receipts can update selling prices from this rule.</Alert>}
+        {saved && <Alert kind="ok">{tr("Saved. New receipts can update selling prices from this rule.")}</Alert>}
         <p className="muted" style={{ marginTop: 0, fontSize: "0.9rem" }}>
-          The suggested selling price for a product comes from its landed cost and this rule. Markup and
-          margin are different calculations: the same 25% gives {money(125, currency)} as markup and{" "}
-          {money(133.33, currency)} as margin on a cost of {money(100, currency)}. A category or product
-          rule overrides this one.
+          {tr("The suggested selling price comes from the landed cost and this rule. Markup and margin are worked out differently. On a cost of {cost}, 25% markup gives {markup}; a 25% margin gives {margin}. A category or product rule overrides this one.", {
+            cost: money(100, currency),
+            markup: money(125, currency),
+            margin: money(133.33, currency),
+          })}
         </p>
         <div className="grid">
-          <Field label="Target profit means">
+          <Field label={tr("Target profit means")}>
             <select value={basis} onChange={(e) => setBasis(e.target.value)} disabled={!canWrite}>
-              <option value="markup">Markup on cost</option>
-              <option value="margin">Gross margin on the selling price</option>
+              <option value="markup">{tr("Markup on cost")}</option>
+              <option value="margin">{tr("Gross margin on the selling price")}</option>
             </select>
           </Field>
-          <Field label="Percent">
+          <Field label={tr("Percent")}>
             <input value={percent} onChange={(e) => setPercent(e.target.value)} inputMode="decimal" disabled={!canWrite} />
           </Field>
-          <Field label="Round prices to" hint="optional, e.g. 1 or 5">
+          <Field label={tr("Round prices to")} hint={tr("optional, e.g. 1 or 5")}>
             <input value={rounding} onChange={(e) => setRounding(e.target.value)} inputMode="decimal" disabled={!canWrite} />
           </Field>
         </div>
         <p className="muted" style={{ fontSize: "0.9rem" }}>
-          Example: a cost of {money(100, currency)} suggests{" "}
-          {Number.isFinite(example) ? money(example, currency) : "— (margin must be below 100%)"}.
+          {Number.isFinite(example)
+            ? tr("Example: a cost of {cost} suggests {price}.", { cost: money(100, currency), price: money(example, currency) })
+            : tr("Example: a margin must be below 100%.")}
         </p>
         {canWrite && (
           <button type="submit" disabled={busy}>
-            {busy ? "Saving…" : "Save rule"}
+            {busy ? tr("Saving…") : tr("Save rule")}
           </button>
         )}
         {rules.filter((r) => r.scope !== "business").length > 0 && (
           <p className="muted" style={{ fontSize: "0.85rem" }}>
-            {rules.filter((r) => r.scope !== "business").length} category/product override(s) also apply.
+            {countOf(
+              rules.filter((r) => r.scope !== "business").length,
+              "1 category or product rule also applies.",
+              "{count} category or product rules also apply.",
+            )}
           </p>
         )}
       </form>
@@ -681,15 +703,20 @@ function SubscriptionSection() {
   if (!subscription) return null;
   return (
     <section id="subscription" className="section-anchor card">
-      <div className="card-title">Subscription</div>
+      <div className="card-title">{tr("Subscription")}</div>
       {subscription.message ? <Alert kind={subscription.read_only ? "warn" : "ok"}>{subscription.message}</Alert> : null}
       <p className="muted" style={{ margin: 0 }}>
-        Status: {subscription.tenant_status}
-        {subscription.trial_ends_on ? ` · trial ends ${shortDate(subscription.trial_ends_on)}` : ""}
-        {subscription.days_remaining !== null ? ` (${subscription.days_remaining} day(s) left)` : ""}.
-        {subscription.read_only ? " Your data is safe and visible; posting is paused." : " When a trial ends, nothing is deleted — the account becomes read-only."}
+        {tr("Status: {status}", { status: statusLabel(subscription.tenant_status) })}
+        {subscription.trial_ends_on ? ` · ${tr("trial ends {date}", { date: shortDate(subscription.trial_ends_on) })}` : ""}
+        {subscription.days_remaining !== null
+          ? ` (${countOf(subscription.days_remaining, "1 day left", "{count} days left")})`
+          : ""}
+        .{" "}
+        {subscription.read_only
+          ? tr("Your data is safe and visible; recording new sales is paused.")
+          : tr("When a trial ends, nothing is deleted. The account becomes read-only.")}
       </p>
-      {!subscription.trial_ends_on && <Empty title="No subscription record" />}
+      {!subscription.trial_ends_on && <Empty title={tr("No subscription record")} />}
     </section>
   );
 }

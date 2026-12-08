@@ -24,8 +24,9 @@ from fastapi import (
 from fastapi.responses import RedirectResponse
 
 from app.core.db import utcnow
-from app.core.deps import DbSession, client_ip, limit_public_requests
+from app.core.deps import DbSession, Language, client_ip, limit_public_requests
 from app.core.errors import NotFoundError, ValidationError
+from app.core.language import say
 from app.models.commerce import PaymentSlipStatus, QuotationStatus
 from app.models.platform import Tenant
 from app.models.system import FileAsset
@@ -156,7 +157,9 @@ def enquire(slug: str, payload: EnquiryIn, db: DbSession, request: Request) -> E
     status_code=status.HTTP_201_CREATED,
     dependencies=[Depends(limit_public_requests)],
 )
-def request_proforma(slug: str, payload: ProformaRequestIn, db: DbSession) -> dict:
+def request_proforma(
+    slug: str, payload: ProformaRequestIn, db: DbSession, language: Language
+) -> dict:
     """Turn a visitor's basket into a numbered proforma request (PRD 13, 14).
 
     The seller reviews and sends it; nothing is reserved or deducted.
@@ -182,9 +185,10 @@ def request_proforma(slug: str, payload: ProformaRequestIn, db: DbSession) -> di
         "item_count": len(quotation.lines),
         "total_amount": str(quotation.total_amount) if store.show_prices else None,
         "currency": quotation.currency,
-        "message": (
+        "message": say(
             f"Thank you. {store.display_name} will confirm prices and delivery, and your "
-            f"proforma {quotation.number} will appear at your link."
+            f"proforma {quotation.number} will appear at your link.",
+            language,
         ),
     }
 
@@ -269,7 +273,7 @@ def _payment_progress(quotation, status_now) -> dict:
 
 
 @router.get("/quotations/{token}")
-def view_quotation(token: str, db: DbSession) -> dict:
+def view_quotation(token: str, db: DbSession, language: Language) -> dict:
     """A customer's view of a shared proforma, and their order tracking page."""
     quotation = get_quotation_by_token(db, token)
     tenant = db.get(Tenant, quotation.tenant_id)
@@ -289,7 +293,7 @@ def view_quotation(token: str, db: DbSession) -> dict:
     return {
         "number": quotation.number,
         "status": str(status_now),
-        "next_step": payment["next_step"] or _NEXT_STEP.get(status_now, ""),
+        "next_step": say(payment["next_step"] or _NEXT_STEP.get(status_now, ""), language),
         # Paying, or saying you have, is a firmer yes than the button.
         "can_respond": status_now in (QuotationStatus.SENT, QuotationStatus.DRAFT)
         and not paying,
@@ -347,27 +351,29 @@ def view_quotation(token: str, db: DbSession) -> dict:
             }
             for line in quotation.lines
         ],
-        "disclaimer": (
+        "disclaimer": say(
             "This is a proforma invoice, not a receipt. The seller gives you a receipt "
             "when the sale is made."
             if payment["state"] in ("paid", "part_paid")
             else "This is a proforma invoice. It is not a receipt and no payment has "
-            "been recorded against it."
+            "been recorded against it.",
+            language,
         ),
     }
 
 
 @router.post("/quotations/{token}/respond", dependencies=[Depends(limit_public_requests)])
-def respond(token: str, db: DbSession, accept: bool = True) -> dict:
+def respond(token: str, db: DbSession, language: Language, accept: bool = True) -> dict:
     """Accept or decline.  Acceptance records intent; it posts no sale (PRD 14)."""
     quotation = respond_to_quotation(db, token, accept=accept)
     return {
         "number": quotation.number,
         "status": str(quotation.status),
-        "message": (
+        "message": say(
             "Thank you. The seller has been notified and will confirm your order."
             if accept
-            else "Thank you for letting the seller know."
+            else "Thank you for letting the seller know.",
+            language,
         ),
     }
 
@@ -402,6 +408,7 @@ async def send_payment_slip(
     token: str,
     request: Request,
     db: DbSession,
+    language: Language,
     file: UploadFile = File(..., description="A photo of the slip, or a PDF"),
     amount: Decimal | None = Form(None),
     method: str | None = Form(None),
@@ -440,8 +447,9 @@ async def send_payment_slip(
     )
     return {
         **payment_slip_as_dict(slip),
-        "message": (
+        "message": say(
             "Sent. The seller will check their account and confirm. "
-            "Keep your own copy of the slip until they do."
+            "Keep your own copy of the slip until they do.",
+            language,
         ),
     }

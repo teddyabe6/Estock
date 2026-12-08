@@ -28,6 +28,7 @@ import {
   type PublicProduct,
   type Shop,
 } from "@/lib/storefront";
+import { tr } from "@/lib/i18n";
 
 export default function ShopPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = use(params);
@@ -62,7 +63,7 @@ function Catalogue({ slug }: { slug: string }) {
     shopApi
       .shop(slug)
       .then(setShop)
-      .catch((cause) => setError(cause instanceof Error ? cause.message : "Shop not found"));
+      .catch((cause) => setError(cause instanceof Error ? cause.message : tr("Shop not found")));
   }, [slug]);
 
   useEffect(() => {
@@ -137,11 +138,11 @@ function Catalogue({ slug }: { slug: string }) {
           type="search"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder="Search products"
-          aria-label="Search products"
+          placeholder={tr("Search products")}
+          aria-label={tr("Search products")}
         />
         <button type="button" className="secondary" onClick={() => setAsking((v) => !v)}>
-          {asking ? "Close" : "Ask a question"}
+          {asking ? tr("Close") : tr("Ask a question")}
         </button>
       </div>
 
@@ -166,17 +167,17 @@ function Catalogue({ slug }: { slug: string }) {
 
         <div className="shop-results">
           {products === null ? (
-            <p className="muted">Loading products…</p>
+            <p className="muted">{tr("Loading products…")}</p>
           ) : products.length === 0 ? (
             <Empty
               title={
-                query || category || minPrice || maxPrice ? "Nothing matches" : "Nothing to show yet"
+                query || category || minPrice || maxPrice ? tr("Nothing matches") : tr("Nothing to show yet")
               }
             >
               <p>
                 {query || category || minPrice || maxPrice
-                  ? "Try a wider price range, another category, or a different word."
-                  : "This shop has not published any products yet."}
+                  ? tr("Try a wider price range, another category, or a different word.")
+                  : tr("This shop has not published any products yet.")}
               </p>
             </Empty>
           ) : (
@@ -202,14 +203,14 @@ function Catalogue({ slug }: { slug: string }) {
 
       {requests.items.length > 0 && (
         <section className="card" style={{ marginTop: 20 }}>
-          <div className="card-title">Your proforma requests</div>
+          <div className="card-title">{tr("Your proforma requests")}</div>
           <ul className="menu-list">
             {requests.items.map((item) => (
               <li key={item.token}>
                 <Link href={`/q/${item.token}`}>
                   {item.number}
                   <span className="sub">
-                    Requested {shortDate(item.at)} · {proformaLabel("requested")} or later — open to see
+                    {tr("Asked for on {date}. Open it to see where it has got to.", { date: shortDate(item.at) })}
                   </span>
                 </Link>
               </li>

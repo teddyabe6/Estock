@@ -22,15 +22,16 @@ import {
   type Quotation,
   type Store,
 } from "@/lib/api";
-import { dateTime, money, shortDate } from "@/lib/format";
+import { currencySymbol, dateTime, money, shortDate, statusLabel } from "@/lib/format";
 import { describeError, useSession } from "@/lib/session";
+import { countOf, english, tr, trRich } from "@/lib/i18n";
 
 type Tab = "storefront" | "enquiries" | "proformas";
 
 export default function ShopPage() {
   return (
     <AppShell>
-      <Suspense fallback={<p className="muted">Loading…</p>}>
+      <Suspense fallback={<p className="muted">{tr("Loading…")}</p>}>
         <Shop />
       </Suspense>
     </AppShell>
@@ -55,22 +56,26 @@ function Shop() {
   }, [refreshSummary]);
 
   const tabs = [
-    { value: "storefront" as const, label: "Storefront", show: true },
+    { value: "storefront" as const, label: tr("Storefront"), show: true },
     {
       value: "enquiries" as const,
-      label: summary?.new_enquiries ? `Questions (${summary.new_enquiries})` : "Questions",
+      label: summary?.new_enquiries
+        ? tr("Questions ({count})", { count: summary.new_enquiries })
+        : tr("Questions"),
       show: can("enquiry:view"),
     },
     {
       value: "proformas" as const,
-      label: summary?.proforma_requests ? `Proformas (${summary.proforma_requests} new)` : "Proformas",
+      label: summary?.proforma_requests
+        ? tr("Proformas ({count} new)", { count: summary.proforma_requests })
+        : tr("Proformas"),
       show: can("quotation:view"),
     },
   ].filter((t) => t.show);
 
   return (
     <>
-      <PageHead title="Online shop" subtitle="The same products and stock as the counter" />
+      <PageHead title={tr("Online shop")} subtitle={tr("The same products and stock as the counter")} />
       <Tabs value={tab} options={tabs} onChange={setTab} />
       {tab === "storefront" && <Storefront />}
       {tab === "enquiries" && (
@@ -113,7 +118,7 @@ function Storefront() {
       });
       setError(null);
     } catch (cause) {
-      setError(describeError(cause, "Could not load the shop"));
+      setError(describeError(cause, tr("Could not load the shop")));
     }
   }, []);
 
@@ -141,7 +146,7 @@ function Storefront() {
       );
       setSaved(true);
     } catch (cause) {
-      setError(describeError(cause, "Could not save"));
+      setError(describeError(cause, tr("Could not save")));
     } finally {
       setBusy(false);
     }
@@ -161,7 +166,7 @@ function Storefront() {
         setProducts(page.items);
       }
     } catch (cause) {
-      setError(describeError(cause, "Could not save"));
+      setError(describeError(cause, tr("Could not save")));
     }
   }
 
@@ -170,7 +175,7 @@ function Storefront() {
       const updated = await api.publishProduct(product.id, !product.is_published);
       setProducts((all) => all.map((p) => (p.id === product.id ? updated : p)));
     } catch (cause) {
-      setError(describeError(cause, "Could not change availability"));
+      setError(describeError(cause, tr("Could not change availability")));
     }
   }
 
@@ -180,7 +185,7 @@ function Storefront() {
       const page = await api.products({ limit: 200 });
       setProducts(page.items);
     } catch (cause) {
-      setError(describeError(cause, "Could not list your products"));
+      setError(describeError(cause, tr("Could not list your products")));
     }
   }
 
@@ -189,7 +194,7 @@ function Storefront() {
       const updated = await api.listProductOnMarketplace(product.id, !product.on_marketplace);
       setProducts((all) => all.map((p) => (p.id === product.id ? updated : p)));
     } catch (cause) {
-      setError(describeError(cause, "Could not change the marketplace listing"));
+      setError(describeError(cause, tr("Could not change the marketplace listing")));
     }
   }
 
@@ -206,7 +211,7 @@ function Storefront() {
           <div className="row" style={{ justifyContent: "space-between" }}>
             <div>
               <div className="card-title" style={{ marginBottom: 2 }}>
-                {store.is_published ? "Your shop is live" : "Your shop is not published yet"}
+                {store.is_published ? tr("Your shop is live") : tr("Your shop is not published yet")}
               </div>
               {store.public_url && (
                 <a href={store.public_url} target="_blank" rel="noreferrer">
@@ -216,26 +221,25 @@ function Storefront() {
             </div>
             {manage && (
               <button type="button" className={store.is_published ? "secondary" : undefined} onClick={() => void setFlag("is_published", !store.is_published)}>
-                {store.is_published ? "Take the shop offline" : "Publish the shop"}
+                {store.is_published ? tr("Take the shop offline") : tr("Publish the shop")}
               </button>
             )}
           </div>
           <p className="muted" style={{ fontSize: "0.9rem", marginBottom: 0 }}>
-            Customers browse by category, fill a basket and request a proforma. You review the prices and
-            send it; nothing is reserved or sold until you convert it.
+            {tr("Customers browse by category, fill a basket and request a proforma. You review the prices and send it; nothing is reserved or sold until you convert it.")}
           </p>
           {manage && (
             <Toggle
-              label="Show prices to visitors"
-              hint="off means visitors see 'ask for a price' and your proforma request arrives unpriced for them"
+              label={tr("Show prices to visitors")}
+              hint={tr("off means visitors see 'ask for a price' and your proforma request arrives unpriced for them")}
               checked={store.show_prices}
               onChange={(v) => void setFlag("show_prices", v)}
             />
           )}
           {manage && (
             <Toggle
-              label="List on the central marketplace"
-              hint="your products appear alongside other shops', where a buyer can put several shops in one basket and ask you all for prices; switching it on lists everything you have already published, and anything you publish afterwards"
+              label={tr("List on the central marketplace")}
+              hint={tr("your products appear alongside other shops', where a buyer can put several shops in one basket and ask you all for prices; switching it on lists everything you have already published, and anything you publish afterwards")}
               checked={store.list_on_marketplace}
               onChange={(v) => void setFlag("list_on_marketplace", v)}
             />
@@ -246,16 +250,19 @@ function Storefront() {
                   that joined before it had one never gets that moment — and a
                   seller looking at a marketplace with none of their products
                   in it has nothing on the screen telling them why. */}
-              {unlisted.length} published product{unlisted.length === 1 ? " is" : "s are"} not
-              on the marketplace yet.{" "}
+              {countOf(
+                unlisted.length,
+                "1 published product is not on the marketplace yet.",
+                "{count} published products are not on the marketplace yet.",
+              )}{" "}
               <button type="button" className="link" onClick={() => void listPublished()}>
-                List {unlisted.length === 1 ? "it" : "them"}
+                {unlisted.length === 1 ? tr("List it") : tr("List them")}
               </button>
             </div>
           )}
           {store.marketplace_url && (
             <p className="muted" style={{ fontSize: "0.9rem", marginBottom: 0 }}>
-              Your listing:{" "}
+              {tr("Your listing:")}{" "}
               <a href={store.marketplace_url} target="_blank" rel="noreferrer">
                 {store.marketplace_url}
               </a>
@@ -266,72 +273,79 @@ function Storefront() {
 
       {store && manage && (
         <form className="card" onSubmit={save}>
-          <div className="card-title">Shop details</div>
-          {saved && <Alert kind="ok">Saved.</Alert>}
+          <div className="card-title">{tr("Shop details")}</div>
+          {saved && <Alert kind="ok">{tr("Saved.")}</Alert>}
           <div className="grid">
-            <Field label="Shop name">
+            <Field label={tr("Shop name")}>
               <input value={form.display_name ?? ""} onChange={(e) => setForm({ ...form, display_name: e.target.value })} required />
             </Field>
-            <Field label="Tagline" hint="optional">
+            <Field label={tr("Tagline")} hint={tr("optional")}>
               <input value={form.tagline ?? ""} onChange={(e) => setForm({ ...form, tagline: e.target.value })} />
             </Field>
-            <Field label="Phone">
+            <Field label={tr("Phone")}>
               <input value={form.contact_phone ?? ""} onChange={(e) => setForm({ ...form, contact_phone: e.target.value })} inputMode="tel" />
             </Field>
-            <Field label="Email" hint="optional">
+            <Field label={tr("Email")} hint={tr("optional")}>
               <input type="email" value={form.contact_email ?? ""} onChange={(e) => setForm({ ...form, contact_email: e.target.value })} />
             </Field>
-            <Field label="Telegram username" hint="optional, without @">
+            <Field label={tr("Telegram username")} hint={tr("optional, without @")}>
               <input value={form.telegram_username ?? ""} onChange={(e) => setForm({ ...form, telegram_username: e.target.value })} />
             </Field>
-            <Field label="Address" hint="optional">
+            <Field label={tr("Address")} hint={tr("optional")}>
               <input value={form.address ?? ""} onChange={(e) => setForm({ ...form, address: e.target.value })} />
             </Field>
           </div>
-          <Field label="About" hint="optional">
+          <Field label={tr("About")} hint={tr("optional")}>
             <textarea rows={3} value={form.about ?? ""} onChange={(e) => setForm({ ...form, about: e.target.value })} />
           </Field>
-          <Field label="Shown at checkout" hint="how you confirm, delivery areas, pickup">
+          <Field label={tr("Shown at checkout")} hint={tr("how you confirm, delivery areas, pickup")}>
             <textarea
               rows={2}
               value={form.checkout_note ?? ""}
               onChange={(e) => setForm({ ...form, checkout_note: e.target.value })}
-              placeholder="e.g. We confirm prices and delivery by phone within one working day."
+              placeholder={tr("e.g. We confirm prices and delivery by phone within one working day.")}
             />
           </Field>
-          <Field label="Terms on every requested proforma" hint="optional">
+          <Field label={tr("Terms on every requested proforma")} hint={tr("optional")}>
             <textarea
               rows={2}
               value={form.default_terms ?? ""}
               onChange={(e) => setForm({ ...form, default_terms: e.target.value })}
-              placeholder="e.g. Prices valid for 14 days. 50% advance before delivery."
+              placeholder={tr("e.g. Prices valid for 14 days. 50% advance before delivery.")}
             />
           </Field>
           <button type="submit" disabled={busy}>
-            {busy ? "Saving…" : "Save shop details"}
+            {busy ? tr("Saving…") : tr("Save shop details")}
           </button>
         </form>
       )}
 
       <div className="card">
         <div className="card-title">
-          Published products ({published.length} of {products.length})
+          {tr("Published products ({published} of {count})", { published: published.length, count: products.length })}
         </div>
         <p className="muted" style={{ marginTop: 0, fontSize: "0.9rem" }}>
-          Availability online comes from the same stock ledger as the counter. Publishing is a simple
-          toggle per product.
+          {tr("Online, a product shows the same stock as at the counter. Tick it to show it.")}
           {withoutPhoto > 0 && (
             <>
               {" "}
-              {withoutPhoto} published {withoutPhoto === 1 ? "product has" : "products have"} no photo yet —
-              add one from <Link href="/products">Products</Link>.
+              {withoutPhoto === 1
+                ? trRich("1 published product has no photo yet. Add one from {products}.", {
+                    products: <Link href="/products">{tr("Products")}</Link>,
+                  })
+                : trRich("{count} published products have no photo yet. Add them from {products}.", {
+                    count: withoutPhoto,
+                    products: <Link href="/products">{tr("Products")}</Link>,
+                  })}
             </>
           )}
         </p>
         {products.length === 0 ? (
-          <Empty title="No products yet">
+          <Empty title={tr("No products yet")}>
             <p>
-              <Link href="/products">Add products</Link> first, then publish the ones to show online.
+              {trRich("{add} first, then publish the ones to show online.", {
+                add: <Link href="/products">{tr("Add products")}</Link>,
+              })}
             </p>
           </Empty>
         ) : (
@@ -339,9 +353,9 @@ function Storefront() {
             <table>
               <thead>
                 <tr>
-                  <th>Product</th>
-                  <th className="num">Price</th>
-                  <th>Online</th>
+                  <th>{tr("Product")}</th>
+                  <th className="num">{tr("Price")}</th>
+                  <th>{tr("Online")}</th>
                   {manage && <th />}
                 </tr>
               </thead>
@@ -353,17 +367,17 @@ function Storefront() {
                       {product.track_stock && Number(product.quantity_on_hand ?? 0) <= 0 && (
                         <>
                           {" "}
-                          <span className="badge warn">out of stock</span>
+                          <span className="badge warn">{tr("out of stock")}</span>
                         </>
                       )}
                     </td>
                     <td className="num">{money(product.variants[0]?.selling_price, currency)}</td>
                     <td>
-                      <Badge status={product.is_published ? "ok" : "muted"} label={product.is_published ? "published" : "hidden"} />
+                      <Badge status={product.is_published ? "ok" : "muted"} label={statusLabel(product.is_published ? "published" : "hidden")} />
                       {store?.list_on_marketplace && (
                         <Badge
                           status={product.on_marketplace ? "ok" : "muted"}
-                          label={product.on_marketplace ? "on marketplace" : "not listed"}
+                          label={product.on_marketplace ? tr("on marketplace") : tr("not listed")}
                         />
                       )}
                     </td>
@@ -374,12 +388,12 @@ function Storefront() {
                           className="link"
                           title={
                             store?.list_on_marketplace && !product.is_published
-                              ? "Puts it on your shop page and on the marketplace"
+                              ? tr("Puts it on your shop page and on the marketplace")
                               : undefined
                           }
                           onClick={() => void togglePublish(product)}
                         >
-                          {product.is_published ? "Hide" : "Publish"}
+                          {product.is_published ? tr("Hide") : tr("Publish")}
                         </button>
                         {store?.list_on_marketplace && (
                           <>
@@ -389,7 +403,7 @@ function Storefront() {
                               className="link"
                               onClick={() => void toggleMarketplace(product)}
                             >
-                              {product.on_marketplace ? "Unlist" : "List"}
+                              {product.on_marketplace ? tr("Unlist") : tr("List")}
                             </button>
                           </>
                         )}
@@ -429,7 +443,7 @@ function Enquiries({
       setItems((await api.enquiries({ limit: 100 })).items);
       setError(null);
     } catch (cause) {
-      setError(describeError(cause, "Could not load enquiries"));
+      setError(describeError(cause, tr("Could not load enquiries")));
     }
   }, []);
 
@@ -443,7 +457,7 @@ function Enquiries({
       setItems((all) => all.map((e) => (e.id === enquiry.id ? updated : e)));
       onChanged();
     } catch (cause) {
-      setError(describeError(cause, "Could not update the enquiry"));
+      setError(describeError(cause, tr("Could not update the enquiry")));
     }
   }
 
@@ -455,18 +469,18 @@ function Enquiries({
       <Alert>{error}</Alert>
       <div className="card">
         {items.length === 0 ? (
-          <Empty title="No questions yet">
-            <p>Customers can ask about a product from your shop page. Basket requests appear under Proformas.</p>
+          <Empty title={tr("No questions yet")}>
+            <p>{tr("Customers can ask about a product from your shop page. Basket requests appear under Proformas.")}</p>
           </Empty>
         ) : (
           <div className="table-wrap">
             <table>
               <thead>
                 <tr>
-                  <th>When</th>
-                  <th>From</th>
-                  <th>Message</th>
-                  <th>Status</th>
+                  <th>{tr("When")}</th>
+                  <th>{tr("From|sender")}</th>
+                  <th>{tr("Message")}</th>
+                  <th>{tr("Status")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -479,7 +493,7 @@ function Enquiries({
                       </button>
                       <div className="muted" style={{ fontSize: "0.82rem" }}>
                         {enquiry.contact_phone}
-                        {enquiry.wants_proforma ? " · wants a proforma" : ""}
+                        {enquiry.wants_proforma ? tr(" · wants a proforma") : ""}
                       </div>
                     </td>
                     <td className="muted">{enquiry.message ?? "—"}</td>
@@ -500,7 +514,9 @@ function Enquiries({
             {open.contact_email ? ` · ${open.contact_email}` : ""}
             {open.company ? ` · ${open.company}` : ""}
           </p>
-          {open.delivery_location && <p className="muted">Delivery: {open.delivery_location}</p>}
+          {open.delivery_location && (
+            <p className="muted">{tr("Delivery: {place}", { place: open.delivery_location })}</p>
+          )}
           {open.message && <p>{open.message}</p>}
           {open.items.length > 0 && (
             <ul>
@@ -512,14 +528,15 @@ function Enquiries({
             </ul>
           )}
           <p className="muted" style={{ fontSize: "0.85rem" }}>
-            A question reserves no stock. Reply by phone{open.contact_email ? " or email" : ""}, or prepare a
-            proforma.
+            {open.contact_email
+              ? tr("A question keeps no stock aside. Reply by phone or email, or prepare a proforma.")
+              : tr("A question keeps no stock aside. Reply by phone, or prepare a proforma.")}
           </p>
           {manage && (
             <div className="row">
               {open.status === "new" && (
                 <button type="button" className="secondary" onClick={() => void setStatus(open, "in_review")}>
-                  Mark in review
+                  {tr("Mark in review")}
                 </button>
               )}
               {can("quotation:manage") && (
@@ -530,12 +547,12 @@ function Enquiries({
                     onQuote();
                   }}
                 >
-                  Prepare a proforma
+                  {tr("Prepare a proforma")}
                 </button>
               )}
               {open.status !== "closed" && (
                 <button type="button" className="secondary" onClick={() => void setStatus(open, "closed")}>
-                  Close
+                  {tr("Close")}
                 </button>
               )}
             </div>
@@ -553,12 +570,12 @@ function Enquiries({
 type Filter = "all" | "requested" | "sent" | "accepted" | "converted" | "closed";
 
 const FILTERS: Array<{ value: Filter; label: string }> = [
-  { value: "requested", label: "New requests" },
-  { value: "sent", label: "Sent" },
-  { value: "accepted", label: "Accepted" },
-  { value: "converted", label: "Sold" },
-  { value: "closed", label: "Declined, expired, cancelled" },
-  { value: "all", label: "All" },
+  { value: "requested", label: english("New requests") },
+  { value: "sent", label: english("Sent") },
+  { value: "accepted", label: english("Accepted") },
+  { value: "converted", label: english("Sold|proformas") },
+  { value: "closed", label: english("Declined, expired, cancelled") },
+  { value: "all", label: english("All") },
 ];
 
 function matches(filter: Filter, status: string): boolean {
@@ -593,7 +610,7 @@ function Proformas({ openId, onChanged }: { openId: string | null; onChanged: ()
         setFilter("requested");
       }
     } catch (cause) {
-      setError(describeError(cause, "Could not load proformas"));
+      setError(describeError(cause, tr("Could not load proformas")));
     }
     // The filter should settle on first load only.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -629,14 +646,14 @@ function Proformas({ openId, onChanged }: { openId: string | null; onChanged: ()
               className={`chip${filter === option.value ? " is-active" : ""}`}
               onClick={() => setFilter(option.value)}
             >
-              {option.label}
+              {tr(option.label)}
               {option.value === "requested" && counts.requested ? ` (${counts.requested})` : ""}
             </button>
           ))}
         </div>
         {manage && !creating && (
           <button type="button" onClick={() => setCreating(true)}>
-            New proforma
+            {tr("New proforma")}
           </button>
         )}
       </div>
@@ -653,23 +670,22 @@ function Proformas({ openId, onChanged }: { openId: string | null; onChanged: ()
       )}
       <div className="card">
         <p className="muted" style={{ marginTop: 0, fontSize: "0.9rem" }}>
-          A proforma is a numbered quotation. Requests from your shop page arrive priced from your catalogue;
-          review, then send. It is not a sale, a payment or a stock deduction until you convert it.
+          {tr("A proforma is a numbered quotation. Requests from your shop page arrive priced from your catalogue; review, then send. It is not a sale, a payment or a stock deduction until you convert it.")}
         </p>
         {items === null ? (
-          <p className="muted">Loading…</p>
+          <p className="muted">{tr("Loading…")}</p>
         ) : shown.length === 0 ? (
-          <Empty title={filter === "all" ? "No proformas yet" : "Nothing here"} />
+          <Empty title={filter === "all" ? tr("No proformas yet") : tr("Nothing here")} />
         ) : (
           <div className="table-wrap">
             <table>
               <thead>
                 <tr>
-                  <th>Number</th>
-                  <th>Customer</th>
-                  <th>When</th>
-                  <th className="num">Total ({currency})</th>
-                  <th>Status</th>
+                  <th>{tr("Number")}</th>
+                  <th>{tr("Customer")}</th>
+                  <th>{tr("When")}</th>
+                  <th className="num">{tr("Total ({currency})", { currency: currencySymbol(currency) })}</th>
+                  <th>{tr("Status")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -682,13 +698,13 @@ function Proformas({ openId, onChanged }: { openId: string | null; onChanged: ()
                       {q.source === "storefront" && (
                         <>
                           {" "}
-                          <span className="badge">online</span>
+                          <span className="badge">{tr("online")}</span>
                         </>
                       )}
                       {q.source === "marketplace" && (
                         <>
                           {" "}
-                          <span className="badge warn">marketplace</span>
+                          <span className="badge warn">{tr("marketplace")}</span>
                         </>
                       )}
                     </td>
@@ -703,7 +719,7 @@ function Proformas({ openId, onChanged }: { openId: string | null; onChanged: ()
                     <td className="muted nowrap">{q.created_at ? dateTime(q.created_at) : shortDate(q.issued_on)}</td>
                     <td className="num">{money(q.total_amount, currency)}</td>
                     <td className="nowrap">
-                      <Badge status={q.status} label={q.status === "requested" ? "new request" : undefined} />
+                      <Badge status={q.status} label={q.status === "requested" ? tr("new request") : undefined} />
                     </td>
                   </tr>
                 ))}
@@ -829,7 +845,7 @@ function ProformaDrawer({
           terms: terms || null,
           note: note || null,
         }),
-      "Could not save the proforma",
+      tr("Could not save the proforma"),
     );
     if (updated) {
       onChanged(updated);
@@ -843,23 +859,25 @@ function ProformaDrawer({
       const saved = await save();
       if (!saved) return;
     }
-    const sent = await run(() => api.sendQuotation(quotation.id), "Could not send");
+    const sent = await run(() => api.sendQuotation(quotation.id), tr("Could not send"));
     if (sent) onChanged(sent);
   }
 
   async function cancel() {
-    const reason = window.prompt(`Cancel ${quotation.number}? The customer's link will stop working. Reason (optional):`);
+    const reason = window.prompt(
+      tr("Cancel {number}? The customer's link will stop working. Why? (optional)", { number: quotation.number }),
+    );
     if (reason === null) return;
-    const cancelled = await run(() => api.cancelQuotation(quotation.id, reason), "Could not cancel");
+    const cancelled = await run(() => api.cancelQuotation(quotation.id, reason), tr("Could not cancel"));
     if (cancelled) onChanged(cancelled);
   }
 
   async function convert() {
-    if (!window.confirm(`Post a sale for ${quotation.number}? This deducts stock and records the sale.`)) return;
-    const result = await run(() => api.convertQuotation(quotation.id, { payments: [] }), "Could not convert");
+    if (!window.confirm(tr("Record a sale for {number}? Stock goes down and the sale is recorded.", { number: quotation.number }))) return;
+    const result = await run(() => api.convertQuotation(quotation.id, { payments: [] }), tr("Could not turn it into a sale"));
     if (result) {
       onConverted(
-        `Sale ${result.sale.number} posted from ${quotation.number}.` +
+        tr("Sale {sale} recorded from {number}.", { sale: result.sale.number, number: quotation.number }) +
           (result.warnings.length ? ` ${result.warnings.join(" ")}` : ""),
       );
     }
@@ -884,75 +902,75 @@ function ProformaDrawer({
         <strong>{quotation.customer_company || quotation.customer_name}</strong>
         {quotation.customer_phone ? ` · ${quotation.customer_phone}` : ""}
         {quotation.customer_email ? ` · ${quotation.customer_email}` : ""} ·{" "}
-        <Badge status={quotation.status} label={isRequest ? "new request" : undefined} />
+        <Badge status={quotation.status} label={isRequest ? tr("new request") : undefined} />
         {quotation.source === "storefront" && (
           <>
             {" "}
-            <span className="badge">from your online shop</span>
+            <span className="badge">{tr("from your online shop")}</span>
           </>
         )}
         {quotation.source === "marketplace" && (
           <>
             {" "}
-            <span className="badge warn">from the marketplace</span>
+            <span className="badge warn">{tr("from the marketplace")}</span>
           </>
         )}
       </p>
       {quotation.source === "marketplace" && (
         <p className="muted" style={{ fontSize: "0.9rem" }}>
-          The buyer asked several shops for this basket at once. Each replies
-          separately, and they can take one shop&apos;s price and leave another&apos;s.
+          {tr("The buyer asked several shops for this basket at once. Each replies separately, and they can take one shop's price and leave another's.")}
         </p>
       )}
-      {quotation.delivery_location && <p className="muted">Deliver to: {quotation.delivery_location}</p>}
+      {quotation.delivery_location && (
+        <p className="muted">{tr("Deliver to: {place}", { place: quotation.delivery_location })}</p>
+      )}
       {quotation.customer_message && (
         <p>
-          <span className="muted">Customer&apos;s note:</span> “{quotation.customer_message}”
+          <span className="muted">{tr("Customer's note:")}</span> “{quotation.customer_message}”
         </p>
       )}
       {isRequest && (
         <Alert kind="ok">
-          Check the prices and add a delivery charge if needed, then send. The customer already has the link
-          and will see the priced proforma there.
+          {tr("Check the prices and add a delivery charge if needed, then send. The customer already has the link and will see the priced proforma there.")}
         </Alert>
       )}
 
       {editing ? (
         <div className="card">
-          <div className="card-title">Items</div>
+          <div className="card-title">{tr("Items")}</div>
           {lines.map((line) => (
             <div key={line.key} className="row" style={{ marginBottom: 8 }}>
               <span style={{ flex: 1, minWidth: 140 }}>{line.description}</span>
               <input
                 style={{ width: 80, textAlign: "right" }}
                 inputMode="decimal"
-                aria-label="Quantity"
+                aria-label={tr("Quantity")}
                 value={line.quantity}
                 onChange={(e) => setLines((all) => all.map((l) => (l.key === line.key ? { ...l, quantity: e.target.value } : l)))}
               />
               <input
                 style={{ width: 110, textAlign: "right" }}
                 inputMode="decimal"
-                aria-label="Unit price"
-                placeholder="Unit price"
+                aria-label={tr("Unit price")}
+                placeholder={tr("Unit price")}
                 value={line.unitPrice}
                 onChange={(e) => setLines((all) => all.map((l) => (l.key === line.key ? { ...l, unitPrice: e.target.value } : l)))}
               />
               <input
                 style={{ width: 90, textAlign: "right" }}
                 inputMode="decimal"
-                aria-label="Discount"
-                placeholder="Discount"
+                aria-label={tr("Discount")}
+                placeholder={tr("Discount")}
                 value={line.discount}
                 onChange={(e) => setLines((all) => all.map((l) => (l.key === line.key ? { ...l, discount: e.target.value } : l)))}
               />
               <button type="button" className="link" onClick={() => setLines((all) => all.filter((l) => l.key !== line.key))}>
-                Remove
+                {tr("Remove")}
               </button>
             </div>
           ))}
-          <Field label="Add a product">
-            <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Start typing…" />
+          <Field label={tr("Add a product")}>
+            <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder={tr("Start typing…")} />
           </Field>
           {results.length > 0 && (
             <div className="table-wrap" style={{ marginBottom: 10 }}>
@@ -978,7 +996,7 @@ function ProformaDrawer({
                             setResults([]);
                           }}
                         >
-                          Add
+                          {tr("Add")}
                         </button>
                       </td>
                     </tr>
@@ -988,25 +1006,25 @@ function ProformaDrawer({
             </div>
           )}
           <div className="grid">
-            <Field label="Delivery charge">
+            <Field label={tr("Delivery charge")}>
               <input value={delivery} onChange={(e) => setDelivery(e.target.value)} inputMode="decimal" />
             </Field>
-            <Field label="Valid for (days)">
+            <Field label={tr("Valid for (days)")}>
               <input value={validityDays} onChange={(e) => setValidityDays(e.target.value)} inputMode="numeric" />
             </Field>
           </div>
-          <Field label="Note to the customer" hint="optional, shown on the proforma">
+          <Field label={tr("Note to the customer")} hint={tr("optional, shown on the proforma")}>
             <textarea rows={2} value={note} onChange={(e) => setNote(e.target.value)} />
           </Field>
-          <Field label="Terms" hint="optional">
+          <Field label={tr("Terms")} hint={tr("optional")}>
             <textarea rows={2} value={terms} onChange={(e) => setTerms(e.target.value)} />
           </Field>
           <div className="row">
             <button type="button" disabled={busy || lines.length === 0} onClick={() => void save()}>
-              {busy ? "Saving…" : `Save · ${money(estimated, currency)}`}
+              {busy ? tr("Saving…") : tr("Save · {amount}", { amount: money(estimated, currency) })}
             </button>
             <button type="button" className="secondary" disabled={busy} onClick={() => setEditing(false)}>
-              Cancel
+              {tr("Cancel")}
             </button>
           </div>
         </div>
@@ -1016,10 +1034,10 @@ function ProformaDrawer({
             <table>
               <thead>
                 <tr>
-                  <th>Item</th>
-                  <th className="num">Qty</th>
-                  <th className="num">Unit</th>
-                  <th className="num">Total</th>
+                  <th>{tr("Item")}</th>
+                  <th className="num">{tr("Qty")}</th>
+                  <th className="num">{tr("Unit")}</th>
+                  <th className="num">{tr("Total")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -1035,37 +1053,37 @@ function ProformaDrawer({
               <tfoot>
                 {Number(quotation.discount_total) > 0 && (
                   <tr>
-                    <td colSpan={3} className="num muted">Discount</td>
+                    <td colSpan={3} className="num muted">{tr("Discount")}</td>
                     <td className="num">−{money(quotation.discount_total, currency)}</td>
                   </tr>
                 )}
                 {Number(quotation.tax_total) > 0 && (
                   <tr>
-                    <td colSpan={3} className="num muted">Tax</td>
+                    <td colSpan={3} className="num muted">{tr("Tax")}</td>
                     <td className="num">{money(quotation.tax_total, currency)}</td>
                   </tr>
                 )}
                 {Number(quotation.delivery_charge) > 0 && (
                   <tr>
-                    <td colSpan={3} className="num muted">Delivery</td>
+                    <td colSpan={3} className="num muted">{tr("Delivery|charge")}</td>
                     <td className="num">{money(quotation.delivery_charge, currency)}</td>
                   </tr>
                 )}
                 <tr>
-                  <td colSpan={3} className="num"><strong>Total</strong></td>
+                  <td colSpan={3} className="num"><strong>{tr("Total")}</strong></td>
                   <td className="num"><strong>{money(quotation.total_amount, currency)}</strong></td>
                 </tr>
               </tfoot>
             </table>
           </div>
           <p className="muted" style={{ fontSize: "0.85rem" }}>
-            {quotation.valid_until ? `Valid until ${shortDate(quotation.valid_until)}. ` : ""}
+            {quotation.valid_until ? `${tr("Valid until {date}.", { date: shortDate(quotation.valid_until) })} ` : ""}
             {quotation.terms ? quotation.terms : ""}
           </p>
           {canEdit && (
             <p>
               <button type="button" className="secondary" onClick={() => setEditing(true)}>
-                {isRequest ? "Adjust prices or items" : "Edit"}
+                {isRequest ? tr("Adjust prices or items") : tr("Edit")}
               </button>
             </p>
           )}
@@ -1078,17 +1096,17 @@ function ProformaDrawer({
         <div className="row" style={{ marginTop: 6 }}>
           {canSend && (
             <button type="button" disabled={busy} onClick={() => void send()}>
-              {isRequest ? "Confirm and send proforma" : quotation.status === "sent" ? "Send again" : "Send and get a share link"}
+              {isRequest ? tr("Confirm and send proforma") : quotation.status === "sent" ? tr("Send again") : tr("Send and get a share link")}
             </button>
           )}
           {canConvert && !isRequest && (
             <button type="button" className="secondary" disabled={busy} onClick={() => void convert()}>
-              Convert to a sale
+              {tr("Convert to a sale")}
             </button>
           )}
           {canCancel && (
             <button type="button" className="link" disabled={busy} onClick={() => void cancel()}>
-              Cancel proforma
+              {tr("Cancel proforma")}
             </button>
           )}
         </div>
@@ -1096,7 +1114,7 @@ function ProformaDrawer({
 
       {quotation.share?.url && (
         <div className="card">
-          <div className="card-title">{isRequest ? "The customer's tracking link" : "Share"}</div>
+          <div className="card-title">{isRequest ? tr("The customer's tracking link") : tr("Share")}</div>
           <p style={{ wordBreak: "break-all" }}>
             <a href={quotation.share.url} target="_blank" rel="noreferrer">
               {quotation.share.url}
@@ -1104,29 +1122,29 @@ function ProformaDrawer({
           </p>
           <div className="row">
             <button type="button" className="secondary" onClick={copyLink}>
-              {copied ? "Copied" : "Copy link"}
+              {copied ? tr("Copied") : tr("Copy link")}
             </button>
             {quotation.share.telegram && (
               <a href={quotation.share.telegram} target="_blank" rel="noreferrer" className="btn secondary">
-                Share on Telegram
+                {tr("Share on Telegram")}
               </a>
             )}
             {quotation.share.mailto && (
               <a href={quotation.share.mailto} className="btn secondary">
-                Send by email
+                {tr("Send by email")}
               </a>
             )}
           </div>
           <p className="muted" style={{ fontSize: "0.85rem", marginBottom: 0 }}>
             {isRequest
-              ? "The customer sees their request here now, and the priced proforma once you send it."
-              : "The link opens a mobile-friendly page the customer can print or save as PDF, and accept or decline. Acceptance records intent only."}
+              ? tr("The customer sees their request here now, and the priced proforma once you send it.")
+              : tr("The link opens a mobile-friendly page the customer can print or save as PDF, and accept or decline. Acceptance records intent only.")}
           </p>
         </div>
       )}
       {quotation.converted_sale_id && (
         <p>
-          <Link href={`/sales/${quotation.converted_sale_id}`}>See the sale →</Link>
+          <Link href={`/sales/${quotation.converted_sale_id}`}>{tr("See the sale →")}</Link>
         </p>
       )}
     </Drawer>
@@ -1188,7 +1206,7 @@ function NewProforma({ onDone }: { onDone: (created: Quotation | null) => void }
       });
       onDone(created);
     } catch (cause) {
-      setError(describeError(cause, "Could not create the proforma"));
+      setError(describeError(cause, tr("Could not create the proforma")));
     } finally {
       setBusy(false);
     }
@@ -1196,33 +1214,33 @@ function NewProforma({ onDone }: { onDone: (created: Quotation | null) => void }
 
   return (
     <form className="card" onSubmit={submit}>
-      <div className="card-title">New proforma</div>
+      <div className="card-title">{tr("New proforma")}</div>
       <Alert>{error}</Alert>
       <div className="grid">
-        <Field label="Customer name">
+        <Field label={tr("Customer name")}>
           <input value={customerName} onChange={(e) => setCustomerName(e.target.value)} required />
         </Field>
-        <Field label="Phone" hint="optional">
+        <Field label={tr("Phone")} hint={tr("optional")}>
           <input value={customerPhone} onChange={(e) => setCustomerPhone(e.target.value)} inputMode="tel" />
         </Field>
-        <Field label="Email" hint="optional, for the email share">
+        <Field label={tr("Email")} hint={tr("optional, for the email share")}>
           <input type="email" value={customerEmail} onChange={(e) => setCustomerEmail(e.target.value)} />
         </Field>
-        <Field label="Company" hint="optional">
+        <Field label={tr("Company")} hint={tr("optional")}>
           <input value={company} onChange={(e) => setCompany(e.target.value)} />
         </Field>
-        <Field label="Delivery location" hint="optional">
+        <Field label={tr("Delivery location")} hint={tr("optional")}>
           <input value={delivery} onChange={(e) => setDelivery(e.target.value)} />
         </Field>
-        <Field label="Delivery charge" hint="optional">
+        <Field label={tr("Delivery charge")} hint={tr("optional")}>
           <input value={deliveryCharge} onChange={(e) => setDeliveryCharge(e.target.value)} inputMode="decimal" />
         </Field>
-        <Field label="Valid for (days)">
+        <Field label={tr("Valid for (days)")}>
           <input value={validityDays} onChange={(e) => setValidityDays(e.target.value)} inputMode="numeric" />
         </Field>
       </div>
-      <Field label="Add a product">
-        <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Start typing…" />
+      <Field label={tr("Add a product")}>
+        <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder={tr("Start typing…")} />
       </Field>
       {results.length > 0 && (
         <div className="table-wrap" style={{ marginBottom: 10 }}>
@@ -1245,7 +1263,7 @@ function NewProforma({ onDone }: { onDone: (created: Quotation | null) => void }
                         setResults([]);
                       }}
                     >
-                      Add
+                      {tr("Add")}
                     </button>
                   </td>
                 </tr>
@@ -1260,19 +1278,19 @@ function NewProforma({ onDone }: { onDone: (created: Quotation | null) => void }
           <input style={{ width: 80, textAlign: "right" }} inputMode="decimal" value={line.quantity} onChange={(e) => setLines((all) => all.map((l) => (l.variantId === line.variantId ? { ...l, quantity: e.target.value } : l)))} />
           <input style={{ width: 120, textAlign: "right" }} inputMode="decimal" value={line.unitPrice} onChange={(e) => setLines((all) => all.map((l) => (l.variantId === line.variantId ? { ...l, unitPrice: e.target.value } : l)))} />
           <button type="button" className="link" onClick={() => setLines((all) => all.filter((l) => l.variantId !== line.variantId))}>
-            Remove
+            {tr("Remove")}
           </button>
         </div>
       ))}
-      <Field label="Terms" hint="optional">
-        <textarea rows={2} value={terms} onChange={(e) => setTerms(e.target.value)} placeholder="e.g. 50% advance before delivery" />
+      <Field label={tr("Terms")} hint={tr("optional")}>
+        <textarea rows={2} value={terms} onChange={(e) => setTerms(e.target.value)} placeholder={tr("e.g. 50% advance before delivery")} />
       </Field>
       <div className="row">
         <button type="submit" disabled={busy || lines.length === 0}>
-          {busy ? "Saving…" : `Create proforma · ${money(total, currency)}`}
+          {busy ? tr("Saving…") : tr("Create proforma · {amount}", { amount: money(total, currency) })}
         </button>
         <button type="button" className="secondary" onClick={() => onDone(null)}>
-          Cancel
+          {tr("Cancel")}
         </button>
       </div>
     </form>
@@ -1304,7 +1322,7 @@ function PaymentSlips({
       setSlips((await api.paymentSlips(quotationId)).items);
       setError(null);
     } catch (cause) {
-      setError(describeError(cause, "Could not load the payment slips"));
+      setError(describeError(cause, tr("Could not load the payment slips")));
     }
   }, [quotationId]);
 
@@ -1315,8 +1333,8 @@ function PaymentSlips({
   async function review(slip: PaymentSlipRow, accept: boolean) {
     const note = window.prompt(
       accept
-        ? "Anything to note? (You found the money in your account.)"
-        : "Why are you rejecting this? The buyer is not told automatically.",
+        ? tr("Anything to note? (You found the money in your account.)")
+        : tr("Why are you rejecting this? The buyer is not told automatically."),
     );
     if (note === null) return;
     setBusy(true);
@@ -1324,7 +1342,7 @@ function PaymentSlips({
       await api.reviewPaymentSlip(slip.id, accept, note || undefined);
       await load();
     } catch (cause) {
-      setError(describeError(cause, "Could not record that"));
+      setError(describeError(cause, tr("Could not record that")));
     } finally {
       setBusy(false);
     }
@@ -1334,17 +1352,16 @@ function PaymentSlips({
 
   return (
     <div className="card">
-      <div className="card-title">Proof of payment</div>
+      <div className="card-title">{tr("Proof of payment")}</div>
       <Alert>{error}</Alert>
       <p className="muted" style={{ marginTop: 0, fontSize: "0.85rem" }}>
-        What the buyer says they have sent. Check it against your own account before
-        accepting — this does not post anything to your books.
+        {tr("What the buyer says they have sent. Check it against your own account before accepting — this does not post anything to your books.")}
       </p>
       {slips.map((slip) => (
         <div key={slip.id} className="slip-row">
           <div>
             <strong>
-              {slip.amount_claimed ? money(slip.amount_claimed, currency) : "Amount not given"}
+              {slip.amount_claimed ? money(slip.amount_claimed, currency) : tr("Amount not given")}
             </strong>{" "}
             <Badge status={slip.status} />
             <div className="muted" style={{ fontSize: "0.85rem" }}>
@@ -1361,7 +1378,7 @@ function PaymentSlips({
             {slip.note && <div style={{ fontSize: "0.88rem" }}>“{slip.note}”</div>}
             {slip.review_note && (
               <div className="muted" style={{ fontSize: "0.82rem" }}>
-                Your note: {slip.review_note}
+                {tr("Your note: {note}", { note: slip.review_note })}
               </div>
             )}
           </div>
@@ -1371,15 +1388,15 @@ function PaymentSlips({
               className="link"
               onClick={() => void download(api.paymentSlipFileUrl(slip.id), `slip-${slip.id}`)}
             >
-              Open the slip
+              {tr("Open the slip")}
             </button>
             {manage && slip.status === "submitted" && (
               <>
                 <button type="button" className="link" disabled={busy} onClick={() => void review(slip, true)}>
-                  Found it
+                  {tr("Found it")}
                 </button>
                 <button type="button" className="link" disabled={busy} onClick={() => void review(slip, false)}>
-                  Not found
+                  {tr("Not found")}
                 </button>
               </>
             )}

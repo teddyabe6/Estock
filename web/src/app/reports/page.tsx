@@ -19,15 +19,16 @@ import {
   type ReportPeriod,
   type SalesReport,
 } from "@/lib/api";
-import { money, quantity } from "@/lib/format";
+import { currencySymbol, datesIn, money, paymentMethodLabel, quantity, serverNote, shortDate, timezoneName } from "@/lib/format";
 import { describeError, useSession } from "@/lib/session";
+import { countOf, english, translated, tr } from "@/lib/i18n";
 
 const PERIODS: Array<{ value: ReportPeriod; label: string }> = [
-  { value: "today", label: "Today" },
-  { value: "7d", label: "Last 7 days" },
-  { value: "30d", label: "Last 30 days" },
-  { value: "month", label: "This month" },
-  { value: "year", label: "This year" },
+  { value: "today", label: english("Today") },
+  { value: "7d", label: english("Last 7 days") },
+  { value: "30d", label: english("Last 30 days") },
+  { value: "month", label: english("This month") },
+  { value: "year", label: english("This year") },
 ];
 
 type Tab = "sales" | "products" | "branches" | "inventory" | "credit";
@@ -45,21 +46,21 @@ function Reports() {
   const [tab, setTab] = useState<Tab>("sales");
   const [period, setPeriod] = useState<ReportPeriod>("30d");
   const tabs = [
-    { value: "sales" as const, label: "Sales", show: can("report:sales") },
-    { value: "products" as const, label: "Products", show: can("report:sales") },
-    { value: "branches" as const, label: "Branches", show: can("report:branch_compare") },
-    { value: "inventory" as const, label: "Inventory", show: can("report:inventory") },
-    { value: "credit" as const, label: "Credit", show: can("report:credit") },
+    { value: "sales" as const, label: tr("Sales"), show: can("report:sales") },
+    { value: "products" as const, label: tr("Products"), show: can("report:sales") },
+    { value: "branches" as const, label: tr("Branches"), show: can("report:branch_compare") },
+    { value: "inventory" as const, label: tr("Inventory"), show: can("report:inventory") },
+    { value: "credit" as const, label: tr("Credit"), show: can("report:credit") },
   ].filter((t) => t.show);
   const periodic = tab === "sales" || tab === "products" || tab === "branches";
 
   return (
     <>
       <PageHead
-        title="Reports"
+        title={tr("Reports")}
         actions={
           periodic ? (
-            <Tabs value={period} options={PERIODS} onChange={setPeriod} />
+            <Tabs value={period} options={translated(PERIODS)} onChange={setPeriod} />
           ) : null
         }
       />
@@ -83,7 +84,7 @@ function useReport<T>(loader: () => Promise<T>, deps: unknown[]) {
         setData(result);
         setError(null);
       })
-      .catch((cause) => setError(describeError(cause, "Could not load the report")));
+      .catch((cause) => setError(describeError(cause, tr("Could not load the report"))));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, deps);
   return { data, error, setError };
@@ -92,9 +93,10 @@ function useReport<T>(loader: () => Promise<T>, deps: unknown[]) {
 function PeriodLine({ period, currency, extra }: { period: { start: string; end: string; timezone?: string }; currency: string; extra?: string }) {
   return (
     <p className="muted" style={{ fontSize: "0.85rem" }}>
-      {period.start} to {period.end} · {currency}
-      {period.timezone ? ` · days in ${period.timezone}` : ""}
-      {extra ? ` · ${extra}` : ""}
+      {tr("{start} to {end}", { start: shortDate(period.start), end: shortDate(period.end) })} ·{" "}
+      {currencySymbol(currency)}
+      {period.timezone ? ` · ${tr("days in {timezone}", { timezone: timezoneName(period.timezone) })}` : ""}
+      {extra ? ` · ${datesIn(extra)}` : ""}
     </p>
   );
 }
@@ -108,37 +110,37 @@ function Sales({ period }: { period: ReportPeriod }) {
   return (
     <>
       <Alert>{error}</Alert>
-      {!report && !error && <Empty title="Loading…" />}
+      {!report && !error && <Empty title={tr("Loading…")} />}
       {report && (
         <>
           <div className="grid">
-            <Stat label="Net sales" value={money(report.summary.net_sales, currency)} />
-            <Stat label="Orders" value={report.summary.sale_count} />
-            <Stat label="Items sold" value={quantity(report.summary.items_sold)} />
-            <Stat label="Discounts" value={money(report.summary.discounts, currency)} />
+            <Stat label={tr("Net sales")} value={money(report.summary.net_sales, currency)} />
+            <Stat label={tr("Orders")} value={report.summary.sale_count} />
+            <Stat label={tr("Items sold")} value={quantity(report.summary.items_sold)} />
+            <Stat label={tr("Discounts")} value={money(report.summary.discounts, currency)} />
             {report.summary.gross_profit !== undefined && (
-              <Stat label="Gross profit" value={money(report.summary.gross_profit, currency)} note={report.summary.profit_basis} />
+              <Stat label={tr("Gross profit")} value={money(report.summary.gross_profit, currency)} note={serverNote(report.summary.profit_basis)} />
             )}
           </div>
           <PeriodLine period={report.summary.period} currency={currency} />
 
           <div className="card">
             <div className="row" style={{ justifyContent: "space-between" }}>
-              <div className="card-title">By day</div>
+              <div className="card-title">{tr("By day")}</div>
               <button type="button" className="link" onClick={() => api.exportSalesReport(period).catch((c) => setError(describeError(c)))}>
-                Export CSV
+                {tr("Export CSV")}
               </button>
             </div>
             {report.by_day.length === 0 ? (
-              <Empty title="No sales in this period" />
+              <Empty title={tr("No sales in this period")} />
             ) : (
               <div className="table-wrap">
                 <table>
                   <thead>
                     <tr>
-                      <th>Date</th>
-                      <th className="num">Orders</th>
-                      <th className="num">Total</th>
+                      <th>{tr("Date")}</th>
+                      <th className="num">{tr("Orders")}</th>
+                      <th className="num">{tr("Total")}</th>
                       <th style={{ width: "40%" }} />
                     </tr>
                   </thead>
@@ -170,23 +172,23 @@ function Sales({ period }: { period: ReportPeriod }) {
           </div>
 
           <div className="card">
-            <div className="card-title">By payment method</div>
+            <div className="card-title">{tr("By payment method")}</div>
             {report.by_payment_method.length === 0 ? (
-              <Empty title="No payments in this period" />
+              <Empty title={tr("No payments in this period")} />
             ) : (
               <div className="table-wrap">
                 <table>
                   <thead>
                     <tr>
-                      <th>Method</th>
-                      <th className="num">Payments</th>
-                      <th className="num">Total</th>
+                      <th>{tr("Method")}</th>
+                      <th className="num">{tr("Payments")}</th>
+                      <th className="num">{tr("Total")}</th>
                     </tr>
                   </thead>
                   <tbody>
                     {report.by_payment_method.map((row) => (
                       <tr key={row.method}>
-                        <td>{row.method.replace(/_/g, " ")}</td>
+                        <td>{paymentMethodLabel(row.method)}</td>
                         <td className="num">{row.count}</td>
                         <td className="num">{money(row.total, currency)}</td>
                       </tr>
@@ -196,7 +198,7 @@ function Sales({ period }: { period: ReportPeriod }) {
               </div>
             )}
           </div>
-          <p className="muted" style={{ fontSize: "0.85rem" }}>{report.basis}</p>
+          <p className="muted" style={{ fontSize: "0.85rem" }}>{serverNote(report.basis)}</p>
         </>
       )}
     </>
@@ -209,23 +211,23 @@ function Products({ period }: { period: ReportPeriod }) {
   return (
     <>
       <Alert>{error}</Alert>
-      {!report && !error && <Empty title="Loading…" />}
+      {!report && !error && <Empty title={tr("Loading…")} />}
       {report && (
         <>
           <PeriodLine period={report.period} currency={currency} extra={report.note} />
           <div className="card">
-            <div className="card-title">Products</div>
+            <div className="card-title">{tr("Products")}</div>
             {report.products.length === 0 ? (
-              <Empty title="No sales in this period" />
+              <Empty title={tr("No sales in this period")} />
             ) : (
               <div className="table-wrap">
                 <table>
                   <thead>
                     <tr>
-                      <th>Product</th>
-                      <th className="num">Sold</th>
-                      <th className="num">Revenue</th>
-                      {report.products[0]?.gross_profit !== undefined && <th className="num">Gross profit</th>}
+                      <th>{tr("Product")}</th>
+                      <th className="num">{tr("Sold|quantity")}</th>
+                      <th className="num">{tr("Revenue")}</th>
+                      {report.products[0]?.gross_profit !== undefined && <th className="num">{tr("Gross profit")}</th>}
                     </tr>
                   </thead>
                   <tbody>
@@ -243,17 +245,17 @@ function Products({ period }: { period: ReportPeriod }) {
             )}
           </div>
           <div className="card">
-            <div className="card-title">Categories</div>
+            <div className="card-title">{tr("Categories")}</div>
             {report.categories.length === 0 ? (
-              <Empty title="No sales in this period" />
+              <Empty title={tr("No sales in this period")} />
             ) : (
               <div className="table-wrap">
                 <table>
                   <thead>
                     <tr>
-                      <th>Category</th>
-                      <th className="num">Sold</th>
-                      <th className="num">Revenue</th>
+                      <th>{tr("Category")}</th>
+                      <th className="num">{tr("Sold|quantity")}</th>
+                      <th className="num">{tr("Revenue")}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -281,19 +283,19 @@ function Branches({ period }: { period: ReportPeriod }) {
   return (
     <>
       <Alert>{error}</Alert>
-      {!report && !error && <Empty title="Loading…" />}
+      {!report && !error && <Empty title={tr("Loading…")} />}
       {report && (
         <div className="card">
-          <div className="card-title">Branch comparison</div>
+          <div className="card-title">{tr("Branch comparison")}</div>
           <PeriodLine period={report.period} currency={currency} extra={report.note} />
           <div className="table-wrap">
             <table>
               <thead>
                 <tr>
-                  <th>Branch</th>
-                  <th className="num">Orders</th>
-                  <th className="num">Sales</th>
-                  {report.branches[0]?.gross_profit !== undefined && <th className="num">Gross profit</th>}
+                  <th>{tr("Branch")}</th>
+                  <th className="num">{tr("Orders")}</th>
+                  <th className="num">{tr("Sales")}</th>
+                  {report.branches[0]?.gross_profit !== undefined && <th className="num">{tr("Gross profit")}</th>}
                 </tr>
               </thead>
               <tbody>
@@ -320,22 +322,22 @@ function Inventory() {
   return (
     <>
       <Alert>{error}</Alert>
-      {!report && !error && <Empty title="Loading…" />}
+      {!report && !error && <Empty title={tr("Loading…")} />}
       {report && (
         <>
           <div className="grid">
-            <Stat label="Products in stock" value={report.product_count} />
-            <Stat label="Units on hand" value={quantity(report.total_quantity)} />
+            <Stat label={tr("Products in stock")} value={report.product_count} />
+            <Stat label={tr("Units on hand")} value={quantity(report.total_quantity)} />
             {report.value_at_cost !== null && (
-              <Stat label="Value at cost" value={money(report.value_at_cost, currency)} note={report.valuation_basis} />
+              <Stat label={tr("Value at cost")} value={money(report.value_at_cost, currency)} note={serverNote(report.valuation_basis)} />
             )}
-            <Stat label="Potential sales value" value={money(report.potential_sales_value, currency)} note="at current selling prices" />
-            <Stat label="Low stock" value={report.low_stock_count} tone={report.low_stock_count > 0 ? "warn" : "muted"} />
+            <Stat label={tr("Potential sales value")} value={money(report.potential_sales_value, currency)} note={tr("at current selling prices")} />
+            <Stat label={tr("Low stock")} value={report.low_stock_count} tone={report.low_stock_count > 0 ? "warn" : "muted"} />
           </div>
           <p className="muted" style={{ fontSize: "0.85rem" }}>
-            As of {report.as_of} · {currency} ·{" "}
+            {tr("As of {date}", { date: shortDate(report.as_of) })} · {currencySymbol(currency)} ·{" "}
             <button type="button" className="link" onClick={() => api.exportStock().catch((c) => setError(describeError(c)))}>
-              Export stock on hand (CSV)
+              {tr("Export stock on hand (CSV)")}
             </button>
           </p>
         </>
@@ -350,12 +352,12 @@ function Credit() {
   const { data: report, error } = useReport<CreditReport>(() => api.creditReport(kind), [kind]);
   const currency = report?.summary.currency ?? "ETB";
   const labels: Record<string, string> = {
-    not_due: "Not yet due",
-    no_due_date: "No due date",
-    "1_30": "1–30 days overdue",
-    "31_60": "31–60 days overdue",
-    "61_90": "61–90 days overdue",
-    over_90: "Over 90 days overdue",
+    not_due: tr("Not yet due"),
+    no_due_date: tr("No due date"),
+    "1_30": tr("1–30 days overdue"),
+    "31_60": tr("31–60 days overdue"),
+    "61_90": tr("61–90 days overdue"),
+    over_90: tr("Over 90 days overdue"),
   };
   return (
     <>
@@ -363,30 +365,30 @@ function Credit() {
         <Tabs
           value={kind}
           options={[
-            { value: "receivable", label: "Receivables" },
-            { value: "payable", label: "Payables" },
+            { value: "receivable", label: tr("Receivables") },
+            { value: "payable", label: tr("Payables") },
           ]}
           onChange={setKind}
         />
       )}
       <Alert>{error}</Alert>
-      {!report && !error && <Empty title="Loading…" />}
+      {!report && !error && <Empty title={tr("Loading…")} />}
       {report && (
         <>
           <div className="grid">
-            <Stat label="Outstanding" value={money(report.summary.total_outstanding, currency)} note={`${report.summary.transaction_count} balance(s)`} />
-            <Stat label="Due today" value={money(report.summary.due_today, currency)} />
-            <Stat label="Due within 7 days" value={money(report.summary.due_within_7_days, currency)} />
-            <Stat label="Overdue" value={money(report.summary.overdue, currency)} tone={Number(report.summary.overdue) > 0 ? "danger" : "muted"} />
+            <Stat label={tr("Outstanding")} value={money(report.summary.total_outstanding, currency)} note={countOf(report.summary.transaction_count, "1 balance", "{count} balances")} />
+            <Stat label={tr("Due today")} value={money(report.summary.due_today, currency)} />
+            <Stat label={tr("Due within 7 days")} value={money(report.summary.due_within_7_days, currency)} />
+            <Stat label={tr("Overdue")} value={money(report.summary.overdue, currency)} tone={Number(report.summary.overdue) > 0 ? "danger" : "muted"} />
           </div>
           <div className="card">
-            <div className="card-title">Aging</div>
+            <div className="card-title">{tr("Aging")}</div>
             <div className="table-wrap">
               <table>
                 <thead>
                   <tr>
-                    <th>Bucket</th>
-                    <th className="num">Amount ({currency})</th>
+                    <th>{tr("Bucket")}</th>
+                    <th className="num">{tr("Amount ({currency})", { currency: currencySymbol(currency) })}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -399,7 +401,9 @@ function Credit() {
                 </tbody>
               </table>
             </div>
-            <p className="muted" style={{ fontSize: "0.85rem", marginBottom: 0 }}>As of {report.as_of}. {report.basis}</p>
+            <p className="muted" style={{ fontSize: "0.85rem", marginBottom: 0 }}>
+              {tr("As of {date}.", { date: shortDate(report.as_of) })} {serverNote(report.basis)}
+            </p>
           </div>
         </>
       )}

@@ -12,6 +12,7 @@
 
 import Link from "next/link";
 import { useEffect } from "react";
+import { tr } from "@/lib/i18n";
 
 export default function ErrorScreen({
   error,
@@ -29,28 +30,26 @@ export default function ErrorScreen({
   return (
     <div className="auth">
       <div className="card">
-        <h1>Something went wrong on this page</h1>
+        <h1>{tr("Something went wrong on this page")}</h1>
         <p className="sub">
-          Nothing you have done is lost — your basket and any request you have already
-          sent are safe. Try again, and if it keeps happening the message below is what
-          to report.
+          {tr("Nothing you have done is lost — your basket and any request you have already sent are safe. Try again, and if it keeps happening the message below is what to report.")}
         </p>
 
         <div className="alert error" role="alert">
-          {error.message || "The page stopped unexpectedly."}
+          {error.message || tr("The page stopped unexpectedly.")}
           {error.digest && (
             <div className="muted" style={{ marginTop: 6, fontSize: "0.82rem" }}>
-              Reference {error.digest}
+              {tr("Reference {digest}", { digest: error.digest })}
             </div>
           )}
         </div>
 
         <div className="row">
           <button type="button" onClick={reset}>
-            Try again
+            {tr("Try again")}
           </button>
           <Link href="/market" className="btn secondary">
-            Back to the marketplace
+            {tr("Back to the marketplace")}
           </Link>
         </div>
       </div>

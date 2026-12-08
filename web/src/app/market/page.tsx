@@ -21,12 +21,13 @@ import {
   type MarketShop,
   type MarketSort,
 } from "@/lib/market";
+import { countOf, tr } from "@/lib/i18n";
 
 const PAGE = 24;
 
 export default function MarketPage() {
   return (
-    <Suspense fallback={<p className="muted">Loading the marketplace…</p>}>
+    <Suspense fallback={<p className="muted">{tr("Loading the marketplace…")}</p>}>
       <Market />
     </Suspense>
   );
@@ -130,14 +131,14 @@ function Market() {
         <input
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          placeholder="Search every shop…"
-          aria-label="Search the marketplace"
+          placeholder={tr("Search every shop…")}
+          aria-label={tr("Search the marketplace")}
         />
       </div>
 
       {myRequests.length > 0 ? (
         <details className="my-requests">
-          <summary>Your requests ({myRequests.length})</summary>
+          <summary>{tr("Your requests ({count})", { count: myRequests.length })}</summary>
           <ul>
             {myRequests.map((entry) => (
               <li key={entry.token}>
@@ -146,7 +147,7 @@ function Market() {
                 </Link>
                 <span className="muted small">
                   {" "}
-                  · {entry.shopCount} shop{entry.shopCount === 1 ? "" : "s"}
+                  · {countOf(entry.shopCount, "1 shop", "{count} shops")}
                 </span>
               </li>
             ))}
@@ -179,19 +180,19 @@ function Market() {
 
         <div className="shop-results">
           {loading ? (
-            <p className="muted">Loading products…</p>
+            <p className="muted">{tr("Loading products…")}</p>
           ) : products.length === 0 ? (
-            <Empty title="Nothing matches that yet">
+            <Empty title={tr("Nothing matches that yet")}>
               <p className="muted">
-                Try a different word, or clear the filters.
+                {tr("Try a different word, or clear the filters.")}
               </p>
             </Empty>
           ) : (
             <>
               <p className="muted small result-count">
-                {total} product{total === 1 ? "" : "s"}
+                {countOf(total, "1 product", "{count} products")}
                 {total > products.length
-                  ? ` · showing the first ${products.length}`
+                  ? ` · ${tr("showing the first {count}", { count: products.length })}`
                   : ""}
               </p>
               <div className="product-grid">
