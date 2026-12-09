@@ -128,6 +128,12 @@ function Proforma({ token }: { token: string }) {
       )}
 
       <div className="card">
+        {proforma.seller.logo_url && (
+          <div className="proforma-logo">
+            {/* eslint-disable-next-line @next/next/no-img-element -- served by the API */}
+            <img src={proforma.seller.logo_url} alt={proforma.seller.name ?? ""} />
+          </div>
+        )}
         <div className="page-head">
           <div>
             <h1>

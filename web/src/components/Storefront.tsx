@@ -609,7 +609,8 @@ export function PaymentSlipForm({
   }
 
   return (
-    <form className="card slip-form" onSubmit={submit}>
+    // A form to fill in on screen; a printed proforma is the document alone.
+    <form className="card slip-form no-print" onSubmit={submit}>
       <div className="card-title">{tr("I have paid")}</div>
       <p className="muted" style={{ marginTop: 0 }}>
         {tr("There is no card payment here. Send the money to {seller} by telebirr, CBE Birr or a bank. Then send the slip so they can check it.", {

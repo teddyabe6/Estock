@@ -714,6 +714,16 @@ export const amharic: Record<string, string> = {
   "shown on receipts and proformas": "በደረሰኝና በፕሮፎርማ ላይ ይታያል",
   "Type of business": "የንግድ ዓይነት",
   "Default tax rate": "መደበኛ የታክስ መጠን",
+  "Logo": "ሎጎ",
+  "No logo": "ሎጎ የለም",
+  "Your logo": "የእርስዎ ሎጎ",
+  "Shown at the top of every proforma you send. PNG, JPEG or WebP.":
+    "በሚልኩት ፕሮፎርማ ሁሉ ላይ ከላይ ይታያል። PNG፣ JPEG ወይም WebP።",
+  "Upload logo": "ሎጎ ይጫኑ",
+  "Change logo": "ሎጎ ይቀይሩ",
+  "Remove logo": "ሎጎውን ያንሱ",
+  "Could not upload the logo": "ሎጎው አልተጫነም",
+  "Could not remove the logo": "ሎጎው አልተነሳም",
   "Most discount staff can give (%)": "ሠራተኞች ሊሰጡ የሚችሉት ከፍተኛ ቅናሽ (%)",
   "a lower price counts too; managers can give more; blank for no limit":
     "ዋጋ መቀነስም ይቆጠራል። ሥራ አስኪያጅ ከዚህ በላይ መስጠት ይችላል። ገደብ ካልፈለጉ ባዶ ይተዉት",

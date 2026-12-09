@@ -1093,6 +1093,41 @@ button.link:hover:not(:disabled) {
   text-align: center;
 }
 
+/* A shop's logo: at the top of its proforma, and beside its details in Settings. */
+.proforma-logo {
+  margin-bottom: 14px;
+}
+
+.proforma-logo img {
+  display: block;
+  max-width: 220px;
+  max-height: 80px;
+  object-fit: contain;
+}
+
+.logo-setting {
+  align-items: center;
+  margin-bottom: 16px;
+}
+
+.logo-box {
+  width: 132px;
+  height: 80px;
+  border: 1px dashed var(--border);
+  border-radius: var(--radius);
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: var(--surface-muted);
+  font-size: 0.8rem;
+}
+
+.logo-box img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+
 @media print {
   .topbar,
   .nav,

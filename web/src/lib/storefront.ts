@@ -85,7 +85,14 @@ export type ProformaView = {
   amounts_visible: boolean;
   issued_on: string;
   valid_until: string | null;
-  seller: { name: string | null; phone: string | null; address: string | null; tin: string | null };
+  seller: {
+    name: string | null;
+    phone: string | null;
+    address: string | null;
+    tin: string | null;
+    /** The shop's own logo, when it has uploaded one. */
+    logo_url: string | null;
+  };
   shop: {
     slug: string;
     display_name: string;

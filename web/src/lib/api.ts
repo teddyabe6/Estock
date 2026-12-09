@@ -933,6 +933,8 @@ export type Business = {
   default_tax_rate: string | null;
   /** A share: 0.1000 is 10%. The most staff may take off a price without a manager. */
   max_discount_percent: string | null;
+  /** Shown at the top of every proforma the shop sends; null until uploaded. */
+  logo_url: string | null;
   status: string;
 };
 
@@ -1408,6 +1410,12 @@ export const api = {
   business: () => request<Business>("/business"),
   updateBusiness: (body: Record<string, unknown>) =>
     request<Business>("/business", { method: "PATCH", body }),
+  uploadLogo: (picture: Blob, name: string) => {
+    const form = new FormData();
+    form.append("file", picture, name);
+    return upload<Business>("/business/logo", form);
+  },
+  removeLogo: () => request<Business>("/business/logo", { method: "DELETE" }),
   branches: () => request<Branch[]>("/branches"),
   createBranch: (body: Record<string, unknown>) =>
     request<Branch>("/branches", { method: "POST", body }),

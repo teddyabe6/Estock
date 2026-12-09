@@ -22,6 +22,7 @@ import {
 import { currencySymbol, dateTime, money, roleDescription, roleName, shortDate, statusLabel, timezoneName } from "@/lib/format";
 import { describeError, useSession } from "@/lib/session";
 import { countOf, tr } from "@/lib/i18n";
+import { shrinkPicture } from "@/lib/pictures";
 
 export default function SettingsPage() {
   return (
@@ -112,6 +113,34 @@ function BusinessSection() {
     }
   }
 
+  const [logoBusy, setLogoBusy] = useState(false);
+
+  async function changeLogo(file: File | null) {
+    if (!file) return;
+    setLogoBusy(true);
+    setError(null);
+    try {
+      const { blob, name } = await shrinkPicture(file);
+      setBusiness(await api.uploadLogo(blob, name));
+    } catch (cause) {
+      setError(describeError(cause, tr("Could not upload the logo")));
+    } finally {
+      setLogoBusy(false);
+    }
+  }
+
+  async function removeLogo() {
+    setLogoBusy(true);
+    setError(null);
+    try {
+      setBusiness(await api.removeLogo());
+    } catch (cause) {
+      setError(describeError(cause, tr("Could not remove the logo")));
+    } finally {
+      setLogoBusy(false);
+    }
+  }
+
   async function setPolicy(key: keyof Business, value: boolean) {
     if (key === "allow_negative_stock" && value) {
       if (!window.confirm(tr("Allow stock to go below zero? Every negative posting is audited. Most shops should leave this off."))) return;
@@ -129,6 +158,41 @@ function BusinessSection() {
         <div className="card-title">{tr("Business details")}</div>
         <Alert>{error}</Alert>
         {saved && <Alert kind="ok">{tr("Saved.")}</Alert>}
+        <div className="row logo-setting">
+          <div className="logo-box">
+            {business?.logo_url ? (
+              // eslint-disable-next-line @next/next/no-img-element -- served by the API
+              <img src={business.logo_url} alt={tr("Your logo")} />
+            ) : (
+              <span className="muted">{tr("No logo")}</span>
+            )}
+          </div>
+          <div style={{ flex: 1, minWidth: 200 }}>
+            <strong>{tr("Logo")}</strong>
+            <p className="muted" style={{ margin: "2px 0 8px", fontSize: "0.85rem" }}>
+              {tr("Shown at the top of every proforma you send. PNG, JPEG or WebP.")}
+            </p>
+            {manage && (
+              <div className="row">
+                <input
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp"
+                  aria-label={business?.logo_url ? tr("Change logo") : tr("Upload logo")}
+                  disabled={logoBusy}
+                  onChange={(e) => {
+                    void changeLogo(e.target.files?.[0] ?? null);
+                    e.target.value = "";
+                  }}
+                />
+                {business?.logo_url && (
+                  <button type="button" className="link" disabled={logoBusy} onClick={() => void removeLogo()}>
+                    {tr("Remove logo")}
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
+        </div>
         <div className="grid">
           <Field label={tr("Business name")}>
             <input value={form.name ?? ""} onChange={(e) => setForm({ ...form, name: e.target.value })} required disabled={!manage} />
