@@ -86,7 +86,7 @@ phone number or a link.
 
 | Video | What it shows |
 | --- | --- |
-| `suqe-coming-soon.mp4` (`--only soon`) | The teaser, 30 seconds: three questions every shop owner knows, cut in on deep hits; the app in quick glimpses; then ሱቄ — በቅርቡ, COMING SOON |
+| `suqe-coming-soon.mp4` (`--only soon`) | The teaser, about 30 seconds: four questions every shop owner knows — stock that runs out unseen, proformas that are a chore to prepare, credit forgotten, not knowing who sold what — cut in on deep hits; the app in quick glimpses; then ሱቄ — በቅርቡ, COMING SOON |
 | `suqe-promo-stock.mp4` (ክምችት) | Stock in every branch, warnings before it runs out, a product's history, a branch asking another for stock |
 | `suqe-promo-proforma.mp4` (ፕሮፎርማ) | Price requests from the online shop, sending a proforma, the customer's payment slip, turning it into a sale |
 | `suqe-promo-sales.mp4` (የሽያጭ ቁጥጥር) | Today's sales and profit from anywhere, who sold what, the receipt, the month's report, what each worker may do |

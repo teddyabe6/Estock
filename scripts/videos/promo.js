@@ -143,6 +143,7 @@ const STORIES = {
   /** Coming soon: the questions, the app in glimpses, and "soon". */
   async soon(phone, d) {
     await d.flash('ዕቃዎ *ሳያውቁት* ያልቃል?');
+    await d.flash('*ፕሮፎርማ* ማዘጋጀት አሰልችቶዎታል?');
     await d.flash('*ዱቤ* ይረሳብዎታል?');
     await d.flash('*ማን ምን* እንደሸጠ አያውቁም?');
     await d.flash('ይህ ሁሉ *ሊያበቃ* ነው።', 1700);
