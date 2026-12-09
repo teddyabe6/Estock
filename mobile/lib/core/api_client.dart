@@ -60,6 +60,9 @@ class ApiClient {
 
   static const _timeout = Duration(seconds: 20);
 
+  /// A picture on a slow connection takes longer than a sale.
+  static const _uploadTimeout = Duration(seconds: 60);
+
   /// The language the app is in, so the server answers in it too: a refusal
   /// or a notice from the server reads in Amharic on a phone set to Amharic.
   static String get _language => currentLanguage.locale.languageCode;
@@ -148,6 +151,35 @@ class ApiClient {
       );
     }
 
+    return _answer(response);
+  }
+
+  /// Send one file as a form's `file` field — a shop's logo, say.  The
+  /// server works out what kind of file it is from the file itself.
+  Future<dynamic> upload(String path, {required List<int> bytes, required String filename}) async {
+    final request = http.MultipartRequest('POST', Uri.parse('$baseUrl$path'))
+      ..headers.addAll({
+        ..._version,
+        'Accept': 'application/json',
+        'Accept-Language': _language,
+        if (token != null) 'Authorization': 'Bearer $token',
+      })
+      ..files.add(http.MultipartFile.fromBytes('file', bytes, filename: filename));
+
+    late http.Response response;
+    try {
+      final streamed = await _http.send(request).timeout(_uploadTimeout);
+      response = await http.Response.fromStream(streamed);
+    } on TimeoutException {
+      throw ApiException(0, 'timeout', tr('The server took too long to answer.'));
+    } catch (_) {
+      throw ApiException(0, 'network_error', tr('This needs a connection'));
+    }
+    return _answer(response);
+  }
+
+  /// What the server answered: its JSON, or the refusal as an [ApiException].
+  dynamic _answer(http.Response response) {
     if (response.statusCode == 204) return null;
 
     final text = utf8.decode(response.bodyBytes);

@@ -6,6 +6,8 @@
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
 	<string>Suqe</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Suqe opens your photos so you can choose your shop's logo for your proformas.</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>

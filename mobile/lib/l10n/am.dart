@@ -2559,4 +2559,14 @@ const amharic = <String, String>{
       'ሠራተኞች ሊሰጡ የሚችሉት ከፍተኛ ቅናሽ (%)',
   'Managers can give more. Leave it empty for no limit.':
       'ሥራ አስኪያጅ ከዚህ በላይ መስጠት ይችላል። ገደብ ካልፈለጉ ባዶ ይተዉት።',
+  'Logo':
+      'ሎጎ',
+  'Shown at the top of every proforma you send.':
+      'በሚልኩት ፕሮፎርማ ሁሉ ላይ ከላይ ይታያል።',
+  'Add logo':
+      'ሎጎ ይጨምሩ',
+  'Change logo':
+      'ሎጎ ይቀይሩ',
+  'Remove logo':
+      'ሎጎውን ያንሱ',
 };

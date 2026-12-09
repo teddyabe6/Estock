@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:image_picker/image_picker.dart';
 
 import '../core/api_client.dart';
 import '../core/app_state.dart';
@@ -15,8 +16,32 @@ import '../widgets/common.dart';
 class BusinessScreen extends StatefulWidget {
   const BusinessScreen({super.key});
 
+  /// Where a logo comes from: the phone's photos, shrunk on the phone to at
+  /// most 600 pixels, so a camera picture does not become a slow proforma.
+  /// Tests put a picture here instead.
+  static Future<PickedPicture?> Function() pickPicture = _fromPhotos;
+
+  static Future<PickedPicture?> _fromPhotos() async {
+    final picked = await ImagePicker().pickImage(
+      source: ImageSource.gallery,
+      maxWidth: 600,
+      maxHeight: 600,
+      imageQuality: 90,
+    );
+    if (picked == null) return null;
+    return PickedPicture(await picked.readAsBytes(), picked.name);
+  }
+
   @override
   State<BusinessScreen> createState() => _BusinessScreenState();
+}
+
+/// A picture somebody chose, ready to send.
+class PickedPicture {
+  const PickedPicture(this.bytes, this.name);
+
+  final List<int> bytes;
+  final String name;
 }
 
 class _BusinessScreenState extends State<BusinessScreen> {
@@ -31,6 +56,8 @@ class _BusinessScreenState extends State<BusinessScreen> {
   final _remind = TextEditingController();
   bool _needsCustomer = true;
   bool _hideSoldOut = false;
+  String? _logoUrl;
+  bool _logoBusy = false;
   bool _loading = true;
   bool _offline = false;
   bool _busy = false;
@@ -68,6 +95,7 @@ class _BusinessScreenState extends State<BusinessScreen> {
         _remind.text = '${business['reminder_lead_days'] ?? 1}';
         _needsCustomer = business['require_customer_for_credit'] as bool? ?? true;
         _hideSoldOut = business['hide_out_of_stock_online'] as bool? ?? false;
+        _logoUrl = business['logo_url'] as String?;
         _loading = false;
         _offline = false;
       });
@@ -79,6 +107,121 @@ class _BusinessScreenState extends State<BusinessScreen> {
         _error = exception.isNetworkError ? null : exception.message;
       });
     }
+  }
+
+  /// The logo goes up on its own, straight away: it is a picture, not a
+  /// field of the form, and there is nothing to type before it.
+  Future<void> _pickLogo() async {
+    final api = AppScope.of(context).api;
+    final picked = await BusinessScreen.pickPicture();
+    if (picked == null || !mounted) return;
+    setState(() {
+      _logoBusy = true;
+      _error = null;
+    });
+    try {
+      final business = await api.upload('/business/logo',
+          bytes: picked.bytes, filename: picked.name);
+      if (!mounted) return;
+      setState(() => _logoUrl = (business as Map)['logo_url'] as String?);
+    } on ApiException catch (exception) {
+      if (!mounted) return;
+      setState(() => _error = exception.isNetworkError
+          ? tr('This needs a connection')
+          : exception.message);
+    } finally {
+      if (mounted) setState(() => _logoBusy = false);
+    }
+  }
+
+  Future<void> _removeLogo() async {
+    final api = AppScope.of(context).api;
+    setState(() {
+      _logoBusy = true;
+      _error = null;
+    });
+    try {
+      await api.delete('/business/logo');
+      if (!mounted) return;
+      setState(() => _logoUrl = null);
+    } on ApiException catch (exception) {
+      if (!mounted) return;
+      setState(() => _error = exception.isNetworkError
+          ? tr('This needs a connection')
+          : exception.message);
+    } finally {
+      if (mounted) setState(() => _logoBusy = false);
+    }
+  }
+
+  Widget _logo(BuildContext context, bool mayChange) {
+    final theme = Theme.of(context);
+    final url = _logoUrl;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 16),
+      child: Row(
+        children: [
+          Container(
+            key: const Key('businessLogo'),
+            width: 96,
+            height: 64,
+            clipBehavior: Clip.antiAlias,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: theme.colorScheme.surfaceContainerHighest,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: theme.colorScheme.outlineVariant),
+            ),
+            child: url == null
+                ? Icon(Icons.storefront_outlined, color: theme.colorScheme.onSurfaceVariant)
+                : Image.network(
+                    url,
+                    fit: BoxFit.contain,
+                    errorBuilder: (_, __, ___) => Icon(Icons.image_not_supported_outlined,
+                        color: theme.colorScheme.onSurfaceVariant),
+                  ),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(tr('Logo'), style: theme.textTheme.titleSmall),
+                Text(
+                  tr('Shown at the top of every proforma you send.'),
+                  style: theme.textTheme.bodySmall
+                      ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                ),
+                if (mayChange)
+                  Wrap(
+                    spacing: 4,
+                    children: [
+                      TextButton.icon(
+                        key: const Key('businessLogoPick'),
+                        onPressed: _logoBusy ? null : _pickLogo,
+                        icon: _logoBusy
+                            ? const SizedBox(
+                                width: 16,
+                                height: 16,
+                                child: CircularProgressIndicator(strokeWidth: 2),
+                              )
+                            : const Icon(Icons.add_photo_alternate_outlined),
+                        label: Text(url == null ? tr('Add logo') : tr('Change logo')),
+                      ),
+                      if (url != null)
+                        TextButton(
+                          key: const Key('businessLogoRemove'),
+                          onPressed: _logoBusy ? null : _removeLogo,
+                          child: Text(tr('Remove logo')),
+                        ),
+                    ],
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
   }
 
   Future<void> _save() async {
@@ -148,6 +291,7 @@ class _BusinessScreenState extends State<BusinessScreen> {
                           Text(_error!, style: TextStyle(color: theme.colorScheme.error)),
                           const SizedBox(height: 12),
                         ],
+                        _logo(context, mayChange),
                         TextFormField(
                           key: const Key('businessName'),
                           controller: _name,

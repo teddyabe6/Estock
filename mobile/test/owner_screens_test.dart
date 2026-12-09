@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:estock_mobile/core/api_client.dart';
 import 'package:estock_mobile/core/app_state.dart';
 import 'package:estock_mobile/core/calendar.dart';
@@ -167,6 +169,48 @@ void main() {
       expect(sent['address'], 'Merkato');
       expect(sent.containsKey('allow_negative_stock'), isFalse,
           reason: 'that one stays a deliberate step on the web');
+    });
+
+    testWidgets('a logo is picked, sent straight away, and can be taken off',
+        (tester) async {
+      const png = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 1, 2, 3];
+      BusinessScreen.pickPicture = () async => const PickedPicture(png, 'logo.png');
+      addTearDown(() => BusinessScreen.pickPicture = () async => null);
+      final server = FakeServer({
+        'GET /business': (_) => business(),
+        'POST /business/logo': (_) =>
+            {...business(), 'logo_url': 'http://test/api/v1/public/files/l1'},
+        'DELETE /business/logo': (_) => business(),
+      });
+      await open(tester, await signedIn(server, owner), const BusinessScreen());
+
+      expect(find.text('Add logo'), findsOneWidget);
+      await press(tester, 'businessLogoPick');
+
+      final sent = server.last('POST', '/business/logo');
+      expect(sent.headers['content-type'], startsWith('multipart/form-data'));
+      expect(latin1.decode(sent.bodyBytes), contains('filename="logo.png"'));
+      expect(sent.headers['X-App-Version'], isNotNull);
+      expect(find.text('Change logo'), findsOneWidget,
+          reason: 'the picture went up without pressing Save');
+      expect(server.asked('PATCH', '/business'), isFalse);
+
+      await press(tester, 'businessLogoRemove');
+      expect(server.asked('DELETE', '/business/logo'), isTrue);
+      expect(find.text('Add logo'), findsOneWidget);
+    });
+
+    testWidgets('somebody who may not change the shop cannot change its logo',
+        (tester) async {
+      final server = FakeServer({
+        'GET /business': (_) =>
+            {...business(), 'logo_url': 'http://test/api/v1/public/files/l1'},
+      });
+      await open(tester, await signedIn(server, ['business:view']), const BusinessScreen());
+
+      expect(find.byKey(const Key('businessLogo')), findsOneWidget);
+      expect(find.byKey(const Key('businessLogoPick')), findsNothing);
+      expect(find.byKey(const Key('businessLogoRemove')), findsNothing);
     });
 
     testWidgets('a wrong tax is caught before anything is sent', (tester) async {
