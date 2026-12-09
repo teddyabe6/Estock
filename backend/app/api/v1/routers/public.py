@@ -63,6 +63,7 @@ def shop(slug: str, db: DbSession) -> dict:
     return {
         "slug": store.slug,
         "display_name": store.display_name,
+        "logo_url": logo_url(tenant),
         "tagline": store.tagline,
         "about": store.about,
         "contact_phone": store.contact_phone,

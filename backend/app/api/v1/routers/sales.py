@@ -29,6 +29,7 @@ from app.schemas.operations import (
     SaleReturnOut,
     VoidSaleIn,
 )
+from app.services.branding import logo_url
 from app.services.sales import (
     PaymentInput,
     ReturnLineInput,
@@ -347,6 +348,7 @@ def receipt(sale_id: uuid.UUID, ctx: Ctx, db: DbSession) -> dict:
             "phone": ctx.tenant.phone,
             "address": ctx.tenant.address,
             "tin": ctx.tenant.tin,
+            "logo_url": logo_url(ctx.tenant),
         },
         "branch": {"name": branch.name if branch else None},
         "sale": {

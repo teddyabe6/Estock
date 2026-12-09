@@ -76,6 +76,8 @@ class MarketplaceShop:
     phone: str | None
     #: True when the shop also runs its own page, so we can link to it.
     has_own_page: bool
+    #: The shop's own logo, when it has uploaded one.
+    logo_url: str | None = None
 
     def as_dict(self) -> dict:
         return {
@@ -86,6 +88,7 @@ class MarketplaceShop:
             "address": self.address,
             "phone": self.phone,
             "has_own_page": self.has_own_page,
+            "logo_url": self.logo_url,
         }
 
 
@@ -201,7 +204,7 @@ def _listed_products(db: Session) -> Select:
 def shops(db: Session) -> list[MarketplaceShop]:
     """The shop directory, for browsing by vendor."""
     rows = db.execute(_listed_shops(db).order_by(OnlineStore.display_name)).all()
-    return [_shop(store) for store, _tenant in rows]
+    return [_shop(store, tenant.logo_asset_id) for store, tenant in rows]
 
 
 def get_shop(db: Session, slug: str) -> MarketplaceShop:
@@ -209,7 +212,7 @@ def get_shop(db: Session, slug: str) -> MarketplaceShop:
     row = db.execute(_listed_shops(db).where(OnlineStore.slug == slug)).first()
     if row is None:
         raise NotFoundError("Shop not found")
-    return _shop(row[0])
+    return _shop(row[0], row[1].logo_asset_id)
 
 
 def categories(db: Session) -> list[str]:
@@ -333,8 +336,9 @@ def marketplace_products(
     )
     products = [product for product, _store in rows]
     availability = _in_stock(db, products)
+    logos = _logos(db, [store.tenant_id for _product, store in rows])
     return (
-        [_project(product, store, availability) for product, store in rows],
+        [_project(product, store, availability, logos) for product, store in rows],
         int(total or 0),
     )
 
@@ -351,7 +355,9 @@ def get_marketplace_product(
     if row is None:
         raise NotFoundError("Product not found")
     product, store = row
-    return _project(product, store, _in_stock(db, [product]))
+    return _project(
+        product, store, _in_stock(db, [product]), _logos(db, [store.tenant_id])
+    )
 
 
 #: A size rather than a thing: 50kg, 12mm, 1kg, 500ml.  Matching on one puts
@@ -422,7 +428,8 @@ def related_elsewhere(
         )
 
     availability = _in_stock(db, [product for product, _ in found])
-    return [_project(product, store, availability) for product, store in found]
+    logos = _logos(db, [store.tenant_id for _product, store in found])
+    return [_project(product, store, availability, logos) for product, store in found]
 
 
 # --------------------------------------------------------------------------- #
@@ -430,7 +437,7 @@ def related_elsewhere(
 # --------------------------------------------------------------------------- #
 
 
-def _shop(store: OnlineStore) -> MarketplaceShop:
+def _shop(store: OnlineStore, logo_asset_id: uuid.UUID | None = None) -> MarketplaceShop:
     return MarketplaceShop(
         id=store.tenant_id,
         slug=store.slug,
@@ -439,7 +446,18 @@ def _shop(store: OnlineStore) -> MarketplaceShop:
         address=store.address,
         phone=store.contact_phone,
         has_own_page=bool(store.is_published),
+        logo_url=public_file_url(logo_asset_id) if logo_asset_id else None,
     )
+
+
+def _logos(db: Session, tenant_ids: list[uuid.UUID]) -> dict[uuid.UUID, uuid.UUID | None]:
+    """Each shop's logo, for a page of products, in one query."""
+    if not tenant_ids:
+        return {}
+    rows = db.execute(
+        select(Tenant.id, Tenant.logo_asset_id).where(Tenant.id.in_(set(tenant_ids)))
+    ).all()
+    return dict(rows)
 
 
 def _in_stock(db: Session, products: list[Product]) -> set[uuid.UUID]:
@@ -464,9 +482,12 @@ def _in_stock(db: Session, products: list[Product]) -> set[uuid.UUID]:
 
 
 def _project(
-    product: Product, store: OnlineStore, available: set[uuid.UUID]
+    product: Product,
+    store: OnlineStore,
+    available: set[uuid.UUID],
+    logos: dict[uuid.UUID, uuid.UUID | None] | None = None,
 ) -> MarketplaceProduct:
-    shop = _shop(store)
+    shop = _shop(store, (logos or {}).get(store.tenant_id))
     show_prices = bool(store.show_prices)
 
     def price_of(variant: ProductVariant) -> Decimal | None:

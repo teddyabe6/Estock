@@ -129,3 +129,49 @@ def test_one_shops_logo_is_not_anothers(client, business, other_business):
     _upload(client, business.headers(), tiny_png())
     theirs = client.get("/api/v1/business", headers=other_business.headers()).json()
     assert theirs["logo_url"] is None
+
+
+# --------------------------------------------------------------------------- #
+# On receipts and in the online shop
+# --------------------------------------------------------------------------- #
+
+
+def test_a_receipt_carries_the_logo(client, business):
+    product = business.add_product("Sold", selling_price="100", opening_stock="5")
+    sale = business.sell(product, paid="100").sale
+    path = f"/api/v1/sales/{sale.id}/receipt"
+    assert client.get(path, headers=business.headers()).json()["business"]["logo_url"] is None
+
+    url = _upload(client, business.headers(), tiny_png()).json()["logo_url"]
+    assert client.get(path, headers=business.headers()).json()["business"]["logo_url"] == url
+
+
+def test_the_online_shop_and_the_marketplace_carry_the_logo(client, business):
+    from tests.test_storefront import publish
+
+    store = publish(business)
+    product = business.add_product(
+        "Listed", selling_price="100", opening_stock="5", is_published=True
+    )
+    product.on_marketplace = True
+    business.db.flush()
+
+    def shop_page() -> dict:
+        return client.get(f"/api/v1/public/shops/{store.slug}").json()
+
+    def market() -> tuple[dict, dict, dict]:
+        shops = client.get("/api/v1/market/shops").json()["shops"]
+        listing = client.get("/api/v1/market/products").json()["items"]
+        one = client.get(f"/api/v1/market/products/{product.id}").json()
+        return (
+            next(s for s in shops if s["slug"] == store.slug),
+            next(p for p in listing if p["id"] == str(product.id))["shop"],
+            one["shop"],
+        )
+
+    assert shop_page()["logo_url"] is None
+    assert all(shop["logo_url"] is None for shop in market())
+
+    url = _upload(client, business.headers(), tiny_png()).json()["logo_url"]
+    assert shop_page()["logo_url"] == url
+    assert all(shop["logo_url"] == url for shop in market())
