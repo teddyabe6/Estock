@@ -14,7 +14,9 @@ from decimal import ROUND_HALF_UP, Decimal
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.core.errors import ValidationError
+from app.core.errors import PermissionDenied, ValidationError
+from app.core.permissions import Permission
+from app.core.tenancy import AuthContext
 from app.models.catalogue import (
     PricingBasis,
     PricingRule,
@@ -41,6 +43,73 @@ def quantize_quantity(value: Decimal) -> Decimal:
     that gets stored, and the stock, the money and the receipt all agree.
     """
     return Decimal(value).quantize(QUANTITY_QUANT, rounding=ROUND_HALF_UP)
+
+
+def normal_tax_rate(variant: ProductVariant | None, shop_default: Decimal | None) -> Decimal:
+    """The tax a product is sold with: its own rate, else the shop's default."""
+    if variant is not None and variant.tax_rate is not None:
+        return Decimal(variant.tax_rate)
+    return Decimal(shop_default or 0)
+
+
+def below_list(list_price: Decimal, unit_price: Decimal, quantity: Decimal) -> Decimal:
+    """How much less than the shop's own price a line is charged, before any discount."""
+    if list_price <= 0 or unit_price >= list_price:
+        return Decimal("0.00")
+    return quantize_money((list_price - unit_price) * quantity)
+
+
+def check_price_allowance(
+    ctx: AuthContext,
+    variant: ProductVariant,
+    *,
+    list_price: Decimal,
+    unit_price: Decimal,
+    quantity: Decimal,
+    discount: Decimal,
+    tax_rate: Decimal,
+    normal_tax: Decimal,
+    tax_given: bool,
+) -> None:
+    """Hold one line to the discount limit: the product's own, else the shop's (PRD 10).
+
+    A price typed below the shop's own is a discount by another name, so what
+    a line gives away is the price cut and the discount together, measured
+    against the shop's price.  Beyond the product's limit only someone who may
+    approve discounts can give it.  A tax rate below the product's own lowers
+    what the customer pays just as surely, so it needs the same permission.
+    """
+    approver = ctx.has(Permission.DISCOUNT_APPROVE)
+    if tax_given and tax_rate < normal_tax and not approver:
+        raise PermissionDenied(f"Only a manager can lower the tax on {variant.display_name}")
+
+    cap = (
+        variant.max_discount_percent
+        if variant.max_discount_percent is not None
+        else ctx.tenant.max_discount_percent
+    )
+    if cap is None or approver:
+        return
+    cut = below_list(list_price, unit_price, quantity)
+    given = cut + discount
+    base = max(quantize_money(list_price * quantity), quantize_money(unit_price * quantity))
+    if given <= 0 or base <= 0:
+        return
+    applied = given / base
+    if applied <= Decimal(cap):
+        return
+    details = {"variant_id": str(variant.id), "max_discount_percent": str(cap)}
+    if cut > 0:
+        raise PermissionDenied(
+            f"The price of {variant.display_name} is {applied:.0%} below the shop's price, "
+            f"more than the {Decimal(cap):.0%} limit; ask a manager to approve it",
+            details=details,
+        )
+    raise PermissionDenied(
+        f"Discount of {applied:.0%} exceeds the {Decimal(cap):.0%} limit for "
+        f"{variant.display_name}; ask a manager to approve it",
+        details=details,
+    )
 
 
 def landed_cost(

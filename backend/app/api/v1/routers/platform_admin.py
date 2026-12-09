@@ -15,6 +15,7 @@ from fastapi import APIRouter, Query, Request, status
 from pydantic import BaseModel, EmailStr, Field
 from sqlalchemy import func, select
 
+from app.core import app_version
 from app.core.audit import AuditAction, record_audit
 from app.core.config import settings
 from app.core.db import utcnow
@@ -24,6 +25,7 @@ from app.core.security import create_access_token, verify_password
 from app.models.access import MembershipStatus, TenantMembership
 from app.models.catalogue import Product
 from app.models.platform import (
+    AppVersionPolicy,
     AuditEvent,
     FeatureFlag,
     PlatformAdmin,
@@ -371,6 +373,115 @@ def set_platform_switch(
         "tenant_id": str(row.tenant_id) if row.tenant_id else None,
         "description": flag.description,
     }
+
+
+class AppVersionsIn(BaseModel):
+    """Empty text clears a field: no minimum, nothing blocked, no link."""
+
+    minimum_version: str | None = Field(None, max_length=32)
+    latest_version: str | None = Field(None, max_length=32)
+    blocked_versions: str | None = Field(None, max_length=500)
+    download_url: str | None = Field(None, max_length=255)
+    reason: str | None = Field(None, max_length=500)
+
+
+def _app_versions_out(row: AppVersionPolicy | None) -> dict:
+    policy = app_version.policy_of(row)
+    return {
+        "minimum_version": policy.minimum,
+        "latest_version": policy.latest,
+        "blocked_versions": list(policy.blocked),
+        "download_url": policy.download_url,
+        "updated_at": row.updated_at.isoformat() if row is not None else None,
+    }
+
+
+def _app_version_row(db) -> AppVersionPolicy | None:
+    return db.execute(
+        select(AppVersionPolicy).order_by(AppVersionPolicy.created_at).limit(1)
+    ).scalar_one_or_none()
+
+
+@router.get("/app-versions")
+def app_versions(admin: PlatformAdminUser, db: DbSession) -> dict:
+    """Which versions of the phone app may still be used."""
+    return _app_versions_out(_app_version_row(db))
+
+
+@router.put("/app-versions")
+def set_app_versions(payload: AppVersionsIn, admin: PlatformAdminUser, db: DbSession) -> dict:
+    """Set the minimum, the newest release, versions to stop, and the link.
+
+    A minimum stops every phone below it at once, including builds from
+    before the app said its version, so the console says so before saving and
+    the new version should be ready to download first.
+    """
+
+    def version(label: str, text: str | None) -> str | None:
+        text = (text or "").strip()
+        if not text:
+            return None
+        if app_version.parse_version(text) is None:
+            raise ValidationError(f"The {label} '{text}' is not a version like 1.2.0")
+        return text
+
+    minimum = version("minimum", payload.minimum_version)
+    latest = version("latest version", payload.latest_version)
+    if minimum and latest:
+        low = app_version.parse_version(minimum)
+        high = app_version.parse_version(latest)
+        if (*low[:3], low[3] or 0) > (*high[:3], high[3] or 0):
+            raise ValidationError("The minimum cannot be newer than the latest version")
+    blocked = [
+        version("blocked version", text)
+        for text in app_version.split_versions(payload.blocked_versions)
+    ]
+    link = (payload.download_url or "").strip() or None
+    if link and not link.startswith(("https://", "http://")):
+        raise ValidationError("The download link must start with https://")
+
+    row = _app_version_row(db)
+    before = _app_versions_out(row)
+    if row is None:
+        row = AppVersionPolicy()
+        db.add(row)
+    row.minimum_version = minimum
+    row.latest_version = latest
+    row.blocked_versions = ", ".join(blocked) or None
+    row.download_url = link
+    row.updated_by_admin_id = admin.id
+    db.flush()
+    after = _app_versions_out(row)
+
+    def said(value) -> str:
+        if isinstance(value, list):
+            value = ", ".join(value)
+        return value or "none"
+
+    changes = [
+        f"{label} {said(before[key])} → {said(after[key])}"
+        for key, label in (
+            ("minimum_version", "minimum"),
+            ("latest_version", "latest"),
+            ("blocked_versions", "blocked"),
+            ("download_url", "link"),
+        )
+        if before[key] != after[key]
+    ]
+    record_audit(
+        db,
+        action=AuditAction.PLATFORM_SETTING_CHANGED,
+        tenant_id=None,
+        actor_platform_admin_id=admin.id,
+        actor_label=admin.email,
+        entity_type="app_version_policy",
+        entity_id=row.id,
+        summary="Phone app: " + ("; ".join(changes) if changes else "saved unchanged"),
+        payload={"reason": payload.reason, "before": before, "after": after},
+    )
+    db.flush()
+    app_version.forget_policy()
+    return after
 
 
 class SupportAccessIn(BaseModel):

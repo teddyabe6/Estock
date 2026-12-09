@@ -300,6 +300,11 @@ class QuotationLine(UUIDPrimaryKey, Base):
     tax_amount: Mapped[Decimal] = mapped_column(Money, default=0, nullable=False)
     line_total: Mapped[Decimal] = mapped_column(Money, nullable=False)
     sort_order: Mapped[int] = mapped_column(default=0, nullable=False)
+    #: The shop's own price for one when the line was priced, kept once the
+    #: line has been held to the product's discount limit.  Turning the
+    #: proforma into a sale honours a line that has it; a line from before
+    #: the check existed has none, and is checked when it is sold.
+    list_price: Mapped[Decimal | None] = mapped_column(Money, nullable=True)
 
     quotation: Mapped[Quotation] = relationship(back_populates="lines")
 

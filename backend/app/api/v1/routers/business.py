@@ -49,6 +49,8 @@ class BusinessOut(BaseModel):
     reminder_lead_days: int
     #: Fractional: 0.15 means 15%.  Applied to products with no rate of their own.
     default_tax_rate: Decimal | None = None
+    #: Fractional: the most staff may take off a price without a manager.
+    max_discount_percent: Decimal | None = None
     status: str
 
 
@@ -66,6 +68,7 @@ class BusinessUpdate(BaseModel):
     hide_out_of_stock_online: bool | None = None
     reminder_lead_days: int | None = Field(None, ge=0, le=60)
     default_tax_rate: Decimal | None = Field(None, ge=0, le=1)
+    max_discount_percent: Decimal | None = Field(None, ge=0, le=1)
 
 
 class BranchIn(BaseModel):
@@ -97,6 +100,7 @@ def get_business(ctx: Ctx) -> BusinessOut:
         hide_out_of_stock_online=tenant.hide_out_of_stock_online,
         reminder_lead_days=tenant.reminder_lead_days,
         default_tax_rate=tenant.default_tax_rate,
+        max_discount_percent=tenant.max_discount_percent,
         status=str(tenant.status),
     )
 
@@ -124,6 +128,27 @@ def update_business(payload: BusinessUpdate, ctx: Ctx, db: DbSession) -> Busines
             entity_id=ctx.tenant_id,
             summary=f"allow_negative_stock set to {changes['allow_negative_stock']}",
         )
+    # How far staff may cut a price is a control over money, so changing it
+    # takes the owner's say and is written down.  Sent unchanged, as a form
+    # that saves every field does, it is neither.
+    if "max_discount_percent" in changes:
+        was = ctx.tenant.max_discount_percent
+        now = changes["max_discount_percent"]
+        if (None if was is None else Decimal(was)) != (None if now is None else Decimal(now)):
+            ctx.require(Permission.SETTINGS_MANAGE)
+
+            def said(value) -> str:
+                return "no limit" if value is None else f"{Decimal(value):.0%}"
+
+            record_audit(
+                db,
+                action=AuditAction.DISCOUNT_LIMIT_CHANGED,
+                tenant_id=ctx.tenant_id,
+                actor_user_id=ctx.user_id,
+                entity_type="tenant",
+                entity_id=ctx.tenant_id,
+                summary=f"Most discount staff can give: {said(was)} → {said(now)}",
+            )
     for key, value in changes.items():
         setattr(ctx.tenant, key, value)
     db.flush()

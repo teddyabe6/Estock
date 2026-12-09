@@ -23,6 +23,12 @@ MESSAGES: dict[str, str] = {
     "This account has been disabled": "ይህ መለያ ተዘግቷል። የሱቁን ባለቤት ያነጋግሩ።",
     "This account is no longer active": "ይህ መለያ ከአሁን በኋላ አይሰራም።",
     "Session expired, please sign in again": "የመግቢያ ጊዜዎ አልቋል፤ እባክዎ እንደገና ይግቡ።",
+    "This version of Suqe can no longer be used. Update it from {download_url}": (
+        "ይህ የሱቄ መተግበሪያ ያረጀ ነው። አዲሱን ከ{download_url} ያውርዱ።"
+    ),
+    "This version of Suqe can no longer be used. Ask Suqe support for the new one": (
+        "ይህ የሱቄ መተግበሪያ ያረጀ ነው። አዲሱን ከሱቄ ድጋፍ ይጠይቁ።"
+    ),
     "Sign in to continue": "ለመቀጠል ይግቡ።",
     "Invalid authentication token": "መግቢያዎ አይሰራም፤ እባክዎ እንደገና ይግቡ።",
     "No business selected": "ሱቅ አልተመረጠም።",
@@ -163,6 +169,12 @@ MESSAGES: dict[str, str] = {
     "Give a discount amount or a percentage, not both": "የቅናሽ መጠን ወይም መቶኛ ብቻ ይስጡ፣ ሁለቱንም አይደለም።",
     "Discount of {applied} exceeds the {cap} limit for {display_name}; ask a manager to approve it": (
         "ለ{display_name} የ{applied} ቅናሽ ከተፈቀደው {cap} ይበልጣል፤ ሥራ አስኪያጁ እንዲፈቅድ ይጠይቁ።"
+    ),
+    "The price of {display_name} is {applied} below the shop's price, more than the {cap} limit; ask a manager to approve it": (
+        "የ{display_name} ዋጋ ከሱቁ ዋጋ በ{applied} ቀንሷል፤ ከተፈቀደው {cap} ይበልጣል። ሥራ አስኪያጁ እንዲፈቅድ ይጠይቁ።"
+    ),
+    "Only a manager can lower the tax on {display_name}": (
+        "የ{display_name} ግብር መቀነስ የሚችለው ሥራ አስኪያጅ ብቻ ነው።"
     ),
     "Payment amount must be positive": "የክፍያው መጠን ከዜሮ በላይ መሆን አለበት።",
     "Payment amounts must be positive": "የክፍያው መጠን ከዜሮ በላይ መሆን አለበት።",

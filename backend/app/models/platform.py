@@ -90,6 +90,10 @@ class Tenant(UUIDPrimaryKey, Timestamped, Base):
     reminder_lead_days: Mapped[int] = mapped_column(Integer, default=3, nullable=False)
     #: Fractional rate applied to products with no rate of their own; 0.15 is 15%.
     default_tax_rate: Mapped[Decimal | None] = mapped_column(Percent, nullable=True)
+    #: The most a salesperson may take off the shop's price — by a discount or
+    #: by a lower price — without someone who may approve discounts.  A
+    #: product's own limit wins where it has one.  Empty: no limit.
+    max_discount_percent: Mapped[Decimal | None] = mapped_column(Percent, nullable=True)
 
     onboarding_completed_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
 
@@ -155,6 +159,27 @@ class FeatureFlag(UUIDPrimaryKey, Timestamped, Base):
     key: Mapped[str] = mapped_column(CodeText, nullable=False)
     enabled: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     description: Mapped[str | None] = mapped_column(Text)
+
+
+class AppVersionPolicy(UUIDPrimaryKey, Timestamped, Base):
+    """Which versions of the phone app may still be used (one row).
+
+    The phone app says its version on every request.  Below
+    ``minimum_version``, or on one of ``blocked_versions``, the server refuses
+    it and the app asks to be updated; below ``latest_version`` it is only
+    told that a newer one is waiting.  Every field empty, as on a new
+    platform, refuses nothing.
+    """
+
+    __tablename__ = "app_version_policy"
+
+    minimum_version: Mapped[str | None] = mapped_column(String(32))
+    latest_version: Mapped[str | None] = mapped_column(String(32))
+    #: Comma separated: ``0.3.0`` stops every build of it, ``0.3.0+7`` one.
+    blocked_versions: Mapped[str | None] = mapped_column(Text)
+    #: Where people get the new version, shown on the app's update screen.
+    download_url: Mapped[str | None] = mapped_column(MediumText)
+    updated_by_admin_id: Mapped[uuid.UUID | None] = mapped_column(GUID)
 
 
 class PlatformAdmin(UUIDPrimaryKey, Timestamped, Base):

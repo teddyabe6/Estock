@@ -50,7 +50,13 @@ from app.models.platform import Tenant, TenantStatus
 from app.models.system import FileAsset, NotificationKind
 from app.services.marketplace import UNAVAILABLE_STATUSES, taking_part
 from app.services.numbering import next_number
-from app.services.pricing import quantize_money
+from app.services.pricing import (
+    below_list,
+    check_price_allowance,
+    normal_tax_rate,
+    quantize_money,
+    quantize_quantity,
+)
 from app.services.product_search import name_matches
 from app.services.storage import (
     get_storage,
@@ -470,7 +476,15 @@ def create_quotation(db: Session, ctx: AuthContext, data: QuotationInput) -> Quo
     )
     db.add(quotation)
     db.flush()
-    _apply_lines(db, ctx.tenant_id, quotation, data.lines)
+    lowered = _apply_lines(
+        db,
+        ctx.tenant_id,
+        quotation,
+        data.lines,
+        default_tax_rate=ctx.tenant.default_tax_rate,
+        ctx=ctx,
+    )
+    _log_below_price(db, ctx, quotation, lowered)
     return quotation
 
 
@@ -567,7 +581,8 @@ def request_quotation(
         db,
         store.tenant_id,
         quotation,
-        [
+        default_tax_rate=tenant.default_tax_rate,
+        lines=[
             QuotationLineInput(
                 variant_id=variant_id,
                 quantity=quantity,
@@ -638,16 +653,48 @@ def _find_or_create_customer(
 
 
 def _apply_lines(
-    db: Session, tenant_id: uuid.UUID, quotation: Quotation, lines: list[QuotationLineInput]
-) -> None:
-    """Replace the lines and recompute every total from them."""
+    db: Session,
+    tenant_id: uuid.UUID,
+    quotation: Quotation,
+    lines: list[QuotationLineInput],
+    *,
+    default_tax_rate: Decimal | None = None,
+    ctx: AuthContext | None = None,
+) -> list[dict]:
+    """Replace the lines and recompute every total from them.
+
+    ``ctx`` is the person pricing the proforma.  Each product line is held to
+    the product's discount limit exactly as a sale is — a price typed below
+    the shop's own counts as a discount, and so does a lower tax — and keeps
+    the shop's price it was checked against, which is what lets the sale
+    honour it later.  A line kept as it was (same product, price and tax, and
+    no bigger discount on each one) keeps the check it already passed, so a
+    salesperson changing a quantity or the delivery address does not need a
+    manager again for a price a manager agreed.  Without ``ctx`` the lines
+    are a customer's request, priced from the catalogue.
+
+    Returns the lines newly priced below the shop's own price or tax.
+    """
     if not lines:
         raise ValidationError("A proforma needs at least one line")
+    checked_before = [
+        (
+            line.variant_id,
+            Decimal(line.unit_price),
+            Decimal(line.tax_rate),
+            Decimal(line.discount_amount),
+            Decimal(line.quantity),
+            line.list_price,
+        )
+        for line in quotation.lines
+        if line.variant_id is not None and line.list_price is not None
+    ]
     quotation.lines.clear()
     db.flush()
 
+    lowered: list[dict] = []
     for index, line in enumerate(lines):
-        quantity = Decimal(line.quantity)
+        quantity = quantize_quantity(Decimal(line.quantity))
         if quantity <= 0:
             raise ValidationError("Quantities must be positive")
 
@@ -660,12 +707,9 @@ def _apply_lines(
         if not description:
             raise ValidationError("Each line needs a product or a description")
 
+        list_price = Decimal(variant.selling_price or 0) if variant is not None else ZERO
         unit_price = quantize_money(
-            Decimal(
-                line.unit_price
-                if line.unit_price is not None
-                else (variant.selling_price if variant and variant.selling_price else 0)
-            )
+            Decimal(line.unit_price if line.unit_price is not None else list_price)
         )
         if unit_price < 0:
             raise ValidationError("Prices cannot be negative")
@@ -676,12 +720,53 @@ def _apply_lines(
         if discount > gross:
             raise ValidationError("Discount cannot exceed the line total")
         net = quantize_money(gross - discount)
-        tax_rate = Decimal(
-            line.tax_rate
-            if line.tax_rate is not None
-            else (variant.tax_rate if variant and variant.tax_rate else 0)
-        )
+        # The tax a sale of it would carry: its own rate, else the shop's.
+        normal_tax = normal_tax_rate(variant, default_tax_rate)
+        tax_rate = Decimal(line.tax_rate) if line.tax_rate is not None else normal_tax
+        if tax_rate < 0:
+            raise ValidationError("Tax rate cannot be negative")
         tax_amount = quantize_money(net * tax_rate)
+
+        shop_price = None
+        if variant is not None:
+            kept = next(
+                (
+                    before
+                    for before in checked_before
+                    if before[0] == variant.id
+                    and before[1] == unit_price
+                    and before[2] == tax_rate
+                    and discount * before[4] <= before[3] * quantity
+                ),
+                None,
+            )
+            if kept is not None:
+                shop_price = kept[5]
+            else:
+                if ctx is not None:
+                    check_price_allowance(
+                        ctx,
+                        variant,
+                        list_price=list_price,
+                        unit_price=unit_price,
+                        quantity=quantity,
+                        discount=discount,
+                        tax_rate=tax_rate,
+                        normal_tax=normal_tax,
+                        tax_given=line.tax_rate is not None,
+                    )
+                shop_price = quantize_money(list_price)
+                if below_list(list_price, unit_price, quantity) > 0 or tax_rate < normal_tax:
+                    lowered.append(
+                        {
+                            "product": variant.display_name,
+                            "quantity": str(quantity),
+                            "shop_price": str(shop_price),
+                            "quoted_price": str(unit_price),
+                            "tax_rate": str(tax_rate),
+                            "usual_tax_rate": str(normal_tax),
+                        }
+                    )
 
         quotation.lines.append(
             QuotationLine(
@@ -695,10 +780,30 @@ def _apply_lines(
                 tax_amount=tax_amount,
                 line_total=quantize_money(net + tax_amount),
                 sort_order=index,
+                list_price=shop_price,
             )
         )
     _recalculate(quotation)
     db.flush()
+    return lowered
+
+
+def _log_below_price(
+    db: Session, ctx: AuthContext, quotation: Quotation, lowered: list[dict]
+) -> None:
+    if not lowered:
+        return
+    names = ", ".join(line["product"] for line in lowered)
+    record_audit(
+        db,
+        action=AuditAction.QUOTED_BELOW_PRICE,
+        tenant_id=ctx.tenant_id,
+        actor_user_id=ctx.user_id,
+        entity_type="quotation",
+        entity_id=quotation.id,
+        summary=f"Proforma {quotation.number} below the shop's price: {names}",
+        payload={"lines": lowered},
+    )
 
 
 def _recalculate(quotation: Quotation) -> None:
@@ -769,7 +874,15 @@ def update_quotation(
         quotation.delivery_charge = quantize_money(Decimal(delivery_charge))
 
     if lines is not None:
-        _apply_lines(db, ctx.tenant_id, quotation, lines)
+        lowered = _apply_lines(
+            db,
+            ctx.tenant_id,
+            quotation,
+            lines,
+            default_tax_rate=ctx.tenant.default_tax_rate,
+            ctx=ctx,
+        )
+        _log_below_price(db, ctx, quotation, lowered)
     else:
         _recalculate(quotation)
 
@@ -1030,6 +1143,24 @@ def convert_to_sale(
                 f"'{line.description}' is not linked to a product, so it cannot be sold. "
                 "Edit the proforma and choose a product for each line."
             )
+        if line.list_price is None:
+            # Priced before proformas were held to the discount limit: hold
+            # its price to it now, against today's price.  Its tax is what
+            # the proforma said, so that is left as it is.
+            variant = get_tenant_object(
+                db, ProductVariant, line.variant_id, ctx.tenant_id, label="Product"
+            )
+            check_price_allowance(
+                ctx,
+                variant,
+                list_price=Decimal(variant.selling_price or 0),
+                unit_price=Decimal(line.unit_price),
+                quantity=Decimal(line.quantity),
+                discount=Decimal(line.discount_amount),
+                tax_rate=Decimal(line.tax_rate),
+                normal_tax=Decimal(line.tax_rate),
+                tax_given=False,
+            )
         lines.append(
             SaleLineInput(
                 variant_id=line.variant_id,
@@ -1037,6 +1168,8 @@ def convert_to_sale(
                 unit_price=Decimal(line.unit_price),
                 discount_amount=Decimal(line.discount_amount),
                 tax_rate=Decimal(line.tax_rate),
+                # What the customer was promised, and already checked.
+                price_agreed=True,
             )
         )
 

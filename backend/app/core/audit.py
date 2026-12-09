@@ -43,6 +43,8 @@ class AuditAction:
     SALE_COMPLETED = "sale.completed"
     SALE_VOIDED = "sale.voided"
     SALE_RETURNED = "sale.returned"
+    #: A sale charged below the shop's own price or tax, whoever allowed it.
+    SOLD_BELOW_PRICE = "sale.below_price"
     PURCHASE_RECEIVED = "purchase.received"
     PAYMENT_RECORDED = "payment.recorded"
     PAYMENT_REVERSED = "payment.reversed"
@@ -50,10 +52,13 @@ class AuditAction:
     CREDIT_CANCELLED = "credit.cancelled"
     CREDIT_LIMIT_OVERRIDDEN = "credit.limit_overridden"
     DISCOUNT_APPROVED = "discount.approved"
+    DISCOUNT_LIMIT_CHANGED = "discount.limit_changed"
     QUOTATION_SENT = "quotation.sent"
     QUOTATION_UPDATED = "quotation.updated"
     QUOTATION_CANCELLED = "quotation.cancelled"
     QUOTATION_CONVERTED = "quotation.converted"
+    #: A proforma priced below the shop's own price or tax.
+    QUOTED_BELOW_PRICE = "quotation.below_price"
     PAYMENT_SLIP_SUBMITTED = "payment_slip.submitted"
     PAYMENT_SLIP_REVIEWED = "payment_slip.reviewed"
     SUBSCRIPTION_CHANGED = "subscription.changed"

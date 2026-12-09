@@ -18,7 +18,7 @@ from sqlalchemy.orm import Session
 from app.core.audit import AuditAction, record_audit
 from app.core.clock import local_date
 from app.core.db import as_base_quantity, utcnow
-from app.core.errors import ConflictError, NotFoundError, PermissionDenied, ValidationError
+from app.core.errors import ConflictError, NotFoundError, ValidationError
 from app.core.permissions import Permission
 from app.core.tenancy import (
     AuthContext,
@@ -47,7 +47,13 @@ from app.services import credit as credit_service
 from app.services.catalogue import pack_of
 from app.services.inventory import MovementRefs, StockPosting, post_movement
 from app.services.numbering import next_number
-from app.services.pricing import quantize_money, quantize_quantity
+from app.services.pricing import (
+    below_list,
+    check_price_allowance,
+    normal_tax_rate,
+    quantize_money,
+    quantize_quantity,
+)
 
 ZERO = Decimal("0.00")
 ONE = Decimal("1")
@@ -61,12 +67,19 @@ class SaleLineInput:
     quantity: Decimal
     #: Sold by the pack: the quantity counts packs, and the price is a pack's.
     pack_id: uuid.UUID | None = None
-    #: Override the catalogue price; subject to the discount rules below.
+    #: Override the catalogue price.  A price below the shop's own counts as
+    #: a discount and is held to the product's discount limit.
     unit_price: Decimal | None = None
     discount_amount: Decimal | None = None
     discount_percent: Decimal | None = None
+    #: Below the product's own rate only with permission to approve discounts.
     tax_rate: Decimal | None = None
     note: str | None = None
+    #: Set only by turning a proforma into a sale: its price, discount and tax
+    #: were held to the same limits when the proforma was saved, and are what
+    #: the customer was promised, so they are honoured rather than checked
+    #: again against today's price.  Never taken from a request.
+    price_agreed: bool = False
 
 
 @dataclass(slots=True)
@@ -143,30 +156,12 @@ def _line_amounts(
     tax_rate = (
         Decimal(line.tax_rate)
         if line.tax_rate is not None
-        else Decimal(variant.tax_rate if variant.tax_rate is not None else (default_tax_rate or 0))
+        else normal_tax_rate(variant, default_tax_rate)
     )
     if tax_rate < 0:
         raise ValidationError("Tax rate cannot be negative")
     tax_amount = quantize_money(net * tax_rate)
     return unit_price, discount, net, tax_rate, tax_amount
-
-
-def _check_discount_allowance(
-    ctx: AuthContext, variant: ProductVariant, gross: Decimal, discount: Decimal
-) -> None:
-    """Enforce the per-product discount cap unless the user may approve (PRD 10)."""
-    if discount <= 0 or gross <= 0:
-        return
-    cap = variant.max_discount_percent
-    if cap is None:
-        return
-    applied = discount / gross
-    if applied > Decimal(cap) and not ctx.has(Permission.DISCOUNT_APPROVE):
-        raise PermissionDenied(
-            f"Discount of {applied:.0%} exceeds the {Decimal(cap):.0%} limit for "
-            f"{variant.display_name}; ask a manager to approve it",
-            details={"variant_id": str(variant.id), "max_discount_percent": str(cap)},
-        )
 
 
 def create_sale(db: Session, ctx: AuthContext, data: SaleInput) -> SaleResult:
@@ -227,6 +222,8 @@ def create_sale(db: Session, ctx: AuthContext, data: SaleInput) -> SaleResult:
     db.flush()
 
     subtotal = discount_total = tax_total = cost_total = ZERO
+    #: Lines charged below the shop's own price or tax, for the activity log.
+    lowered: list[dict] = []
     default_tax_rate = (
         Decimal(ctx.tenant.default_tax_rate) if ctx.tenant.default_tax_rate is not None else None
     )
@@ -254,13 +251,41 @@ def create_sale(db: Session, ctx: AuthContext, data: SaleInput) -> SaleResult:
         pack = pack_of(variant, line_input.pack_id)
         units = Decimal(pack.units) if pack is not None else ONE
         quantity = quantize_quantity(Decimal(line_input.quantity))
-        unit_price, discount, net, tax_rate, tax_amount = _line_amounts(
-            variant,
-            line_input,
-            default_tax_rate,
-            list_price=(pack.price() or ZERO) if pack is not None else None,
+        # The shop's own price for one of what is sold: the pack's, or the
+        # product's.  A price typed below it is a discount by another name.
+        list_price = (
+            (pack.price() or ZERO) if pack is not None else Decimal(variant.selling_price or 0)
         )
-        _check_discount_allowance(ctx, variant, quantize_money(unit_price * quantity), discount)
+        unit_price, discount, net, tax_rate, tax_amount = _line_amounts(
+            variant, line_input, default_tax_rate, list_price=list_price
+        )
+        normal_tax = normal_tax_rate(variant, default_tax_rate)
+        if not line_input.price_agreed:
+            check_price_allowance(
+                ctx,
+                variant,
+                list_price=list_price,
+                unit_price=unit_price,
+                quantity=quantity,
+                discount=discount,
+                tax_rate=tax_rate,
+                normal_tax=normal_tax,
+                tax_given=line_input.tax_rate is not None,
+            )
+        cut = below_list(list_price, unit_price, quantity)
+        if cut > 0 or tax_rate < normal_tax:
+            lowered.append(
+                {
+                    "product": variant.display_name,
+                    "quantity": str(quantity),
+                    "pack": pack.name if pack is not None else None,
+                    "shop_price": str(quantize_money(list_price)),
+                    "sold_at_price": str(unit_price),
+                    "tax_rate": str(tax_rate),
+                    "usual_tax_rate": str(normal_tax),
+                    "from_proforma": line_input.price_agreed,
+                }
+            )
 
         # Cost per what was sold, so quantity × unit cost is the line's cost
         # whichever it was sold in; the stock ledger keeps cost per piece.
@@ -288,7 +313,9 @@ def create_sale(db: Session, ctx: AuthContext, data: SaleInput) -> SaleResult:
                 line_total=line_total,
                 unit_cost=unit_cost,
                 discount_approved_by_id=(
-                    ctx.user_id if discount > 0 and ctx.has(Permission.DISCOUNT_APPROVE) else None
+                    ctx.user_id
+                    if (discount > 0 or cut > 0) and ctx.has(Permission.DISCOUNT_APPROVE)
+                    else None
                 ),
             )
         )
@@ -438,6 +465,18 @@ def create_sale(db: Session, ctx: AuthContext, data: SaleInput) -> SaleResult:
             "balance": str(balance),
         },
     )
+    if lowered:
+        names = ", ".join(line["product"] for line in lowered)
+        record_audit(
+            db,
+            action=AuditAction.SOLD_BELOW_PRICE,
+            tenant_id=ctx.tenant_id,
+            actor_user_id=ctx.user_id,
+            entity_type="sale",
+            entity_id=sale.id,
+            summary=f"Sale {sale.number} below the shop's price: {names}",
+            payload={"lines": lowered},
+        )
     db.flush()
     db.refresh(sale)
     return SaleResult(sale=sale, credit_transaction=credit_transaction, warnings=warnings)

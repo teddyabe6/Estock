@@ -95,14 +95,17 @@ def db(engine) -> Session:
 
 @pytest.fixture(autouse=True)
 def _fresh_rate_limits():
-    """Every test starts with empty rate-limit windows."""
+    """Every test starts with empty rate-limit windows and no cached app policy."""
+    from app.core.app_version import forget_policy
     from app.core.deps import login_limiter, public_limiter
 
     login_limiter.reset()
     public_limiter.reset()
+    forget_policy()
     yield
     login_limiter.reset()
     public_limiter.reset()
+    forget_policy()
 
 
 @pytest.fixture
