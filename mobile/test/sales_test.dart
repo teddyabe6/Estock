@@ -75,12 +75,13 @@ Map<String, dynamic> _sale({
       'returns': returns ?? const [],
     };
 
-Map<String, dynamic> _receipt({bool refunded = false}) => {
+Map<String, dynamic> _receipt({bool refunded = false, String? logo}) => {
       'business': {
         'name': 'Merkato Wholesale',
         'phone': '0911223344',
         'address': 'Merkato',
         'tin': '0001234567',
+        'logo_url': logo,
       },
       'branch': {'name': 'Merkato Main'},
       'sale': {
@@ -134,6 +135,7 @@ Future<(AppState, List<(String, Object?)>)> signedIn({
   List<Map<String, dynamic>>? sales,
   List<Map<String, dynamic>>? returnable,
   bool refundedReceipt = false,
+  String? logo,
   List<Branch> branches = const [
     Branch(id: 'b1', name: 'Merkato Main', isDefault: true)
   ],
@@ -171,7 +173,7 @@ Future<(AppState, List<(String, Object?)>)> signedIn({
     } else if (path.endsWith('/returnable')) {
       body = {'sale_id': 's1', 'lines': returnable ?? _returnable};
     } else if (path.endsWith('/receipt')) {
-      body = _receipt(refunded: refundedReceipt);
+      body = _receipt(refunded: refundedReceipt, logo: logo);
     } else if (path.contains('/sales/')) {
       body = rows.first;
     } else if (path.endsWith('/sales')) {
@@ -400,6 +402,24 @@ void main() {
       expect(find.text('1,750.00 ETB'), findsOneWidget);
       expect(find.text('Balance on credit'), findsOneWidget);
       expect(find.text('Sold by Hana Girma'), findsOneWidget);
+    });
+
+    testWidgets('the shop\'s logo heads the receipt when it has one',
+        (tester) async {
+      final (withLogo, _) =
+          await signedIn(logo: 'http://test/api/v1/public/files/logo-1');
+      await open(tester, withLogo, const SaleDetailScreen(saleId: 's1'));
+      final logo = tester.widget<Image>(find.byKey(const Key('receiptLogo')));
+      expect((logo.image as NetworkImage).url, 'http://test/api/v1/public/files/logo-1');
+      expect(find.text('Merkato Wholesale'), findsOneWidget);
+    });
+
+    testWidgets('a receipt without a logo is the shop\'s name alone',
+        (tester) async {
+      final (state, _) = await signedIn();
+      await open(tester, state, const SaleDetailScreen(saleId: 's1'));
+      expect(find.byKey(const Key('receiptLogo')), findsNothing);
+      expect(find.text('Merkato Wholesale'), findsOneWidget);
     });
 
     testWidgets('a refund reads as money back, not money taken',

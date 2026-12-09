@@ -264,6 +264,19 @@ class _SaleDetailScreenState extends State<SaleDetailScreen> {
             Center(
               child: Column(
                 children: [
+                  if (receipt.logoUrl != null)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 6),
+                      child: Image.network(
+                        receipt.logoUrl!,
+                        key: const Key('receiptLogo'),
+                        height: 48,
+                        fit: BoxFit.contain,
+                        // Offline, or a picture that will not load: the
+                        // receipt is the shop's name without it, as before.
+                        errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+                      ),
+                    ),
                   Text(receipt.businessName,
                       style: theme.textTheme.titleMedium
                           ?.copyWith(fontWeight: FontWeight.w700)),

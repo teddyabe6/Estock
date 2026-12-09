@@ -234,6 +234,7 @@ class Receipt {
     this.address,
     this.phone,
     this.tin,
+    this.logoUrl,
     this.customerName,
     this.customerPhone,
     this.salespersonName,
@@ -249,6 +250,8 @@ class Receipt {
   final String? address;
   final String? phone;
   final String? tin;
+  /// The shop's own logo, at the top of the receipt when it has one.
+  final String? logoUrl;
   final String? customerName;
   final String? customerPhone;
 
@@ -278,6 +281,7 @@ class Receipt {
       address: business['address'] as String?,
       phone: business['phone'] as String?,
       tin: business['tin'] as String?,
+      logoUrl: business['logo_url'] as String?,
       customerName: customer?['name'] as String?,
       customerPhone: customer?['phone'] as String?,
       salespersonName: sale['salesperson_name'] as String?,
