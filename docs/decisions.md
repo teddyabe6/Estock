@@ -158,6 +158,35 @@ or 50 birr's worth.
 | Weighed and measured units are asked, not counted | For kg, g, litre, ml, metre and cm the till asks how much, by weight or by money, starting from 1. Everything else is one tap per piece. |
 | Transport shared "by quantity" is shared per piece | A carton of 24 carries 24 pieces' share, not one. |
 
+## Price limits
+
+The discount limit used to look only at the discount box. A price typed lower
+slipped past it: straight at the API from the till, and in the web's proforma
+editor, whose price then carried into the sale.
+
+| Decision | Reasoning |
+| --- | --- |
+| A price typed below the shop's own is a discount | What a line gives away is the price cut and the discount together, measured against the shop's price for one of what is sold (the pack's, for a pack). Above the limit only someone with `discount:approve` can give it, and the sale line records who. A price typed above the shop's is not a discount and is left alone. |
+| The limit is the product's own, else the shop's | Neither app ever had a field for a product's limit, so in practice no shop had one. The owner now sets one limit for the whole shop in Settings (web) or Shop details (phone); a product's own limit, still set through the API, wins where it has one. Empty means no limit, which is how every shop worked before. Changing it needs `settings:manage` and is logged. |
+| A lower tax needs the same permission | A tax rate below the product's own lowers what the customer pays just as surely as a lower price does. |
+| Every line below the shop's price or tax is logged | `sale.below_price` and `quotation.below_price`, with the shop's price, the price charged and the tax, whoever allowed it — also where there is no limit, so the owner can see it happened. |
+| A proforma is checked when it is saved, and honoured when it is sold | The promise to the customer is made when the proforma is priced, so that is where the limit applies. The line keeps the shop's price it was checked against; turning it into a sale charges what was promised even if the price has gone up since, and needs no manager for a price a manager agreed. A salesperson can still change quantities or the delivery address on it; lowering a price or adding a discount is checked again. |
+| A proforma from before the check is checked when it is sold | Its lines have no shop's price kept, so the price is held to the limit against today's price, by whoever sells it. Its tax is what it said, and is not questioned. |
+| A proforma carries the shop's own tax | Decision 1 says tax is per product with a business default; the proforma used only the product's own rate and so left the shop's default off. It now takes the same tax a sale of the same thing would. |
+
+## Phone app versions
+
+| Question | Decision | Why |
+| --- | --- | --- |
+| How does the server know an app's version? | Every request carries `X-App-Version`, e.g. `0.2.0+2`. `lib/core/version.dart` says it, and a test fails if it disagrees with `pubspec.yaml`. | A minimum is only enforceable if every request says where it came from. |
+| Who decides which versions may be used? | The platform console: a minimum, a latest release, versions to stop outright, and a download link. Empty refuses nothing. | Stopping a broken or outdated app has to be possible without a new server release. |
+| What does a refused app see? | A screen in place of everything else: get the new one, install it over this one, do not delete this one first. A newer version that is not required yet is only a dismissible line on Home. | Nothing else may be used, but nothing is lost: unsent work stays queued and the new version sends it. Deleting the app first is what would lose it, so the screen says so. |
+| What about sales waiting to be sent? | They keep their place. "Update required" is not a refusal of the sale. | Marking them refused would ask a person to deal with sales that were never wrong. |
+| What about builds from before the app said its version? | They are recognised by Dart's own `User-Agent`, count as the oldest version, and are refused as a session that has ended (401) with the update sentence. | That is the one refusal those builds handle without marking a queued sale as refused: they keep their work through signing out, and show the server's sentence when signing back in fails. |
+| Can the web app be stopped? | **No.** A request without a version, from a browser or a script, is never checked. | The web app is always the current one; the version gate is for code in people's pockets. |
+| How fast does a change reach phones? | Within 30 seconds: each server process reads the policy at most that often. | One read per request would be wasteful; a long cache would leave a broken version running. |
+| In which order are releases made? | **The server first, then the app.** | The server ignores fields it does not know. A new app talking to an old server would have its new fields dropped without an error — a carton sold as one piece. |
+
 ## Decisions made while building that the PRD did not raise
 
 | Decision | Reasoning |

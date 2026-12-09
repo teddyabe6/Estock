@@ -140,3 +140,17 @@ customer communications, marketplace and discovery, accounting integrations.
   not have an integration test yet.
 - **Backups** are a deployment concern and are not automated in this
   repository. The PRD requires tested restoration before production.
+- **Release APKs are signed with the debug key** of whichever machine built
+  them (`mobile/android/app/build.gradle`). Android installs an update over
+  the old app only when both carry the same key, and a phone that has to
+  delete the app first loses whatever it had not sent. One release key, kept
+  out of the repository (`android/key.properties` is already ignored), is
+  needed before builds go to more than a few phones.
+- **The shop's activity log has no screen.** Prices below the shop's own,
+  limit changes and the rest are recorded and the API lists them
+  (`GET /audit-events`), and the platform console shows them, but neither
+  app shows a shop its own log yet.
+- **A product's own discount limit** can only be set through the API. The
+  shop-wide limit is in Settings and on the phone, which covers what a small
+  shop needs; a per-product field belongs in the product form's rarely used
+  options.
