@@ -5,13 +5,13 @@ from __future__ import annotations
 import uuid
 from decimal import Decimal
 
-from fastapi import APIRouter, status
+from fastapi import APIRouter, File, UploadFile, status
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 
 from app.core.audit import AuditAction, record_audit
 from app.core.db import ZERO_MONEY
-from app.core.deps import Ctx, DbSession, Language
+from app.core.deps import Ctx, DbSession, Language, WritableCtx
 from app.core.errors import ValidationError
 from app.core.permissions import Permission
 from app.core.tenancy import get_tenant_object, tenant_query
@@ -21,6 +21,7 @@ from app.models.platform import AuditEvent, Subscription
 from app.schemas.auth import BranchOut, InviteRequest, MembershipOut, UserOut, normalise_et_phone
 from app.services import billing
 from app.services import subscription as subscription_service
+from app.services.branding import MAX_LOGO_BYTES, logo_url, remove_logo, set_logo
 from app.services.onboarding import (
     invitation_link,
     invite_user,
@@ -51,6 +52,8 @@ class BusinessOut(BaseModel):
     default_tax_rate: Decimal | None = None
     #: Fractional: the most staff may take off a price without a manager.
     max_discount_percent: Decimal | None = None
+    #: The shop's logo, shown on its proformas; None until one is uploaded.
+    logo_url: str | None = None
     status: str
 
 
@@ -101,6 +104,7 @@ def get_business(ctx: Ctx) -> BusinessOut:
         reminder_lead_days=tenant.reminder_lead_days,
         default_tax_rate=tenant.default_tax_rate,
         max_discount_percent=tenant.max_discount_percent,
+        logo_url=logo_url(tenant),
         status=str(tenant.status),
     )
 
@@ -152,6 +156,24 @@ def update_business(payload: BusinessUpdate, ctx: Ctx, db: DbSession) -> Busines
     for key, value in changes.items():
         setattr(ctx.tenant, key, value)
     db.flush()
+    return get_business(ctx)
+
+
+@router.post("/business/logo", response_model=BusinessOut)
+async def upload_logo(
+    ctx: WritableCtx, db: DbSession, file: UploadFile = File(...)
+) -> BusinessOut:
+    """The shop's logo, shown on the proformas it sends: PNG, JPEG or WebP, under 2MB."""
+    # Read one byte past the limit, so an oversized file is refused without
+    # holding all of it.
+    content = await file.read(MAX_LOGO_BYTES + 1)
+    set_logo(db, ctx, filename=file.filename or "logo", content=content)
+    return get_business(ctx)
+
+
+@router.delete("/business/logo", response_model=BusinessOut)
+def delete_logo(ctx: WritableCtx, db: DbSession) -> BusinessOut:
+    remove_logo(db, ctx)
     return get_business(ctx)
 
 

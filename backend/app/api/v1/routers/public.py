@@ -31,6 +31,7 @@ from app.models.commerce import PaymentSlipStatus, QuotationStatus
 from app.models.platform import Tenant
 from app.models.system import FileAsset
 from app.schemas.operations import EnquiryIn, EnquiryOut, ProformaRequestIn
+from app.services.branding import logo_url
 from app.services.commerce import (
     SORT_ORDERS,
     BasketItem,
@@ -313,6 +314,7 @@ def view_quotation(token: str, db: DbSession, language: Language) -> dict:
             "phone": tenant.phone if tenant else None,
             "address": tenant.address if tenant else None,
             "tin": tenant.tin if tenant else None,
+            "logo_url": logo_url(tenant),
         },
         "shop": (
             {

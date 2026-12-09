@@ -162,6 +162,12 @@ MESSAGES: dict[str, str] = {
     "Not enough stock for {display_name}: {current} available, {quantity} required": (
         "{display_name} በቂ የለም፤ ያለው {current} ብቻ ነው፣ የተጠየቀው {quantity} ነው።"
     ),
+    "The logo must be smaller than 2MB. Use a smaller picture.": (
+        "ሎጎው ከ2MB ያነሰ መሆን አለበት። ትንሽ ስዕል ይጠቀሙ።"
+    ),
+    "That file is not a picture. Use a PNG, JPEG or WebP picture.": (
+        "ይህ ፋይል ስዕል አይደለም። PNG፣ JPEG ወይም WebP ስዕል ይጠቀሙ።"
+    ),
     "Discount cannot be negative": "ቅናሽ ከዜሮ በታች ሊሆን አይችልም።",
     "Discounts cannot be negative": "ቅናሽ ከዜሮ በታች ሊሆን አይችልም።",
     "Discount cannot exceed the line total": "ቅናሹ ከዕቃው ዋጋ መብለጥ አይችልም።",
