@@ -71,6 +71,9 @@ function BusinessSection() {
           tin: b.tin ?? "",
           business_type: b.business_type ?? "",
           default_tax_rate: b.default_tax_rate ?? "",
+          // Typed as a percentage, kept as a share: 10 here is 0.1000 there.
+          max_discount_percent:
+            b.max_discount_percent == null ? "" : String(Math.round(Number(b.max_discount_percent) * 10000) / 100),
           reminder_lead_days: String(b.reminder_lead_days),
         });
       })
@@ -79,6 +82,11 @@ function BusinessSection() {
 
   async function save(event: React.FormEvent) {
     event.preventDefault();
+    const most = (form.max_discount_percent ?? "").trim();
+    if (most !== "" && !(Number(most) >= 0 && Number(most) <= 100)) {
+      setError(tr("Type a number from 0 to 100"));
+      return;
+    }
     setBusy(true);
     setSaved(false);
     setError(null);
@@ -91,6 +99,7 @@ function BusinessSection() {
         tin: form.tin || null,
         business_type: form.business_type || null,
         default_tax_rate: form.default_tax_rate || null,
+        max_discount_percent: most === "" ? null : (Number(most) / 100).toFixed(4),
         reminder_lead_days: Number(form.reminder_lead_days) || 0,
       });
       setBusiness(updated);
@@ -141,6 +150,18 @@ function BusinessSection() {
           </Field>
           <Field label={tr("Default tax rate")} hint={tr("0.15 for 15%; blank for none")}>
             <input value={form.default_tax_rate ?? ""} onChange={(e) => setForm({ ...form, default_tax_rate: e.target.value })} inputMode="decimal" disabled={!manage} />
+          </Field>
+          <Field
+            label={tr("Most discount staff can give (%)")}
+            hint={tr("a lower price counts too; managers can give more; blank for no limit")}
+          >
+            <input
+              value={form.max_discount_percent ?? ""}
+              onChange={(e) => setForm({ ...form, max_discount_percent: e.target.value })}
+              inputMode="decimal"
+              placeholder={tr("No limit")}
+              disabled={!manage}
+            />
           </Field>
           <Field label={tr("Remind staff (days before a due date)")}>
             <input value={form.reminder_lead_days ?? "3"} onChange={(e) => setForm({ ...form, reminder_lead_days: e.target.value })} inputMode="numeric" disabled={!manage} />

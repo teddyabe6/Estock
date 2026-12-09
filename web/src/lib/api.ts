@@ -931,6 +931,8 @@ export type Business = {
   hide_out_of_stock_online: boolean;
   reminder_lead_days: number;
   default_tax_rate: string | null;
+  /** A share: 0.1000 is 10%. The most staff may take off a price without a manager. */
+  max_discount_percent: string | null;
   status: string;
 };
 

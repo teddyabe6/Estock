@@ -11,9 +11,21 @@
 import { useCallback, useEffect, useState } from "react";
 
 import { AdminShell } from "@/components/AdminShell";
-import { Alert, PageHead, Toggle } from "@/components/ui";
-import { adminApi, type PlatformSwitch } from "@/lib/admin";
+import { Alert, Field, PageHead, Toggle } from "@/components/ui";
+import { adminApi, type AppVersions, type PlatformSwitch } from "@/lib/admin";
 import { useAdmin, useAdminCall } from "@/lib/adminSession";
+
+/** 0.2.0+5 as numbers, to compare; anything else as the oldest version. */
+function versionKey(text: string): number[] {
+  const match = text.trim().match(/^v?(\d+)\.(\d+)(?:\.(\d+))?(?:\+(\d+))?$/);
+  return match ? [1, 2, 3, 4].map((i) => Number(match[i] ?? 0)) : [0, 0, 0, 0];
+}
+
+function newer(a: string, b: string): boolean {
+  const [x, y] = [versionKey(a), versionKey(b)];
+  for (let i = 0; i < 4; i++) if (x[i] !== y[i]) return x[i] > y[i];
+  return false;
+}
 
 export default function AdminSettingsPage() {
   const { admin, signOut } = useAdmin();
@@ -24,15 +36,68 @@ export default function AdminSettingsPage() {
   const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [jobs, setJobs] = useState<string | null>(null);
+  const [versions, setVersions] = useState<AppVersions | null>(null);
+  const [draft, setDraft] = useState({
+    minimum_version: "",
+    latest_version: "",
+    blocked_versions: "",
+    download_url: "",
+    reason: "",
+  });
 
   const load = useCallback(async () => {
     try {
-      setSwitches((await adminApi.settings()).settings);
+      const [settings, apps] = await Promise.all([adminApi.settings(), adminApi.appVersions()]);
+      setSwitches(settings.settings);
+      setVersions(apps);
+      setDraft({
+        minimum_version: apps.minimum_version ?? "",
+        latest_version: apps.latest_version ?? "",
+        blocked_versions: apps.blocked_versions.join(", "),
+        download_url: apps.download_url ?? "",
+        reason: "",
+      });
       setError(null);
     } catch (cause) {
       setError(describe(cause, "Could not load the platform settings"));
     }
   }, [describe]);
+
+  async function saveVersions() {
+    // Ask first only when the change stops phones that work now: a higher
+    // minimum, or a version newly stopped.  Lowering or clearing stops nobody.
+    const minimum = draft.minimum_version.trim();
+    const was = versions?.minimum_version ?? "";
+    const already = new Set(versions?.blocked_versions ?? []);
+    const stopping =
+      (minimum !== "" && (was === "" || newer(minimum, was))) ||
+      draft.blocked_versions
+        .split(",")
+        .map((part) => part.trim())
+        .some((part) => part !== "" && !already.has(part));
+    if (
+      stopping &&
+      !window.confirm(
+        "Phones on a version you stop will not work until they install the new one. That includes copies " +
+          "built before the app said its version. Their unsent sales stay on the phone and go through once " +
+          "the new version is installed. Make sure the new version can be downloaded from the link first. Continue?",
+      )
+    ) {
+      return;
+    }
+    setBusy(true);
+    setError(null);
+    setNotice(null);
+    try {
+      await adminApi.setAppVersions(draft);
+      setNotice("Phone app versions saved. Phones pick the change up within a minute.");
+      await load();
+    } catch (cause) {
+      setError(describe(cause, "Could not save the phone app versions"));
+    } finally {
+      setBusy(false);
+    }
+  }
 
   useEffect(() => {
     if (admin) void load();
@@ -113,6 +178,68 @@ export default function AdminSettingsPage() {
               )}
             </div>
           ))
+        )}
+      </section>
+
+      <section className="card">
+        <div className="card-title">Phone app versions</div>
+        <p className="muted" style={{ marginTop: 0 }}>
+          Every phone says which version of the app it is. Below the minimum, or on a version you stop, it
+          shows a screen asking to install the new one and nothing else works until it does. Below the latest
+          version it only mentions that a new one is ready. Leave a box empty for no limit. The web app is never
+          stopped here.
+        </p>
+        {versions === null ? (
+          <p className="muted">Loading…</p>
+        ) : (
+          <>
+            <div className="grid">
+              <Field label="Minimum version" hint="e.g. 0.2.0 — older phones must update">
+                <input
+                  value={draft.minimum_version}
+                  placeholder="No minimum"
+                  onChange={(e) => setDraft({ ...draft, minimum_version: e.target.value })}
+                />
+              </Field>
+              <Field label="Latest version" hint="older phones are told a new one is ready">
+                <input
+                  value={draft.latest_version}
+                  placeholder="Not set"
+                  onChange={(e) => setDraft({ ...draft, latest_version: e.target.value })}
+                />
+              </Field>
+            </div>
+            <Field label="Stop these versions" hint="comma separated: 0.3.0 stops every build of it, 0.3.0+7 one build">
+              <input
+                value={draft.blocked_versions}
+                placeholder="None"
+                onChange={(e) => setDraft({ ...draft, blocked_versions: e.target.value })}
+              />
+            </Field>
+            <Field label="Download link" hint="where the update screen sends people">
+              <input
+                value={draft.download_url}
+                placeholder="https://"
+                inputMode="url"
+                onChange={(e) => setDraft({ ...draft, download_url: e.target.value })}
+              />
+            </Field>
+            <Field label="Why" hint="kept in the activity log">
+              <input
+                value={draft.reason}
+                placeholder="e.g. 0.1 cannot sell in packs"
+                onChange={(e) => setDraft({ ...draft, reason: e.target.value })}
+              />
+            </Field>
+            <div className="row">
+              <button type="button" onClick={() => void saveVersions()} disabled={busy}>
+                {busy ? "Saving…" : "Save phone app versions"}
+              </button>
+              {versions.updated_at && (
+                <span className="muted">Last saved {new Date(versions.updated_at).toLocaleString()}</span>
+              )}
+            </div>
+          </>
         )}
       </section>
 

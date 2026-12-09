@@ -170,6 +170,15 @@ export type PlatformSwitch = {
   per_tenant: boolean;
 };
 
+/** Which versions of the phone app may still be used. Empty: no limit. */
+export type AppVersions = {
+  minimum_version: string | null;
+  latest_version: string | null;
+  blocked_versions: string[];
+  download_url: string | null;
+  updated_at: string | null;
+};
+
 /** One page of a list the console reads a page at a time. */
 export type AdminPage<T> = { items: T[]; total: number; limit: number; offset: number };
 
@@ -293,6 +302,17 @@ export const adminApi = {
       method: "PUT",
       body: { key, enabled, ...opts },
     }),
+
+  appVersions: () => call<AppVersions>("/platform/app-versions"),
+
+  /** Empty text clears a field. */
+  setAppVersions: (body: {
+    minimum_version: string;
+    latest_version: string;
+    blocked_versions: string;
+    download_url: string;
+    reason?: string;
+  }) => call<AppVersions>("/platform/app-versions", { method: "PUT", body }),
 
   supportAccess: (tenantId: string, reason: string, minutes?: number) =>
     call<{

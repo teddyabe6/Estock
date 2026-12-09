@@ -714,6 +714,11 @@ export const amharic: Record<string, string> = {
   "shown on receipts and proformas": "በደረሰኝና በፕሮፎርማ ላይ ይታያል",
   "Type of business": "የንግድ ዓይነት",
   "Default tax rate": "መደበኛ የታክስ መጠን",
+  "Most discount staff can give (%)": "ሠራተኞች ሊሰጡ የሚችሉት ከፍተኛ ቅናሽ (%)",
+  "a lower price counts too; managers can give more; blank for no limit":
+    "ዋጋ መቀነስም ይቆጠራል። ሥራ አስኪያጅ ከዚህ በላይ መስጠት ይችላል። ገደብ ካልፈለጉ ባዶ ይተዉት",
+  "No limit": "ገደብ የለም",
+  "Type a number from 0 to 100": "ከ0 እስከ 100 ያለ ቁጥር ይጻፉ",
   "0.15 for 15%; blank for none": "ለ15% 0.15 ይጻፉ፤ ታክስ ከሌለ ባዶ ይተዉት",
   "Remind staff (days before a due date)": "ሰራተኞችን ያስታውሱ (ከመክፈያ ቀን በፊት ስንት ቀን)",
   "Currency {currency} · timezone {timezone} · status": "ገንዘብ {currency} · የሰዓት ክልል {timezone} · ሁኔታ",
