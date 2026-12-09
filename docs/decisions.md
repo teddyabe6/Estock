@@ -187,6 +187,17 @@ editor, whose price then carried into the sale.
 | How fast does a change reach phones? | Within 30 seconds: each server process reads the policy at most that often. | One read per request would be wasteful; a long cache would leave a broken version running. |
 | In which order are releases made? | **The server first, then the app.** | The server ignores fields it does not know. A new app talking to an old server would have its new fields dropped without an error — a carton sold as one piece. |
 
+## A shop's logo
+
+| Question | Decision | Why |
+| --- | --- | --- |
+| Where does it show? | At the top of the proforma the customer opens from the shop's link, on screen and when printed. | That page is the proforma: it is what the phone and the web share, and what a customer prints or saves. |
+| Who can change it? | Whoever may manage the business: the owner. On the web in Settings, on the phone in Shop details. | It speaks for the shop to every customer. |
+| Is it public? | Yes, like a product photo: served by an unguessable id, and only because it is flagged public. | A customer opens a proforma without an account. |
+| What kind of file is it? | What its first bytes say — PNG, JPEG or WebP — whatever the upload claimed. Anything else is refused. | A phone often sends no type at all, and a file that only claims to be a picture must never be served as one. SVG is not taken: it can carry script. |
+| How big? | At most 2 MB, and both apps shrink a picture to 600 pixels before sending it. | A camera photo would make a slow proforma for a customer on mobile data. The server has no image library, so the shrinking happens where the picture is chosen; the limit catches anything that slipped past. |
+| What happens to the old one? | Its file is deleted when a new one replaces it, or when the logo is removed. | Nothing keeps serving a logo the shop has taken down. |
+
 ## Decisions made while building that the PRD did not raise
 
 | Decision | Reasoning |
