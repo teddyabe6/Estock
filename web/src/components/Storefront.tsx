@@ -39,6 +39,7 @@ import { LanguageSwitch } from "@/components/LanguageSwitch";
 export function PublicShell({
   brandHref,
   brandName,
+  brandLogo,
   tagline,
   basketHref,
   basketCount,
@@ -48,6 +49,8 @@ export function PublicShell({
 }: {
   brandHref: string;
   brandName: ReactNode;
+  /** A shop's own logo, beside its name. */
+  brandLogo?: string | null;
   tagline?: ReactNode;
   basketHref: string;
   basketCount: number;
@@ -60,6 +63,10 @@ export function PublicShell({
       <header className="topbar">
         <div className="store-brand">
           <Link href={brandHref} className="brand">
+            {brandLogo && (
+              // eslint-disable-next-line @next/next/no-img-element -- served by the API
+              <img className="store-logo" src={brandLogo} alt="" />
+            )}
             {brandName}
           </Link>
           {tagline && <div className="who">{tagline}</div>}
@@ -106,6 +113,7 @@ export function StorefrontShell({
     <PublicShell
       brandHref={`/shop/${slug}`}
       brandName={shop?.display_name ?? tr("Loading…")}
+      brandLogo={shop?.logo_url}
       tagline={shop?.tagline}
       basketHref={`/shop/${slug}/basket`}
       basketCount={basketCount}

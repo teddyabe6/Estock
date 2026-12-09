@@ -270,6 +270,10 @@ export function MarketFilters({
 export function ShopBadge({ shop }: { shop: MarketShop }) {
   return (
     <Link href={`/market?shop=${encodeURIComponent(shop.slug)}`} className="shop-badge">
+      {shop.logo_url && (
+        // eslint-disable-next-line @next/next/no-img-element -- served by the API
+        <img src={shop.logo_url} alt="" />
+      )}
       {shop.name}
     </Link>
   );

@@ -24,6 +24,8 @@ export type MarketShop = {
   phone: string | null;
   /** True when the shop also runs its own page, so we can link to it. */
   has_own_page: boolean;
+  /** The shop's own logo, when it has uploaded one. */
+  logo_url: string | null;
 };
 
 export type MarketVariant = {

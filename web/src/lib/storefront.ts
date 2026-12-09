@@ -15,6 +15,8 @@ import { currentLanguage, tr } from "@/lib/i18n";
 export type Shop = {
   slug: string;
   display_name: string;
+  /** The shop's own logo, when it has uploaded one. */
+  logo_url: string | null;
   tagline: string | null;
   about: string | null;
   contact_phone: string | null;

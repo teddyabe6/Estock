@@ -144,6 +144,10 @@ function SaleDetail({ id }: { id: string }) {
       {/* A receipt is a receipt: it keeps its columns at any width. */}
       <div className="card receipt" data-keep-grid>
         <div className="centre">
+          {receipt.business.logo_url && (
+            // eslint-disable-next-line @next/next/no-img-element -- served by the API
+            <img className="receipt-logo" src={receipt.business.logo_url} alt="" />
+          )}
           <strong>{receipt.business.name}</strong>
           <div className="muted" style={{ fontSize: "0.85rem" }}>
             {[receipt.branch.name, receipt.business.address, receipt.business.phone]

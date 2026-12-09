@@ -537,7 +537,14 @@ export type SaleResponse = {
 };
 
 export type Receipt = {
-  business: { name: string; phone: string | null; address: string | null; tin: string | null };
+  business: {
+    name: string;
+    phone: string | null;
+    address: string | null;
+    tin: string | null;
+    /** The shop's own logo, when it has uploaded one. */
+    logo_url: string | null;
+  };
   branch: { name: string | null };
   sale: {
     number: string;

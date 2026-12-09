@@ -105,7 +105,11 @@ export default function MarketProductPage() {
           <p className="sold-by">
             {trRich("Sold by {shop}", {
               shop: (
-                <Link href={`/market?shop=${encodeURIComponent(product.shop.slug)}`}>
+                <Link href={`/market?shop=${encodeURIComponent(product.shop.slug)}`} className="sold-by-shop">
+                  {product.shop.logo_url && (
+                    // eslint-disable-next-line @next/next/no-img-element -- served by the API
+                    <img src={product.shop.logo_url} alt="" />
+                  )}
                   <strong>{product.shop.name}</strong>
                 </Link>
               ),
