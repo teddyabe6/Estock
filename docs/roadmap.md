@@ -150,8 +150,9 @@ customer communications, marketplace and discovery, accounting integrations.
   limit changes and the rest are recorded and the API lists them
   (`GET /audit-events`), and the platform console shows them, but neither
   app shows a shop its own log yet.
-- **The shop's logo is on proformas only.** Receipts, the online shop's
-  header and the preview a link shows in Telegram do not carry it yet.
+- **A link's preview does not show the shop's logo.** Proformas, receipts,
+  the online shop and the marketplace carry it, but the preview Telegram
+  draws for a shared link needs the page's metadata built on the server.
 - **A product's own discount limit** can only be set through the API. The
   shop-wide limit is in Settings and on the phone, which covers what a small
   shop needs; a per-product field belongs in the product form's rarely used

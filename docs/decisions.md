@@ -191,7 +191,8 @@ editor, whose price then carried into the sale.
 
 | Question | Decision | Why |
 | --- | --- | --- |
-| Where does it show? | At the top of the proforma the customer opens from the shop's link, on screen and when printed. | That page is the proforma: it is what the phone and the web share, and what a customer prints or saves. |
+| Where does it show? | At the top of the proforma the customer opens from the shop's link, on screen and when printed; at the top of the receipt, on the web (and on paper) and on the phone; in the online shop's own header; and beside the shop's name in the marketplace. | Everywhere a customer meets the shop. The phone's receipt copied as text cannot carry a picture, so it stays the shop's name. |
+| How big is it there? | A fixed height and its own width: the header, the receipt and the "Sold by" line each set a height, and a logo keeps its shape within a maximum width. | Square marks and long wordmarks both stay readable; squeezed into a square box, a wordmark smears. |
 | Who can change it? | Whoever may manage the business: the owner. On the web in Settings, on the phone in Shop details. | It speaks for the shop to every customer. |
 | Is it public? | Yes, like a product photo: served by an unguessable id, and only because it is flagged public. | A customer opens a proforma without an account. |
 | What kind of file is it? | What its first bytes say — PNG, JPEG or WebP — whatever the upload claimed. Anything else is refused. | A phone often sends no type at all, and a file that only claims to be a picture must never be served as one. SVG is not taken: it can carry script. |
