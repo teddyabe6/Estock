@@ -27,6 +27,7 @@ class _BusinessScreenState extends State<BusinessScreen> {
   final _tin = TextEditingController();
   final _kind = TextEditingController();
   final _tax = TextEditingController();
+  final _discount = TextEditingController();
   final _remind = TextEditingController();
   bool _needsCustomer = true;
   bool _hideSoldOut = false;
@@ -43,7 +44,7 @@ class _BusinessScreenState extends State<BusinessScreen> {
 
   @override
   void dispose() {
-    for (final field in [_name, _phone, _address, _tin, _kind, _tax, _remind]) {
+    for (final field in [_name, _phone, _address, _tin, _kind, _tax, _discount, _remind]) {
       field.dispose();
     }
     super.dispose();
@@ -55,6 +56,7 @@ class _BusinessScreenState extends State<BusinessScreen> {
       final business = Map<String, dynamic>.from(await api.get('/business') as Map);
       if (!mounted) return;
       final rate = Money.parse(business['default_tax_rate']);
+      final most = Money.parse(business['max_discount_percent']);
       setState(() {
         _name.text = business['name'] as String? ?? '';
         _phone.text = business['phone'] as String? ?? '';
@@ -62,6 +64,7 @@ class _BusinessScreenState extends State<BusinessScreen> {
         _tin.text = business['tin'] as String? ?? '';
         _kind.text = business['business_type'] as String? ?? '';
         _tax.text = rate == null ? '' : Money.plain(rate * 100);
+        _discount.text = most == null ? '' : Money.plain(most * 100);
         _remind.text = '${business['reminder_lead_days'] ?? 1}';
         _needsCustomer = business['require_customer_for_credit'] as bool? ?? true;
         _hideSoldOut = business['hide_out_of_stock_online'] as bool? ?? false;
@@ -85,6 +88,7 @@ class _BusinessScreenState extends State<BusinessScreen> {
     String? orNull(TextEditingController field) =>
         field.text.trim().isEmpty ? null : field.text.trim();
     final tax = Money.parse(_tax.text);
+    final most = Money.parse(_discount.text);
     setState(() {
       _busy = true;
       _error = null;
@@ -97,6 +101,7 @@ class _BusinessScreenState extends State<BusinessScreen> {
         'tin': orNull(_tin),
         'business_type': orNull(_kind),
         'default_tax_rate': tax == null ? null : (tax / 100).toStringAsFixed(4),
+        'max_discount_percent': most == null ? null : (most / 100).toStringAsFixed(4),
         'reminder_lead_days': int.parse(_remind.text.trim()),
         'require_customer_for_credit': _needsCustomer,
         'hide_out_of_stock_online': _hideSoldOut,
@@ -198,6 +203,31 @@ class _BusinessScreenState extends State<BusinessScreen> {
                           decoration: InputDecoration(
                             labelText: tr('Tax (%)'),
                             helperText: tr('Leave it empty if you charge no tax'),
+                          ),
+                          validator: (value) {
+                            final typed = (value ?? '').trim();
+                            if (typed.isEmpty) return null;
+                            final percent = double.tryParse(typed);
+                            return percent == null || percent < 0 || percent > 100
+                                ? tr('Type a number from 0 to 100')
+                                : null;
+                          },
+                        ),
+                        const SizedBox(height: 12),
+                        // How far staff may cut a price without a manager —
+                        // by a discount or by a lower price.
+                        TextFormField(
+                          key: const Key('businessDiscount'),
+                          controller: _discount,
+                          enabled: mayChange,
+                          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                          inputFormatters: [
+                            FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),
+                          ],
+                          decoration: InputDecoration(
+                            labelText: tr('Most discount staff can give (%)'),
+                            helperText: tr('Managers can give more. Leave it empty for no limit.'),
+                            helperMaxLines: 2,
                           ),
                           validator: (value) {
                             final typed = (value ?? '').trim();

@@ -27,6 +27,7 @@ import 'screens/stock_transfers_screen.dart';
 import 'screens/subscription_screen.dart';
 import 'screens/suppliers_screen.dart';
 import 'screens/team_screen.dart';
+import 'screens/update_screen.dart';
 
 /// Where the API lives. Set at build time:
 ///
@@ -70,6 +71,7 @@ class EstockApp extends StatelessWidget {
         // Small text a size bigger in Amharic (EstockTheme.sized).
         theme: EstockTheme.light(amharic: state.language == AppLanguage.am),
         darkTheme: EstockTheme.dark(amharic: state.language == AppLanguage.am),
+        builder: (context, child) => _UpdateGate(child: child!),
         routes: {
           '/credit': (_) => const CreditScreen(),
           '/customers': (_) => const CustomersScreen(),
@@ -121,6 +123,18 @@ class EstockApp extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Over every screen, not only the first: once the platform says this
+/// version may not be used, whatever was open gives way to the update screen.
+class _UpdateGate extends StatelessWidget {
+  const _UpdateGate({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) =>
+      AppScope.of(context).update.required ? const UpdateScreen() : child;
 }
 
 class _Root extends StatelessWidget {

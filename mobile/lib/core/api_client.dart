@@ -5,6 +5,7 @@ import 'dart:typed_data';
 import 'package:http/http.dart' as http;
 
 import '../l10n/strings.dart';
+import 'version.dart';
 
 /// Errors the API returns, in the shape the backend uses.
 class ApiException implements Exception {
@@ -21,8 +22,14 @@ class ApiException implements Exception {
   /// The request never reached the server, so it is safe to retry later.
   bool get isNetworkError => statusCode == 0;
 
+  /// This version of the app may no longer be used: the platform wants it
+  /// updated first.  Nothing about the request itself was wrong, so work
+  /// waiting to be sent keeps waiting for the new version to send it.
+  bool get isUpdateRequired => code == 'app_update_required';
+
   /// The server refused the request on its merits; retrying will not help.
-  bool get isPermanent => statusCode >= 400 && statusCode < 500 && !isAuthError;
+  bool get isPermanent =>
+      statusCode >= 400 && statusCode < 500 && !isAuthError && !isUpdateRequired;
 
   @override
   String toString() => message;
@@ -43,6 +50,13 @@ class ApiClient {
 
   /// Session token, set after sign-in and cleared on sign-out.
   String? token;
+
+  /// Told when the server says this version of the app must be updated, with
+  /// the server's own words, so the whole app can stop and say so.
+  void Function(String message)? onUpdateRequired;
+
+  /// Who is asking: every request says which version of the app sent it.
+  static const _version = {'X-App-Version': appVersion};
 
   static const _timeout = Duration(seconds: 20);
 
@@ -68,7 +82,7 @@ class ApiClient {
   /// slip, say, which is a stranger's banking document and has no public
   /// link on purpose.  Returns its bytes and what kind of thing they are.
   Future<(Uint8List, String)> getBytes(String path) async {
-    final headers = <String, String>{'Accept-Language': _language};
+    final headers = <String, String>{..._version, 'Accept-Language': _language};
     if (token != null) headers['Authorization'] = 'Bearer $token';
     late http.Response response;
     try {
@@ -84,12 +98,12 @@ class ApiClient {
       final dynamic payload = _tryDecode(utf8.decode(response.bodyBytes));
       final map =
           payload is Map<String, dynamic> ? payload : const <String, dynamic>{};
-      throw ApiException(
+      throw _failed(ApiException(
         response.statusCode,
         map['code'] as String? ?? 'error',
         map['message'] as String? ?? tr('Request failed ({status})', {'status': response.statusCode}),
         map['details'],
-      );
+      ));
     }
     return (
       response.bodyBytes,
@@ -109,6 +123,7 @@ class ApiClient {
     );
 
     final headers = <String, String>{
+      ..._version,
       'Accept': 'application/json',
       'Accept-Language': _language,
     };
@@ -140,14 +155,20 @@ class ApiClient {
 
     if (response.statusCode >= 400) {
       final map = payload is Map<String, dynamic> ? payload : const <String, dynamic>{};
-      throw ApiException(
+      throw _failed(ApiException(
         response.statusCode,
         map['code'] as String? ?? 'error',
         map['message'] as String? ?? tr('Request failed ({status})', {'status': response.statusCode}),
         map['details'],
-      );
+      ));
     }
     return payload;
+  }
+
+  /// Every refusal passes through here on its way to the caller.
+  ApiException _failed(ApiException error) {
+    if (error.isUpdateRequired) onUpdateRequired?.call(error.message);
+    return error;
   }
 
   dynamic _tryDecode(String text) {

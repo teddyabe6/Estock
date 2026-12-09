@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter/foundation.dart';
 
+import '../../l10n/strings.dart';
 import '../api_client.dart';
 import 'outbox.dart';
 
@@ -235,6 +236,14 @@ class SyncService extends ChangeNotifier {
       if (error.isAuthError) {
         // The session expired. Keep the work; it replays after signing in.
         entry.lastError = 'Sign in again to finish syncing this.';
+        await _outbox.update(entry);
+        return null;
+      }
+      if (error.isUpdateRequired) {
+        // This version of the app may no longer send anything.  Nothing is
+        // wrong with the work itself, so it keeps its place in the queue:
+        // the new version, installed over this one, sends it.
+        entry.lastError = tr('Get the new Suqe to finish sending this.');
         await _outbox.update(entry);
         return null;
       }

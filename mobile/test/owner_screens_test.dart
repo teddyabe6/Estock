@@ -155,12 +155,14 @@ void main() {
       expect(find.text('Almaz Suq'), findsOneWidget);
       await tester.enterText(find.byKey(const Key('businessTin')), '0012345678');
       await tester.enterText(find.byKey(const Key('businessTax')), '15');
+      await tester.enterText(find.byKey(const Key('businessDiscount')), '10');
       await tester.enterText(find.byKey(const Key('businessRemind')), '3');
       await press(tester, 'businessSave');
 
       final sent = server.bodyOf('PATCH', '/business');
       expect(sent['tin'], '0012345678');
       expect(sent['default_tax_rate'], '0.1500');
+      expect(sent['max_discount_percent'], '0.1000');
       expect(sent['reminder_lead_days'], 3);
       expect(sent['address'], 'Merkato');
       expect(sent.containsKey('allow_negative_stock'), isFalse,

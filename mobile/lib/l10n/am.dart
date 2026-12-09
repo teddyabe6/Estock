@@ -2535,4 +2535,28 @@ const amharic = <String, String>{
       'ጥቅል ይጨምሩ',
   'Cost of one {pack}':
       'የአንድ {pack} ዋጋ',
+  'Get the new Suqe':
+      'አዲሱን ሱቄ ያውርዱ',
+  'This version of Suqe can no longer be used. Get the new one, then open Suqe again.':
+      'ይህ የሱቄ መተግበሪያ ያረጀ ነው። አዲሱን አውርደው ሱቄን እንደገና ይክፈቱ።',
+  '{count} waiting on this phone. They are sent once the new one is in.':
+      'በዚህ ስልክ ላይ {count} ይጠብቃል። አዲሱ ሲገባ ይላካል።',
+  'Install the new one over this one. Do not delete this one first.':
+      'አዲሱን በዚህ ላይ ይጫኑ። ይህን መጀመሪያ አያጥፉት።',
+  'Ask Suqe support for the new one.':
+      'አዲሱን ከሱቄ ድጋፍ ይጠይቁ።',
+  'Check again':
+      'እንደገና ያረጋግጡ',
+  'This version: {version}':
+      'ይህ መተግበሪያ፦ {version}',
+  'A new version of Suqe is ready':
+      'አዲስ የሱቄ መተግበሪያ ደርሷል',
+  'Get it when you have a moment.':
+      'ጊዜ ሲያገኙ ያውርዱት።',
+  'Get the new Suqe to finish sending this.':
+      'ይህን ለመላክ አዲሱን ሱቄ ያውርዱ።',
+  'Most discount staff can give (%)':
+      'ሠራተኞች ሊሰጡ የሚችሉት ከፍተኛ ቅናሽ (%)',
+  'Managers can give more. Leave it empty for no limit.':
+      'ሥራ አስኪያጅ ከዚህ በላይ መስጠት ይችላል። ገደብ ካልፈለጉ ባዶ ይተዉት።',
 };

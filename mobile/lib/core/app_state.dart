@@ -16,6 +16,7 @@ import 'offline/catalogue_cache.dart';
 import 'offline/outbox.dart';
 import 'offline/sync_service.dart';
 import 'server_address.dart';
+import 'version.dart';
 
 /// Application state: who is signed in, the cached catalogue, and the outbox.
 ///
@@ -28,6 +29,40 @@ class AppState extends ChangeNotifier {
         catalogue = catalogue ?? CatalogueCache() {
     sync = SyncService(api: api, outbox: this.outbox);
     sync.addListener(notifyListeners);
+    api.onUpdateRequired = (_) => _mustUpdate();
+  }
+
+  /// What the platform says about this version of the app: whether it must
+  /// be updated before anything else works, or only may be.
+  AppUpdate update = const AppUpdate();
+
+  /// Ask the server about this version.  Offline, or a server from before
+  /// versions were asked about, and the app simply carries on.
+  Future<void> checkForUpdate() async {
+    if (api.baseUrl.isEmpty) return;
+    try {
+      final dynamic reply = await api.get('/app/version', anonymous: true);
+      if (reply is Map<String, dynamic>) {
+        update = AppUpdate.fromJson(reply, dismissed: update.dismissed);
+        notifyListeners();
+      }
+    } on ApiException {
+      // Not reachable now; the next request that is refused will say so.
+    }
+  }
+
+  void _mustUpdate() {
+    if (update.required) return;
+    update = update.copyWith(required: true);
+    notifyListeners();
+    // Where the new version is, for the update screen's button.
+    unawaited(checkForUpdate());
+  }
+
+  /// "Not now" to a newer version that this one does not need yet.
+  void dismissUpdate() {
+    update = update.copyWith(dismissed: true);
+    notifyListeners();
   }
 
   static const _tokenKey = 'estock.token.v1';
@@ -244,6 +279,7 @@ class AppState extends ChangeNotifier {
     notifyListeners();
 
     await sync.start();
+    unawaited(checkForUpdate());
     if (api.token != null) unawaited(refresh());
   }
 
@@ -409,6 +445,8 @@ class AppState extends ChangeNotifier {
       if (exception.isAuthError) {
         await signOut();
         error = tr('Your session expired. Please sign in again.');
+      } else if (exception.isUpdateRequired) {
+        // The update screen says so, in place of everything else.
       } else if (!exception.isNetworkError) {
         error = exception.message;
       }

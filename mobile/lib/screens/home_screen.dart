@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../core/api_client.dart';
 import '../core/app_state.dart';
@@ -119,6 +120,33 @@ class _HomeScreenState extends State<HomeScreen> {
   /// One line for each kind of thing waiting, each opening where it is
   /// dealt with.  Nothing at all when nothing waits: an empty "to do" is
   /// one more thing to read.
+  Widget _updateNudge(BuildContext context, AppState state) {
+    final link = state.update.downloadUrl;
+    return TileGroup(
+      dividerIndent: 70,
+      children: [
+        ListTile(
+          key: const Key('updateNudge'),
+          leading: IconBadge(Icons.system_update_rounded,
+              colour: Theme.of(context).colorScheme.primary),
+          title: Text(tr('A new version of Suqe is ready')),
+          subtitle: Text(link == null
+              ? tr('Ask Suqe support for the new one.')
+              : tr('Get it when you have a moment.')),
+          onTap: link == null
+              ? null
+              : () => launchUrl(Uri.parse(link), mode: LaunchMode.externalApplication),
+          trailing: IconButton(
+            key: const Key('dismissUpdate'),
+            tooltip: tr('Not now'),
+            icon: const Icon(Icons.close),
+            onPressed: state.dismissUpdate,
+          ),
+        ),
+      ],
+    );
+  }
+
   List<Widget> _waiting(BuildContext context, AppState state) {
     final theme = Theme.of(context);
     final navigator = Navigator.of(context);
@@ -229,6 +257,8 @@ class _HomeScreenState extends State<HomeScreen> {
           // A new shop's next step, straight under the greeting: until the
           // basics are in, nothing else on this screen means much.
           if (showGuide) GettingStartedCard(setup: setup),
+          // A newer app is out; this one still works, so a word and no more.
+          if (state.update.nudge) _updateNudge(context, state),
           // What is waiting on whoever holds the phone, straight after: the
           // figures say how the day went, this says what to do next.
           ..._waiting(context, state),
