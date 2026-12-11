@@ -44,6 +44,9 @@ class User(UUIDPrimaryKey, Timestamped, Base):
     locale: Mapped[str] = mapped_column(String(8), default="en", nullable=False)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
     email_verified_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
+    #: When the number was confirmed with a code sent to it by SMS.  Empty
+    #: for anyone who signed up before that was asked, or without it.
+    phone_verified_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
     last_login_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
     #: Account recovery (PRD 20): a single-use token with an expiry.
     password_reset_token: Mapped[str | None] = mapped_column(String(64), index=True)
@@ -52,6 +55,25 @@ class User(UUIDPrimaryKey, Timestamped, Base):
     memberships: Mapped[list[TenantMembership]] = relationship(
         back_populates="user", cascade="all, delete-orphan"
     )
+
+
+class PhoneVerification(UUIDPrimaryKey, Timestamped, Base):
+    """A code sent by SMS to prove a phone number belongs to who typed it.
+
+    Only a keyed hash of the code is kept.  A code lasts ten minutes, allows
+    a few wrong tries, and is used once.
+    """
+
+    __tablename__ = "phone_verifications"
+
+    phone: Mapped[str] = mapped_column(String(32), nullable=False, index=True)
+    #: What the number is being confirmed for: "register".
+    purpose: Mapped[str] = mapped_column(String(24), nullable=False)
+    code_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    expires_at: Mapped[datetime] = mapped_column(UTCDateTime, nullable=False)
+    attempts: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    verified_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
+    ip_address: Mapped[str | None] = mapped_column(String(64))
 
 
 class Role(UUIDPrimaryKey, Timestamped, TenantScoped, Base):

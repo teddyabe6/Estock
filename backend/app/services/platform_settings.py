@@ -23,6 +23,7 @@ from sqlalchemy.orm import Session
 
 from app.core.errors import ValidationError
 from app.models.platform import FeatureFlag
+from app.services.sms import provider_configured as sms_provider_configured
 
 
 @dataclass(frozen=True, slots=True)
@@ -46,6 +47,20 @@ FLAGS: tuple[Flag, ...] = (
         description=(
             "Whether new businesses may sign themselves up. Turn it off to "
             "take the platform invitation-only; existing shops are unaffected."
+        ),
+        per_tenant=False,
+    ),
+    Flag(
+        key="verify_phone_at_signup",
+        # On by itself once SMS really leaves the server: with the log
+        # sender a code reaches nobody, and sign-up would be impossible.
+        default=sms_provider_configured(),
+        description=(
+            "Whether a new shop confirms its phone number with a code sent by "
+            "SMS before it is created, so nobody signs up with a number that is "
+            "not theirs. It needs an SMS provider (SMS_PROVIDER); without one the "
+            "codes only reach the server log, so leave it off until one is set "
+            "up. Shops that already exist are unaffected."
         ),
         per_tenant=False,
     ),

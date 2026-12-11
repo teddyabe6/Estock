@@ -2,13 +2,25 @@
 
 from __future__ import annotations
 
+from typing import Literal
+
 from fastapi import APIRouter, Request, status
+from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import select
 
 from app.core.config import settings
 from app.core.db import utcnow
-from app.core.deps import Ctx, CurrentUser, DbSession, Language, client_ip, login_limiter
-from app.core.errors import AuthenticationError, RegistrationClosed
+from app.core.deps import (
+    Ctx,
+    CurrentUser,
+    DbSession,
+    Language,
+    client_ip,
+    login_limiter,
+    phone_code_limiter,
+)
+from app.core.errors import AuthenticationError, ConflictError, RegistrationClosed, ValidationError
+from app.core.phone import NOT_A_MOBILE, ethiopian_mobile
 from app.core.security import create_access_token, verify_password
 from app.core.tenancy import tenant_query
 from app.models.access import MembershipStatus, TenantMembership, User
@@ -37,8 +49,104 @@ from app.services.onboarding import (
     request_password_reset,
     reset_password,
 )
+from app.services.phone_codes import (
+    REFUSALS,
+    Checked,
+    check_code,
+    issue_token,
+    phone_from_token,
+    send_code,
+)
 
 router = APIRouter(prefix="/auth", tags=["auth"])
+
+
+def required_mobile(value: str) -> str:
+    """An Ethio Telecom or Safaricom mobile number; nothing typed is not one."""
+    phone = ethiopian_mobile(value)
+    if phone is None:
+        raise ValueError(NOT_A_MOBILE)
+    return phone
+
+
+class PhoneCodeRequest(BaseModel):
+    phone: str = Field(max_length=32)
+    purpose: Literal["register"] = "register"
+
+    @field_validator("phone")
+    @classmethod
+    def _mobile(cls, value: str) -> str:
+        return required_mobile(value)
+
+
+class PhoneCodeCheck(BaseModel):
+    phone: str = Field(max_length=32)
+    code: str = Field(min_length=4, max_length=10)
+    purpose: Literal["register"] = "register"
+
+    @field_validator("phone")
+    @classmethod
+    def _mobile(cls, value: str) -> str:
+        return required_mobile(value)
+
+
+CLOSED_TO_NEW_SHOPS = (
+    "This platform is not accepting new businesses at the moment. "
+    "Contact the operator to be set up."
+)
+
+
+@router.get("/register")
+def sign_up_needs(db: DbSession) -> dict:
+    """What the sign-up form has to ask for, before anybody fills it in.
+
+    While new shops confirm their number by SMS, a mobile number is needed
+    and an email alone does not open a shop; the form says so up front
+    rather than after the person has typed everything.
+    """
+    return {
+        "open": platform_settings.is_enabled(db, "registration_open"),
+        "verify_phone": platform_settings.is_enabled(db, "verify_phone_at_signup"),
+    }
+
+
+@router.post("/phone-code")
+def send_phone_code(
+    payload: PhoneCodeRequest, request: Request, db: DbSession, language: Language
+) -> dict:
+    """Send a code by SMS to the number a new shop signs up with.
+
+    Answers ``{"required": false}`` and sends nothing while the platform does
+    not ask new shops to confirm their number.  Nor does it send one while
+    sign-up is closed: each SMS is paid for, and that one could open nothing.
+    """
+    if not platform_settings.is_enabled(db, "registration_open"):
+        raise RegistrationClosed(CLOSED_TO_NEW_SHOPS)
+    if not platform_settings.is_enabled(db, "verify_phone_at_signup"):
+        return {"required": False}
+    phone_code_limiter.check(client_ip(request), "send")
+    if db.execute(select(User.id).where(User.phone == payload.phone)).first():
+        raise ConflictError("An account with this phone number already exists")
+    sent = send_code(
+        db,
+        phone=payload.phone,
+        purpose=payload.purpose,
+        language=language,
+        ip=client_ip(request),
+    )
+    return sent.as_dict()
+
+
+@router.post("/phone-code/verify")
+def verify_phone_code(payload: PhoneCodeCheck, request: Request, db: DbSession) -> dict:
+    """Check the code the person typed; the right one returns a phone token."""
+    phone_code_limiter.check(client_ip(request), "verify")
+    answer = check_code(db, phone=payload.phone, purpose=payload.purpose, code=payload.code)
+    if answer != Checked.OK:
+        # Keep the wrong try counted, whatever the refusal does to the rest.
+        db.commit()
+        raise ValidationError(REFUSALS[answer], code=f"phone_code_{answer}")
+    return {"phone": payload.phone, "phone_token": issue_token(payload.phone, payload.purpose)}
 
 
 @router.post("/register", response_model=TokenResponse, status_code=status.HTTP_201_CREATED)
@@ -50,10 +158,17 @@ def register(payload: RegisterRequest, db: DbSession, request: Request) -> Token
     (``services/platform_settings``).
     """
     if not platform_settings.is_enabled(db, "registration_open"):
-        raise RegistrationClosed(
-            "This platform is not accepting new businesses at the moment. "
-            "Contact the operator to be set up."
-        )
+        raise RegistrationClosed(CLOSED_TO_NEW_SHOPS)
+    verified = False
+    if platform_settings.is_enabled(db, "verify_phone_at_signup"):
+        if not payload.phone:
+            raise ValidationError("A mobile number is needed to open a shop")
+        if phone_from_token(payload.phone_token, "register") != payload.phone:
+            raise ValidationError(
+                "Confirm your phone number with the code sent by SMS",
+                code="phone_not_verified",
+            )
+        verified = True
     result = register_business(
         db,
         business_name=payload.business_name,
@@ -63,6 +178,7 @@ def register(payload: RegisterRequest, db: DbSession, request: Request) -> Token
         phone=payload.phone,
         branch_name=payload.branch_name,
         locale=payload.locale,
+        phone_verified=verified,
     )
     db.flush()
     token = create_access_token(subject=result.user.id, tenant_id=result.tenant.id)

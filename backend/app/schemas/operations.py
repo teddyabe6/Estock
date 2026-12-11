@@ -6,8 +6,9 @@ import uuid
 from datetime import date, datetime
 from decimal import Decimal
 
-from pydantic import BaseModel, EmailStr, Field, model_validator
+from pydantic import BaseModel, EmailStr, Field, field_validator, model_validator
 
+from app.core.phone import telegram_username
 from app.models.credit import CreditKind, FollowUpKind
 from app.models.inventory import MovementReason
 from app.models.sales import PaymentMethod
@@ -741,6 +742,8 @@ class StoreSettingsIn(BaseModel):
     about: str | None = None
     contact_phone: str | None = Field(None, max_length=32)
     contact_email: EmailStr | None = None
+    #: So buyers can contact the shop on Telegram from its page and from
+    #: their basket.  ``@name`` and a t.me link are both taken.
     telegram_username: str | None = Field(None, max_length=120)
     address: str | None = Field(None, max_length=255)
     is_published: bool | None = None
@@ -750,6 +753,11 @@ class StoreSettingsIn(BaseModel):
     show_prices: bool | None = None
     default_terms: str | None = Field(None, max_length=4000)
     checkout_note: str | None = Field(None, max_length=2000)
+
+    @field_validator("telegram_username")
+    @classmethod
+    def _telegram(cls, value: str | None) -> str | None:
+        return telegram_username(value)
 
 
 class StoreOut(Schema):

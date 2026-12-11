@@ -6,6 +6,7 @@ Importing this package registers every mapper, which Alembic autogeneration and
 
 from app.models.access import (  # noqa: F401
     BranchAssignment,
+    PhoneVerification,
     Role,
     RolePermission,
     TenantMembership,

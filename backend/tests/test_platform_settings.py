@@ -220,7 +220,12 @@ def test_the_settings_screen_lists_only_switches_something_reads(
     listed = client.get("/api/v1/platform/settings", headers=admin_headers)
     assert listed.status_code == 200
     keys = {row["key"] for row in listed.json()["settings"]}
-    assert keys == {"registration_open", "marketplace_open", "marketplace_listed"}
+    assert keys == {
+        "registration_open",
+        "verify_phone_at_signup",
+        "marketplace_open",
+        "marketplace_listed",
+    }
     for row in listed.json()["settings"]:
         assert row["description"], "a switch has to say what it does"
         assert row["set_explicitly"] is False

@@ -2,29 +2,27 @@
 
 from __future__ import annotations
 
-import re
 import uuid
 from datetime import datetime
 
 from pydantic import BaseModel, EmailStr, Field, field_validator, model_validator
 
-from app.core.phone import ET_PHONE_RE, normalise_et_phone  # noqa: F401  (re-exported)
+from app.core.phone import (  # noqa: F401  (re-exported)
+    ET_PHONE_RE,
+    ethiopian_mobile,
+    normalise_et_phone,
+)
 from app.schemas.common import Schema
-
-#: A whole phone number once spaces are gone: an optional + and 9 to 15 digits.
-_WHOLE_NUMBER = re.compile(r"^\+?\d{9,15}$")
 
 
 def sign_in_phone(value: str | None) -> str | None:
     """A phone number somebody will sign in with, in the one stored form.
 
-    Anything that is not a whole number is refused here rather than saved,
-    because a number that cannot be typed again cannot be signed in with.
+    It has to be an Ethio Telecom or Safaricom mobile number: one a code can
+    be sent to by SMS, and that can be typed again to sign in.  A landline or
+    a made-up number is refused here rather than saved.
     """
-    normal = normalise_et_phone(value)
-    if normal is not None and not _WHOLE_NUMBER.match(normal):
-        raise ValueError("Type the whole phone number, like 0911 22 33 44")
-    return normal
+    return ethiopian_mobile(value)
 
 
 class RegisterRequest(BaseModel):
@@ -37,6 +35,10 @@ class RegisterRequest(BaseModel):
     phone: str | None = None
     branch_name: str | None = Field(None, max_length=120)
     locale: str = "en"
+    #: Proof the phone was confirmed with the code sent to it by SMS, from
+    #: ``POST /auth/phone-code/verify``.  Needed while the platform asks
+    #: new shops to confirm their number.
+    phone_token: str | None = Field(None, max_length=2000)
 
     @field_validator("phone")
     @classmethod

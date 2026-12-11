@@ -27,6 +27,7 @@ from app.core.db import utcnow
 from app.core.deps import DbSession, Language, client_ip, limit_public_requests
 from app.core.errors import NotFoundError, ValidationError
 from app.core.language import say
+from app.core.phone import telegram_or_none
 from app.models.commerce import PaymentSlipStatus, QuotationStatus
 from app.models.platform import Tenant
 from app.models.system import FileAsset
@@ -68,7 +69,7 @@ def shop(slug: str, db: DbSession) -> dict:
         "about": store.about,
         "contact_phone": store.contact_phone,
         "contact_email": store.contact_email,
-        "telegram_username": store.telegram_username,
+        "telegram_username": telegram_or_none(store.telegram_username),
         "address": store.address,
         "currency": tenant.currency,
         "show_prices": store.show_prices,
@@ -323,7 +324,7 @@ def view_quotation(token: str, db: DbSession, language: Language) -> dict:
                 "display_name": store.display_name,
                 "contact_phone": store.contact_phone,
                 "contact_email": store.contact_email,
-                "telegram_username": store.telegram_username,
+                "telegram_username": telegram_or_none(store.telegram_username),
             }
             if store
             else None

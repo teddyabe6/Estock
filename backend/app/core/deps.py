@@ -137,6 +137,10 @@ login_limiter = RateLimiter(
     "login", limit=settings.login_rate_limit, window_seconds=settings.login_rate_window_seconds
 )
 #: Anonymous storefront submissions, per address.
+#: Codes by SMS cost money and reach a stranger's phone: a few an hour from
+#: any one address, on top of the per-number limits.
+phone_code_limiter = RateLimiter("phone-code", limit=10, window_seconds=3600)
+
 public_limiter = RateLimiter(
     "public", limit=settings.public_rate_limit, window_seconds=settings.public_rate_window_seconds
 )

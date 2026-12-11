@@ -149,6 +149,7 @@ def register_business(
     locale: str = "en",
     trial_days: int | None = None,
     starter_categories: bool = True,
+    phone_verified: bool = False,
 ) -> RegistrationResult:
     """Register with an email, a phone number, or both: either signs in.
 
@@ -189,6 +190,7 @@ def register_business(
         password_hash=hash_password(password),
         locale=locale,
         is_active=True,
+        phone_verified_at=utcnow() if phone and phone_verified else None,
     )
     db.add(user)
     db.flush()

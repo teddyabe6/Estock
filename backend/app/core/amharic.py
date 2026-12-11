@@ -23,6 +23,33 @@ MESSAGES: dict[str, str] = {
     "This account has been disabled": "ይህ መለያ ተዘግቷል። የሱቁን ባለቤት ያነጋግሩ።",
     "This account is no longer active": "ይህ መለያ ከአሁን በኋላ አይሰራም።",
     "Session expired, please sign in again": "የመግቢያ ጊዜዎ አልቋል፤ እባክዎ እንደገና ይግቡ።",
+    # Confirming a phone number by SMS at sign-up.
+    "Use an Ethio Telecom (09…) or Safaricom (07…) mobile number, like 0911 22 33 44": (
+        "የኢትዮ ቴሌኮም (09…) ወይም የሳፋሪኮም (07…) ሞባይል ቁጥር ያስገቡ። ለምሳሌ 0911 22 33 44"
+    ),
+    "Wait a minute before asking for another code": "ሌላ ኮድ ከመጠየቅዎ በፊት አንድ ደቂቃ ይጠብቁ።",
+    "A Telegram username is 5 to 32 letters, numbers or _, and starts with a letter": (
+        "የቴሌግራም ስም ከ5 እስከ 32 ፊደል፣ ቁጥር ወይም _ ነው። በፊደል ይጀምራል።"
+    ),
+    "Too many codes for this number today. Try again tomorrow.": (
+        "ዛሬ ለዚህ ቁጥር ብዙ ኮድ ተልኳል። ነገ እንደገና ይሞክሩ።"
+    ),
+    "The code could not be sent. Try again in a few minutes.": (
+        "ኮዱ አልተላከም። ከጥቂት ደቂቃዎች በኋላ እንደገና ይሞክሩ።"
+    ),
+    "That code is not right. Check the SMS and try again.": (
+        "ኮዱ ትክክል አይደለም። መልእክቱን አይተው እንደገና ይሞክሩ።"
+    ),
+    "That code has expired. Ask for a new one.": "ኮዱ ጊዜው አልፏል። አዲስ ኮድ ይጠይቁ።",
+    "Too many wrong tries. Ask for a new code.": "ብዙ ጊዜ ተሳስተዋል። አዲስ ኮድ ይጠይቁ።",
+    "Ask for a code first": "መጀመሪያ ኮድ ይጠይቁ።",
+    "A mobile number is needed to open a shop": "ሱቅ ለመክፈት የሞባይል ቁጥር ያስፈልጋል።",
+    "Confirm your phone number with the code sent by SMS": (
+        "በኤስኤምኤስ በተላከው ኮድ ስልክ ቁጥርዎን ያረጋግጡ።"
+    ),
+    "Suqe: your code is {code}. It works for 10 minutes. Do not share it with anyone.": (
+        "ሱቄ፦ ኮድዎ {code} ነው። ለ10 ደቂቃ ይሰራል። ለማንም አያጋሩ።"
+    ),
     "This version of Suqe can no longer be used. Update it from {download_url}": (
         "ይህ የሱቄ መተግበሪያ ያረጀ ነው። አዲሱን ከ{download_url} ያውርዱ።"
     ),

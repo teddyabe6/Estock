@@ -39,6 +39,7 @@ from sqlalchemy import Select, and_, case, exists, func, or_, select
 from sqlalchemy.orm import Session, aliased, joinedload
 
 from app.core.errors import NotFoundError
+from app.core.phone import telegram_or_none
 from app.models.catalogue import Category, Product, ProductVariant
 from app.models.commerce import OnlineStore
 from app.models.inventory import StockBalance
@@ -78,6 +79,8 @@ class MarketplaceShop:
     has_own_page: bool
     #: The shop's own logo, when it has uploaded one.
     logo_url: str | None = None
+    #: So a buyer can message the shop on Telegram from the basket.
+    telegram_username: str | None = None
 
     def as_dict(self) -> dict:
         return {
@@ -89,6 +92,7 @@ class MarketplaceShop:
             "phone": self.phone,
             "has_own_page": self.has_own_page,
             "logo_url": self.logo_url,
+            "telegram_username": self.telegram_username,
         }
 
 
@@ -447,6 +451,7 @@ def _shop(store: OnlineStore, logo_asset_id: uuid.UUID | None = None) -> Marketp
         phone=store.contact_phone,
         has_own_page=bool(store.is_published),
         logo_url=public_file_url(logo_asset_id) if logo_asset_id else None,
+        telegram_username=telegram_or_none(store.telegram_username),
     )
 
 

@@ -50,6 +50,19 @@ class Settings(BaseSettings):
     storage_local_root: str = "./var/uploads"
     max_upload_bytes: int = 10 * 1024 * 1024
 
+    #: Where SMS goes.  "log" writes it to the server log and sends nothing:
+    #: right for development, and the reason confirming phone numbers at
+    #: sign-up starts switched off until a real provider is set.
+    #: "afromessage" sends through AfroMessage, which reaches Ethio Telecom
+    #: and Safaricom numbers.
+    sms_provider: str = "log"
+    afromessage_token: str | None = None
+    #: The identifier (sender) id from the AfroMessage dashboard.
+    afromessage_identifier_id: str | None = None
+    #: The sender name people see, once AfroMessage has approved it.
+    afromessage_sender_name: str | None = None
+    afromessage_url: str = "https://api.afromessage.com/api/send"
+
     # Localisation
     default_currency: str = "ETB"
     default_locale: str = "en"
