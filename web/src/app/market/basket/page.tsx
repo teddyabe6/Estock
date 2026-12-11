@@ -13,6 +13,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
+import { ContactSellers, type SellerContact } from "@/components/ContactSellers";
 import { MarketShell } from "@/components/Market";
 import { ProductImage, Stepper } from "@/components/Storefront";
 import { Alert, Empty, Field } from "@/components/ui";
@@ -34,6 +35,21 @@ export default function MarketBasketPage() {
   const [message, setMessage] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+
+  /** Each shop's phone and Telegram, in the order the basket shows them. */
+  async function sellerContacts(): Promise<SellerContact[]> {
+    const found = await Promise.allSettled(basket.groups.map((group) => marketApi.shop(group.slug)));
+    if (found.every((result) => result.status === "rejected")) throw new Error("no contacts");
+    return basket.groups.map((group, index) => {
+      const result = found[index];
+      const shop = result.status === "fulfilled" ? result.value : null;
+      return {
+        name: shop?.name ?? group.name,
+        phone: shop?.phone ?? null,
+        telegram: shop?.telegram_username ?? null,
+      };
+    });
+  }
 
   async function submit(event: React.FormEvent) {
     event.preventDefault();
@@ -163,6 +179,8 @@ export default function MarketBasketPage() {
           {tr("Some shops do not show prices online. They will quote when they reply.")}
         </p>
       )}
+
+      <ContactSellers sellers={basket.shopCount} load={sellerContacts} />
 
       <form className="checkout" onSubmit={submit}>
         <h2>{tr("Where should the shops reply?")}</h2>

@@ -26,6 +26,8 @@ export type MarketShop = {
   has_own_page: boolean;
   /** The shop's own logo, when it has uploaded one. */
   logo_url: string | null;
+  /** For the basket's "View contact": a Telegram username, without @. */
+  telegram_username: string | null;
 };
 
 export type MarketVariant = {
@@ -96,6 +98,8 @@ export type MarketSort = "name" | "price_low" | "price_high";
 
 export const marketApi = {
   shops: () => request<{ shops: MarketShop[] }>("/market/shops", { anonymous: true }),
+  shop: (slug: string) =>
+    request<MarketShop>(`/market/shops/${encodeURIComponent(slug)}`, { anonymous: true }),
   categories: () =>
     request<{ categories: string[] }>("/market/categories", { anonymous: true }),
   products: (

@@ -1083,6 +1083,18 @@ export type ReportPeriod = "today" | "yesterday" | "7d" | "30d" | "month" | "yea
 // Endpoint helpers
 // --------------------------------------------------------------------------- //
 
+/** What asking for a sign-up code got: nothing needed, or a code on its way. */
+export type PhoneCodeSent =
+  | { required: false }
+  | {
+      required: true;
+      /** "0911 •• •• 77": enough to recognise one's own number. */
+      sent_to: string;
+      operator: string | null;
+      expires_in_seconds: number;
+      resend_in_seconds: number;
+    };
+
 export const api = {
   // Auth
   /** By email or phone number, whichever was typed. */
@@ -1095,12 +1107,30 @@ export const api = {
         anonymous: true,
       },
     ),
+  /** What the sign-up form must ask for, before anybody fills it in. */
+  signUpNeeds: () =>
+    request<{ open: boolean; verify_phone: boolean }>("/auth/register", { anonymous: true }),
+  /** A code by SMS to the number a new shop signs up with, when it is asked for. */
+  sendPhoneCode: (phone: string) =>
+    request<PhoneCodeSent>("/auth/phone-code", {
+      method: "POST",
+      body: { phone, purpose: "register" },
+      anonymous: true,
+    }),
+  /** The right code buys a token that proves the number for the sign-up. */
+  verifyPhoneCode: (phone: string, code: string) =>
+    request<{ phone: string; phone_token: string }>("/auth/phone-code/verify", {
+      method: "POST",
+      body: { phone, code, purpose: "register" },
+      anonymous: true,
+    }),
   register: (body: {
     business_name: string;
     full_name: string;
     email?: string;
     password: string;
     phone?: string;
+    phone_token?: string;
   }) =>
     request<{ access_token: string; user: User; tenant_id: string }>(
       "/auth/register",

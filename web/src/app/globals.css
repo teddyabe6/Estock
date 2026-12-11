@@ -730,6 +730,21 @@ tfoot th {
   color: var(--text-muted);
 }
 
+/* The code an SMS brought: six digits, spaced so each can be checked. */
+.field input.code-input {
+  font-size: 1.5rem;
+  letter-spacing: 0.4em;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.field .field-help {
+  display: block;
+  margin-top: 4px;
+  font-size: calc(0.8rem * var(--small-text));
+  color: var(--text-muted);
+}
+
 input,
 select,
 textarea {
@@ -1866,6 +1881,53 @@ ul.basket-lines {
 .checkout h2 {
   font-size: 1.05rem;
   margin: 0;
+}
+
+/* "View contact" in a basket: each seller's phone, and Telegram if set. */
+.contact-sellers {
+  margin: 14px 0;
+}
+
+.contact-sellers > p {
+  margin: 0 0 10px;
+  font-size: calc(0.85rem * var(--small-text));
+}
+
+.contact-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+
+.contact-list > li {
+  display: grid;
+  gap: 4px;
+}
+
+.contact-list > li + li {
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+}
+
+.contact-ways {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 18px;
+}
+
+.contact-phone {
+  font-size: 1.15rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.contact-telegram {
+  font-weight: 500;
+  overflow-wrap: anywhere;
 }
 
 /* The buyer's tracking page: one row per shop. */

@@ -9,6 +9,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { use, useEffect, useState } from "react";
 
+import { ContactSellers } from "@/components/ContactSellers";
 import { ProductImage, Stepper, StorefrontShell } from "@/components/Storefront";
 import { Alert, Empty, Field } from "@/components/ui";
 import { money, unitLabel } from "@/lib/format";
@@ -125,6 +126,15 @@ export default function BasketPage({ params }: { params: Promise<{ slug: string 
               {tr("The seller confirms prices, tax and delivery on the proforma. Nothing is paid or reserved yet.")}
             </p>
           </div>
+
+          {shop && (
+            <ContactSellers
+              sellers={1}
+              load={async () => [
+                { name: shop.display_name, phone: shop.contact_phone, telegram: shop.telegram_username },
+              ]}
+            />
+          )}
 
           <form className="card" onSubmit={submit}>
             <div className="card-title">{tr("Request a proforma")}</div>

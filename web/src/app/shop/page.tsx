@@ -131,19 +131,20 @@ function Storefront() {
     setBusy(true);
     setSaved(false);
     try {
-      setStore(
-        await api.updateStore({
-          ...form,
-          tagline: form.tagline || null,
-          about: form.about || null,
-          contact_phone: form.contact_phone || null,
-          contact_email: form.contact_email || null,
-          telegram_username: form.telegram_username || null,
-          address: form.address || null,
-          checkout_note: form.checkout_note || null,
-          default_terms: form.default_terms || null,
-        }),
-      );
+      const updated = await api.updateStore({
+        ...form,
+        tagline: form.tagline || null,
+        about: form.about || null,
+        contact_phone: form.contact_phone || null,
+        contact_email: form.contact_email || null,
+        telegram_username: form.telegram_username || null,
+        address: form.address || null,
+        checkout_note: form.checkout_note || null,
+        default_terms: form.default_terms || null,
+      });
+      setStore(updated);
+      // "@name" or a t.me link is kept as the bare name; show what was kept.
+      setForm((prev) => ({ ...prev, telegram_username: updated.telegram_username ?? "" }));
       setSaved(true);
     } catch (cause) {
       setError(describeError(cause, tr("Could not save")));
@@ -288,8 +289,19 @@ function Storefront() {
             <Field label={tr("Email")} hint={tr("optional")}>
               <input type="email" value={form.contact_email ?? ""} onChange={(e) => setForm({ ...form, contact_email: e.target.value })} />
             </Field>
-            <Field label={tr("Telegram username")} hint={tr("optional, without @")}>
-              <input value={form.telegram_username ?? ""} onChange={(e) => setForm({ ...form, telegram_username: e.target.value })} />
+            <Field
+              label={tr("Telegram username")}
+              hint={tr("optional")}
+              help={tr("Set this so buyers can contact you on Telegram. It shows on your shop page and in their basket.")}
+            >
+              <input
+                value={form.telegram_username ?? ""}
+                onChange={(e) => setForm({ ...form, telegram_username: e.target.value })}
+                placeholder="@merkato_shop"
+                autoCapitalize="none"
+                autoCorrect="off"
+                spellCheck={false}
+              />
             </Field>
             <Field label={tr("Address")} hint={tr("optional")}>
               <input value={form.address ?? ""} onChange={(e) => setForm({ ...form, address: e.target.value })} />

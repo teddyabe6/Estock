@@ -108,10 +108,13 @@ export function PageHead({
 export function Field({
   label,
   hint,
+  help,
   children,
 }: {
   label: string;
   hint?: string;
+  /** A sentence under the box: why to fill it in, or how. */
+  help?: ReactNode;
   children: ReactNode;
 }) {
   return (
@@ -120,6 +123,7 @@ export function Field({
         {label} {hint ? <em className="hint">{hint}</em> : null}
       </span>
       {children}
+      {help ? <small className="field-help">{help}</small> : null}
     </label>
   );
 }
