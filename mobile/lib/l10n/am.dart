@@ -1968,8 +1968,6 @@ const amharic = <String, String>{
       'ስምዎ',
   'Type your name':
       'ስምዎን ይጻፉ',
-  'You sign in with this number':
-      'በዚህ ቁጥር ይገባሉ',
   'Type the whole phone number, like 0911 22 33 44':
       'ሙሉውን ስልክ ቁጥር ይጻፉ፣ ለምሳሌ 0911 22 33 44',
   'Choose a password':
@@ -2569,4 +2567,44 @@ const amharic = <String, String>{
       'ሎጎ ይቀይሩ',
   'Remove logo':
       'ሎጎውን ያንሱ',
+  'How buyers contact you':
+      'ገዢዎች እርስዎን የሚያገኙበት',
+  'No phone number':
+      'ስልክ ቁጥር የለም',
+  'No Telegram yet':
+      'ቴሌግራም ገና የለም',
+  'Telegram @{name}':
+      'ቴሌግራም @{name}',
+  'Buyers call you on this number.':
+      'ገዢዎች በዚህ ቁጥር ይደውሉልዎታል።',
+  'Telegram username (optional)':
+      'የቴሌግራም ስም (ግዴታ አይደለም)',
+  'Set this so buyers can contact you on Telegram. It shows on your shop page and in their basket.':
+      'ገዢዎች በቴሌግራም እንዲያገኙዎት ይህን ያስገቡ። በሱቅዎ ገጽና በገዢው ቅርጫት ላይ ይታያል።',
+  'A Telegram username is 5 to 32 letters, numbers or _, and starts with a letter':
+      'የቴሌግራም ስም ከ5 እስከ 32 ፊደል፣ ቁጥር ወይም _ ነው። በፊደል ይጀምራል።',
+  'Use an Ethio Telecom (09…) or Safaricom (07…) mobile number, like 0911 22 33 44':
+      'የኢትዮ ቴሌኮም (09…) ወይም የሳፋሪኮም (07…) ሞባይል ቁጥር ያስገቡ። ለምሳሌ 0911 22 33 44',
+  'Mobile number':
+      'የሞባይል ቁጥር',
+  'Ethio Telecom (09…) or Safaricom (07…). You sign in with it.':
+      'ኢትዮ ቴሌኮም (09…) ወይም ሳፋሪኮም (07…)። በዚህ ቁጥር ይገባሉ።',
+  'Check your phone':
+      'ስልክዎን ይመልከቱ',
+  'We sent a code by SMS to {phone}. It works for 10 minutes.':
+      'ወደ {phone} ኮድ በኤስኤምኤስ ልከናል። ለ10 ደቂቃ ይሰራል።',
+  'Code from the SMS':
+      'በኤስኤምኤስ የመጣው ኮድ',
+  'Confirm and open the shop':
+      'አረጋግጠው ሱቁን ይክፈቱ',
+  'Send the code again in {seconds} seconds':
+      'በ{seconds} ሰከንድ ውስጥ እንደገና መላክ ይችላሉ',
+  'Send the code again':
+      'ኮዱን እንደገና ይላኩልኝ',
+  'Change the number':
+      'ቁጥሩን ይቀይሩ',
+  'A new code is on its way.':
+      'አዲስ ኮድ እየመጣ ነው።',
+  'Checking the code needs a connection.':
+      'ኮዱን ለማረጋገጥ ኢንተርኔት ያስፈልጋል።',
 };

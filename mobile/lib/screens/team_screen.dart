@@ -3,10 +3,10 @@ import 'package:flutter/services.dart';
 
 import '../core/api_client.dart';
 import '../core/app_state.dart';
+import '../core/phone.dart';
 import '../l10n/strings.dart';
 import '../models/session.dart';
 import '../widgets/common.dart';
-import 'sign_in_screen.dart' show looksLikePhone;
 
 /// What a worker can be made from the phone, each said plainly.
 ///
@@ -422,10 +422,14 @@ class _AddWorkerSheetState extends State<_AddWorkerSheet> {
                   decoration: InputDecoration(
                     labelText: tr('Their phone number'),
                     hintText: '0911 22 33 44',
+                    errorMaxLines: 3,
                   ),
-                  validator: (value) => looksLikePhone((value ?? '').trim())
+                  // Their mobile: the number they sign in with, which the
+                  // server takes only from Ethio Telecom or Safaricom.
+                  validator: (value) => ethiopianMobile(value) != null
                       ? null
-                      : tr('Type the whole phone number, like 0911 22 33 44'),
+                      : tr(
+                          'Use an Ethio Telecom (09…) or Safaricom (07…) mobile number, like 0911 22 33 44'),
                 ),
                 const SizedBox(height: 16),
                 Text(tr('What they do'), style: theme.textTheme.labelLarge),

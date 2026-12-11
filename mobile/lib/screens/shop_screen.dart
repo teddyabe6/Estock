@@ -7,6 +7,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../core/api_client.dart';
 import '../core/app_state.dart';
 import '../core/money.dart';
+import '../core/phone.dart';
 import '../widgets/common.dart';
 import 'proforma_form_screen.dart';
 import 'shop_order_screen.dart';
@@ -245,6 +246,23 @@ class _ShopScreenState extends State<ShopScreen> {
     } finally {
       if (mounted) setState(() => _busy = false);
     }
+  }
+
+  /// The phone number and Telegram name buyers see on the shop's page and
+  /// in their basket.
+  Future<void> _editContacts() async {
+    final store = _store;
+    if (store == null) return;
+    final saved = await showModalBottomSheet<Map<String, dynamic>>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (_) => _ContactSheet(store: store),
+    );
+    if (saved == null || !mounted) return;
+    setState(() => _store = saved);
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(tr('Saved.'))));
   }
 
   Future<void> _openEnquiry(Map<String, dynamic> enquiry) async {
@@ -528,10 +546,32 @@ class _ShopScreenState extends State<ShopScreen> {
                 value: open,
                 onChanged: _busy ? null : _setOpen,
               ),
+            if (manage)
+              ListTile(
+                key: const Key('shopContacts'),
+                contentPadding: const EdgeInsets.only(right: 4),
+                dense: true,
+                title: Text(tr('How buyers contact you')),
+                subtitle: Text(_contactLine(store)),
+                trailing: const Icon(Icons.edit_outlined, size: 20),
+                onTap: _busy ? null : _editContacts,
+              ),
           ],
         ),
       ),
     );
+  }
+
+  /// "0911 22 33 44 · Telegram @merkato_shop", or what is missing.
+  String _contactLine(Map<String, dynamic> store) {
+    final phone = (store['contact_phone'] as String?)?.trim() ?? '';
+    final telegram = telegramName(store['telegram_username'] as String?);
+    return [
+      phone.isEmpty ? tr('No phone number') : localPhone(phone),
+      telegram == null
+          ? tr('No Telegram yet')
+          : tr('Telegram @{name}', {'name': telegram}),
+    ].join(' · ');
   }
 
   Widget _orderRow(Map<String, dynamic> order) {
@@ -681,6 +721,123 @@ class _EnquirySheet extends StatelessWidget {
               ),
             ],
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The shop's phone number and Telegram name, as buyers see them.
+class _ContactSheet extends StatefulWidget {
+  const _ContactSheet({required this.store});
+
+  final Map<String, dynamic> store;
+
+  @override
+  State<_ContactSheet> createState() => _ContactSheetState();
+}
+
+class _ContactSheetState extends State<_ContactSheet> {
+  final _form = GlobalKey<FormState>();
+  late final _phone =
+      TextEditingController(text: widget.store['contact_phone'] as String?);
+  late final _telegram =
+      TextEditingController(text: widget.store['telegram_username'] as String?);
+  bool _busy = false;
+  String? _error;
+
+  @override
+  void dispose() {
+    _phone.dispose();
+    _telegram.dispose();
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    if (!(_form.currentState?.validate() ?? false)) return;
+    final api = AppScope.of(context).api;
+    final navigator = Navigator.of(context);
+    final phone = _phone.text.trim();
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      final dynamic saved = await api.patch('/shop/settings', body: {
+        'contact_phone': phone.isEmpty ? null : phone,
+        'telegram_username': telegramName(_telegram.text),
+      });
+      navigator.pop(Map<String, dynamic>.from(saved as Map));
+    } on ApiException catch (exception) {
+      if (!mounted) return;
+      setState(() => _error = exception.isNetworkError
+          ? tr('This needs a connection')
+          : exception.message);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding:
+          EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
+      child: SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+          child: Form(
+            key: _form,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(tr('How buyers contact you'),
+                    style: theme.textTheme.titleMedium),
+                const SizedBox(height: 12),
+                if (_error != null) ...[
+                  Text(_error!,
+                      style: TextStyle(color: theme.colorScheme.error)),
+                  const SizedBox(height: 8),
+                ],
+                TextFormField(
+                  key: const Key('shopContactPhone'),
+                  controller: _phone,
+                  keyboardType: TextInputType.phone,
+                  decoration: InputDecoration(
+                    labelText: tr('Phone number'),
+                    helperText: tr('Buyers call you on this number.'),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                TextFormField(
+                  key: const Key('shopTelegram'),
+                  controller: _telegram,
+                  keyboardType: TextInputType.url,
+                  autocorrect: false,
+                  decoration: InputDecoration(
+                    labelText: tr('Telegram username (optional)'),
+                    hintText: '@merkato_shop',
+                    helperText: tr(
+                        'Set this so buyers can contact you on Telegram. It shows on your shop page and in their basket.'),
+                    helperMaxLines: 3,
+                  ),
+                  validator: (value) => (value ?? '').trim().isEmpty ||
+                          telegramName(value) != null
+                      ? null
+                      : tr(
+                          'A Telegram username is 5 to 32 letters, numbers or _, and starts with a letter'),
+                ),
+                const SizedBox(height: 16),
+                FilledButton(
+                  key: const Key('shopContactsSave'),
+                  onPressed: _busy ? null : _save,
+                  child: Text(tr('Save')),
+                ),
+              ],
+            ),
+          ),
         ),
       ),
     );

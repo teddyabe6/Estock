@@ -2,14 +2,19 @@ import 'package:flutter/material.dart';
 
 import '../core/api_client.dart';
 import '../core/app_state.dart';
+import '../core/phone.dart';
 import '../l10n/strings.dart';
-import 'sign_in_screen.dart' show looksLikePhone;
+import 'phone_code_screen.dart';
 
 /// Open a new shop from the phone, in the app's language.
 ///
 /// It asks only what is needed to start: the shop's name, the owner's name,
 /// a phone number to sign in with, and a password.  An email is welcome and
 /// never needed — most shop owners sign in with their phone.
+///
+/// The number has to be an Ethio Telecom (09…) or Safaricom (07…) mobile.
+/// While the platform asks new shops to confirm it, a code goes to it by SMS
+/// and the shop opens once the code is typed in.
 class RegisterScreen extends StatefulWidget {
   const RegisterScreen({super.key});
 
@@ -27,6 +32,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
   bool _showPassword = false;
   bool _busy = false;
   String? _error;
+
+  /// The number an SMS code confirmed, and the proof of it, kept so that
+  /// fixing something else on the form does not cost another SMS.
+  (String, String)? _confirmed;
 
   @override
   void dispose() {
@@ -46,23 +55,59 @@ class _RegisterScreenState extends State<RegisterScreen> {
     });
     final state = AppScope.of(context);
     final navigator = Navigator.of(context);
+    final phone = ethiopianMobile(_phone.text)!;
     try {
+      var proof = _confirmed?.$1 == phone ? _confirmed!.$2 : null;
+      if (proof == null) {
+        final sent = await _askForCode(state.api, phone);
+        if (sent != null) {
+          if (mounted) setState(() => _busy = false);
+          proof = await navigator.push<String>(MaterialPageRoute(
+            builder: (_) => PhoneCodeScreen(phone: phone, sent: sent),
+          ));
+          // Back without a code: they went to change the number.
+          if (proof == null || !mounted) return;
+          _confirmed = (phone, proof);
+          setState(() => _busy = true);
+        }
+      }
       await state.register(
         businessName: _business.text,
         fullName: _name.text,
-        phone: _phone.text,
+        phone: phone,
         password: _password.text,
         email: _email.text,
+        phoneToken: proof,
       );
       // Signed in: underneath, the first screen is now the new shop's.
       navigator.popUntil((route) => route.isFirst);
     } on ApiException catch (exception) {
       if (!mounted) return;
+      // A proof that has run out is asked for again on the next try.
+      if (exception.code == 'phone_not_verified') _confirmed = null;
       setState(() => _error = exception.isNetworkError
           ? tr('Opening a shop needs a connection.')
           : exception.message);
     } finally {
       if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  /// Asks the server for an SMS code: what it said when one is on its way,
+  /// or null when the platform does not ask new shops for one.
+  Future<Map<String, dynamic>?> _askForCode(ApiClient api, String phone) async {
+    try {
+      final dynamic answer = await api.post(
+        '/auth/phone-code',
+        body: {'phone': phone, 'purpose': 'register'},
+        anonymous: true,
+      );
+      final sent = Map<String, dynamic>.from(answer as Map);
+      return sent['required'] == true ? sent : null;
+    } on ApiException catch (exception) {
+      // A server from before codes has nowhere to send one from.
+      if (exception.statusCode == 404) return null;
+      rethrow;
     }
   }
 
@@ -127,13 +172,17 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   controller: _phone,
                   keyboardType: TextInputType.phone,
                   decoration: InputDecoration(
-                    labelText: tr('Phone number'),
+                    labelText: tr('Mobile number'),
                     hintText: '0911 22 33 44',
-                    helperText: tr('You sign in with this number'),
+                    helperText: tr(
+                        'Ethio Telecom (09…) or Safaricom (07…). You sign in with it.'),
+                    helperMaxLines: 2,
+                    errorMaxLines: 3,
                   ),
-                  validator: (value) => looksLikePhone((value ?? '').trim())
+                  validator: (value) => ethiopianMobile(value) != null
                       ? null
-                      : tr('Type the whole phone number, like 0911 22 33 44'),
+                      : tr(
+                          'Use an Ethio Telecom (09…) or Safaricom (07…) mobile number, like 0911 22 33 44'),
                 ),
                 const SizedBox(height: 12),
                 TextFormField(

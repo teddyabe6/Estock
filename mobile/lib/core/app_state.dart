@@ -325,6 +325,7 @@ class AppState extends ChangeNotifier {
     required String phone,
     required String password,
     String? email,
+    String? phoneToken,
   }) async {
     final dynamic response = await api.post(
       '/auth/register',
@@ -335,6 +336,8 @@ class AppState extends ChangeNotifier {
         'password': password,
         if (email != null && email.trim().isNotEmpty) 'email': email.trim(),
         'locale': currentLanguage.locale.languageCode,
+        // The proof that an SMS code reached this number, when one was asked.
+        if (phoneToken != null) 'phone_token': phoneToken,
       },
       anonymous: true,
     );

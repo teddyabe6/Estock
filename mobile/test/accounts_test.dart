@@ -76,6 +76,24 @@ Future<void> type(WidgetTester tester, String key, String text) async {
   await tester.enterText(field, text);
 }
 
+/// What the server says when it has sent a sign-up code by SMS.
+const codeSent = {
+  'required': true,
+  'sent_to': '0711 •• •• 44',
+  'operator': 'Safaricom',
+  'expires_in_seconds': 600,
+  'resend_in_seconds': 60,
+};
+
+/// The new-shop form, filled in the way a shop owner would.
+Future<void> fillShopForm(WidgetTester tester,
+    {String phone = '0911223344'}) async {
+  await type(tester, 'registerBusiness', 'Almaz Suq');
+  await type(tester, 'registerName', 'Almaz Kebede');
+  await type(tester, 'registerPhone', phone);
+  await type(tester, 'registerPassword', 'my-password-1');
+}
+
 Future<void> press(WidgetTester tester, String key) async {
   final button = find.byKey(Key(key));
   await tester.ensureVisible(button);
@@ -154,7 +172,10 @@ void main() {
   group('opening a new shop on the phone', () {
     testWidgets('needs no email, and asks in Amharic for an Amharic shop',
         (tester) async {
-      final server = FakeServer(signsIn('POST /auth/register'));
+      final server = FakeServer({
+        ...signsIn('POST /auth/register'),
+        'POST /auth/phone-code': (_) => {'required': false},
+      });
       final state = await stateFor(server);
       await state.setLanguage(AppLanguage.am);
       await openApp(tester, state);
@@ -171,7 +192,7 @@ void main() {
       expect(server.bodyOf('POST', '/auth/register'), {
         'business_name': 'አልማዝ ሱቅ',
         'full_name': 'Almaz Kebede',
-        'phone': '0911223344',
+        'phone': '+251911223344',
         'password': 'my-password-1',
         'locale': 'am',
       });
@@ -192,15 +213,154 @@ void main() {
       await press(tester, 'registerSubmit');
 
       expect(find.text('Type the name of the shop'), findsOneWidget);
-      expect(find.text('Type the whole phone number, like 0911 22 33 44'),
+      expect(
+          find.text(
+              'Use an Ethio Telecom (09…) or Safaricom (07…) mobile number, like 0911 22 33 44'),
           findsOneWidget);
       expect(find.text('Use at least 8 letters or numbers'), findsOneWidget);
+      expect(server.asked('POST', '/auth/phone-code'), isFalse);
       expect(server.asked('POST', '/auth/register'), isFalse);
+    });
+
+    testWidgets('a landline or a number from abroad gets no SMS',
+        (tester) async {
+      final server = FakeServer(signsIn('POST /auth/register'));
+      final state = await stateFor(server);
+      await openApp(tester, state);
+
+      await press(tester, 'newShop');
+      await fillShopForm(tester, phone: '011 123 4567');
+      await press(tester, 'registerSubmit');
+      expect(
+          find.textContaining('Ethio Telecom (09…) or Safaricom (07…) mobile'),
+          findsOneWidget);
+
+      await type(tester, 'registerPhone', '+254 712 345 678');
+      await press(tester, 'registerSubmit');
+      expect(
+          find.textContaining('Ethio Telecom (09…) or Safaricom (07…) mobile'),
+          findsOneWidget);
+      expect(server.asked('POST', '/auth/phone-code'), isFalse);
+    });
+
+    testWidgets('a code goes by SMS, and the shop opens once it is typed',
+        (tester) async {
+      final server = FakeServer({
+        ...signsIn('POST /auth/register'),
+        'POST /auth/phone-code': (_) => codeSent,
+        'POST /auth/phone-code/verify': (_) =>
+            {'phone': '+251711223344', 'phone_token': 'proof-1'},
+      });
+      final state = await stateFor(server);
+      await openApp(tester, state);
+
+      await press(tester, 'newShop');
+      await fillShopForm(tester, phone: '0711 22 33 44');
+      await press(tester, 'registerSubmit');
+
+      expect(server.bodyOf('POST', '/auth/phone-code'),
+          {'phone': '+251711223344', 'purpose': 'register'});
+      expect(find.text('Check your phone'), findsWidgets);
+      expect(find.textContaining('0711 •• •• 44'), findsOneWidget);
+      expect(find.textContaining('Send the code again in'), findsOneWidget);
+      expect(server.asked('POST', '/auth/register'), isFalse);
+
+      // The sixth number sends it: no hunting for a button.
+      await type(tester, 'phoneCode', '482913');
+      await settle(tester);
+
+      expect(server.bodyOf('POST', '/auth/phone-code/verify'), {
+        'phone': '+251711223344',
+        'code': '482913',
+        'purpose': 'register',
+      });
+      expect(server.bodyOf('POST', '/auth/register')['phone_token'], 'proof-1');
+      expect(server.bodyOf('POST', '/auth/register')['phone'], '+251711223344');
+      expect(state.isSignedIn, isTrue);
+    });
+
+    testWidgets('a wrong code is said, and nothing opens', (tester) async {
+      final server = FakeServer({
+        ...signsIn('POST /auth/register'),
+        'POST /auth/phone-code': (_) => codeSent,
+        'POST /auth/phone-code/verify': (_) => json({
+              'code': 'phone_code_wrong',
+              'message': 'That code is not right. Check the SMS and try again.',
+            }, 422),
+      });
+      final state = await stateFor(server);
+      await openApp(tester, state);
+
+      await press(tester, 'newShop');
+      await fillShopForm(tester);
+      await press(tester, 'registerSubmit');
+      await type(tester, 'phoneCode', '111111');
+      await settle(tester);
+
+      expect(find.text('That code is not right. Check the SMS and try again.'),
+          findsOneWidget);
+      expect(server.asked('POST', '/auth/register'), isFalse);
+      expect(state.isSignedIn, isFalse);
+    });
+
+    testWidgets('changing the number goes back to the form', (tester) async {
+      final server = FakeServer({
+        ...signsIn('POST /auth/register'),
+        'POST /auth/phone-code': (_) => codeSent,
+      });
+      final state = await stateFor(server);
+      await openApp(tester, state);
+
+      await press(tester, 'newShop');
+      await fillShopForm(tester);
+      await press(tester, 'registerSubmit');
+      await press(tester, 'phoneCodeChange');
+
+      expect(find.byKey(const Key('registerPhone')), findsOneWidget);
+      expect(server.asked('POST', '/auth/register'), isFalse);
+    });
+
+    testWidgets('a confirmed number is not asked for again after a refusal',
+        (tester) async {
+      var tries = 0;
+      final server = FakeServer({
+        ...signsIn('POST /auth/register'),
+        'POST /auth/phone-code': (_) => codeSent,
+        'POST /auth/phone-code/verify': (_) =>
+            {'phone': '+251911223344', 'phone_token': 'proof-1'},
+        'POST /auth/register': (_) => ++tries == 1
+            ? json({
+                'code': 'conflict',
+                'message': 'An account with this email already exists',
+              }, 409)
+            : {'access_token': 'token-1'},
+      });
+      final state = await stateFor(server);
+      await openApp(tester, state);
+
+      await press(tester, 'newShop');
+      await fillShopForm(tester);
+      await type(tester, 'registerEmail', 'almaz@shop.et');
+      await press(tester, 'registerSubmit');
+      await type(tester, 'phoneCode', '482913');
+      await settle(tester);
+      expect(find.text('An account with this email already exists'),
+          findsOneWidget);
+
+      await type(tester, 'registerEmail', '');
+      await press(tester, 'registerSubmit');
+
+      expect(server.sent.where((r) => r.url.path.endsWith('/auth/phone-code')),
+          hasLength(1),
+          reason: 'one SMS is enough for one number');
+      expect(server.bodyOf('POST', '/auth/register')['phone_token'], 'proof-1');
+      expect(state.isSignedIn, isTrue);
     });
 
     testWidgets('a refusal is said in the words the server used',
         (tester) async {
       final server = FakeServer({
+        'POST /auth/phone-code': (_) => {'required': false},
         'POST /auth/register': (_) => json({
               'code': 'conflict',
               'message': 'ይህ ስልክ ቁጥር ቀድሞ ተመዝግቧል።',

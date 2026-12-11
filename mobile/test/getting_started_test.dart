@@ -37,6 +37,8 @@ List<Map<String, dynamic>> setupWith(Set<String> done) => [
 FakeServer newShop({Set<String> done = const {}, List<String> can = ownerCan}) {
   final checklist = setupWith(done);
   return FakeServer({
+    // A platform that does not ask new shops for an SMS code.
+    'POST /auth/phone-code': (_) => {'required': false},
     'POST /auth/register': (_) => {'access_token': 'token-1'},
     'GET /auth/session': (_) => {
           'user': {'id': 'u1', 'full_name': 'Almaz Kebede', 'phone': '+251911223344'},

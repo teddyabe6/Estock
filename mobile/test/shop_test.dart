@@ -151,6 +151,8 @@ class ShopServer {
   final List<Map<String, dynamic>> notices;
   bool open = true;
   bool offline = false;
+  String? contactPhone = '+251911223344';
+  String? telegram;
 
   /// Everything the phone asked to have done, in order.
   final done = <(String, String, Object?)>[];
@@ -181,7 +183,18 @@ class ShopServer {
 
     dynamic body;
     if (path == '/shop/settings') {
-      if (method == 'PATCH') open = (sent! as Map)['is_published'] as bool;
+      if (method == 'PATCH') {
+        final asked = sent! as Map;
+        if (asked.containsKey('is_published')) {
+          open = asked['is_published'] as bool;
+        }
+        if (asked.containsKey('contact_phone')) {
+          contactPhone = asked['contact_phone'] as String?;
+        }
+        if (asked.containsKey('telegram_username')) {
+          telegram = asked['telegram_username'] as String?;
+        }
+      }
       body = {
         'id': 'st1',
         'slug': 'merkato',
@@ -189,6 +202,8 @@ class ShopServer {
         'is_published': open,
         'show_prices': true,
         'public_url': 'https://estock.et/shop/merkato',
+        'contact_phone': contactPhone,
+        'telegram_username': telegram,
       };
     } else if (path == '/shop/summary') {
       body = {
@@ -542,6 +557,53 @@ void main() {
       expect(find.text('closed'), findsOneWidget);
       expect(find.textContaining('Customers cannot see your shop'),
           findsOneWidget);
+    });
+
+    testWidgets('the owner sets how buyers reach them, Telegram included',
+        (tester) async {
+      final server = ShopServer();
+      await openShop(tester, await signedIn(server));
+
+      expect(find.text('0911 22 33 44 · No Telegram yet'), findsOneWidget);
+      await tester.ensureVisible(find.byKey(const Key('shopContacts')));
+      await tester.tap(find.byKey(const Key('shopContacts')));
+      await tester.pumpAndSettle();
+      expect(
+          find.textContaining('so buyers can contact you on Telegram'),
+          findsOneWidget);
+
+      // A name Telegram would refuse is stopped on the phone.
+      await tester.enterText(find.byKey(const Key('shopTelegram')), 'my shop');
+      await tester.ensureVisible(find.byKey(const Key('shopContactsSave')));
+      await tester.tap(find.byKey(const Key('shopContactsSave')));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('A Telegram username is 5 to 32'),
+          findsOneWidget);
+      expect(server.done, isEmpty);
+
+      await tester.enterText(
+          find.byKey(const Key('shopTelegram')), '@merkato_shop');
+      await tester.ensureVisible(find.byKey(const Key('shopContactsSave')));
+      await tester.tap(find.byKey(const Key('shopContactsSave')));
+      await settle(tester);
+
+      expect(server.done.single.$2, '/shop/settings');
+      expect(server.done.single.$3, {
+        'contact_phone': '+251911223344',
+        'telegram_username': 'merkato_shop',
+      });
+      expect(find.text('0911 22 33 44 · Telegram @merkato_shop'),
+          findsOneWidget);
+    });
+
+    testWidgets('someone who may not manage the shop cannot change it',
+        (tester) async {
+      await openShop(
+        tester,
+        await signedIn(ShopServer(), permissions: const ['shop:view']),
+      );
+
+      expect(find.byKey(const Key('shopContacts')), findsNothing);
     });
 
     testWidgets('a question opens with the number to call back',
