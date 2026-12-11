@@ -199,6 +199,29 @@ editor, whose price then carried into the sale.
 | How big? | At most 2 MB, and both apps shrink a picture to 600 pixels before sending it. | A camera photo would make a slow proforma for a customer on mobile data. The server has no image library, so the shrinking happens where the picture is chosen; the limit catches anything that slipped past. |
 | What happens to the old one? | Its file is deleted when a new one replaces it, or when the logo is removed. | Nothing keeps serving a logo the shop has taken down. |
 
+## A new shop's phone number
+
+| Question | Decision | Why |
+| --- | --- | --- |
+| Which numbers can an account have? | An Ethio Telecom (09…) or Safaricom (07…) mobile number: nine digits after +251, starting 9 or 7, typed any usual way (0911 22 33 44, +251 911 22 33 44, 911223344). A landline or a foreign number is refused at sign-up and when a worker is added. Signing in still takes whatever number an account already has. | Only a mobile can receive the code, and a number that cannot be typed again cannot be signed in with. 07 is the prefix the regulator gave Safaricom; 09 is Ethio Telecom's. |
+| Does the prefix say which network a number is on? | No: it says which network gave the number out. A number moved to the other network keeps its prefix, so both are accepted alike and the network is never used for anything but a hint. | Number portability. |
+| When is a code asked for? | While the console's "verify phone at signup" switch is on. It starts on only when an SMS provider is set (`SMS_PROVIDER`), and the console can turn it either way. | With the `log` provider a code reaches only the server log: starting on there would make sign-up impossible. |
+| How does the code work? | Six digits, for 10 minutes, once. Five wrong tries end it. One code a minute and five a day per number, and ten requests an hour per address. Kept only as a keyed hash. The right code buys a token good for 30 minutes, and the sign-up needs the token for the very number it signs up with. | Every SMS is paid for and a code can be guessed: both need limits. A copy of the database must not hold live codes. |
+| What does the SMS say? | "Suqe: your code is 123456. It works for 10 minutes. Do not share it with anyone." In Amharic when the app or the page is in Amharic. | The person reads it on the phone they are signing up from. |
+| What if the number already has an account, or sign-up is closed? | No code is sent: the first says an account with this number exists, the second that the platform is not taking new businesses. | No SMS is paid for a sign-up that cannot happen. |
+| Which provider? | AfroMessage, behind a one-method `SmsSender`; `log`, the default, writes the message to the log. | An Ethiopian gateway that reaches both networks. Its request shape has not been confirmed against a real send yet (see the roadmap). |
+| What about shops that already exist? | Nothing changes for them. New accounts record when their number was confirmed (`users.phone_verified_at`). | The check is for new sign-ups; nobody is locked out. |
+| Do the apps know in advance? | Yes: `GET /auth/register` says whether sign-up is open and whether a mobile number is needed, so the form asks for one before it is filled in. A phone app talking to a server from before codes treats the missing call as "no code needed". | Being told at the end, after typing everything, is the worst moment to learn a field was needed. |
+
+## Contacting a seller from the basket
+
+| Question | Decision | Why |
+| --- | --- | --- |
+| What does a buyer see? | Beside the proforma request, a "Contact the seller" card. "View contact" shows the shop's phone number, which a phone dials when tapped, and a link to its Telegram when the shop has set a username. In the marketplace it is "Contact the sellers", one line per shop in the basket. | Some buyers want to ask first, or would rather talk than fill in a form. Behind a tap, so the page still leads with the request. |
+| Where do the details come from? | The online shop's contact phone (it starts as the business phone) and its Telegram username: Online shop on the web, "How buyers contact you" on the phone's Shop tab. Both say why the Telegram name is worth setting. | The shop decides which number buyers call. |
+| How is the Telegram name kept? | As the bare name. "@name", "t.me/name" and a full link are all taken and saved as "name"; a name Telegram would not accept (5 to 32 letters, numbers or _, starting with a letter) is refused when saved. One saved before this check is shown cleaned, or not at all. | Buyers tap a link built from it, and a wrong name is a link to nobody. |
+| When are a marketplace shop's details fetched? | Only when the buyer taps "View contacts", one request per shop. | Most baskets never need them. |
+
 ## Decisions made while building that the PRD did not raise
 
 | Decision | Reasoning |

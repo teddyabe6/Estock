@@ -153,6 +153,18 @@ customer communications, marketplace and discovery, accounting integrations.
 - **A link's preview does not show the shop's logo.** Proformas, receipts,
   the online shop and the marketplace carry it, but the preview Telegram
   draws for a shared link needs the page's metadata built on the server.
+- **No real SMS has been sent yet.** The AfroMessage sender was written
+  without access to AfroMessage's documentation from the build machine: a
+  GET to `api/send` with a bearer token, `to`, `message`, `from` (the
+  identifier id) and `sender`, succeeding on `"acknowledge": "success"`.
+  The address is a setting (`AFROMESSAGE_URL`). Confirm it with one real
+  send before turning the switch on; until then the switch is off, because
+  the `log` provider sends nothing.
+- **A forgotten password is not reset by SMS yet.** It still goes through a
+  code the owner hands over, or Suqe support. With SMS working, a code sent
+  to the account's own number is the natural next step.
+- **A shop does not see how many buyers looked at its number.** The basket's
+  "View contact" is not counted.
 - **A product's own discount limit** can only be set through the API. The
   shop-wide limit is in Settings and on the phone, which covers what a small
   shop needs; a per-product field belongs in the product form's rarely used
