@@ -114,6 +114,42 @@ class StatusChip extends StatelessWidget {
   }
 }
 
+/// "Total ........ 2,160.00 ብር".
+///
+/// The words keep their room and a big figure shrinks to fit, rather than
+/// running off the side of the screen on a phone set to big text.
+class SumRow extends StatelessWidget {
+  const SumRow({
+    super.key,
+    required this.label,
+    required this.amount,
+    this.labelStyle,
+    this.amountStyle,
+  });
+
+  final String label;
+  final String amount;
+  final TextStyle? labelStyle;
+  final TextStyle? amountStyle;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Text(label, style: labelStyle),
+        const SizedBox(width: 12),
+        Expanded(
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerRight,
+            child: Text(amount, style: amountStyle),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
 class EmptyState extends StatelessWidget {
   const EmptyState({super.key, required this.title, this.message, this.icon});
 
@@ -125,6 +161,23 @@ class EmptyState extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final palette = context.palette;
+    // In a short space — a list searched with the keyboard up — the message
+    // scrolls rather than running off the bottom of the screen.
+    return LayoutBuilder(
+      builder: (context, constraints) => SingleChildScrollView(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            minWidth: constraints.maxWidth.isFinite ? constraints.maxWidth : 0,
+            minHeight:
+                constraints.maxHeight.isFinite ? constraints.maxHeight : 0,
+          ),
+          child: _message(theme, palette),
+        ),
+      ),
+    );
+  }
+
+  Widget _message(ThemeData theme, EstockPalette palette) {
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(32),
@@ -237,7 +290,7 @@ Future<void> showHelp(BuildContext context, HelpTopic topic) {
     builder: (sheet) {
       final theme = Theme.of(sheet);
       return SafeArea(
-        child: Padding(
+        child: SingleChildScrollView(
           key: Key('help-${topic.name}'),
           padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
           child: Column(
@@ -400,6 +453,7 @@ class _ReasonDialogState extends State<ReasonDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
+      scrollable: true,
       title: Text(widget.title),
       content: Column(
         mainAxisSize: MainAxisSize.min,

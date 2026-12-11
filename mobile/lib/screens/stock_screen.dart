@@ -662,41 +662,47 @@ class _StockScreenState extends State<StockScreen> {
       leading: Monogram(product.shownName),
       title: Text(product.shownName),
       subtitle: _subtitle(state, product, elsewhere),
-      trailing: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        crossAxisAlignment: CrossAxisAlignment.end,
-        children: [
-          Text.rich(
-            TextSpan(
-              children: [
-                TextSpan(
-                  text: Money.quantity(here),
-                  style: theme.textTheme.titleMedium
-                      ?.copyWith(fontWeight: FontWeight.w700),
-                ),
-                TextSpan(
-                  text: ' ${unitLabel(product.unitOfMeasure)}',
-                  style: theme.textTheme.bodySmall
-                      ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
-                ),
-              ],
+      // Shrinks a little rather than spill out of the row, on a phone set
+      // to big text.
+      trailing: FittedBox(
+        fit: BoxFit.scaleDown,
+        alignment: Alignment.centerRight,
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            Text.rich(
+              TextSpan(
+                children: [
+                  TextSpan(
+                    text: Money.quantity(here),
+                    style: theme.textTheme.titleMedium
+                        ?.copyWith(fontWeight: FontWeight.w700),
+                  ),
+                  TextSpan(
+                    text: ' ${unitLabel(product.unitOfMeasure)}',
+                    style: theme.textTheme.bodySmall
+                        ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                  ),
+                ],
+              ),
             ),
-          ),
-          // Beside the figure, the chip has to be about the same thing the
-          // figure is about.  With every branch in view the figure is the
-          // business's own total, and "164 bag — out of stock" beside it
-          // reads as a broken app rather than as four empty shelves; so
-          // there the chip counts the shelves instead.
-          if (status != 'ok')
-            StatusChip(
-              status: status,
-              label: short.isEmpty
-                  ? stockLabel(status)
-                  : short.length == 1
-                      ? tr('1 branch short')
-                      : tr('{count} branches short', {'count': short.length}),
-            ),
-        ],
+            // Beside the figure, the chip has to be about the same thing the
+            // figure is about.  With every branch in view the figure is the
+            // business's own total, and "164 bag — out of stock" beside it
+            // reads as a broken app rather than as four empty shelves; so
+            // there the chip counts the shelves instead.
+            if (status != 'ok')
+              StatusChip(
+                status: status,
+                label: short.isEmpty
+                    ? stockLabel(status)
+                    : short.length == 1
+                        ? tr('1 branch short')
+                        : tr('{count} branches short', {'count': short.length}),
+              ),
+          ],
+        ),
       ),
     );
   }
@@ -771,7 +777,7 @@ class _StockScreenState extends State<StockScreen> {
       // out to be new: so the way to add it is right here, with its name
       // already typed.
       final mayAdd = state.session?.can('product:manage') ?? false;
-      return Column(
+      return ListView(
         children: [
           EmptyState(
             icon: Icons.search_off,
@@ -795,7 +801,7 @@ class _StockScreenState extends State<StockScreen> {
       );
     }
     final mayAdd = state.session?.can('product:manage') ?? false;
-    return Column(
+    return ListView(
       children: [
         EmptyState(
           icon: Icons.inventory_2_outlined,

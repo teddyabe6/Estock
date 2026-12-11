@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
@@ -104,6 +105,7 @@ class SaleScreen extends StatefulWidget {
 
 class _SaleScreenState extends State<SaleScreen> {
   final _search = TextEditingController();
+  final _searchFocus = FocusNode();
   final _paid = TextEditingController();
   final _lines = <_CartLine>[];
 
@@ -115,7 +117,21 @@ class _SaleScreenState extends State<SaleScreen> {
   String _idempotencyKey = Outbox.newId();
 
   @override
+  void initState() {
+    super.initState();
+    // What gets the room the keyboard leaves depends on what is being typed
+    // into: the search, or the amount received.
+    _searchFocus.addListener(_refocused);
+  }
+
+  void _refocused() {
+    if (mounted) setState(() {});
+  }
+
+  @override
   void dispose() {
+    _searchFocus.removeListener(_refocused);
+    _searchFocus.dispose();
     _search.dispose();
     _paid.dispose();
     super.dispose();
@@ -341,84 +357,125 @@ class _SaleScreenState extends State<SaleScreen> {
         ? const <Product>[]
         : state.search(_search.text).take(8).toList();
 
-    return Column(
+    return CustomMultiChildLayout(
+      delegate: _TillLayout(searching: _searchFocus.hasFocus),
       children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-          child: TextField(
-            key: const Key('productSearch'),
-            controller: _search,
-            decoration: InputDecoration(
-              hintText: tr('Search or scan a product'),
-              prefixIcon: const Icon(Icons.search),
-              suffixIcon: _search.text.isEmpty
-                  ? null
-                  : IconButton(
-                      icon: const Icon(Icons.close),
-                      onPressed: () => setState(_search.clear),
-                    ),
-            ),
-            onChanged: (_) => setState(() {}),
-            onSubmitted: (value) {
-              // A barcode scanner types fast and ends with Enter.  A
-              // carton's own code adds the carton, not one bar.
-              final found = state.findCode(value);
-              if (found != null) {
-                _pick(found.$1, pack: found.$2);
-              } else if (matches.isNotEmpty) {
-                _pick(matches.first);
-              }
-            },
-          ),
-        ),
-        // Typing and seeing nothing come up reads as a broken screen; say
-        // that nothing has that name, so the next try is another word.
-        if (matches.isEmpty && _search.text.trim().isNotEmpty)
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
-            child: Text(
-              tr('No product called “{typed}”.',
-                  {'typed': _search.text.trim()}),
-              style: TextStyle(color: Theme.of(context).colorScheme.error),
-            ),
-          ),
-        if (matches.isNotEmpty)
-          ConstrainedBox(
-            // Room for the pack buttons under a product, where it has any.
-            constraints: BoxConstraints(
-              maxHeight: matches.any((p) =>
-                      (p.defaultVariant?.packs ?? const <Pack>[]).isNotEmpty)
-                  ? 230
-                  : 160,
-            ),
-            child: ListView(
-              shrinkWrap: true,
+        LayoutId(
+          id: _TillPart.search,
+          // Scrolls only when there is not even room for the box itself: a
+          // phone turned sideways with the keyboard up.
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                for (final product in matches)
-                  _match(context, product, currency),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+                  child: TextField(
+                    key: const Key('productSearch'),
+                    controller: _search,
+                    focusNode: _searchFocus,
+                    decoration: InputDecoration(
+                      hintText: tr('Search or scan a product'),
+                      prefixIcon: const Icon(Icons.search),
+                      suffixIcon: _search.text.isEmpty
+                          ? null
+                          : IconButton(
+                              icon: const Icon(Icons.close),
+                              onPressed: () => setState(_search.clear),
+                            ),
+                    ),
+                    onChanged: (_) => setState(() {}),
+                    onSubmitted: (value) {
+                      // A barcode scanner types fast and ends with Enter.  A
+                      // carton's own code adds the carton, not one bar.
+                      final found = state.findCode(value);
+                      if (found != null) {
+                        _pick(found.$1, pack: found.$2);
+                      } else if (matches.isNotEmpty) {
+                        _pick(matches.first);
+                      }
+                    },
+                  ),
+                ),
+                // Typing and seeing nothing come up reads as a broken
+                // screen; say that nothing has that name, so the next try is
+                // another word.
+                if (matches.isEmpty && _search.text.trim().isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+                    child: Text(
+                      tr('No product called “{typed}”.',
+                          {'typed': _search.text.trim()}),
+                      style:
+                          TextStyle(color: Theme.of(context).colorScheme.error),
+                    ),
+                  ),
               ],
             ),
           ),
-        const Divider(height: 1),
-        Expanded(
-          child: _lines.isEmpty
-              ? EmptyState(
-                  icon: Icons.shopping_basket_outlined,
-                  title: tr('Nothing added yet'),
-                  // With nothing in the catalogue there is nothing to search
-                  // for; say where the things to sell come from.
-                  message: state.products.isEmpty
-                      ? tr(
-                          'There is nothing to sell yet. Add what you sell under Stock first.')
-                      : tr('Search above, or scan a barcode.'),
-                )
-              : ListView.builder(
-                  itemCount: _lines.length,
-                  itemBuilder: (context, index) =>
-                      _basketLine(context, index, currency),
-                ),
         ),
-        if (_lines.isNotEmpty) _paymentPanel(context, currency),
+        if (matches.isNotEmpty)
+          LayoutId(
+            id: _TillPart.found,
+            child: ConstrainedBox(
+              // Room for the pack buttons under a product, where it has any.
+              constraints: BoxConstraints(
+                maxHeight: matches.any((p) =>
+                        (p.defaultVariant?.packs ?? const <Pack>[]).isNotEmpty)
+                    ? 230
+                    : 160,
+              ),
+              child: ListView(
+                shrinkWrap: true,
+                children: [
+                  for (final product in matches)
+                    _match(context, product, currency),
+                ],
+              ),
+            ),
+          ),
+        LayoutId(
+          id: _TillPart.basket,
+          // A line drawn over the top rather than a divider laid out, so a
+          // basket given no room at all still fits in it.
+          child: DecoratedBox(
+            position: DecorationPosition.foreground,
+            decoration: BoxDecoration(
+              border: Border(
+                top: BorderSide(color: Theme.of(context).dividerColor),
+              ),
+            ),
+            child: _lines.isEmpty
+                ? EmptyState(
+                    icon: Icons.shopping_basket_outlined,
+                    title: tr('Nothing added yet'),
+                    // With nothing in the catalogue there is nothing to
+                    // search for; say where the things to sell come from.
+                    message: state.products.isEmpty
+                        ? tr(
+                            'There is nothing to sell yet. Add what you sell under Stock first.')
+                        : tr('Search above, or scan a barcode.'),
+                  )
+                : ListView.builder(
+                    itemCount: _lines.length,
+                    itemBuilder: (context, index) =>
+                        _basketLine(context, index, currency),
+                  ),
+          ),
+        ),
+        // The button before the panel: the panel is drawn over the shadow
+        // the button casts upward, so the two read as one.
+        if (_lines.isNotEmpty) ...[
+          LayoutId(
+            id: _TillPart.complete,
+            child: _completeButton(context, currency),
+          ),
+          LayoutId(
+            id: _TillPart.payment,
+            child: _paymentPanel(context, currency),
+          ),
+        ],
       ],
     );
   }
@@ -620,16 +677,21 @@ class _SaleScreenState extends State<SaleScreen> {
     });
   }
 
+  /// How the money is paid, who is buying, and the sums.
+  ///
+  /// It scrolls inside whatever room the till gives it: with the keyboard
+  /// up for the amount received there is not room for all of it, and it
+  /// used to run off the bottom of the screen.
   Widget _paymentPanel(BuildContext context, String currency) {
     final theme = Theme.of(context);
     final state = AppScope.of(context);
-    return Material(
-      elevation: 8,
-      color: theme.colorScheme.surface,
-      child: SafeArea(
-        top: false,
-        child: Padding(
-          padding: const EdgeInsets.all(16),
+    return ClipRect(
+      clipper: const _OpenAbove(),
+      child: Material(
+        elevation: 8,
+        color: theme.colorScheme.surface,
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -737,69 +799,156 @@ class _SaleScreenState extends State<SaleScreen> {
                 ),
               ],
               const SizedBox(height: 12),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(tr('Total'), style: theme.textTheme.titleMedium),
-                  Text(
-                    Money.format(_total, currency: currency),
-                    style: theme.textTheme.titleLarge
-                        ?.copyWith(fontWeight: FontWeight.w700),
-                  ),
-                ],
+              SumRow(
+                label: tr('Total'),
+                amount: Money.format(_total, currency: currency),
+                labelStyle: theme.textTheme.titleMedium,
+                amountStyle: theme.textTheme.titleLarge
+                    ?.copyWith(fontWeight: FontWeight.w700),
               ),
               // The number the counter is waiting on, said as plainly as
               // the total and in the same place every time.
               if (_change > 0)
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text(tr('Change|money'),
-                        style: theme.textTheme.titleMedium),
-                    Text(
-                      Money.format(_change, currency: currency),
-                      style: theme.textTheme.titleLarge?.copyWith(
-                        fontWeight: FontWeight.w700,
-                        color:
-                            EstockTheme.statusColour('ok', theme.colorScheme),
-                      ),
-                    ),
-                  ],
+                SumRow(
+                  label: tr('Change|money'),
+                  amount: Money.format(_change, currency: currency),
+                  labelStyle: theme.textTheme.titleMedium,
+                  amountStyle: theme.textTheme.titleLarge?.copyWith(
+                    fontWeight: FontWeight.w700,
+                    color: EstockTheme.statusColour('ok', theme.colorScheme),
+                  ),
                 ),
               if (_balance > 0)
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text(tr('On credit'), style: theme.textTheme.bodyMedium),
-                    Text(
-                      Money.format(_balance, currency: currency),
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        color: const Color(0xFF9A6200),
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ],
+                SumRow(
+                  label: tr('On credit'),
+                  amount: Money.format(_balance, currency: currency),
+                  labelStyle: theme.textTheme.bodyMedium,
+                  amountStyle: theme.textTheme.titleMedium?.copyWith(
+                    color: const Color(0xFF9A6200),
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
-              const SizedBox(height: 12),
-              FilledButton(
-                key: const Key('completeSale'),
-                onPressed: _busy ? null : _complete,
-                child: Text(_busy
-                    ? tr('Saving…')
-                    : _change > 0
-                        ? tr('Complete sale · {change} change', {
-                            'change': Money.format(_change, currency: currency)
-                          })
-                        : tr('Complete sale · {total}', {
-                            'total': Money.format(_total, currency: currency)
-                          })),
-              ),
             ],
           ),
         ),
       ),
     );
   }
+
+  /// Always in view under the panel, whatever room is left for the rest.
+  Widget _completeButton(BuildContext context, String currency) {
+    final theme = Theme.of(context);
+    return ClipRect(
+      clipper: const _OpenAbove(),
+      child: Material(
+        elevation: 8,
+        color: theme.colorScheme.surface,
+        child: SafeArea(
+          top: false,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+            child: FilledButton(
+              key: const Key('completeSale'),
+              onPressed: _busy ? null : _complete,
+              child: Text(_busy
+                  ? tr('Saving…')
+                  : _change > 0
+                      ? tr('Complete sale · {change} change', {
+                          'change': Money.format(_change, currency: currency)
+                        })
+                      : tr('Complete sale · {total}', {
+                          'total': Money.format(_total, currency: currency)
+                        })),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The parts of the till.
+enum _TillPart { search, found, basket, payment, complete }
+
+/// Gives the till's parts room in the order that matters when there is not
+/// enough of it: the search box, then the button that completes the sale,
+/// then what is being typed into — what the search found while searching,
+/// otherwise the payment details — and the basket gets what is left.
+///
+/// A column gave the payment panel all it asked for, so with the keyboard
+/// up to type the amount received, the panel ran off the bottom of the
+/// screen ("bottom overflowed").
+class _TillLayout extends MultiChildLayoutDelegate {
+  _TillLayout({required this.searching});
+
+  /// The search box has the keyboard.
+  final bool searching;
+
+  @override
+  void performLayout(Size size) {
+    var room = size.height;
+    Size place(_TillPart part) {
+      if (!hasChild(part)) return Size.zero;
+      final laid = layoutChild(
+        part,
+        BoxConstraints(
+          minWidth: size.width,
+          maxWidth: size.width,
+          maxHeight: math.max(0, room),
+        ),
+      );
+      room -= laid.height;
+      return laid;
+    }
+
+    final search = place(_TillPart.search);
+    final complete = place(_TillPart.complete);
+    final Size found;
+    final Size payment;
+    if (searching) {
+      found = place(_TillPart.found);
+      payment = place(_TillPart.payment);
+    } else {
+      payment = place(_TillPart.payment);
+      found = place(_TillPart.found);
+    }
+    layoutChild(
+      _TillPart.basket,
+      BoxConstraints.tightFor(width: size.width, height: math.max(0, room)),
+    );
+
+    positionChild(_TillPart.search, Offset.zero);
+    if (hasChild(_TillPart.found)) {
+      positionChild(_TillPart.found, Offset(0, search.height));
+    }
+    positionChild(_TillPart.basket, Offset(0, search.height + found.height));
+    if (hasChild(_TillPart.payment)) {
+      positionChild(
+        _TillPart.payment,
+        Offset(0, size.height - complete.height - payment.height),
+      );
+    }
+    if (hasChild(_TillPart.complete)) {
+      positionChild(
+          _TillPart.complete, Offset(0, size.height - complete.height));
+    }
+  }
+
+  @override
+  bool shouldRelayout(_TillLayout oldDelegate) =>
+      oldDelegate.searching != searching;
+}
+
+/// Lets a panel's shadow fall upward, over what is above it, and nowhere
+/// else: the payment details and the button under them read as one panel.
+class _OpenAbove extends CustomClipper<Rect> {
+  const _OpenAbove();
+
+  @override
+  Rect getClip(Size size) => Rect.fromLTRB(0, -24, size.width, size.height);
+
+  @override
+  bool shouldReclip(_OpenAbove oldClipper) => false;
 }
 
 /// How much of something weighed or measured: 1.5 kg off the scale, or the
@@ -888,99 +1037,102 @@ class _MeasureSheetState extends State<MeasureSheet> {
         _byMoney ? const <double>[20, 50, 100, 200] : commonAmounts(widget.unit);
 
     return Padding(
-      padding: EdgeInsets.fromLTRB(
-          20, 0, 20, 16 + MediaQuery.viewInsetsOf(context).bottom),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(widget.name, style: theme.textTheme.titleMedium),
-          Text(
-            tr('{price} for one {unit}', {
-              'price': Money.format(widget.price, currency: widget.currency),
-              'unit': unit,
-            }),
-            style: muted,
-          ),
-          const SizedBox(height: 12),
-          // The weight off the scale, or the money the customer holds out.
-          SegmentedButton<bool>(
-            segments: [
-              ButtonSegment(
-                value: false,
-                icon: const Icon(Icons.scale_outlined),
-                label: Text(tr('By amount')),
-              ),
-              ButtonSegment(
-                value: true,
-                icon: const Icon(Icons.payments_outlined),
-                label: Text(tr('By money')),
-              ),
-            ],
-            selected: {_byMoney},
-            onSelectionChanged: (choice) {
-              setState(() => _byMoney = choice.first);
-              // The other box takes the typing straight away: a box that
-              // has to be tapped first is a second tap at a busy counter.
-              WidgetsBinding.instance.addPostFrameCallback((_) {
-                if (mounted) (_byMoney ? _moneyFocus : _amountFocus).requestFocus();
-              });
-            },
-          ),
-          const SizedBox(height: 12),
-          TextField(
-            key: Key(_byMoney ? 'measureMoney' : 'measureAmount'),
-            controller: field,
-            focusNode: _byMoney ? _moneyFocus : _amountFocus,
-            autofocus: true,
-            textAlign: TextAlign.right,
-            keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            decoration: InputDecoration(
-              labelText:
-                  _byMoney ? tr('For how much money?') : tr('How much?'),
-              suffixText: _byMoney ? Money.symbol(widget.currency) : unit,
-            ),
-            onChanged: (_) => setState(() {}),
-            onSubmitted: (_) => _done(),
-          ),
-          const SizedBox(height: 8),
-          Wrap(
-            spacing: 8,
-            runSpacing: 4,
-            children: [
-              for (final chip in chips)
-                ActionChip(
-                  label: Text(_byMoney
-                      ? Money.amount(chip)
-                      : '${Money.quantity(chip)} $unit'),
-                  onPressed: () =>
-                      setState(() => field.text = Money.plain(chip)),
-                ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          if (quantity != null)
+      padding:
+          EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(widget.name, style: theme.textTheme.titleMedium),
             Text(
-              '${Money.quantity(quantity)} $unit = '
-              '${Money.format(lineTotal(quantity, widget.price), currency: widget.currency)}',
-              key: const Key('measureResult'),
+              tr('{price} for one {unit}', {
+                'price': Money.format(widget.price, currency: widget.currency),
+                'unit': unit,
+              }),
+              style: muted,
+            ),
+            const SizedBox(height: 12),
+            // The weight off the scale, or the money the customer holds out.
+            SegmentedButton<bool>(
+              segments: [
+                ButtonSegment(
+                  value: false,
+                  icon: const Icon(Icons.scale_outlined),
+                  label: Text(tr('By amount')),
+                ),
+                ButtonSegment(
+                  value: true,
+                  icon: const Icon(Icons.payments_outlined),
+                  label: Text(tr('By money')),
+                ),
+              ],
+              selected: {_byMoney},
+              onSelectionChanged: (choice) {
+                setState(() => _byMoney = choice.first);
+                // The other box takes the typing straight away: a box that
+                // has to be tapped first is a second tap at a busy counter.
+                WidgetsBinding.instance.addPostFrameCallback((_) {
+                  if (mounted) (_byMoney ? _moneyFocus : _amountFocus).requestFocus();
+                });
+              },
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              key: Key(_byMoney ? 'measureMoney' : 'measureAmount'),
+              controller: field,
+              focusNode: _byMoney ? _moneyFocus : _amountFocus,
+              autofocus: true,
               textAlign: TextAlign.right,
-              style: theme.textTheme.titleMedium
-                  ?.copyWith(fontWeight: FontWeight.w700),
+              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              decoration: InputDecoration(
+                labelText:
+                    _byMoney ? tr('For how much money?') : tr('How much?'),
+                suffixText: _byMoney ? Money.symbol(widget.currency) : unit,
+              ),
+              onChanged: (_) => setState(() {}),
+              onSubmitted: (_) => _done(),
             ),
-          const SizedBox(height: 12),
-          DialogActions(
-            back: OutlinedButton(
-              onPressed: () => Navigator.of(context).pop(),
-              child: Text(tr('Cancel')),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 4,
+              children: [
+                for (final chip in chips)
+                  ActionChip(
+                    label: Text(_byMoney
+                        ? Money.amount(chip)
+                        : '${Money.quantity(chip)} $unit'),
+                    onPressed: () =>
+                        setState(() => field.text = Money.plain(chip)),
+                  ),
+              ],
             ),
-            confirm: FilledButton(
-              key: const Key('measureDone'),
-              onPressed: quantity == null ? null : _done,
-              child: Text(widget.changing ? tr('Set') : tr('Add')),
+            const SizedBox(height: 12),
+            if (quantity != null)
+              Text(
+                '${Money.quantity(quantity)} $unit = '
+                '${Money.format(lineTotal(quantity, widget.price), currency: widget.currency)}',
+                key: const Key('measureResult'),
+                textAlign: TextAlign.right,
+                style: theme.textTheme.titleMedium
+                    ?.copyWith(fontWeight: FontWeight.w700),
+              ),
+            const SizedBox(height: 12),
+            DialogActions(
+              back: OutlinedButton(
+                onPressed: () => Navigator.of(context).pop(),
+                child: Text(tr('Cancel')),
+              ),
+              confirm: FilledButton(
+                key: const Key('measureDone'),
+                onPressed: quantity == null ? null : _done,
+                child: Text(widget.changing ? tr('Set') : tr('Add')),
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -1019,6 +1171,7 @@ class _QuantityDialogState extends State<QuantityDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
+      scrollable: true,
       title: Text(widget.name),
       content: TextField(
         key: const Key('howMany'),

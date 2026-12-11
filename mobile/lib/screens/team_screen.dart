@@ -271,6 +271,7 @@ Future<void> showAccessCode(BuildContext context, Map<String, dynamic> member) {
     builder: (dialog) {
       final theme = Theme.of(dialog);
       return AlertDialog(
+        scrollable: true,
         title: Text(tr('Give {name} this code', {'name': name})),
         content: Column(
           mainAxisSize: MainAxisSize.min,

@@ -1103,6 +1103,7 @@ class _PriceDialogState extends State<_PriceDialog> {
     final was = widget.variant.sellingPrice;
 
     return AlertDialog(
+      scrollable: true,
       title: Text(
         widget.variant.name == null || widget.variant.name!.isEmpty
             ? widget.product.name

@@ -297,8 +297,10 @@ class _SaleDetailScreenState extends State<SaleDetailScreen> {
               ),
             ),
             const Divider(height: 20),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            // The date goes under the number when both do not fit.
+            Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              spacing: 12,
               children: [
                 Text(receipt.number,
                     style: const TextStyle(fontWeight: FontWeight.w600)),
@@ -333,15 +335,18 @@ class _SaleDetailScreenState extends State<SaleDetailScreen> {
             for (final line in receipt.lines) ...[
               Text(line.description),
               Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    '${line.howMuch} × '
-                    '${Money.amount(line.unitPrice)}'
-                    '${line.discount > 0 ? '  −${Money.amount(line.discount)}' : ''}',
-                    style: theme.textTheme.bodySmall
-                        ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                  Expanded(
+                    child: Text(
+                      '${line.howMuch} × '
+                      '${Money.amount(line.unitPrice)}'
+                      '${line.discount > 0 ? '  −${Money.amount(line.discount)}' : ''}',
+                      style: theme.textTheme.bodySmall
+                          ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                    ),
                   ),
+                  const SizedBox(width: 12),
                   Text(Money.amount(line.lineTotal)),
                 ],
               ),
@@ -391,8 +396,12 @@ class _SaleDetailScreenState extends State<SaleDetailScreen> {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 2),
       child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [Text(label, style: style), Text(value, style: style)],
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(child: Text(label, style: style)),
+          const SizedBox(width: 12),
+          Text(value, style: style),
+        ],
       ),
     );
   }
@@ -417,9 +426,9 @@ class _SaleDetailScreenState extends State<SaleDetailScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Text(item.number),
+                        Expanded(child: Text(item.number)),
+                        const SizedBox(width: 12),
                         Text(Money.format(item.total, currency: sale.currency)),
                       ],
                     ),

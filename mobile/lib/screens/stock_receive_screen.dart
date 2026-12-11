@@ -687,24 +687,12 @@ class _StockReceiveScreenState extends State<StockReceiveScreen> {
                 if (_lines.isNotEmpty)
                   Padding(
                     padding: const EdgeInsets.only(bottom: 8),
-                    child: Row(
-                      children: [
-                        // The figure keeps its room; the words give way,
-                        // so large text on a small phone still fits.
-                        Expanded(
-                          child: Text(
-                            tr('Delivery cost'),
-                            overflow: TextOverflow.ellipsis,
-                            style: theme.textTheme.titleMedium,
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Text(
-                          Money.format(_total, currency: currency),
-                          style: theme.textTheme.titleLarge
-                              ?.copyWith(fontWeight: FontWeight.w700),
-                        ),
-                      ],
+                    child: SumRow(
+                      label: tr('Delivery cost'),
+                      amount: Money.format(_total, currency: currency),
+                      labelStyle: theme.textTheme.titleMedium,
+                      amountStyle: theme.textTheme.titleLarge
+                          ?.copyWith(fontWeight: FontWeight.w700),
                     ),
                   ),
                 FilledButton(

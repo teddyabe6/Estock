@@ -361,6 +361,7 @@ class _ShopOrderScreenState extends State<ShopOrderScreen> {
       await showDialog<void>(
         context: context,
         builder: (dialog) => AlertDialog(
+          scrollable: true,
           title: Text(tr('Sold — one thing to know')),
           content: Text(warnings.join('\n\n')),
           actions: [
@@ -707,16 +708,12 @@ class _ShopOrderScreenState extends State<ShopOrderScreen> {
             ),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 4, 24, 0),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(tr('Total'), style: theme.textTheme.titleMedium),
-                Text(
-                  Money.format(order['total_amount'], currency: currency),
-                  style: theme.textTheme.titleLarge
-                      ?.copyWith(fontWeight: FontWeight.w700),
-                ),
-              ],
+            child: SumRow(
+              label: tr('Total'),
+              amount: Money.format(order['total_amount'], currency: currency),
+              labelStyle: theme.textTheme.titleMedium,
+              amountStyle: theme.textTheme.titleLarge
+                  ?.copyWith(fontWeight: FontWeight.w700),
             ),
           ),
           // How long the price holds matters until somebody pays it.
@@ -1083,6 +1080,7 @@ class _LineDialogState extends State<_LineDialog> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return AlertDialog(
+      scrollable: true,
       title: Text(widget.line['description'] as String? ?? tr('Line')),
       content: Column(
         mainAxisSize: MainAxisSize.min,
