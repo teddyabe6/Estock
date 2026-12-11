@@ -5,7 +5,7 @@
 /// version that must not be used and ask its phones to update (see
 /// [AppUpdate]).  test/version_test.dart fails when it and pubspec.yaml
 /// disagree, so a release cannot go out saying the wrong thing.
-const appVersion = '0.2.0+2';
+const appVersion = '0.3.0+3';
 
 /// What the platform says about this version of the app.
 class AppUpdate {
