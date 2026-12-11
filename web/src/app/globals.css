@@ -757,6 +757,17 @@ textarea {
   font: inherit;
 }
 
+/* An iPhone zooms the whole page into a box whose text is smaller than 16px
+   as soon as it is tapped, and leaves it zoomed. On touch screens the boxes
+   are 16px, the size it leaves alone. */
+@media (pointer: coarse) {
+  input,
+  select,
+  textarea {
+    font-size: max(16px, 1em);
+  }
+}
+
 input:focus,
 select:focus,
 textarea:focus {
