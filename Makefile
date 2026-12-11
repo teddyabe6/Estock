@@ -19,7 +19,7 @@ export DATABASE_URL := $(DB_URL)
 .PHONY: help demo doctor phone phone-usb setup setup-backend setup-web setup-mobile setup-android \
         api web mobile mobile-web worker \
         migrate seed reset-db \
-        test test-backend test-backend-pg test-mobile \
+        test test-backend test-backend-pg test-mobile test-mobile-layout \
         lint lint-backend lint-web lint-mobile fix \
         build-web build-apk phone-apk docker clean
 
@@ -136,6 +136,9 @@ test-backend-pg: ## Backend tests on PostgreSQL (also covers row locking)
 
 test-mobile: ## Flutter tests
 	@cd mobile && flutter test
+
+test-mobile-layout: ## Every phone screen on a small phone, keyboard up and big text: what runs off it
+	@cd mobile && tool/layout_audit.sh
 
 # --------------------------------------------------------------------------- #
 # Linting

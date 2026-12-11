@@ -26,10 +26,16 @@ The browser build is different: there the page calls the API, so the API's
 `CORS_ORIGINS` must list where the page is served from.
 
 ```bash
-flutter test        # 35 tests
+flutter test        # every test
 flutter analyze
+tool/layout_audit.sh  # every test again on a small phone: keyboard up, big text
 flutter build apk --release --dart-define=API_BASE_URL=https://api.yourshop.et/api/v1
 ```
+
+`tool/layout_audit.sh` (`make test-mobile-layout` from the top) runs the
+tests on a 360-wide phone with the keyboard up, then with the phone's text
+set bigger, and lists every line of code whose screen runs off the bottom or
+the side ("bottom overflowed by 227 pixels"). It should say everything fits.
 
 ## How offline works
 
