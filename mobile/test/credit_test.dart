@@ -78,6 +78,8 @@ Future<(AppState, List<(String, Object?)>)> signedIn({
     'credit:duedate',
   ],
   String? customerPhone = '+251912000222',
+  // How many posts reach the server and get no answer back.
+  int unansweredPosts = 0,
 }) async {
   final prefs = await SharedPreferences.getInstance();
   final posted = <(String, Object?)>[];
@@ -89,6 +91,9 @@ Future<(AppState, List<(String, Object?)>)> signedIn({
     dynamic body;
     if (request.method == 'POST' || request.method == 'PATCH') {
       posted.add((path, jsonDecode(request.body)));
+      if (posted.length <= unansweredPosts) {
+        throw http.ClientException('the reply was lost on the way back');
+      }
       // The server answers with the balance as it now stands.
       body = _debt(balance: '3200.00', paid: '5000.00', status: 'partially_paid');
       if (path.endsWith('/activities')) {
@@ -378,6 +383,58 @@ void main() {
       expect(body['amount'], '5000');
       expect(body['method'], 'cash');
       expect(body['idempotency_key'], isNotNull);
+    });
+
+    testWidgets('a payment that got no answer is the same payment when typed again',
+        (tester) async {
+      // The request can reach the server and the reply be lost.  The second
+      // try must not be a second payment.
+      final (state, posted) = await signedIn(unansweredPosts: 1);
+      await open(tester, state, const CreditDetailScreen(transactionId: 'c1'));
+
+      for (var attempt = 0; attempt < 2; attempt++) {
+        await openSheet(tester);
+        await tester.tap(find.text('5,000.00'));
+        await tester.pump();
+        await tester.tap(find.byKey(const Key('confirmPayment')));
+        await tester.pumpAndSettle();
+      }
+
+      expect(posted.length, 2);
+      final first = posted[0].$2! as Map;
+      final second = posted[1].$2! as Map;
+      expect(second['idempotency_key'], first['idempotency_key']);
+
+      // It was answered this time, so the next payment is one of its own.
+      await openSheet(tester);
+      await tester.tap(find.text('5,000.00'));
+      await tester.pump();
+      await tester.tap(find.byKey(const Key('confirmPayment')));
+      await tester.pumpAndSettle();
+      final third = posted[2].$2! as Map;
+      expect(third['idempotency_key'], isNot(first['idempotency_key']));
+    });
+
+    testWidgets('a different amount after no answer is a different payment',
+        (tester) async {
+      final (state, posted) = await signedIn(unansweredPosts: 1);
+      await open(tester, state, const CreditDetailScreen(transactionId: 'c1'));
+
+      await openSheet(tester);
+      await tester.tap(find.text('5,000.00'));
+      await tester.pump();
+      await tester.tap(find.byKey(const Key('confirmPayment')));
+      await tester.pumpAndSettle();
+
+      await openSheet(tester);
+      await tester.tap(find.text('8,000.00'));
+      await tester.pump();
+      await tester.tap(find.byKey(const Key('confirmPayment')));
+      await tester.pumpAndSettle();
+
+      final first = posted[0].$2! as Map;
+      final second = posted[1].$2! as Map;
+      expect(second['idempotency_key'], isNot(first['idempotency_key']));
     });
 
     testWidgets('more than is owed is refused before it is sent',
