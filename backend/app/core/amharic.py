@@ -277,6 +277,7 @@ MESSAGES: dict[str, str] = {
     "This was recorded by a return of goods. It cannot be undone.": (
         "ይህ የተመዘገበው ዕቃ ሲመለስ ነው። መቀልበስ አይቻልም።"
     ),
+    "Only a payment on a debt can be undone here.": "እዚህ መቀልበስ የሚቻለው የዱቤ ክፍያ ብቻ ነው።",
     "Payment not found": "ክፍያው አልተገኘም።",
     "A reason is required to cancel a credit transaction": "የዱቤ ሂሳብ ለመሰረዝ ምክንያት ያስፈልጋል።",
     "This transaction has been cancelled": "ይህ ሂሳብ ተሰርዟል።",

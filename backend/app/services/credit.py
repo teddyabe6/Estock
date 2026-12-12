@@ -317,8 +317,28 @@ def reverse_payment(
             "This was recorded by a return of goods. It cannot be undone.",
             code="made_by_a_return",
         )
+    if payment.credit_transaction_id is None:
+        # Money taken for a sale or a delivery that left no debt.  Undone, the
+        # sale would read as unpaid with nothing in the credit book to chase,
+        # and the cash would drop out of the day's takings.  A sale taken by
+        # mistake is voided instead.
+        raise ConflictError(
+            "Only a payment on a debt can be undone here.", code="not_a_debt_payment"
+        )
     if not reason:
         raise ValidationError("A reason is required to reverse a payment")
+
+    # Held until the undo is saved, as taking a payment holds it: the balance
+    # is then worked out from every payment, not from the ones this request
+    # happened to see while another was being recorded.
+    transaction = get_tenant_object(
+        db,
+        CreditTransaction,
+        payment.credit_transaction_id,
+        ctx.tenant_id,
+        label="Credit transaction",
+        for_update=True,
+    )
 
     payment.is_reversed = True
     payment.reversed_at = utcnow()
@@ -326,12 +346,9 @@ def reverse_payment(
     payment.reversal_reason = reason
     db.flush()
 
-    if payment.credit_transaction_id:
-        transaction = db.get(CreditTransaction, payment.credit_transaction_id)
-        if transaction is not None:
-            today = local_today(ctx.tenant.timezone)
-            recalculate(db, transaction, today=today)
-            schedule_reminders(db, ctx, transaction, today=today)
+    today = local_today(ctx.tenant.timezone)
+    recalculate(db, transaction, today=today)
+    schedule_reminders(db, ctx, transaction, today=today)
 
     record_audit(
         db,

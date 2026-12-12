@@ -186,6 +186,35 @@ def test_reversing_a_payment_restores_the_balance_and_keeps_the_row(business, cr
     assert transaction.status != CreditStatus.PAID
 
 
+def test_money_taken_for_a_sale_that_left_no_debt_cannot_be_undone_here(business):
+    """Undoing it would leave a sale unpaid with no debt to chase."""
+    product = business.add_product("Teff", selling_price="100", opening_stock="10")
+    sale = business.sell(product, quantity="5").sale
+    payment = sale.payments[0]
+
+    with pytest.raises(ConflictError) as refused:
+        reverse_payment(business.db, business.ctx, payment.id, reason="Hide the cash")
+
+    assert refused.value.code == "not_a_debt_payment"
+    assert payment.is_reversed is False
+    assert sale.amount_paid == Decimal("500.00")
+
+
+def test_money_taken_at_the_till_for_a_credit_sale_can_still_be_undone(business):
+    """It is on the debt, so undoing it puts the amount back on the debt."""
+    product = business.add_product("Teff", selling_price="100", opening_stock="10")
+    customer = business.add_customer("Abebe")
+    result = business.sell(product, quantity="5", paid="200", customer_id=customer.id)
+    payment = result.sale.payments[0]
+    assert result.credit_transaction.balance == Decimal("300.00")
+
+    reverse_payment(business.db, business.ctx, payment.id, reason="Fake note")
+    business.db.refresh(result.credit_transaction)
+
+    assert result.credit_transaction.balance == Decimal("500.00")
+    assert result.sale.balance_due == Decimal("500.00")
+
+
 def test_a_payment_cannot_be_reversed_twice(business, credit_sale):
     payment = record_payment(
         business.db,
