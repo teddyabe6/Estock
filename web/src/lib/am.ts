@@ -264,6 +264,10 @@ export const amharic: Record<string, string> = {
   "Try again": "እንደገና ይሞክሩ",
   "Back to the marketplace": "ወደ ገበያው ይመለሱ",
 
+  // app/not-found.tsx
+  "This page is not here": "ይህ ገጽ የለም",
+  "The link may be old, or typed wrong. Check it, or start from one of these.": "ሊንኩ የቆየ ወይም በስህተት የተጻፈ ሊሆን ይችላል። ያረጋግጡት፤ ወይም ከእነዚህ በአንዱ ይጀምሩ።",
+
   // app/global-error.tsx
   "Suqe could not start this page": "ሱቄ ይህን ገጽ መክፈት አልቻለም",
   "This is a fault in the app rather than anything you did. Reloading usually clears it.": "ችግሩ የመተግበሪያው እንጂ የእርስዎ አይደለም። ገጹን እንደገና መክፈት ብዙ ጊዜ ያስተካክለዋል።",
