@@ -499,7 +499,12 @@ def _per_piece(cost: Decimal | None, units_per_pack: Decimal | None) -> Decimal 
 def void_sale(db: Session, ctx: AuthContext, sale_id: uuid.UUID, *, reason: str) -> Sale:
     """Reverse a sale with compensating movements; nothing is deleted (PRD 1)."""
     ctx.require(Permission.SALE_VOID)
-    sale = get_tenant_object(db, Sale, sale_id, ctx.tenant_id, label="Sale")
+    # The sale is held until this is saved, and a return holds it the same
+    # way.  Otherwise a return and a void of one sale at the same moment each
+    # read it before the other was saved, and both put the goods back.
+    sale = get_tenant_object(
+        db, Sale, sale_id, ctx.tenant_id, label="Sale", for_update=True
+    )
     ctx.require_branch(sale.branch_id)
     if sale.status == SaleStatus.VOIDED:
         raise ConflictError("This sale is already voided")
@@ -815,7 +820,10 @@ def create_sale_return(
         if existing is not None:
             return existing
 
-    sale = get_tenant_object(db, Sale, sale_id, ctx.tenant_id, label="Sale")
+    # Held until the return is saved, as a void holds it: see ``void_sale``.
+    sale = get_tenant_object(
+        db, Sale, sale_id, ctx.tenant_id, label="Sale", for_update=True
+    )
     ctx.require_branch(sale.branch_id)
     if sale.status == SaleStatus.VOIDED:
         raise ConflictError(

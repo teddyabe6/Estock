@@ -534,3 +534,93 @@ def test_one_payment_sent_twice_at_the_same_moment_is_one_payment(engine):
         assert outcome["second"] == outcome["first"], outcome["second"]
     finally:
         shop.close()
+
+
+def _void_and_return(shop: _Shop, *, void_first: bool) -> tuple[dict, Decimal, str, int]:
+    """Void a sale and take its goods back at the same moment, in either order."""
+    from sqlalchemy import func, select
+
+    from app.models.sales import SaleReturn
+    from app.services.sales import (
+        ReturnLineInput,
+        SaleReturnInput,
+        create_sale_return,
+        void_sale,
+    )
+
+    product = shop.business.add_product("Void or return", selling_price="50", opening_stock="10")
+    sale = shop.business.sell(product, quantity="2").sale
+    sale_id, line_id = sale.id, sale.lines[0].id
+    variant_id = product.default_variant.id
+    shop.session.commit()
+
+    def void(session, ctx):
+        return void_sale(session, ctx, sale_id, reason="Rung up by mistake").status
+
+    def take_back(session, ctx):
+        return create_sale_return(
+            session,
+            ctx,
+            sale_id,
+            SaleReturnInput(
+                lines=[ReturnLineInput(sale_line_id=line_id, quantity=Decimal("2"))],
+                reason="Customer changed their mind",
+                idempotency_key="void-or-return",
+            ),
+        ).id
+
+    first, second = (void, take_back) if void_first else (take_back, void)
+    outcome = _one_after_the_other(shop, first, second)
+
+    with shop.engine.connect() as connection:
+        returns = connection.execute(
+            select(func.count()).select_from(SaleReturn).where(
+                SaleReturn.tenant_id == shop.tenant_id
+            )
+        ).scalar_one()
+        status = connection.execute(select(Sale.status).where(Sale.id == sale_id)).scalar_one()
+    shop.session.expire_all()
+    stock = get_balance(shop.session, shop.tenant_id, variant_id, shop.location_id)
+    return outcome, stock, str(status), returns
+
+
+@needs_row_locks
+def test_a_return_cannot_slip_in_while_its_sale_is_being_voided(engine):
+    """The return read the sale before the void was saved, and both went through.
+
+    Two bags sold, the sale voided and the same two bags "returned": the shelf
+    ended two bags up and the cash was handed back for a sale that no longer
+    counted.
+    """
+    from app.core.errors import ConflictError
+
+    shop = _Shop()
+    try:
+        outcome, stock, status, returns = _void_and_return(shop, void_first=True)
+
+        assert not isinstance(outcome["first"], Exception), outcome["first"]
+        assert isinstance(outcome["second"], ConflictError), outcome["second"]
+        assert status == "voided"
+        assert returns == 0
+        assert stock == Decimal("10.000")
+    finally:
+        shop.close()
+
+
+@needs_row_locks
+def test_a_sale_cannot_be_voided_while_its_goods_are_being_taken_back(engine):
+    """The same meeting the other way round: the return is first, the void waits."""
+    from app.core.errors import ConflictError
+
+    shop = _Shop()
+    try:
+        outcome, stock, status, returns = _void_and_return(shop, void_first=False)
+
+        assert isinstance(outcome["first"], uuid.UUID), outcome["first"]
+        assert isinstance(outcome["second"], ConflictError), outcome["second"]
+        assert outcome["second"].code == "sale_has_returns"
+        assert status == "completed"
+        assert returns == 1
+        assert stock == Decimal("10.000")
+    finally:
+        shop.close()
