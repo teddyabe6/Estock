@@ -427,6 +427,15 @@ def test_weighted_average_cost_after_a_receipt(business):
     assert variant.average_cost == Decimal("15.00")
 
 
+def test_average_cost_rounds_a_half_santim_up_like_every_other_amount(business):
+    product = business.add_product("Salt", purchase_price="10", opening_stock="1")
+    variant = product.default_variant
+
+    # One at 10.00 and one at 10.01 average 10.005.
+    update_average_cost(variant, Decimal("1"), Decimal("10.01"), Decimal("1"))
+    assert variant.average_cost == Decimal("10.01")
+
+
 def test_average_cost_compounds_across_two_lines_for_the_same_variant(business):
     """Receiving one variant on two lines of a purchase costs each line in turn.
 

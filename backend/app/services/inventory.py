@@ -11,7 +11,7 @@ import uuid
 from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import datetime
-from decimal import Decimal
+from decimal import ROUND_HALF_UP, Decimal
 
 from sqlalchemy import and_, func, or_, select
 from sqlalchemy.orm import Session, joinedload
@@ -325,7 +325,10 @@ def update_average_cost(
         return
     total_value = (Decimal(previous_cost) * on_hand_before) + (unit_cost * received_quantity)
     total_quantity = on_hand_before + received_quantity
-    variant.average_cost = (total_value / total_quantity).quantize(Decimal("0.01"))
+    # Half a santim goes up, as it does everywhere else money is rounded.
+    variant.average_cost = (total_value / total_quantity).quantize(
+        Decimal("0.01"), rounding=ROUND_HALF_UP
+    )
 
 
 def adjust_stock(

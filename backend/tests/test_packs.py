@@ -363,6 +363,35 @@ def test_a_carton_with_no_price_of_its_own_sells_for_its_bars(business):
     assert sale.total_amount == Decimal("1200.00")
 
 
+def test_a_packs_price_rounds_a_half_santim_up_like_every_other_amount(business):
+    """Half a kilo at 12.25 a kilo is 6.125: 6.13, as a sale line would round it."""
+    teff = business.add_product(
+        "Teff",
+        selling_price="12.25",
+        purchase_price=None,
+        opening_stock="10",
+        packs=[PackInput(name="Half kilo", units=Decimal("0.5"))],
+    )
+    half = teff.default_variant.packs[0]
+    assert half.price() == Decimal("6.13")
+
+    sale = create_sale(
+        business.db,
+        business.ctx,
+        SaleInput(
+            lines=[
+                SaleLineInput(
+                    variant_id=teff.default_variant.id, quantity=Decimal("1"), pack_id=half.id
+                )
+            ],
+            payments=[PaymentInput(method=PaymentMethod.CASH, amount=Decimal("6.13"))],
+        ),
+    ).sale
+    assert sale.lines[0].unit_price == Decimal("6.13")
+    assert sale.total_amount == Decimal("6.13")
+    assert sale.balance_due == Decimal("0.00")
+
+
 def test_a_carton_price_can_be_bargained_like_any_other(business):
     soap = _soap(business, carton_price="550", opening="48")
     result = create_sale(
