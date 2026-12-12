@@ -10,7 +10,8 @@
   --brand: #0f766e;
   --brand-strong: #0b5a54;
   --brand-tint: #e6f4f2;
-  --ok: #157f46;
+  /* A shade under #157f46, so 14px text on --ok-tint reads at 4.6:1. */
+  --ok: #147c44;
   --ok-tint: #e5f4ec;
   --warn: #9a6200;
   --warn-tint: #fdf2e0;
