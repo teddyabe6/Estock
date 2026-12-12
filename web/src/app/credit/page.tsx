@@ -558,9 +558,11 @@ function TransactionDrawer({
                           {amount(payment.amount)}
                         </td>
                         <td className="num">
+                          {/* A return's credit note was never paid in: nothing to undo. */}
                           {canWrite &&
                             can("credit:payment") &&
                             !payment.is_reversed &&
+                            payment.method !== "credit_note" &&
                             transaction.status !== "cancelled" && (
                               <button
                                 type="button"
