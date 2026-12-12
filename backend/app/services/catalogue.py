@@ -13,7 +13,7 @@ from dataclasses import dataclass, field
 from decimal import Decimal
 
 from sqlalchemy import func, or_, select, update
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 
 from app.core.audit import AuditAction, record_audit
 from app.core.config import settings
@@ -644,7 +644,12 @@ def search_products(
         db.execute(
             # Alphabetical under whatever the heading is, and a stable
             # tie-break so a product never appears on two pages.
-            stmt.order_by(order, Product.name, Product.id).limit(limit).offset(offset)
+            stmt.order_by(order, Product.name, Product.id)
+            .limit(limit)
+            .offset(offset)
+            # Every row shows its category's name.  Read them for the page
+            # together, not one by one as each row is written out.
+            .options(selectinload(Product.category))
         )
         .scalars()
         .all()

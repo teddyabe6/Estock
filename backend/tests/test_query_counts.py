@@ -348,3 +348,22 @@ def test_listing_suppliers_reads_what_is_owed_once_for_the_page(client, business
 
     reads = counter.matching("FROM credit_transactions")
     assert reads <= 1, f"listing 8 suppliers read credit_transactions {reads} times"
+
+
+def test_listing_products_reads_their_categories_once_for_the_page(client, business, counted):
+    for i in range(8):
+        business.add_product(f"Item {i}", category_name=f"Shelf {i}", opening_stock=None)
+    business.db.flush()
+    business.db.expire_all()
+
+    counter = counted()
+    response = client.get("/api/v1/products?limit=50", headers=business.headers())
+    assert response.status_code == 200
+    names = {row["name"]: row["category_name"] for row in response.json()["items"]}
+    assert names["Item 3"] == "Shelf 3"
+
+    reads = sum(1 for s in counter.statements if s.startswith("SELECT categories."))
+    assert reads <= 1, (
+        f"listing 8 products read categories {reads} times; the page's "
+        "categories should come back in one query"
+    )
