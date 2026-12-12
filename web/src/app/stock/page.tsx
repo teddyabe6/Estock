@@ -1539,6 +1539,7 @@ function Transfers() {
   }, [load, can]);
 
   const mine = new Set(branches.filter((b) => b.is_mine).map((b) => b.branch_id));
+  const isMine = (branchId: string | null) => branchId === null || mine.has(branchId);
   const toDecide = mayDecide ? transfers.filter((t) => t.status === "requested") : [];
   // An approved request is the asking branch's to take up or turn down.
   const toAccept = transfers.filter(
@@ -1772,7 +1773,10 @@ function Transfers() {
                       )}
                     </td>
                     <td className="num nowrap">
-                      {mayMove && transfer.status === "draft" && (
+                      {/* Sending is for the branch the stock leaves, and saying
+                          what arrived is for the branch it reaches.  The server
+                          refuses anybody else, so they are not offered it. */}
+                      {mayMove && transfer.status === "draft" && isMine(transfer.from_branch_id) && (
                         <button
                           type="button"
                           className="link"
@@ -1781,7 +1785,7 @@ function Transfers() {
                           {tr("Dispatch")}
                         </button>
                       )}
-                      {mayMove && transfer.status === "dispatched" && (
+                      {mayMove && transfer.status === "dispatched" && isMine(transfer.to_branch_id) && (
                         <button type="button" className="link" onClick={() => setReceiving(transfer)}>
                           {tr("Receive")}
                         </button>
@@ -1790,7 +1794,9 @@ function Transfers() {
                           above, where "turn down" is the word for it. */}
                       {mayMove && (transfer.status === "draft" || transfer.status === "requested") && (
                         <>
-                          {transfer.status === "draft" && <span className="muted"> · </span>}
+                          {transfer.status === "draft" && isMine(transfer.from_branch_id) && (
+                            <span className="muted"> · </span>
+                          )}
                           <button
                             type="button"
                             className="link"
