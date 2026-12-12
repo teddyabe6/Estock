@@ -105,6 +105,9 @@ class SyncService extends ChangeNotifier {
 
   bool _online = true;
   bool _syncing = false;
+
+  /// The entries on their way to the server right now.
+  final Set<String> _sending = {};
   int _pendingCount = 0;
   int _rejectedCount = 0;
 
@@ -178,21 +181,29 @@ class SyncService extends ChangeNotifier {
   }
 
   /// Drain the outbox, oldest first.
-  Future<SyncResult> sync() async {
-    if (_syncing) return const SyncResult();
-    final queued = await _outbox.pending();
-    if (queued.isEmpty) {
-      await _outbox.pruneSynced();
-      await refreshCounts();
-      return const SyncResult();
-    }
+  ///
+  /// There is one drain at a time.  The timer, a connection coming back and
+  /// the "try now" button can all ask in the same instant; whoever asks
+  /// while one is running is handed that one, and gets its result, rather
+  /// than starting a second that would send every sale again.
+  Future<SyncResult> sync() =>
+      _drain ??= _drainOnce().whenComplete(() => _drain = null);
 
+  Future<SyncResult>? _drain;
+
+  Future<SyncResult> _drainOnce() async {
     _syncing = true;
-    notifyListeners();
 
     var synced = 0;
     var rejected = 0;
     try {
+      final queued = await _outbox.pending();
+      if (queued.isEmpty) {
+        await _outbox.pruneSynced();
+        return const SyncResult();
+      }
+      notifyListeners();
+
       // Oldest first: replay in the order the shop actually did the work.
       queued.sort((a, b) => a.createdAt.compareTo(b.createdAt));
       for (final entry in queued) {
@@ -221,7 +232,23 @@ class SyncService extends ChangeNotifier {
   }
 
   /// Send one entry and record what the server said.
+  ///
+  /// One entry is never on its way twice.  The till sends a sale as soon as
+  /// it is made, and a drain that starts before the answer is back finds
+  /// that sale still "pending".  Sending it again got the second request an
+  /// error from the server, which then marked a sale that had been saved as
+  /// one that could not be.  The drain leaves it alone instead, and stops
+  /// there, so nothing behind it jumps the queue.
   Future<Map<String, dynamic>?> _attempt(OutboxEntry entry) async {
+    if (!_sending.add(entry.id)) return null;
+    try {
+      return await _send(entry);
+    } finally {
+      _sending.remove(entry.id);
+    }
+  }
+
+  Future<Map<String, dynamic>?> _send(OutboxEntry entry) async {
     entry.attempts++;
     entry.lastTriedAt = DateTime.now();
     try {
