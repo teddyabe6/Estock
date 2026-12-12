@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -175,9 +177,20 @@ class _CreditDetailScreenState extends State<CreditDetailScreen> {
       ),
     );
     if (!mounted || taken == null) return;
-    await _post(
+    // A payment that got no answer may have been saved all the same: the
+    // request can reach the server and the reply be lost on the way back.
+    // Typed again, it must carry the same key, so the server records it
+    // once.  A new key each time recorded such a payment twice.
+    final typed = jsonEncode(taken);
+    final unanswered = _unanswered;
+    final key = unanswered != null &&
+            unanswered.typed == typed &&
+            DateTime.now().difference(unanswered.at) < _sameTryFor
+        ? unanswered.key
+        : Outbox.newId();
+    final answered = await _post(
       '/credit/transactions/${widget.transactionId}/payments',
-      {...taken, 'idempotency_key': Outbox.newId()},
+      {...taken, 'idempotency_key': key},
       (body) {
         final left = Money.parse(body['balance']) ?? 0;
         if (left <= 0) return tr('Paid in full. Nothing left on this one.');
@@ -190,7 +203,19 @@ class _CreditDetailScreenState extends State<CreditDetailScreen> {
         ].join(' · ');
       },
     );
+    _unanswered = answered
+        ? null
+        : (typed: typed, key: key, at: unanswered?.key == key ? unanswered!.at : DateTime.now());
   }
+
+  /// The payment last sent that got no answer: what was typed, the key it
+  /// went with, and when it was first tried.
+  ({String typed, String key, DateTime at})? _unanswered;
+
+  /// How long the same payment typed again counts as the same try.  Long
+  /// enough to walk to where there is signal; short enough that the same
+  /// amount taken again later in the day is a payment of its own.
+  static const _sameTryFor = Duration(minutes: 15);
 
   /// Put a payment back: taken twice, typed wrong, or a transfer that
   /// never arrived.  Nothing is deleted — the row stays, crossed out, with
@@ -277,7 +302,10 @@ class _CreditDetailScreenState extends State<CreditDetailScreen> {
   }
 
   /// Send one thing, say what came of it, and reload.
-  Future<void> _post(
+  /// Sends a change and says what came of it.  True when the server
+  /// answered, yes or no; false when no answer came, so nobody knows
+  /// whether it was saved.
+  Future<bool> _post(
     String path,
     Map<String, dynamic> body,
     String Function(Map<String, dynamic>) said, {
@@ -290,17 +318,20 @@ class _CreditDetailScreenState extends State<CreditDetailScreen> {
       final dynamic response = method == 'PATCH'
           ? await state.api.patch(path, body: body)
           : await state.api.post(path, body: body);
-      if (!mounted) return;
+      if (!mounted) return true;
       final payload = response is Map
           ? Map<String, dynamic>.from(response)
           : <String, dynamic>{};
       messenger.showSnackBar(SnackBar(content: Text(said(payload))));
       await _load();
+      return true;
     } on ApiException catch (exception) {
-      if (!mounted) return;
+      final noAnswer = exception.isNetworkError || exception.isTemporary || exception.isServerError;
+      if (!mounted) return !noAnswer;
       setState(() => _error = exception.isNetworkError
           ? tr('No connection. Money owed is never kept on the phone, so this has to wait until you are back online.')
           : exception.message);
+      return !noAnswer;
     }
   }
 
@@ -555,8 +586,11 @@ class _CreditDetailScreenState extends State<CreditDetailScreen> {
                   ].join(' · '),
                 ),
                 // Undoing is the same permission as taking: whoever may
-                // write a payment down may correct one.
-                trailing: mayTake && !(payment['is_reversed'] as bool? ?? false)
+                // write a payment down may correct one.  What a return took
+                // off was never paid in, so there is nothing to undo.
+                trailing: mayTake &&
+                        !(payment['is_reversed'] as bool? ?? false) &&
+                        payment['method'] != 'credit_note'
                     ? TextButton(
                         key: Key('undoPayment-${payment['id']}'),
                         onPressed: () => _undoPayment(payment),

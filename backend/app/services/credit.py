@@ -202,8 +202,18 @@ def record_payment(
     with the credit-override permission (PRD 11.6).
     """
     ctx.require(Permission.CREDIT_PAYMENT_RECORD)
+    # Held until this payment is saved.  Two payments on one balance at the
+    # same moment then go one after the other: the second sees what the
+    # first left, instead of both being checked against the same balance
+    # and together paying more than is owed.  The same payment sent twice
+    # finds itself already recorded.
     transaction = get_tenant_object(
-        db, CreditTransaction, transaction_id, ctx.tenant_id, label="Credit transaction"
+        db,
+        CreditTransaction,
+        transaction_id,
+        ctx.tenant_id,
+        label="Credit transaction",
+        for_update=True,
     )
     _require_credit_access(ctx, transaction)
 
@@ -273,6 +283,20 @@ def record_payment(
     return payment
 
 
+#: How a return marks the two rows it writes, so they can be told from
+#: money somebody recorded by hand.
+RETURN_CREDIT_KEY = "return-credit:"
+RETURN_REFUND_KEY = "return-refund:"
+
+
+def made_by_a_return(payment: Payment) -> bool:
+    """A return's credit note or its refund, not a payment somebody took."""
+    key = payment.idempotency_key or ""
+    return payment.method == PaymentMethod.CREDIT_NOTE or key.startswith(
+        (RETURN_CREDIT_KEY, RETURN_REFUND_KEY)
+    )
+
+
 def reverse_payment(
     db: Session, ctx: AuthContext, payment_id: uuid.UUID, *, reason: str
 ) -> Payment:
@@ -284,8 +308,37 @@ def reverse_payment(
     ctx.require_branch(payment.branch_id)
     if payment.is_reversed:
         raise ConflictError("This payment has already been reversed")
+    if made_by_a_return(payment):
+        # Nobody paid this: a return took it off the debt, or handed it back.
+        # Undone, the returned goods would be owed for again, or the same
+        # cash could be refunded a second time - and the return itself cannot
+        # be made again to put it right.
+        raise ConflictError(
+            "This was recorded by a return of goods. It cannot be undone.",
+            code="made_by_a_return",
+        )
+    if payment.credit_transaction_id is None:
+        # Money taken for a sale or a delivery that left no debt.  Undone, the
+        # sale would read as unpaid with nothing in the credit book to chase,
+        # and the cash would drop out of the day's takings.  A sale taken by
+        # mistake is voided instead.
+        raise ConflictError(
+            "Only a payment on a debt can be undone here.", code="not_a_debt_payment"
+        )
     if not reason:
         raise ValidationError("A reason is required to reverse a payment")
+
+    # Held until the undo is saved, as taking a payment holds it: the balance
+    # is then worked out from every payment, not from the ones this request
+    # happened to see while another was being recorded.
+    transaction = get_tenant_object(
+        db,
+        CreditTransaction,
+        payment.credit_transaction_id,
+        ctx.tenant_id,
+        label="Credit transaction",
+        for_update=True,
+    )
 
     payment.is_reversed = True
     payment.reversed_at = utcnow()
@@ -293,12 +346,9 @@ def reverse_payment(
     payment.reversal_reason = reason
     db.flush()
 
-    if payment.credit_transaction_id:
-        transaction = db.get(CreditTransaction, payment.credit_transaction_id)
-        if transaction is not None:
-            today = local_today(ctx.tenant.timezone)
-            recalculate(db, transaction, today=today)
-            schedule_reminders(db, ctx, transaction, today=today)
+    today = local_today(ctx.tenant.timezone)
+    recalculate(db, transaction, today=today)
+    schedule_reminders(db, ctx, transaction, today=today)
 
     record_audit(
         db,
@@ -447,30 +497,50 @@ def schedule_reminders(
     ]
 
     existing = {
-        (reminder.kind, reminder.channel, reminder.scheduled_for)
+        (reminder.kind, reminder.channel, reminder.scheduled_for): reminder
         for reminder in transaction.reminders
     }
     created: list[Reminder] = []
-    for kind, scheduled_for in wanted:
-        if scheduled_for < today and kind != ReminderKind.OVERDUE:
+    for kind, planned_for in wanted:
+        if planned_for < today and kind != ReminderKind.OVERDUE:
             # Nothing to schedule in the past except the standing overdue notice.
             continue
+        # An overdue notice whose own day has gone is given today instead.
+        scheduled_for = max(planned_for, today)
         for channel in channels:
-            key = (kind, channel, scheduled_for)
-            if key in existing:
+            # A reminder is kept under the day it is given, which for a late
+            # overdue notice is not the day it was planned for.  Look under
+            # both, so one already given is not given again.
+            same = [
+                existing.get((kind, channel, day)) for day in {planned_for, scheduled_for}
+            ]
+            if any(
+                found is not None and found.status != ReminderStatus.CANCELLED
+                for found in same
+            ):
                 continue
-            reminder = Reminder(
-                tenant_id=transaction.tenant_id,
-                credit_transaction_id=transaction.id,
-                kind=kind,
-                channel=channel,
-                status=ReminderStatus.SCHEDULED,
-                scheduled_for=max(scheduled_for, today),
-            )
-            # Append through the relationship so the duplicate check above sees
-            # reminders added earlier in this same transaction.
-            transaction.reminders.append(reminder)
-            existing.add((kind, channel, reminder.scheduled_for))
+            reminder = existing.get((kind, channel, scheduled_for))
+            if reminder is not None:
+                # Cancelled when the balance was settled or the date moved, and
+                # wanted again now: a payment was undone, or the date moved
+                # back.  The same row is switched back on, because there can
+                # be only one per kind, channel and day.
+                reminder.status = ReminderStatus.SCHEDULED
+                reminder.sent_at = None
+                reminder.failure_reason = None
+            else:
+                reminder = Reminder(
+                    tenant_id=transaction.tenant_id,
+                    credit_transaction_id=transaction.id,
+                    kind=kind,
+                    channel=channel,
+                    status=ReminderStatus.SCHEDULED,
+                    scheduled_for=scheduled_for,
+                )
+                # Append through the relationship so the check above sees
+                # reminders added earlier in this same transaction.
+                transaction.reminders.append(reminder)
+                existing[(kind, channel, scheduled_for)] = reminder
             created.append(reminder)
     db.flush()
     return created

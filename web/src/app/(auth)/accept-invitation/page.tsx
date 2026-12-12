@@ -5,13 +5,15 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
 
 import { Alert, Field } from "@/components/ui";
-import { api, setToken } from "@/lib/api";
+import { ApiError, api, setToken } from "@/lib/api";
 import { describeError, useSession } from "@/lib/session";
 import { tr } from "@/lib/i18n";
 
 /**
- * Where a staff invitation lands (PRD 6). Someone who already has a Suqe
- * account keeps their password; a new person chooses one here.
+ * Where a staff invitation lands (PRD 6). A new person chooses a password
+ * here. Someone who already has a Suqe account types the one they have: the
+ * link alone must not open their account, because the person who sent the
+ * invitation can read the link too.
  */
 export default function AcceptInvitationPage() {
   return (
@@ -39,13 +41,16 @@ function AcceptInvitation() {
     try {
       const result = await api.acceptInvitation({
         token,
-        password: existing ? undefined : password,
-        full_name: fullName || undefined,
+        password,
+        full_name: existing ? undefined : fullName || undefined,
       });
       setToken(result.access_token);
       await refresh();
       router.replace("/");
     } catch (cause) {
+      // The server knows whether this person has an account already. If
+      // they ticked the wrong answer, show the box that fits.
+      if (cause instanceof ApiError && cause.code === "account_password_needed") setExisting(true);
       setError(describeError(cause, tr("Could not accept the invitation")));
     } finally {
       setBusy(false);
@@ -64,22 +69,23 @@ function AcceptInvitation() {
             <span>{tr("I already have a Suqe account with this email")}</span>
           </label>
           {!existing && (
-            <>
-              <Field label={tr("Your name")} hint={tr("optional")}>
-                <input value={fullName} onChange={(e) => setFullName(e.target.value)} />
-              </Field>
-              <Field label={tr("Choose a password")} hint={tr("at least 8 characters")}>
-                <input
-                  type="password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  autoComplete="new-password"
-                  minLength={8}
-                  required
-                />
-              </Field>
-            </>
+            <Field label={tr("Your name")} hint={tr("optional")}>
+              <input value={fullName} onChange={(e) => setFullName(e.target.value)} />
+            </Field>
           )}
+          <Field
+            label={existing ? tr("Your Suqe password") : tr("Choose a password")}
+            hint={existing ? undefined : tr("at least 8 characters")}
+          >
+            <input
+              type="password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              autoComplete={existing ? "current-password" : "new-password"}
+              minLength={existing ? undefined : 8}
+              required
+            />
+          </Field>
           <button type="submit" disabled={busy || !token} style={{ width: "100%" }}>
             {busy ? tr("Joining…") : tr("Accept invitation")}
           </button>

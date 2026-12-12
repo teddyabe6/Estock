@@ -31,6 +31,7 @@ class OutboxEntry {
     required this.summary,
     this.status = OutboxStatus.pending,
     this.attempts = 0,
+    this.serverErrors = 0,
     this.lastError,
     this.lastTriedAt,
     this.serverReference,
@@ -49,6 +50,10 @@ class OutboxEntry {
 
   OutboxStatus status;
   int attempts;
+
+  /// How many times the server itself broke on this entry (a 500), as
+  /// against being unreachable or busy.  A few in a row and a person looks.
+  int serverErrors;
   String? lastError;
   DateTime? lastTriedAt;
 
@@ -64,29 +69,45 @@ class OutboxEntry {
         'summary': summary,
         'status': status.name,
         'attempts': attempts,
+        'server_errors': serverErrors,
         'last_error': lastError,
         'last_tried_at': lastTriedAt?.toIso8601String(),
         'server_reference': serverReference,
       };
 
-  static OutboxEntry fromJson(Map<String, dynamic> json) => OutboxEntry(
-        id: json['id'] as String,
+  /// Reads an entry back.  What must be there is what it takes to send it:
+  /// where to, and what.  Anything else missing — as in an entry written by
+  /// another version of the app — gets a safe stand-in, because an entry
+  /// that cannot be read cannot be sent, and it is somebody's sale.
+  static OutboxEntry fromJson(Map<String, dynamic> json) {
+    final body = Map<String, dynamic>.from(json['body'] as Map);
+    final id = json['id'] as String;
+    return OutboxEntry(
+        id: id,
         path: json['path'] as String,
-        body: Map<String, dynamic>.from(json['body'] as Map),
-        idempotencyKey: json['idempotency_key'] as String,
-        createdAt: DateTime.parse(json['created_at'] as String),
+        body: body,
+        // The key must be the same on every try; the entry's own id is.
+        idempotencyKey: json['idempotency_key'] as String? ??
+            body['idempotency_key'] as String? ??
+            id,
+        // With no time of its own it goes first: it is at least as old as
+        // anything written since.
+        createdAt: DateTime.tryParse(json['created_at'] as String? ?? '') ??
+            DateTime.fromMillisecondsSinceEpoch(0),
         summary: json['summary'] as String? ?? 'Pending operation',
         status: OutboxStatus.values.firstWhere(
           (value) => value.name == json['status'],
           orElse: () => OutboxStatus.pending,
         ),
         attempts: json['attempts'] as int? ?? 0,
+        serverErrors: json['server_errors'] as int? ?? 0,
         lastError: json['last_error'] as String?,
         lastTriedAt: json['last_tried_at'] == null
             ? null
             : DateTime.tryParse(json['last_tried_at'] as String),
         serverReference: json['server_reference'] as String?,
       );
+  }
 }
 
 /// Durable queue of operations captured while offline.
@@ -99,8 +120,20 @@ class Outbox {
 
   static const _storageKey = 'estock.outbox.v1';
 
+  /// Where a stored queue that could not be read at all is put, untouched.
+  static const damagedKey = '$_storageKey.damaged';
+
   SharedPreferences? _preferences;
   List<OutboxEntry>? _cache;
+
+  /// Stored entries that could not be read back.  They stay in the stored
+  /// queue exactly as they were, through every save: one of them must never
+  /// cost the shop the others, and a later version of the app, or support,
+  /// may still be able to read it.
+  final List<dynamic> _unreadable = [];
+
+  /// How many stored entries this version of the app cannot read.
+  int get unreadableCount => _unreadable.length;
 
   Future<SharedPreferences> get _prefs async =>
       _preferences ??= await SharedPreferences.getInstance();
@@ -109,17 +142,32 @@ class Outbox {
     if (_cache != null) return List.unmodifiable(_cache!);
     final prefs = await _prefs;
     final raw = prefs.getString(_storageKey);
-    if (raw == null || raw.isEmpty) {
-      _cache = [];
-    } else {
+    _cache = [];
+    if (raw != null && raw.isNotEmpty) {
+      dynamic decoded;
       try {
-        final decoded = jsonDecode(raw) as List<dynamic>;
-        _cache = decoded
-            .map((item) => OutboxEntry.fromJson(Map<String, dynamic>.from(item as Map)))
-            .toList();
+        decoded = jsonDecode(raw);
       } catch (_) {
-        // Corrupt storage must not brick the app; start clean rather than crash.
-        _cache = [];
+        decoded = null;
+      }
+      if (decoded is List) {
+        // Entry by entry.  Read as one piece, a single entry that would not
+        // parse emptied the whole queue, and the next sale then wrote that
+        // empty queue over every sale that had been waiting.
+        for (final item in decoded) {
+          try {
+            _cache!.add(OutboxEntry.fromJson(Map<String, dynamic>.from(item as Map)));
+          } catch (_) {
+            _unreadable.add(item);
+          }
+        }
+      } else {
+        // Nothing here reads as a queue.  The app must still start, so it
+        // starts with an empty one — but what was stored is put aside
+        // first, not written over.
+        if (prefs.getString(damagedKey) == null) {
+          await prefs.setString(damagedKey, raw);
+        }
       }
     }
     return List.unmodifiable(_cache!);
@@ -182,6 +230,7 @@ class Outbox {
 
   Future<void> clear() async {
     _cache = [];
+    _unreadable.clear();
     await _save();
   }
 
@@ -189,7 +238,10 @@ class Outbox {
     final prefs = await _prefs;
     await prefs.setString(
       _storageKey,
-      jsonEncode(_cache!.map((entry) => entry.toJson()).toList()),
+      jsonEncode([
+        ..._cache!.map((entry) => entry.toJson()),
+        ..._unreadable,
+      ]),
     );
   }
 

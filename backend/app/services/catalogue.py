@@ -13,7 +13,7 @@ from dataclasses import dataclass, field
 from decimal import Decimal
 
 from sqlalchemy import func, or_, select, update
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 
 from app.core.audit import AuditAction, record_audit
 from app.core.config import settings
@@ -619,32 +619,37 @@ def search_products(
         .correlate(Product)
         .scalar_subquery()
     )
-    # Outside the subquery, not inside it: a product with no category
-    # matches no row, so the subquery is null and a coalesce written within
-    # it never fires.  Which also settles where null sorts — SQLite puts it
-    # first and PostgreSQL last, and "uncategorised" is not a heading
-    # anybody wants at the top.
-    category_name = func.coalesce(
+    category_name = (
         select(Category.name)
         .where(Category.id == Product.category_id)
         .correlate(Product)
-        .scalar_subquery(),
-        "\uffff",
+        .scalar_subquery()
     )
+    # "Uncategorised" is not a heading anybody wants at the top, so whether a
+    # product has a category is sorted on first, by itself.  Left to the name
+    # alone, a product with none sorts wherever the database puts nothing —
+    # SQLite first, PostgreSQL last — and a stand-in character in its place
+    # sorts wherever the database's language rules put that character: last
+    # in some, first in others.
     leading = {
-        "name": Product.name,
-        "price": cheapest,
-        "stock": held,
-        "category": category_name,
-    }.get(sort, Product.name)
+        "name": [Product.name],
+        "price": [cheapest],
+        "stock": [held],
+        "category": [category_name.is_(None), category_name],
+    }.get(sort, [Product.name])
     facing = direction or _PRODUCT_FACING.get(sort, "asc")
-    order = leading.desc() if facing == "desc" else leading.asc()
+    order = [key.desc() if facing == "desc" else key.asc() for key in leading]
 
     rows = (
         db.execute(
             # Alphabetical under whatever the heading is, and a stable
             # tie-break so a product never appears on two pages.
-            stmt.order_by(order, Product.name, Product.id).limit(limit).offset(offset)
+            stmt.order_by(*order, Product.name, Product.id)
+            .limit(limit)
+            .offset(offset)
+            # Every row shows its category's name.  Read them for the page
+            # together, not one by one as each row is written out.
+            .options(selectinload(Product.category))
         )
         .scalars()
         .all()
@@ -822,6 +827,7 @@ def set_product_image(
     from app.services.storage import (
         ALLOWED_IMAGE_TYPES,
         get_storage,
+        picture_type,
         safe_filename,
         validate_upload,
     )
@@ -834,11 +840,17 @@ def set_product_image(
         content=content,
         allowed_types=ALLOWED_IMAGE_TYPES,
     )
+    # The label is the sender's word; the bytes are the file.  This one is
+    # handed to any visitor of the shop, so it is kept and served as what it
+    # really is, and anything that is not a picture is turned away.
+    actual_type = picture_type(content)
+    if actual_type is None:
+        raise ValidationError("That file is not a picture. Use a PNG, JPEG or WebP picture.")
     key = get_storage().save(ctx.tenant_id, filename, content)
     asset = FileAsset(
         tenant_id=ctx.tenant_id,
         filename=safe_filename(filename),
-        content_type=content_type,
+        content_type=actual_type,
         size_bytes=len(content),
         storage_backend=settings.storage_backend,
         storage_key=key,

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import hmac
+import ipaddress
 import uuid
 from typing import Annotated
 
@@ -14,7 +16,7 @@ from app.core.errors import AuthenticationError, PermissionDenied, SubscriptionI
 from app.core.language import language_of
 from app.core.permissions import Permission
 from app.core.ratelimit import RateLimiter
-from app.core.security import decode_access_token
+from app.core.security import decode_access_token, password_fingerprint
 from app.core.tenancy import AuthContext
 from app.models.access import User
 from app.models.platform import PlatformAdmin
@@ -28,6 +30,20 @@ def _bearer_token(authorization: str | None) -> str:
     return authorization.split(" ", 1)[1].strip()
 
 
+def _account_id(payload: dict) -> uuid.UUID:
+    """Whose session a token is.
+
+    Other tokens are signed with the same key — the one that proves a phone
+    number, for one — and they are not sessions.
+    """
+    if payload.get("typ") not in (None, "access"):
+        raise AuthenticationError("Invalid authentication token")
+    try:
+        return uuid.UUID(str(payload.get("sub")))
+    except ValueError as exc:
+        raise AuthenticationError("Invalid authentication token") from exc
+
+
 def get_current_user(
     db: DbSession,
     authorization: Annotated[str | None, Header()] = None,
@@ -35,9 +51,17 @@ def get_current_user(
     payload = decode_access_token(_bearer_token(authorization))
     if payload.get("pa"):
         raise AuthenticationError("Use the platform admin API with this token")
-    user = db.get(User, uuid.UUID(payload["sub"]))
+    user = db.get(User, _account_id(payload))
     if user is None or not user.is_active:
         raise AuthenticationError("This account is no longer active")
+    # A session carries a mark of the password it was opened with.  A new
+    # password ends it, which is what somebody who lost a phone expects.
+    # Sessions from before the mark existed run out on their own.
+    opened_with = payload.get("pwd")
+    if opened_with is not None and not hmac.compare_digest(
+        str(opened_with), password_fingerprint(user.password_hash)
+    ):
+        raise AuthenticationError("Session expired, please sign in again")
     return user
 
 
@@ -116,7 +140,7 @@ def get_platform_admin(
     payload = decode_access_token(_bearer_token(authorization))
     if not payload.get("pa"):
         raise PermissionDenied("Platform administrator access is required")
-    admin = db.get(PlatformAdmin, uuid.UUID(payload["sub"]))
+    admin = db.get(PlatformAdmin, _account_id(payload))
     if admin is None or not admin.is_active:
         raise AuthenticationError("This administrator account is no longer active")
     return admin
@@ -125,11 +149,65 @@ def get_platform_admin(
 PlatformAdminUser = Annotated[PlatformAdmin, Depends(get_platform_admin)]
 
 
+#: Where a proxy in front of this server would be calling from: this
+#: machine, or a network that is not reachable from the internet.  Spelled
+#: out, because ``ipaddress.is_private`` also covers ranges that are merely
+#: reserved.
+_PRIVATE_NETWORKS = tuple(
+    ipaddress.ip_network(network)
+    for network in (
+        "127.0.0.0/8",
+        "10.0.0.0/8",
+        "172.16.0.0/12",
+        "192.168.0.0/16",
+        "169.254.0.0/16",
+        "100.64.0.0/10",
+        "::1/128",
+        "fc00::/7",
+        "fe80::/10",
+    )
+)
+
+
+def _on_a_private_network(host: str | None) -> bool:
+    try:
+        address = ipaddress.ip_address(host or "")
+    except ValueError:
+        return False
+    if isinstance(address, ipaddress.IPv6Address) and address.ipv4_mapped:
+        address = address.ipv4_mapped
+    return any(
+        address.version == network.version and address in network
+        for network in _PRIVATE_NETWORKS
+    )
+
+
 def client_ip(request: Request) -> str | None:
-    forwarded = request.headers.get("x-forwarded-for")
-    if forwarded:
-        return forwarded.split(",")[0].strip()
-    return request.client.host if request.client else None
+    """The address a rate limit is counted against.
+
+    ``X-Forwarded-For`` is only as good as whoever wrote it.  A proxy adds
+    the address it heard from at the end; everything before that came with
+    the request, so a caller can put anything there.  Reading the first
+    entry, as this once did, let anybody get a fresh allowance for every
+    request by making an address up.  So: count back from the end by the
+    number of proxies we stand behind, and with none, ignore the header.
+    """
+    peer = request.client.host if request.client else None
+    hops = settings.trusted_proxy_hops
+    if hops is None:
+        # A caller on a private network is a proxy in front of us (or a
+        # developer's own machine); a public address is the caller itself.
+        hops = 1 if _on_a_private_network(peer) else 0
+    if hops <= 0:
+        return peer
+    forwarded = [
+        part.strip()
+        for part in request.headers.get("x-forwarded-for", "").split(",")
+        if part.strip()
+    ]
+    if not forwarded:
+        return peer
+    return forwarded[-hops] if len(forwarded) >= hops else forwarded[0]
 
 
 #: Sign-in and password-reset attempts, per address and account (PRD 20).
@@ -140,6 +218,9 @@ login_limiter = RateLimiter(
 #: Codes by SMS cost money and reach a stranger's phone: a few an hour from
 #: any one address, on top of the per-number limits.
 phone_code_limiter = RateLimiter("phone-code", limit=10, window_seconds=3600)
+#: New shops, per address.  Opening one is free, and each is a place to
+#: send invitations and enquiries from, so they are not handed out without end.
+signup_limiter = RateLimiter("signup", limit=settings.signup_rate_limit, window_seconds=3600)
 
 public_limiter = RateLimiter(
     "public", limit=settings.public_rate_limit, window_seconds=settings.public_rate_window_seconds

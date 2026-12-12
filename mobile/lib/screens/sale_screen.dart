@@ -24,6 +24,7 @@ class _CartLine {
     required this.unit,
     this.pack,
     this.available,
+    this.taxRate,
     this.quantity = 1,
   });
 
@@ -44,6 +45,9 @@ class _CartLine {
   /// What the device last knew about stock, in the product's own unit.
   /// Advisory only — the server decides.
   final double? available;
+
+  /// The product's own tax, as a share; null to take the shop's.
+  final double? taxRate;
 
   /// How many of the product's own unit one of [quantity] is.
   double get units => pack?.units ?? 1;
@@ -137,7 +141,30 @@ class _SaleScreenState extends State<SaleScreen> {
     super.dispose();
   }
 
-  double get _total => _lines.fold(0, (sum, line) => sum + line.total);
+  /// The shop's tax, for a product with no rate of its own.
+  double get _shopTax => AppScope.of(context).session?.defaultTaxRate ?? 0;
+
+  /// The tax the server will add: each line's own, to the cent, as it does.
+  double get _tax {
+    final shop = _shopTax;
+    final cents = _lines.fold<int>(
+      0,
+      (sum, line) =>
+          sum + (lineTax(line.total, line.taxRate ?? shop) * 100).round(),
+    );
+    return cents / 100;
+  }
+
+  /// What the sale comes to, tax included: the figure the server records.
+  /// Without the tax the till took too little, and the server either
+  /// refused the sale or left the tax as a debt on the customer.
+  double get _total {
+    final cents = _lines.fold<int>(
+      0,
+      (sum, line) => sum + (line.total * 100).round(),
+    );
+    return (cents + (_tax * 100).round()) / 100;
+  }
 
   /// What was handed over, which is not the same as what the sale is worth.
   double get _received => double.tryParse(_paid.text.trim()) ?? 0;
@@ -193,6 +220,7 @@ class _SaleScreenState extends State<SaleScreen> {
           available: product.trackStock
               ? Money.parse(product.quantityOnHand) ?? 0
               : null,
+          taxRate: Money.parse(variant.taxRate),
         ));
       }
       _search.clear();
@@ -799,6 +827,14 @@ class _SaleScreenState extends State<SaleScreen> {
                 ),
               ],
               const SizedBox(height: 12),
+              // Said apart, so the customer can see why the total is more
+              // than the prices on the lines.
+              if (_tax > 0)
+                SumRow(
+                  key: const Key('saleTax'),
+                  label: tr('Tax'),
+                  amount: Money.format(_tax, currency: currency),
+                ),
               SumRow(
                 label: tr('Total'),
                 amount: Money.format(_total, currency: currency),

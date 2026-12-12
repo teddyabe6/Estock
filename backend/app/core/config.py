@@ -8,7 +8,26 @@ from __future__ import annotations
 
 from functools import lru_cache
 
+from pydantic import model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+#: Environment names where a key anybody can read does no harm.
+_DEVELOPMENT_ENVIRONMENTS = frozenset({"development", "dev", "local", "test", "testing", "ci"})
+
+#: Signing keys that are written down in this repository: the default below,
+#: and the ones in ``.env.example``, ``docker-compose.yml``, ``scripts/demo.sh``
+#: and the CI workflow.  Whoever knows the key can sign a session for any
+#: account, the platform's own included.
+_PUBLISHED_SECRET_KEYS = frozenset(
+    {
+        "dev-only-insecure-secret-change-me",
+        "development-only-secret-change-me",
+        "change-me-before-any-deployment",
+        "demo-only-not-for-deployment",
+        "ci-only-secret-not-used-anywhere-else",
+    }
+)
+_MIN_SECRET_KEY_LENGTH = 32
 
 
 class Settings(BaseSettings):
@@ -37,6 +56,15 @@ class Settings(BaseSettings):
     login_rate_window_seconds: int = 300
     public_rate_limit: int = 30
     public_rate_window_seconds: int = 60
+    #: New shops opened from one address in an hour.
+    signup_rate_limit: int = 10
+    #: How many reverse proxies stand between the internet and this server,
+    #: which decides whose address a limit counts.  Each proxy adds the
+    #: address it heard from to the end of ``X-Forwarded-For``; anything
+    #: before that is whatever the caller typed.  0: none, the header is
+    #: ignored.  Unset: worked out per request — one proxy when the caller
+    #: is on a private network, none when it is a public address.
+    trusted_proxy_hops: int | None = None
 
     # Background jobs / notifications
     redis_url: str = "redis://localhost:6379/0"
@@ -80,6 +108,24 @@ class Settings(BaseSettings):
         # `make mobile-web` serves the Flutter app here for browser testing.
         "http://localhost:8090,http://127.0.0.1:8090"
     )
+
+    @model_validator(mode="after")
+    def _a_real_deployment_has_a_key_of_its_own(self) -> Settings:
+        """Refuse to start anywhere real with a key that is public or short."""
+        if self.environment.strip().lower() in _DEVELOPMENT_ENVIRONMENTS:
+            return self
+        if (
+            self.secret_key in _PUBLISHED_SECRET_KEYS
+            or len(self.secret_key) < _MIN_SECRET_KEY_LENGTH
+        ):
+            raise ValueError(
+                f"SECRET_KEY is not safe for ENVIRONMENT={self.environment}: it is one "
+                "of the example keys in the repository, or shorter than "
+                f"{_MIN_SECRET_KEY_LENGTH} characters. Set a long random one, for "
+                "example the output of: "
+                "python -c 'import secrets; print(secrets.token_urlsafe(48))'"
+            )
+        return self
 
     @property
     def is_sqlite(self) -> bool:

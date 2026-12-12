@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import uuid
 from datetime import datetime
+from decimal import Decimal
 
 from pydantic import BaseModel, EmailStr, Field, field_validator, model_validator
 
@@ -130,6 +131,10 @@ class SessionOut(BaseModel):
     branches: list[BranchOut]
     subscription: dict
     timezone: str = "Africa/Addis_Ababa"
+    #: The tax a sale adds when a product has no rate of its own, as a share
+    #: (0.15 is 15%), or null when the shop charges none.  A till needs it to
+    #: show the total the server will work out.
+    default_tax_rate: Decimal | None = None
     #: A read-only platform-support session (PRD 5.2).
     is_support: bool = False
 

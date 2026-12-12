@@ -291,6 +291,52 @@ def test_voiding_a_sale_restores_stock_and_keeps_history(business):
     assert MovementReason.SALE_VOID in reasons
 
 
+def test_voiding_a_sale_of_something_not_counted_creates_no_stock(business):
+    """A delivery fee moves no stock when sold, so voiding it puts none back."""
+    fee = business.add_product(
+        "Delivery", selling_price="50.00", purchase_price=None, opening_stock=None,
+        track_stock=False,
+    )
+    goods = business.add_product("Cement", selling_price="80.00", opening_stock="10")
+    sale = create_sale(
+        business.db,
+        business.ctx,
+        SaleInput(
+            lines=[
+                SaleLineInput(variant_id=goods.default_variant.id, quantity=Decimal("3")),
+                SaleLineInput(variant_id=fee.default_variant.id, quantity=Decimal("1")),
+            ],
+            payments=[PaymentInput(method=PaymentMethod.CASH, amount=Decimal("290.00"))],
+        ),
+    ).sale
+
+    void_sale(business.db, business.ctx, sale.id, reason="Entered twice")
+
+    def on_hand(product):
+        return get_balance(
+            business.db, business.tenant.id, product.default_variant.id, business.location.id
+        )
+
+    assert on_hand(goods) == Decimal("10.000")
+    assert on_hand(fee) == Decimal("0.000")
+
+
+def test_voiding_a_sale_made_before_stock_was_counted_creates_no_stock(business):
+    """The void goes by what the sale did, not by the product's setting today."""
+    product = business.add_product(
+        "Sand", selling_price="50.00", opening_stock=None, track_stock=False
+    )
+    sale = business.sell(product, quantity="2").sale
+    product.track_stock = True
+    business.db.flush()
+
+    void_sale(business.db, business.ctx, sale.id, reason="Entered twice")
+
+    assert get_balance(
+        business.db, business.tenant.id, product.default_variant.id, business.location.id
+    ) == Decimal("0.000")
+
+
 def test_voiding_twice_is_refused(business):
     product = business.add_product("Returned", opening_stock="10")
     sale = business.sell(product).sale

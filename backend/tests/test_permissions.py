@@ -154,6 +154,80 @@ def test_branch_access_is_enforced(business):
         )
 
 
+def test_a_transfer_is_sent_and_received_by_the_branches_it_moves_between(business):
+    """Holding the permission is not enough: the shelf has to be yours (PRD 4).
+
+    Sending takes stock off the source branch and receiving can write part of
+    a delivery off as a loss at the destination, so each is for somebody who
+    works at that branch.
+    """
+    from app.models.inventory import TransferStatus
+    from app.services.inventory import create_transfer, dispatch_transfer, receive_transfer
+
+    product = business.add_product("Thing", opening_stock="10")
+    piassa, piassa_location = business.add_branch("Piassa")
+    bole, _ = business.add_branch("Bole")
+    _, at_source = business.add_user(RoleName.STOCK_USER, branches=[business.branch])
+    _, at_destination = business.add_user(RoleName.STOCK_USER, branches=[piassa])
+    _, elsewhere = business.add_user(RoleName.STOCK_USER, branches=[bole])
+
+    transfer = create_transfer(
+        business.db,
+        business.ctx,
+        from_location_id=business.location.id,
+        to_location_id=piassa_location.id,
+        lines=[(product.default_variant.id, Decimal("4"))],
+    )
+
+    for outsider in (elsewhere, at_destination):
+        with pytest.raises(PermissionDenied, match="access to this branch"):
+            dispatch_transfer(business.db, outsider, transfer.id)
+    dispatch_transfer(business.db, at_source, transfer.id)
+    assert transfer.status == TransferStatus.DISPATCHED
+
+    nothing_arrived = {transfer.lines[0].id: Decimal("0")}
+    for outsider in (elsewhere, at_source):
+        with pytest.raises(PermissionDenied, match="access to this branch"):
+            receive_transfer(business.db, outsider, transfer.id, nothing_arrived)
+    receive_transfer(business.db, at_destination, transfer.id)
+    assert transfer.status == TransferStatus.RECEIVED
+
+
+def test_a_stock_count_belongs_to_its_branch(business):
+    """Counting, and posting the count, changes one branch's stock (PRD 4)."""
+    from app.services.inventory import post_count, record_count_line, start_count
+
+    product = business.add_product("Thing", opening_stock="10")
+    piassa, _ = business.add_branch("Piassa")
+    _, outsider = business.add_user(RoleName.MANAGER, branches=[piassa])
+    _, insider = business.add_user(RoleName.MANAGER, branches=[business.branch])
+
+    count = start_count(business.db, business.ctx, location_id=business.location.id)
+    counted = {"variant_id": product.default_variant.id, "counted_quantity": Decimal("0")}
+
+    with pytest.raises(PermissionDenied, match="access to this branch"):
+        record_count_line(business.db, outsider, count.id, **counted)
+    with pytest.raises(PermissionDenied, match="access to this branch"):
+        post_count(business.db, outsider, count.id)
+
+    record_count_line(business.db, insider, count.id, **counted)
+    post_count(business.db, insider, count.id)
+
+
+def test_a_stock_count_cannot_be_read_from_another_branch(client, business):
+    from app.services.inventory import start_count
+
+    piassa, _ = business.add_branch("Piassa")
+    outsider, _ = business.add_user(RoleName.MANAGER, branches=[piassa])
+    count = start_count(business.db, business.ctx, location_id=business.location.id)
+    business.db.commit()
+
+    refused = client.get(f"/api/v1/stock/counts/{count.id}", headers=business.headers(outsider))
+    assert refused.status_code == 403
+    allowed = client.get(f"/api/v1/stock/counts/{count.id}", headers=business.headers())
+    assert allowed.status_code == 200
+
+
 def test_all_branches_membership_sees_new_branches(business):
     _, ctx = business.add_user(RoleName.MANAGER, all_branches=True)
     new_branch, _ = business.add_branch("Opened later")

@@ -19,7 +19,7 @@ from datetime import date, datetime, timedelta
 from decimal import Decimal
 
 from sqlalchemy import func, or_, select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 
 from app.core.audit import AuditAction, record_audit
 from app.core.clock import local_today
@@ -46,6 +46,7 @@ from app.models.commerce import (
 )
 from app.models.contacts import Customer
 from app.models.inventory import StockBalance
+from app.models.organisation import Branch
 from app.models.platform import Tenant, TenantStatus
 from app.models.system import FileAsset, NotificationKind
 from app.services.marketplace import UNAVAILABLE_STATUSES, taking_part
@@ -60,6 +61,7 @@ from app.services.pricing import (
 from app.services.product_search import name_matches
 from app.services.storage import (
     get_storage,
+    picture_or_pdf_type,
     public_file_url,
     safe_filename,
     validate_upload,
@@ -199,7 +201,13 @@ def list_public_products(
             func.lower(Category.name) == category.strip().lower()
         )
 
-    products = list(db.execute(stmt.order_by(Product.name)).scalars())
+    products = list(
+        db.execute(
+            # Every product shows its category's name: read them together,
+            # not one by one as each product is written out.
+            stmt.order_by(Product.name).options(selectinload(Product.category))
+        ).scalars()
+    )
     stock = _stock_by_variant(db, store.tenant_id, products)
 
     results: list[PublicProduct] = []
@@ -439,6 +447,25 @@ class BasketItem:
     quantity: Decimal
 
 
+def _own(
+    db: Session, ctx: AuthContext, model, object_id: uuid.UUID | None, label: str
+) -> uuid.UUID | None:
+    """``object_id`` once it is known to be this business's own; None if none was given."""
+    if object_id is None:
+        return None
+    return get_tenant_object(db, model, object_id, ctx.tenant_id, label=label).id
+
+
+def _own_branch(
+    db: Session, ctx: AuthContext, branch_id: uuid.UUID | None
+) -> uuid.UUID | None:
+    """A branch of this business that the person writing the proforma works in."""
+    branch_id = _own(db, ctx, Branch, branch_id, "Branch")
+    if branch_id is not None:
+        ctx.require_branch(branch_id)
+    return branch_id
+
+
 def create_quotation(db: Session, ctx: AuthContext, data: QuotationInput) -> Quotation:
     """Build a numbered proforma.  Not a sale and not a stock deduction (PRD 14)."""
     ctx.require(Permission.QUOTATION_MANAGE)
@@ -454,13 +481,20 @@ def create_quotation(db: Session, ctx: AuthContext, data: QuotationInput) -> Quo
     if valid_until < today:
         raise ValidationError("The validity date is in the past")
 
+    # Checked before anything is kept: an id from the request is only an id.
+    # Unchecked, a proforma could point at another business's customer or
+    # branch, and later be turned into a sale against them.
+    branch_id = _own_branch(db, ctx, data.branch_id)
+    customer_id = _own(db, ctx, Customer, data.customer_id, "Customer")
+    enquiry_id = _own(db, ctx, CustomerEnquiry, data.enquiry_id, "Enquiry")
+
     quotation = Quotation(
         tenant_id=ctx.tenant_id,
         number=next_number(db, Quotation, ctx.tenant_id, "quotation"),
         status=QuotationStatus.DRAFT,
-        branch_id=data.branch_id,
-        customer_id=data.customer_id,
-        enquiry_id=data.enquiry_id,
+        branch_id=branch_id,
+        customer_id=customer_id,
+        enquiry_id=enquiry_id,
         customer_name=data.customer_name.strip(),
         customer_phone=data.customer_phone,
         customer_email=data.customer_email,
@@ -858,6 +892,8 @@ def update_quotation(
             raise ValidationError(f"'{key}' cannot be changed here")
         if key == "customer_name" and not (value or "").strip():
             raise ValidationError("Who is this proforma for?")
+        if key == "branch_id":
+            value = _own_branch(db, ctx, value)
         setattr(quotation, key, value)
 
     today = local_today(ctx.tenant.timezone)
@@ -1611,12 +1647,19 @@ def attach_payment_slip(db: Session, token: str, slip: PaymentSlipInput) -> Paym
         content=slip.content,
         allowed_types=ALLOWED_SLIP_TYPES,
     )
+    # Anybody with the link sends this.  What it is comes from its bytes, not
+    # from the label they put on it, and that is the type staff are shown.
+    actual_type = picture_or_pdf_type(slip.content)
+    if actual_type is None:
+        raise ValidationError(
+            "That file is not a picture or a PDF. Send a photo of the slip, or a PDF."
+        )
     storage = get_storage()
     key = storage.save(quotation.tenant_id, slip.filename, slip.content)
     asset = FileAsset(
         tenant_id=quotation.tenant_id,
         filename=safe_filename(slip.filename),
-        content_type=slip.content_type,
+        content_type=actual_type,
         size_bytes=len(slip.content),
         storage_key=key,
         checksum_sha256=checksum,

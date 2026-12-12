@@ -52,7 +52,7 @@ from app.services.commerce import (
     store_for_tenant,
     submit_enquiry,
 )
-from app.services.storage import get_storage
+from app.services.storage import get_storage, read_upload
 
 router = APIRouter(prefix="/public", tags=["public storefront"])
 
@@ -399,6 +399,9 @@ def public_file(asset_id: uuid.UUID, db: DbSession) -> Response:
             # Every upload gets a new id, so a file never changes behind its URL.
             "Cache-Control": "public, max-age=31536000, immutable",
             "Content-Disposition": f'inline; filename="{asset.filename}"',
+            # The type above is the one read from the file.  A browser must
+            # not guess another from the bytes.
+            "X-Content-Type-Options": "nosniff",
         },
     )
 
@@ -431,7 +434,7 @@ async def send_payment_slip(
     confirms, and the money reaches their books through the ordinary payment
     flow on the sale.
     """
-    content = await file.read()
+    content = await read_upload(file)
     slip = attach_payment_slip(
         db,
         token,

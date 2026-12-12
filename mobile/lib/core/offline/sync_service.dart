@@ -76,7 +76,10 @@ class SyncResult {
 ///   The entry is marked *rejected* and surfaced to a person. It is never
 ///   silently dropped, and the app never invents a correction on its own: what
 ///   to do about a sale that cannot be posted is a business decision.
-/// * **Could not reach the server** — the entry stays pending and is retried.
+/// * **Could not reach the server**, or the server was busy, restarting or
+///   broke (5xx, 429) — the entry stays pending and is retried.  Only a
+///   server that breaks on the same entry several times running hands it to
+///   a person.
 ///
 /// Sales replay strictly in the order they were captured, so the stock the
 /// server sees is drawn down in the same order the shop actually sold.
@@ -96,8 +99,15 @@ class SyncService extends ChangeNotifier {
   StreamSubscription<List<ConnectivityResult>>? _subscription;
   Timer? _retryTimer;
 
+  /// A server that breaks on the same entry this many times running is not
+  /// having a bad moment; the entry goes to a person, and the queue moves on.
+  static const _serverErrorsBeforeAPersonLooks = 5;
+
   bool _online = true;
   bool _syncing = false;
+
+  /// The entries on their way to the server right now.
+  final Set<String> _sending = {};
   int _pendingCount = 0;
   int _rejectedCount = 0;
 
@@ -171,21 +181,29 @@ class SyncService extends ChangeNotifier {
   }
 
   /// Drain the outbox, oldest first.
-  Future<SyncResult> sync() async {
-    if (_syncing) return const SyncResult();
-    final queued = await _outbox.pending();
-    if (queued.isEmpty) {
-      await _outbox.pruneSynced();
-      await refreshCounts();
-      return const SyncResult();
-    }
+  ///
+  /// There is one drain at a time.  The timer, a connection coming back and
+  /// the "try now" button can all ask in the same instant; whoever asks
+  /// while one is running is handed that one, and gets its result, rather
+  /// than starting a second that would send every sale again.
+  Future<SyncResult> sync() =>
+      _drain ??= _drainOnce().whenComplete(() => _drain = null);
 
+  Future<SyncResult>? _drain;
+
+  Future<SyncResult> _drainOnce() async {
     _syncing = true;
-    notifyListeners();
 
     var synced = 0;
     var rejected = 0;
     try {
+      final queued = await _outbox.pending();
+      if (queued.isEmpty) {
+        await _outbox.pruneSynced();
+        return const SyncResult();
+      }
+      notifyListeners();
+
       // Oldest first: replay in the order the shop actually did the work.
       queued.sort((a, b) => a.createdAt.compareTo(b.createdAt));
       for (final entry in queued) {
@@ -214,11 +232,35 @@ class SyncService extends ChangeNotifier {
   }
 
   /// Send one entry and record what the server said.
+  ///
+  /// One entry is never on its way twice.  The till sends a sale as soon as
+  /// it is made, and a drain that starts before the answer is back finds
+  /// that sale still "pending".  Sending it again got the second request an
+  /// error from the server, which then marked a sale that had been saved as
+  /// one that could not be.  The drain leaves it alone instead, and stops
+  /// there, so nothing behind it jumps the queue.
   Future<Map<String, dynamic>?> _attempt(OutboxEntry entry) async {
+    if (!_sending.add(entry.id)) return null;
+    try {
+      return await _send(entry);
+    } finally {
+      _sending.remove(entry.id);
+    }
+  }
+
+  Future<Map<String, dynamic>?> _send(OutboxEntry entry) async {
     entry.attempts++;
     entry.lastTriedAt = DateTime.now();
     try {
       final dynamic response = await _api.post(entry.path, body: entry.body);
+      if (!_isTheServersYes(entry, response)) {
+        // An answer, but not one the server gives when it has saved this.
+        // Keep the work and try again later, as with no connection at all:
+        // marking it sent would delete it from this phone unsaved.
+        entry.lastError = null;
+        await _outbox.update(entry);
+        return null;
+      }
       entry.status = OutboxStatus.synced;
       entry.lastError = null;
       entry.serverReference = _referenceFrom(response);
@@ -235,7 +277,7 @@ class SyncService extends ChangeNotifier {
       }
       if (error.isAuthError) {
         // The session expired. Keep the work; it replays after signing in.
-        entry.lastError = 'Sign in again to finish syncing this.';
+        entry.lastError = tr('Sign in again to finish sending this.');
         await _outbox.update(entry);
         return null;
       }
@@ -247,12 +289,34 @@ class SyncService extends ChangeNotifier {
         await _outbox.update(entry);
         return null;
       }
-      // The server refused it on its merits. A person decides what happens next.
+      if (error.isTemporary ||
+          (error.isServerError && ++entry.serverErrors < _serverErrorsBeforeAPersonLooks)) {
+        // The server is busy, restarting, or broke this once.  That says
+        // nothing about the work, and the same key makes sending it again
+        // safe, so it keeps its place in the queue.  Calling this a refusal
+        // would turn one bad minute into every waiting sale marked "could
+        // not be saved", each needing somebody to send it again by hand.
+        entry.lastError = tr('Suqe could not take this just now. It will be sent again.');
+        await _outbox.update(entry);
+        return null;
+      }
+      // The server refused it on its merits, or broke on it every time.
+      // A person decides what happens next.
       entry.status = OutboxStatus.rejected;
-      entry.lastError = error.message;
+      entry.lastError = error.isServerError
+          ? tr('Suqe could not save this, even after several tries.')
+          : error.message;
       await _outbox.update(entry);
       return null;
     }
+  }
+
+  /// Whether [response] is what the server sends back when it has saved
+  /// [entry]: the saved record, and for a sale the sale itself.
+  bool _isTheServersYes(OutboxEntry entry, dynamic response) {
+    if (response is! Map<String, dynamic>) return false;
+    if (entry.path == '/sales') return response['sale'] is Map;
+    return true;
   }
 
   String? _referenceFrom(dynamic response) {

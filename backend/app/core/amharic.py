@@ -97,6 +97,9 @@ MESSAGES: dict[str, str] = {
     "This phone number already has a password. Type that password to join.": (
         "ይህ ስልክ ቁጥር የይለፍ ቃል አለው። ለመቀላቀል ያንን የይለፍ ቃል ይጻፉ።"
     ),
+    "This account already has a password. Type that password to join.": (
+        "ይህ መለያ የይለፍ ቃል አለው። ለመቀላቀል ያንን የይለፍ ቃል ይጻፉ።"
+    ),
     "Too many attempts. Please wait {minute} and try again.": "ብዙ ጊዜ ተሞክሯል። {minute} ቆይተው እንደገና ይሞክሩ።",
     # ------------------------------------------------------------------ #
     # The team
@@ -195,6 +198,9 @@ MESSAGES: dict[str, str] = {
     "That file is not a picture. Use a PNG, JPEG or WebP picture.": (
         "ይህ ፋይል ስዕል አይደለም። PNG፣ JPEG ወይም WebP ስዕል ይጠቀሙ።"
     ),
+    "That file is not a picture or a PDF. Send a photo of the slip, or a PDF.": (
+        "ይህ ፋይል ስዕል ወይም PDF አይደለም። የደረሰኙን ፎቶ ወይም PDF ይላኩ።"
+    ),
     "Discount cannot be negative": "ቅናሽ ከዜሮ በታች ሊሆን አይችልም።",
     "Discounts cannot be negative": "ቅናሽ ከዜሮ በታች ሊሆን አይችልም።",
     "Discount cannot exceed the line total": "ቅናሹ ከዕቃው ዋጋ መብለጥ አይችልም።",
@@ -271,6 +277,10 @@ MESSAGES: dict[str, str] = {
     "A payment cannot be dated in the future": "ክፍያ ወደፊት ባለ ቀን ሊመዘገብ አይችልም።",
     "A reason is required to reverse a payment": "ክፍያን ለመቀልበስ ምክንያት ያስፈልጋል።",
     "This payment has already been reversed": "ይህ ክፍያ ቀድሞ ተቀልብሷል።",
+    "This was recorded by a return of goods. It cannot be undone.": (
+        "ይህ የተመዘገበው ዕቃ ሲመለስ ነው። መቀልበስ አይቻልም።"
+    ),
+    "Only a payment on a debt can be undone here.": "እዚህ መቀልበስ የሚቻለው የዱቤ ክፍያ ብቻ ነው።",
     "Payment not found": "ክፍያው አልተገኘም።",
     "A reason is required to cancel a credit transaction": "የዱቤ ሂሳብ ለመሰረዝ ምክንያት ያስፈልጋል።",
     "This transaction has been cancelled": "ይህ ሂሳብ ተሰርዟል።",

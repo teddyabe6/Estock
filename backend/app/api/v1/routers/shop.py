@@ -464,7 +464,10 @@ def payment_slip_file(slip_id: uuid.UUID, ctx: Ctx, db: DbSession) -> Response:
     return Response(
         content=storage.load(asset.storage_key),
         media_type=asset.content_type,
-        headers={"Content-Disposition": f'inline; filename="{asset.filename}"'},
+        headers={
+            "Content-Disposition": f'inline; filename="{asset.filename}"',
+            "X-Content-Type-Options": "nosniff",
+        },
     )
 
 

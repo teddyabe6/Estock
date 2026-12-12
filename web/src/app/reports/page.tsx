@@ -101,6 +101,13 @@ function PeriodLine({ period, currency, extra }: { period: { start: string; end:
   );
 }
 
+/** Profit is worked out after returns, so a report that has some says so. */
+function cameBack(value: string | undefined, currency: string): string | undefined {
+  return Number(value ?? 0) > 0
+    ? tr("{amount} of it came back", { amount: money(value, currency) })
+    : undefined;
+}
+
 function Sales({ period }: { period: ReportPeriod }) {
   const { session } = useSession();
   const { data: report, error, setError } = useReport<SalesReport>(() => api.salesReport(period), [period]);
@@ -114,7 +121,11 @@ function Sales({ period }: { period: ReportPeriod }) {
       {report && (
         <>
           <div className="grid">
-            <Stat label={tr("Net sales")} value={money(report.summary.net_sales, currency)} />
+            <Stat
+              label={tr("Net sales")}
+              value={money(report.summary.net_sales, currency)}
+              note={cameBack(report.summary.returns_value, currency)}
+            />
             <Stat label={tr("Orders")} value={report.summary.sale_count} />
             <Stat label={tr("Items sold")} value={quantity(report.summary.items_sold)} />
             <Stat label={tr("Discounts")} value={money(report.summary.discounts, currency)} />
@@ -303,7 +314,12 @@ function Branches({ period }: { period: ReportPeriod }) {
                   <tr key={row.branch_id}>
                     <td>{row.branch_name}</td>
                     <td className="num">{row.sale_count}</td>
-                    <td className="num">{money(row.total_sales, currency)}</td>
+                    <td className="num">
+                      {money(row.total_sales, currency)}
+                      {cameBack(row.returns_value, currency) && (
+                        <div className="muted">{cameBack(row.returns_value, currency)}</div>
+                      )}
+                    </td>
                     {row.gross_profit !== undefined && <td className="num">{money(row.gross_profit, currency)}</td>}
                   </tr>
                 ))}

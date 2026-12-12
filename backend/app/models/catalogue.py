@@ -9,7 +9,7 @@ handle, while the API still lets a user create a product from a name alone
 from __future__ import annotations
 
 import uuid
-from decimal import Decimal
+from decimal import ROUND_HALF_UP, Decimal
 from enum import StrEnum
 
 from sqlalchemy import Boolean, ForeignKey, Index, Integer, String, Text, UniqueConstraint, false
@@ -240,7 +240,10 @@ class ProductPack(UUIDPrimaryKey, Timestamped, TenantScoped, Base):
             return Decimal(self.selling_price)
         if self.variant is None or self.variant.selling_price is None:
             return None
-        return (Decimal(self.variant.selling_price) * Decimal(self.units)).quantize(Decimal("0.01"))
+        # Half a santim goes up, as it does on a sale line.
+        return (Decimal(self.variant.selling_price) * Decimal(self.units)).quantize(
+            Decimal("0.01"), rounding=ROUND_HALF_UP
+        )
 
 
 class PricingRule(UUIDPrimaryKey, Timestamped, TenantScoped, Base):

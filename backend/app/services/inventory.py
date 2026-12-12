@@ -11,7 +11,7 @@ import uuid
 from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import datetime
-from decimal import Decimal
+from decimal import ROUND_HALF_UP, Decimal
 
 from sqlalchemy import and_, func, or_, select
 from sqlalchemy.orm import Session, joinedload
@@ -325,7 +325,10 @@ def update_average_cost(
         return
     total_value = (Decimal(previous_cost) * on_hand_before) + (unit_cost * received_quantity)
     total_quantity = on_hand_before + received_quantity
-    variant.average_cost = (total_value / total_quantity).quantize(Decimal("0.01"))
+    # Half a santim goes up, as it does everywhere else money is rounded.
+    variant.average_cost = (total_value / total_quantity).quantize(
+        Decimal("0.01"), rounding=ROUND_HALF_UP
+    )
 
 
 def adjust_stock(
@@ -907,6 +910,9 @@ def dispatch_transfer(db: Session, ctx: AuthContext, transfer_id: uuid.UUID) -> 
         variant_ids=[line.variant_id for line in transfer.lines],
         location_ids=[transfer.from_location_id],
     )
+    # Sending takes stock off the source branch's shelf, so it is for somebody
+    # who works there — not for anybody in the business who may move stock.
+    ctx.require_branch(refs.location(transfer.from_location_id).branch_id)
     for line in transfer.lines:
         post_movement(
             db,
@@ -968,6 +974,10 @@ def receive_transfer(
         variant_ids=[line.variant_id for line in transfer.lines],
         location_ids=[transfer.to_location_id],
     )
+    # Saying what arrived, and how much of it is missing, is for the branch it
+    # arrived at.  Anybody else could write a whole delivery off as a loss on
+    # a shelf they have never seen.
+    ctx.require_branch(refs.location(transfer.to_location_id).branch_id)
     for line in transfer.lines:
         quantity_received = Decimal(received.get(line.id, line.quantity_sent))
         if quantity_received < 0:
@@ -1078,9 +1088,17 @@ def record_count_line(
     reason: str | None = None,
     note: str | None = None,
 ) -> StockCountLine:
-    """Record a counted quantity, snapshotting what the system expected."""
+    """Record a counted quantity, snapshotting what the system expected.
+
+    The two are a pair: what was on the shelf and what the books said at
+    that same moment.  Counting a product again replaces both, because the
+    books may have moved since the first count — three sold in between — and
+    a new count set against the old books would post a difference nobody
+    found.
+    """
     ctx.require(Permission.STOCK_COUNT)
     count = get_tenant_object(db, StockCount, count_id, ctx.tenant_id, label="Stock count")
+    ctx.require_branch(count.branch_id)
     if count.status != StockCountStatus.IN_PROGRESS:
         raise ConflictError("This count is no longer open")
 
@@ -1098,6 +1116,7 @@ def record_count_line(
         # Append through the relationship so ``count.lines`` stays current for
         # the caller that posts the count next.
         count.lines.append(line)
+    line.expected_quantity = expected
     line.counted_quantity = Decimal(counted_quantity)
     line.reason = reason
     line.note = note
@@ -1111,6 +1130,9 @@ def post_count(db: Session, ctx: AuthContext, count_id: uuid.UUID) -> StockCount
     """Turn counted variances into adjustment movements (PRD 9, A5)."""
     ctx.require(Permission.STOCK_COUNT, Permission.STOCK_ADJUST)
     count = get_tenant_object(db, StockCount, count_id, ctx.tenant_id, label="Stock count")
+    # A count ends in adjustments to its branch's stock, like any other
+    # adjustment there.
+    ctx.require_branch(count.branch_id)
     if count.status != StockCountStatus.IN_PROGRESS:
         raise ConflictError("This count has already been posted")
 
@@ -1683,14 +1705,16 @@ def stock_overview(
     # category's products arrive together, whichever page they land on.
     alphabetical = (Product.name, ProductVariant.sort_order, ProductVariant.id)
     leading = {
-        "product": Product.name,
+        "product": [Product.name],
         # Uncategorised last: it is not a heading anybody wants at the top.
-        "category": func.coalesce(Category.name, "\uffff"),
-        "total": func.coalesce(held.c.held, 0),
-    }.get(sort, Product.name)
-    order = leading.desc() if direction == "desc" else leading.asc()
+        # Sorted on by itself, so it does not depend on where the database's
+        # language rules would put a stand-in name.
+        "category": [Category.name.is_(None), Category.name],
+        "total": [func.coalesce(held.c.held, 0)],
+    }.get(sort, [Product.name])
+    order = [key.desc() if direction == "desc" else key.asc() for key in leading]
     page = db.execute(
-        matching.order_by(order, *alphabetical).limit(limit).offset(offset)
+        matching.order_by(*order, *alphabetical).limit(limit).offset(offset)
     ).all()
 
     cells: dict[tuple[uuid.UUID, uuid.UUID], Decimal] = {}

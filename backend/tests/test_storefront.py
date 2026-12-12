@@ -573,6 +573,36 @@ def test_only_images_are_accepted_as_product_photos(client, business):
     assert "not accepted" in response.json()["message"]
 
 
+def test_a_file_that_only_says_it_is_a_picture_is_refused(client, business):
+    """The label on an upload is the sender's word.  The bytes are the file."""
+    product = business.add_product("Coffee", selling_price="850", opening_stock="5")
+    response = client.post(
+        f"/api/v1/products/{product.id}/image",
+        files={"file": ("page.png", io.BytesIO(b"<html><script>alert(1)</script>"), "image/png")},
+        headers=business.headers(),
+    )
+    assert response.status_code == 422
+    assert "not a picture" in response.json()["message"]
+    business.db.refresh(product)
+    assert product.image_asset_id is None
+
+
+def test_a_photo_is_served_as_what_it_is_not_what_the_sender_said(client, business):
+    product = business.add_product("Coffee", selling_price="850", opening_stock="5")
+    uploaded = client.post(
+        f"/api/v1/products/{product.id}/image",
+        # A PNG sent with the wrong label, as some phones do.
+        files={"file": ("coffee.jpg", io.BytesIO(PNG), "image/jpeg")},
+        headers=business.headers(),
+    )
+    assert uploaded.status_code == 200, uploaded.text
+    path = uploaded.json()["image_url"].split("/api/v1", 1)[1]
+    served = client.get(f"/api/v1{path}")
+    assert served.headers["content-type"] == "image/png"
+    # A browser must not guess a different type from the bytes.
+    assert served.headers["x-content-type-options"] == "nosniff"
+
+
 def test_private_uploads_are_never_served_publicly(client, business):
     from app.models.system import FileAsset
     from app.services.storage import get_storage
@@ -722,3 +752,46 @@ def test_the_customer_s_link_answers_in_the_language_asked_for(client, business)
     assert said["next_step"] == "ሻጩ ጥያቄዎን እያዩ ነው። ዋጋ የተሰጠበትን ፕሮፎርማ እዚህ ይልካሉ።"
     assert said["disclaimer"] == "ይህ ፕሮፎርማ ነው። ደረሰኝ አይደለም፤ ምንም ክፍያም አልተመዘገበበትም።"
     assert said["status"] == english["status"] == "requested", "codes stay English for the page"
+
+
+@pytest.mark.parametrize("target", ["product photo", "payment slip", "import"])
+def test_an_oversized_upload_is_refused_without_reading_all_of_it(
+    client, business, monkeypatch, target
+):
+    """The size limit is checked after reading; so reading stops just past it."""
+    from starlette.datastructures import UploadFile
+
+    from app.core.config import settings
+
+    asked: list[int] = []
+    real_read = UploadFile.read
+
+    async def read(self, size: int = -1) -> bytes:
+        asked.append(size)
+        return await real_read(self, size)
+
+    monkeypatch.setattr(UploadFile, "read", read)
+    monkeypatch.setattr(settings, "max_upload_bytes", 2048)
+    too_big = PNG + b"\x00" * 10_000
+
+    if target == "product photo":
+        product = business.add_product("Coffee", selling_price="850", opening_stock="5")
+        response = client.post(
+            f"/api/v1/products/{product.id}/image",
+            files={"file": ("coffee.png", io.BytesIO(too_big), "image/png")},
+            headers=business.headers(),
+        )
+    elif target == "payment slip":
+        response = client.post(
+            "/api/v1/public/quotations/no-such-link/payment-slip",
+            files={"file": ("slip.png", io.BytesIO(too_big), "image/png")},
+        )
+    else:
+        response = client.post(
+            "/api/v1/imports",
+            files={"file": ("products.csv", io.BytesIO(too_big), "text/csv")},
+            headers=business.headers(),
+        )
+
+    assert response.status_code in (404, 422), response.text
+    assert asked == [2049], f"the {target} was read with size {asked}, not up to the limit"

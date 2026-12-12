@@ -270,20 +270,46 @@ def list_team(ctx: Ctx, db: DbSession) -> list[MembershipOut]:
     memberships = db.execute(
         tenant_query(TenantMembership, ctx.tenant_id)
     ).scalars().all()
+    # The link and the code let their holder join as that person, so they
+    # are for the people who manage the team, not for everybody who may
+    # see who is on it.
     managing = ctx.has(Permission.USER_MANAGE)
     return [_membership_out(m, show_code=managing) for m in memberships]
+
+
+def _person(m: TenantMembership) -> UserOut:
+    """Who a team row is about.
+
+    Until an invitation is accepted the row shows what the inviter typed.
+    An invitation is matched to an account by email or phone number, and
+    that account may be somebody else's: its name, email and number are not
+    the inviter's to look up.
+    """
+    if m.invited_at is None or m.accepted_at is not None:
+        return UserOut.model_validate(m.user)
+    if m.invited_name is None and m.user.password_hash is None:
+        # An invitation from before the typed details were kept, to an
+        # account nobody has claimed: it holds only what inviters typed.
+        return UserOut.model_validate(m.user)
+    return UserOut(
+        id=m.user_id,
+        full_name=m.invited_name or "",
+        email=m.invited_email,
+        phone=m.invited_phone,
+        locale=m.user.locale,
+    )
 
 
 def _membership_out(m: TenantMembership, *, show_code: bool = True) -> MembershipOut:
     code = live_access_code(m) if show_code else None
     return MembershipOut(
         id=m.id,
-        user=UserOut.model_validate(m.user),
+        user=_person(m),
         role_name=m.role.name,
         status=str(m.status),
         has_all_branches=m.has_all_branches,
         branch_ids=sorted(m.branch_ids()),
-        invitation_url=invitation_link(m),
+        invitation_url=invitation_link(m) if show_code else None,
         access_code=code,
         access_code_purpose=m.access_code_purpose if code else None,
         access_code_expires_at=m.access_code_expires_at if code else None,
@@ -374,7 +400,14 @@ def update_membership(
             summary=f"Disabled {membership.user.email or membership.user.phone or membership.user.full_name}",
         )
     elif payload.status == "active":
-        membership.status = MembershipStatus.ACTIVE
+        # Turning access on is not joining.  An invitation nobody has
+        # accepted goes back to waiting for that person, who still has to
+        # use the link or the code: otherwise whoever holds the account it
+        # points at would walk in without ever being handed either.
+        never_joined = membership.invited_at is not None and membership.accepted_at is None
+        membership.status = (
+            MembershipStatus.INVITED if never_joined else MembershipStatus.ACTIVE
+        )
 
     db.flush()
     return _membership_out(membership)

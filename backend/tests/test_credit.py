@@ -186,6 +186,35 @@ def test_reversing_a_payment_restores_the_balance_and_keeps_the_row(business, cr
     assert transaction.status != CreditStatus.PAID
 
 
+def test_money_taken_for_a_sale_that_left_no_debt_cannot_be_undone_here(business):
+    """Undoing it would leave a sale unpaid with no debt to chase."""
+    product = business.add_product("Teff", selling_price="100", opening_stock="10")
+    sale = business.sell(product, quantity="5").sale
+    payment = sale.payments[0]
+
+    with pytest.raises(ConflictError) as refused:
+        reverse_payment(business.db, business.ctx, payment.id, reason="Hide the cash")
+
+    assert refused.value.code == "not_a_debt_payment"
+    assert payment.is_reversed is False
+    assert sale.amount_paid == Decimal("500.00")
+
+
+def test_money_taken_at_the_till_for_a_credit_sale_can_still_be_undone(business):
+    """It is on the debt, so undoing it puts the amount back on the debt."""
+    product = business.add_product("Teff", selling_price="100", opening_stock="10")
+    customer = business.add_customer("Abebe")
+    result = business.sell(product, quantity="5", paid="200", customer_id=customer.id)
+    payment = result.sale.payments[0]
+    assert result.credit_transaction.balance == Decimal("300.00")
+
+    reverse_payment(business.db, business.ctx, payment.id, reason="Fake note")
+    business.db.refresh(result.credit_transaction)
+
+    assert result.credit_transaction.balance == Decimal("500.00")
+    assert result.sale.balance_due == Decimal("500.00")
+
+
 def test_a_payment_cannot_be_reversed_twice(business, credit_sale):
     payment = record_payment(
         business.db,
@@ -450,6 +479,136 @@ def test_settling_a_balance_cancels_its_pending_reminders(business, credit_sale)
     assert all(r.status != ReminderStatus.SCHEDULED for r in transaction.reminders)
 
 
+def _scheduled(transaction) -> set[tuple]:
+    return {
+        (r.kind, r.channel, r.scheduled_for)
+        for r in transaction.reminders
+        if r.status == ReminderStatus.SCHEDULED
+    }
+
+
+def test_undoing_the_payment_that_settled_a_balance_brings_its_reminders_back(
+    business, today
+):
+    """A cheque that bounces leaves a debt nobody is reminded of otherwise.
+
+    Paying in full cancels the reminders.  Undoing that payment makes the
+    debt whole again, and the reminders for its due date with it.
+    """
+    customer = business.add_customer("Bounced cheque")
+    transaction = create_credit_transaction(
+        business.db,
+        business.ctx,
+        kind=CreditKind.RECEIVABLE,
+        amount=Decimal("500.00"),
+        branch_id=business.branch.id,
+        customer_id=customer.id,
+        due_date=today + timedelta(days=10),
+    )
+    planned = _scheduled(transaction)
+    assert len(planned) == 6
+
+    payment = record_payment(
+        business.db,
+        business.ctx,
+        transaction.id,
+        amount=Decimal("500.00"),
+        method=PaymentMethod.CHEQUE,
+    )
+    business.db.refresh(transaction)
+    assert _scheduled(transaction) == set()
+
+    reverse_payment(business.db, business.ctx, payment.id, reason="Cheque bounced")
+    business.db.refresh(transaction)
+    assert transaction.balance == Decimal("500.00")
+    assert _scheduled(transaction) == planned
+
+
+def test_moving_a_due_date_away_and_back_keeps_its_reminders(business, today):
+    customer = business.add_customer("Changed my mind")
+    first = today + timedelta(days=10)
+    transaction = create_credit_transaction(
+        business.db,
+        business.ctx,
+        kind=CreditKind.RECEIVABLE,
+        amount=Decimal("500.00"),
+        branch_id=business.branch.id,
+        customer_id=customer.id,
+        due_date=first,
+    )
+    planned = _scheduled(transaction)
+
+    change_due_date(
+        business.db, business.ctx, transaction.id, due_date=today + timedelta(days=20)
+    )
+    change_due_date(business.db, business.ctx, transaction.id, due_date=first)
+    business.db.refresh(transaction)
+
+    assert _scheduled(transaction) == planned
+
+
+def test_the_due_date_of_an_old_debt_can_be_corrected_the_same_day(business, today):
+    """An overdue notice for a day already gone is given today.
+
+    Correcting the date to another day already gone asks for that same notice
+    again; it must be the one notice, switched back on, and not a second one
+    the database refuses.
+    """
+    customer = business.add_customer("Old debt")
+    transaction = create_credit_transaction(
+        business.db,
+        business.ctx,
+        kind=CreditKind.RECEIVABLE,
+        amount=Decimal("500.00"),
+        branch_id=business.branch.id,
+        customer_id=customer.id,
+        due_date=today - timedelta(days=30),
+    )
+    assert {(kind, day) for kind, _, day in _scheduled(transaction)} == {
+        (ReminderKind.OVERDUE, today)
+    }
+
+    change_due_date(
+        business.db, business.ctx, transaction.id, due_date=today - timedelta(days=20)
+    )
+    business.db.refresh(transaction)
+
+    assert {(kind, day) for kind, _, day in _scheduled(transaction)} == {
+        (ReminderKind.OVERDUE, today)
+    }
+    assert len(transaction.reminders) == 2
+
+
+def test_an_overdue_notice_already_given_is_not_given_again(business, today):
+    """Undoing a payment on a debt long overdue does not repeat its notice."""
+    from app.services.notifications import run_due_reminders
+
+    customer = business.add_customer("Late payer")
+    transaction = create_credit_transaction(
+        business.db,
+        business.ctx,
+        kind=CreditKind.RECEIVABLE,
+        amount=Decimal("500.00"),
+        branch_id=business.branch.id,
+        customer_id=customer.id,
+        due_date=today - timedelta(days=30),
+    )
+    assert run_due_reminders(business.db, on=today).delivered == 2
+
+    payment = record_payment(
+        business.db,
+        business.ctx,
+        transaction.id,
+        amount=Decimal("100.00"),
+        method=PaymentMethod.CASH,
+    )
+    reverse_payment(business.db, business.ctx, payment.id, reason="Typed twice")
+    business.db.refresh(transaction)
+
+    assert _scheduled(transaction) == set()
+    assert len(transaction.reminders) == 2
+
+
 def test_reminder_delivery_notifies_authorised_staff_only(business, credit_sale, today):
     """Reminders are internal; nothing is sent to the customer (PRD 11.4)."""
     from app.models.system import Notification, NotificationKind
@@ -475,6 +634,73 @@ def test_reminder_delivery_notifies_authorised_staff_only(business, credit_sale,
     assert business.owner.id in recipients
     assert stock_user.id not in recipients
     assert all("no message has been sent" in (n.body or "") for n in notifications)
+
+
+def _told_about_debts(business) -> set:
+    from app.models.system import Notification, NotificationKind
+
+    return {
+        n.user_id
+        for n in business.db.query(Notification).filter(
+            Notification.kind == NotificationKind.CREDIT_REMINDER
+        )
+    }
+
+
+def test_a_reminder_goes_only_to_people_who_work_in_the_debts_branch(
+    business, credit_sale, today
+):
+    """Somebody who cannot open a debt is not told who owes how much on it."""
+    from app.services.notifications import run_due_reminders
+
+    transaction = credit_sale.credit_transaction
+    for reminder in transaction.reminders:
+        reminder.scheduled_for = today
+    other_branch, _ = business.add_branch("Bole")
+    here, _ = business.add_user(RoleName.SALESPERSON)
+    elsewhere, elsewhere_ctx = business.add_user(RoleName.SALESPERSON, branches=[other_branch])
+    everywhere, _ = business.add_user(RoleName.MANAGER, all_branches=True)
+    business.db.flush()
+    assert Permission.CREDIT_VIEW in elsewhere_ctx.permissions
+    assert not elsewhere_ctx.can_access_branch(transaction.branch_id)
+
+    assert run_due_reminders(business.db, on=today).delivered > 0
+
+    told = _told_about_debts(business)
+    assert {business.owner.id, here.id, everywhere.id} <= told
+    assert elsewhere.id not in told
+
+
+def test_a_reminder_about_a_supplier_goes_only_to_people_who_may_see_purchases(
+    business, today
+):
+    """What the shop owes a supplier is purchasing data: not for a salesperson."""
+    from app.services.credit import create_credit_transaction
+    from app.services.notifications import run_due_reminders
+
+    supplier = business.add_supplier("Dashen Wholesale")
+    payable = create_credit_transaction(
+        business.db,
+        business.ctx,
+        kind=CreditKind.PAYABLE,
+        amount=Decimal("12000.00"),
+        branch_id=business.branch.id,
+        supplier_id=supplier.id,
+        due_date=today,
+    )
+    for reminder in payable.reminders:
+        reminder.scheduled_for = today
+    salesperson, sales_ctx = business.add_user(RoleName.SALESPERSON)
+    manager, _ = business.add_user(RoleName.MANAGER)
+    business.db.flush()
+    assert Permission.CREDIT_VIEW in sales_ctx.permissions
+    assert Permission.PURCHASE_VIEW not in sales_ctx.permissions
+
+    assert run_due_reminders(business.db, on=today).delivered > 0
+
+    told = _told_about_debts(business)
+    assert {business.owner.id, manager.id} <= told
+    assert salesperson.id not in told
 
 
 def test_reminders_for_a_settled_balance_are_skipped(business, credit_sale, today):

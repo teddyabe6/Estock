@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import uuid
 from typing import Literal
 
 from fastapi import APIRouter, Request, status
@@ -18,10 +19,11 @@ from app.core.deps import (
     client_ip,
     login_limiter,
     phone_code_limiter,
+    signup_limiter,
 )
 from app.core.errors import AuthenticationError, ConflictError, RegistrationClosed, ValidationError
 from app.core.phone import NOT_A_MOBILE, ethiopian_mobile
-from app.core.security import create_access_token, verify_password
+from app.core.security import create_access_token, password_fingerprint, verify_password
 from app.core.tenancy import tenant_query
 from app.models.access import MembershipStatus, TenantMembership, User
 from app.models.organisation import Branch
@@ -43,6 +45,7 @@ from app.services import subscription as subscription_service
 from app.services.onboarding import (
     WrongAccessCode,
     accept_invitation,
+    invited_account_id,
     live_access_code,
     redeem_access_code,
     register_business,
@@ -59,6 +62,15 @@ from app.services.phone_codes import (
 )
 
 router = APIRouter(prefix="/auth", tags=["auth"])
+
+
+def session_token(user: User, tenant_id: uuid.UUID | None) -> str:
+    """A session for this person: good until it runs out or their password changes."""
+    return create_access_token(
+        subject=user.id,
+        tenant_id=tenant_id,
+        extra_claims={"pwd": password_fingerprint(user.password_hash)},
+    )
 
 
 def required_mobile(value: str) -> str:
@@ -159,6 +171,9 @@ def register(payload: RegisterRequest, db: DbSession, request: Request) -> Token
     """
     if not platform_settings.is_enabled(db, "registration_open"):
         raise RegistrationClosed(CLOSED_TO_NEW_SHOPS)
+    # Every try counts, so the form is no quick way to ask which emails and
+    # numbers have accounts either.
+    signup_limiter.check(client_ip(request))
     verified = False
     if platform_settings.is_enabled(db, "verify_phone_at_signup"):
         if not payload.phone:
@@ -181,7 +196,7 @@ def register(payload: RegisterRequest, db: DbSession, request: Request) -> Token
         phone_verified=verified,
     )
     db.flush()
-    token = create_access_token(subject=result.user.id, tenant_id=result.tenant.id)
+    token = session_token(result.user, result.tenant.id)
     return TokenResponse(
         access_token=token,
         expires_in_minutes=settings.access_token_ttl_minutes,
@@ -228,9 +243,7 @@ def login(payload: LoginRequest, db: DbSession, request: Request) -> TokenRespon
     ).scalars().first()
     user.last_login_at = utcnow()
 
-    token = create_access_token(
-        subject=user.id, tenant_id=membership.tenant_id if membership else None
-    )
+    token = session_token(user, membership.tenant_id if membership else None)
     return TokenResponse(
         access_token=token,
         expires_in_minutes=settings.access_token_ttl_minutes,
@@ -240,13 +253,16 @@ def login(payload: LoginRequest, db: DbSession, request: Request) -> TokenRespon
 
 
 @router.post("/accept-invitation", response_model=TokenResponse)
-def accept_invite(payload: AcceptInviteRequest, db: DbSession) -> TokenResponse:
+def accept_invite(payload: AcceptInviteRequest, db: DbSession, request: Request) -> TokenResponse:
+    # An invitation to somebody who already has an account asks for their
+    # password, so it is limited as sign-in is: per address and per account,
+    # however many invitations point at that account.
+    account = invited_account_id(db, payload.token)
+    login_limiter.check(client_ip(request), "invitation", str(account) if account else None)
     membership = accept_invitation(
         db, token=payload.token, password=payload.password, full_name=payload.full_name
     )
-    token = create_access_token(
-        subject=membership.user_id, tenant_id=membership.tenant_id
-    )
+    token = session_token(membership.user, membership.tenant_id)
     return TokenResponse(
         access_token=token,
         expires_in_minutes=settings.access_token_ttl_minutes,
@@ -271,7 +287,7 @@ def redeem_code(payload: RedeemCodeRequest, db: DbSession, request: Request) -> 
         # Keep the count of wrong tries, which the error would otherwise undo.
         db.commit()
         raise
-    token = create_access_token(subject=membership.user_id, tenant_id=membership.tenant_id)
+    token = session_token(membership.user, membership.tenant_id)
     return TokenResponse(
         access_token=token,
         expires_in_minutes=settings.access_token_ttl_minutes,
@@ -321,6 +337,7 @@ def current_session(ctx: Ctx, db: DbSession, language: Language) -> SessionOut:
         branches=[BranchOut.model_validate(b) for b in branches],
         subscription=subscription_service.describe(db, ctx.tenant).as_dict(language),
         timezone=ctx.tenant.timezone,
+        default_tax_rate=ctx.tenant.default_tax_rate,
         is_support=ctx.is_support,
     )
 

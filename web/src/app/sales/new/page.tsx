@@ -9,7 +9,7 @@ import { api, type Customer, type Pack, type Product, type Variant } from "@/lib
 import { money, quantity, unitLabel } from "@/lib/format";
 import { describeError, useSession } from "@/lib/session";
 import { english, tr, trRich } from "@/lib/i18n";
-import { isMeasured, lineTotal, packLabel, roundQuantity, weighHint } from "@/lib/units";
+import { isMeasured, lineTax, lineTotal, packLabel, roundQuantity, weighHint } from "@/lib/units";
 
 type CartLine = {
   /** The variant and the pack: a carton and a loose bar are two lines. */
@@ -26,6 +26,8 @@ type CartLine = {
   pack: Pack | null;
   /** What was last known to be on hand, in the product's own unit. */
   available: number | null;
+  /** The product's own tax, as a share; null to take the shop's. */
+  taxRate: number | null;
   /** The money typed for something weighed, while it is being typed. */
   moneyTyped?: string;
 };
@@ -123,11 +125,30 @@ function NewSale() {
     }
   }, [branches, branchId]);
 
+  // The shop's tax, for a product with no rate of its own.
+  const shopTax = Number(session?.default_tax_rate ?? 0) || 0;
+
   // Summed as the server sums it, to the cent, so the money taken here is
-  // the money the sale is recorded at.
+  // the money the sale is recorded at.  The server adds each line's tax on
+  // top of its price; a total without it would take too little, and leave
+  // the tax as a debt or the sale refused.
+  const tax = useMemo(
+    () =>
+      Math.round(
+        cart.reduce(
+          (sum, line) =>
+            sum + lineTax(lineTotal(line.quantity, line.unitPrice), line.taxRate ?? shopTax) * 100,
+          0,
+        ),
+      ) / 100,
+    [cart, shopTax],
+  );
   const total = useMemo(
-    () => Math.round(cart.reduce((sum, line) => sum + lineTotal(line.quantity, line.unitPrice) * 100, 0)) / 100,
-    [cart],
+    () =>
+      Math.round(
+        cart.reduce((sum, line) => sum + lineTotal(line.quantity, line.unitPrice) * 100, 0) + tax * 100,
+      ) / 100,
+    [cart, tax],
   );
 
   /** How many of the product's own unit the cart holds of one variant, across its lines. */
@@ -194,6 +215,10 @@ function NewSale() {
               trackStock && variant.quantity_on_hand !== null
                 ? Number(variant.quantity_on_hand)
                 : null,
+            taxRate:
+              variant.tax_rate === null || variant.tax_rate === undefined
+                ? null
+                : Number(variant.tax_rate),
           },
         ];
       });
@@ -559,6 +584,11 @@ function NewSale() {
                 <div className="stat">
                   <div className="label">{tr("Total")}</div>
                   <div className="value">{money(total, currency)}</div>
+                  {tax > 0 && (
+                    <div className="note">
+                      {tr("Tax")}: {money(tax, currency)}
+                    </div>
+                  )}
                 </div>
                 <div className={balance > 0 ? "stat is-warn" : "stat"}>
                   <div className="label">{balance > 0 ? tr("On credit") : tr("Change due")}</div>

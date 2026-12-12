@@ -25,6 +25,7 @@ export const amharic: Record<string, string> = {
   "Your name": "ስምዎ",
   "optional": "ግዴታ አይደለም",
   "Choose a password": "የይለፍ ቃል ይምረጡ",
+  "Your Suqe password": "የሱቄ የይለፍ ቃልዎ",
   "at least 8 characters": "ቢያንስ 8 ፊደላት",
   "Joining…": "በመቀላቀል ላይ…",
   "Accept invitation": "ግብዣውን ይቀበሉ",
@@ -262,6 +263,10 @@ export const amharic: Record<string, string> = {
   "Reference {digest}": "ቁጥር {digest}",
   "Try again": "እንደገና ይሞክሩ",
   "Back to the marketplace": "ወደ ገበያው ይመለሱ",
+
+  // app/not-found.tsx
+  "This page is not here": "ይህ ገጽ የለም",
+  "The link may be old, or typed wrong. Check it, or start from one of these.": "ሊንኩ የቆየ ወይም በስህተት የተጻፈ ሊሆን ይችላል። ያረጋግጡት፤ ወይም ከእነዚህ በአንዱ ይጀምሩ።",
 
   // app/global-error.tsx
   "Suqe could not start this page": "ሱቄ ይህን ገጽ መክፈት አልቻለም",
@@ -789,6 +794,7 @@ export const amharic: Record<string, string> = {
   "Roles are bundles of permissions. A salesperson sees no costs or profit; a stock user cannot sell. The server enforces this, not the screen.": "ሚና የፈቃዶች ስብስብ ነው። ሻጭ ወጪና ትርፍ አያይም። ዕቃ ጠባቂ መሸጥ አይችልም። ይህን ሱቄ ራሱ ይቆጣጠራል።",
   "Person": "ሰው",
   "Role": "ሚና",
+  "Role of {name}": "የ{name} ሚና",
   "Good until {until}": "እስከ {until} ይሰራል",
   "Reset code": "የይለፍ ቃል ኮድ",
   "Code": "ኮድ",

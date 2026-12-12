@@ -32,6 +32,7 @@ class UserSession {
     required this.branches,
     this.readOnly = false,
     this.subscriptionMessage,
+    this.defaultTaxRate,
   });
 
   final String userId;
@@ -47,6 +48,11 @@ class UserSession {
   final List<Branch> branches;
   final bool readOnly;
   final String? subscriptionMessage;
+
+  /// The tax a sale adds when a product has no rate of its own, as a share
+  /// (0.15 is 15%); null when the shop charges none.  The till needs it to
+  /// show the total the server will work out.
+  final double? defaultTaxRate;
 
   bool can(String permission) => permissions.contains(permission);
 
@@ -70,6 +76,7 @@ class UserSession {
           .toList(),
       readOnly: subscription['read_only'] as bool? ?? false,
       subscriptionMessage: subscription['message'] as String?,
+      defaultTaxRate: double.tryParse('${json['default_tax_rate']}'),
     );
   }
 
@@ -85,5 +92,6 @@ class UserSession {
           'read_only': readOnly,
           'message': subscriptionMessage,
         },
+        'default_tax_rate': defaultTaxRate,
       };
 }

@@ -834,6 +834,12 @@ const amharic = <String, String>{
       'ተመዝግቧል',
   'The server refused this.':
       'ይህ ተቀባይነት አላገኘም።',
+  'Sign in again to finish sending this.':
+      'ይህን ለመላክ እንደገና ይግቡ።',
+  'Suqe could not take this just now. It will be sent again.':
+      'ሱቄ አሁን ሊቀበለው አልቻለም። እንደገና ይላካል።',
+  'Suqe could not save this, even after several tries.':
+      'ሱቄ ከብዙ ሙከራ በኋላም ሊያስቀምጠው አልቻለም።',
   'Discard':
       'ይጣል',
   'Try again':
@@ -2228,6 +2234,8 @@ const amharic = <String, String>{
       'የዕቃው ግዢ ከተቀነሰ በኋላ',
   'Discounts given: {amount}':
       'የተሰጠ ቅናሽ፦ {amount}',
+  'Came back: {amount}':
+      'የተመለሰ፦ {amount}',
   'How they paid':
       'እንዴት እንደከፈሉ',
   'Day by day':

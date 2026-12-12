@@ -21,6 +21,7 @@ from app.services.imports import (
     template_columns,
     validate_import,
 )
+from app.services.storage import read_upload
 
 router = APIRouter(prefix="/imports", tags=["import"])
 
@@ -75,7 +76,7 @@ async def upload(
     branch_id: uuid.UUID | None = Form(None),
 ) -> dict:
     """Step 1: upload the file and get the detected headers and a suggested mapping."""
-    content = await file.read()
+    content = await read_upload(file)
     job, headers, mapping = start_import(
         db,
         ctx,

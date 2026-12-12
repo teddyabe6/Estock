@@ -24,6 +24,7 @@ from app.models.system import FileAsset
 from app.services.storage import (
     ALLOWED_IMAGE_TYPES,
     get_storage,
+    picture_type,
     public_file_url,
     safe_filename,
     validate_upload,
@@ -32,17 +33,6 @@ from app.services.storage import (
 #: Small enough to open quickly on a phone on mobile data.  Both apps shrink
 #: a picture before sending it, so a shop rarely meets this.
 MAX_LOGO_BYTES = 2 * 1024 * 1024
-
-
-def picture_type(content: bytes) -> str | None:
-    """PNG, JPEG or WebP, by the first bytes of the file; None for anything else."""
-    if content.startswith(b"\x89PNG\r\n\x1a\n"):
-        return "image/png"
-    if content.startswith(b"\xff\xd8\xff"):
-        return "image/jpeg"
-    if content[:4] == b"RIFF" and content[8:12] == b"WEBP":
-        return "image/webp"
-    return None
 
 
 def logo_url(tenant: Tenant | None) -> str | None:

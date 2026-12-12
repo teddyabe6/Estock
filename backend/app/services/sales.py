@@ -31,7 +31,7 @@ from app.core.wording import count_of, plain_quantity
 from app.models.catalogue import Product, ProductVariant
 from app.models.contacts import Customer
 from app.models.credit import CreditKind, CreditTransaction
-from app.models.inventory import MovementReason
+from app.models.inventory import MovementReason, StockMovement
 from app.models.sales import (
     Payment,
     PaymentDirection,
@@ -46,7 +46,7 @@ from app.models.sales import (
 from app.services import credit as credit_service
 from app.services.catalogue import pack_of
 from app.services.inventory import MovementRefs, StockPosting, post_movement
-from app.services.numbering import next_number
+from app.services.numbering import queue_for_number
 from app.services.pricing import (
     below_list,
     check_price_allowance,
@@ -176,6 +176,13 @@ def create_sale(db: Session, ctx: AuthContext, data: SaleInput) -> SaleResult:
     if not data.lines:
         raise ValidationError("A sale needs at least one product")
 
+    sold_at = data.sold_at or utcnow()
+    # Sales of one business are posted one at a time, and this is where they
+    # queue.  Only then is it safe to ask whether this very sale is already
+    # recorded: a phone that sends one sale twice at the same moment would
+    # find nothing both times if it asked before queueing, and the second
+    # would then fail on the unique key — an error for a sale that was saved.
+    numbers = queue_for_number(db, Sale, ctx.tenant_id, "sale", now=sold_at)
     if data.idempotency_key:
         existing = db.execute(
             tenant_query(Sale, ctx.tenant_id).where(
@@ -196,12 +203,11 @@ def create_sale(db: Session, ctx: AuthContext, data: SaleInput) -> SaleResult:
         db, Customer, data.customer_id, ctx.tenant_id, label="Customer", required=False
     )
 
-    sold_at = data.sold_at or utcnow()
     warnings: list[str] = []
 
     sale = Sale(
         tenant_id=ctx.tenant_id,
-        number=next_number(db, Sale, ctx.tenant_id, "sale", now=sold_at),
+        number=numbers.take(),
         branch_id=branch.id,
         location_id=location.id,
         customer_id=customer.id if customer else None,
@@ -493,7 +499,12 @@ def _per_piece(cost: Decimal | None, units_per_pack: Decimal | None) -> Decimal 
 def void_sale(db: Session, ctx: AuthContext, sale_id: uuid.UUID, *, reason: str) -> Sale:
     """Reverse a sale with compensating movements; nothing is deleted (PRD 1)."""
     ctx.require(Permission.SALE_VOID)
-    sale = get_tenant_object(db, Sale, sale_id, ctx.tenant_id, label="Sale")
+    # The sale is held until this is saved, and a return holds it the same
+    # way.  Otherwise a return and a void of one sale at the same moment each
+    # read it before the other was saved, and both put the goods back.
+    sale = get_tenant_object(
+        db, Sale, sale_id, ctx.tenant_id, label="Sale", for_update=True
+    )
     ctx.require_branch(sale.branch_id)
     if sale.status == SaleStatus.VOIDED:
         raise ConflictError("This sale is already voided")
@@ -516,7 +527,22 @@ def void_sale(db: Session, ctx: AuthContext, sale_id: uuid.UUID, *, reason: str)
         variant_ids=[line.variant_id for line in sale.lines],
         location_ids=[sale.location_id],
     )
+    # Put back what this sale took off the shelf, and only that.  A line for
+    # something the shop was not counting when it was sold — a delivery fee, a
+    # repair — moved no stock, so there is none of it to put back, whatever
+    # the product is set to today.
+    took_stock = set(
+        db.execute(
+            select(StockMovement.variant_id).where(
+                StockMovement.tenant_id == ctx.tenant_id,
+                StockMovement.source_type == "sale",
+                StockMovement.source_id == sale.id,
+            )
+        ).scalars()
+    )
     for index, line in enumerate(sale.lines):
+        if line.variant_id not in took_stock:
+            continue
         post_movement(
             db,
             ctx,
@@ -777,6 +803,14 @@ def create_sale_return(
             },
         )
 
+    returned_at = data.returned_at or utcnow()
+    # Returns of one business queue here, before anything is read.  What can
+    # still be returned is then counted with no other return half-written,
+    # so two tills cannot both hand back the same goods; and a return sent
+    # twice at the same moment finds itself already recorded.
+    numbers = queue_for_number(
+        db, SaleReturn, ctx.tenant_id, "sale_return", now=returned_at
+    )
     if data.idempotency_key:
         existing = db.execute(
             tenant_query(SaleReturn, ctx.tenant_id).where(
@@ -786,7 +820,10 @@ def create_sale_return(
         if existing is not None:
             return existing
 
-    sale = get_tenant_object(db, Sale, sale_id, ctx.tenant_id, label="Sale")
+    # Held until the return is saved, as a void holds it: see ``void_sale``.
+    sale = get_tenant_object(
+        db, Sale, sale_id, ctx.tenant_id, label="Sale", for_update=True
+    )
     ctx.require_branch(sale.branch_id)
     if sale.status == SaleStatus.VOIDED:
         raise ConflictError(
@@ -796,7 +833,6 @@ def create_sale_return(
 
     by_id = {line.id: line for line in sale.lines}
     already = returned_so_far(db, ctx.tenant_id, sale.id)
-    returned_at = data.returned_at or utcnow()
 
     # Counted in the product's own unit, whichever way each was asked, so a
     # carton and six loose bars of it add up.
@@ -837,7 +873,7 @@ def create_sale_return(
 
     sale_return = SaleReturn(
         tenant_id=ctx.tenant_id,
-        number=next_number(db, SaleReturn, ctx.tenant_id, "sale_return", now=returned_at),
+        number=numbers.take(),
         sale_id=sale.id,
         branch_id=sale.branch_id,
         location_id=sale.location_id,
@@ -1045,7 +1081,9 @@ def _settle(
                 reference=sale_return.number,
                 note=f"Return {sale_return.number}: {sale_return.reason}",
                 idempotency_key=(
-                    f"return-credit:{sale_return.id}" if sale_return.id else None
+                    f"{credit_service.RETURN_CREDIT_KEY}{sale_return.id}"
+                    if sale_return.id
+                    else None
                 ),
                 created_by_id=ctx.user_id,
             )
@@ -1069,7 +1107,7 @@ def _settle(
                 customer_id=sale_return.customer_id,
                 reference=sale_return.number,
                 note=f"Refund for return {sale_return.number}",
-                idempotency_key=f"return-refund:{sale_return.id}",
+                idempotency_key=f"{credit_service.RETURN_REFUND_KEY}{sale_return.id}",
                 created_by_id=ctx.user_id,
             )
         )

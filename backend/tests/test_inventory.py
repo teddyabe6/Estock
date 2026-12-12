@@ -370,6 +370,49 @@ def test_a_posted_count_cannot_be_posted_again(business):
         post_count(business.db, business.ctx, count.id)
 
 
+def test_a_sale_during_a_count_does_not_spoil_it(business):
+    """Counted 8 where the books said 10; then 3 sold; posting leaves 5."""
+    product = business.add_product("Bottles", opening_stock="10")
+    variant = product.default_variant
+    count = start_count(business.db, business.ctx, location_id=business.location.id)
+    record_count_line(
+        business.db, business.ctx, count.id, variant_id=variant.id, counted_quantity=Decimal("8")
+    )
+    business.sell(product, quantity="3")
+
+    post_count(business.db, business.ctx, count.id)
+    assert get_balance(
+        business.db, business.tenant.id, variant.id, business.location.id
+    ) == Decimal("5.000")
+
+
+def test_counting_a_product_again_compares_with_the_books_as_they_are_now(business):
+    """A second count is set against today's books, not the first count's.
+
+    Counted 8 where the books said 10.  Three sold, so the books say 7, and
+    a recount finds 5 on the shelf: two are missing, as before.  Set against
+    the first count's 10 it would post five missing and leave 2.
+    """
+    product = business.add_product("Bottles", opening_stock="10")
+    variant = product.default_variant
+    count = start_count(business.db, business.ctx, location_id=business.location.id)
+    record_count_line(
+        business.db, business.ctx, count.id, variant_id=variant.id, counted_quantity=Decimal("8")
+    )
+    business.sell(product, quantity="3")
+
+    line = record_count_line(
+        business.db, business.ctx, count.id, variant_id=variant.id, counted_quantity=Decimal("5")
+    )
+    assert line.expected_quantity == Decimal("7.000")
+    assert line.variance == Decimal("-2.000")
+
+    post_count(business.db, business.ctx, count.id)
+    assert get_balance(
+        business.db, business.tenant.id, variant.id, business.location.id
+    ) == Decimal("5.000")
+
+
 # --------------------------------------------------------------------------- #
 # Costing, alerts and reconciliation
 # --------------------------------------------------------------------------- #
@@ -382,6 +425,15 @@ def test_weighted_average_cost_after_a_receipt(business):
 
     update_average_cost(variant, Decimal("10"), Decimal("20"), Decimal("10"))
     assert variant.average_cost == Decimal("15.00")
+
+
+def test_average_cost_rounds_a_half_santim_up_like_every_other_amount(business):
+    product = business.add_product("Salt", purchase_price="10", opening_stock="1")
+    variant = product.default_variant
+
+    # One at 10.00 and one at 10.01 average 10.005.
+    update_average_cost(variant, Decimal("1"), Decimal("10.01"), Decimal("1"))
+    assert variant.average_cost == Decimal("10.01")
 
 
 def test_average_cost_compounds_across_two_lines_for_the_same_variant(business):
@@ -426,6 +478,37 @@ def test_average_cost_takes_over_when_nothing_is_on_hand(business):
     variant = product.default_variant
     update_average_cost(variant, Decimal("5"), Decimal("30"), Decimal("0"))
     assert variant.average_cost == Decimal("30")
+
+
+def test_average_cost_counts_what_the_other_branches_hold(business):
+    """One average cost for the whole business, over all of its stock.
+
+    A hundred at 10.00 in the main branch, then ten at 20.00 delivered to a
+    second branch that had none: 1,200 over 110 units is 10.91.  Averaged over
+    the receiving shelf alone it became 20.00, which doubled what the hundred
+    were said to have cost and halved the profit reported on every sale of
+    them.
+    """
+    product = business.add_product("Sugar", purchase_price="10", opening_stock="100")
+    variant = product.default_variant
+    second, second_location = business.add_branch("Second")
+
+    receive_purchase(
+        business.db,
+        business.ctx,
+        PurchaseInput(
+            lines=[
+                PurchaseLineInput(
+                    variant_id=variant.id, quantity=Decimal("10"), unit_cost=Decimal("20")
+                )
+            ],
+            branch_id=second.id,
+            location_id=second_location.id,
+        ),
+    )
+    business.db.flush()
+
+    assert variant.average_cost == Decimal("10.91")
 
 
 @pytest.mark.parametrize(

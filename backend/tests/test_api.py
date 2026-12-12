@@ -492,10 +492,8 @@ def test_an_expired_reset_token_is_refused(client, business):
     assert "no longer valid" in response.json()["message"]
 
 
-def test_accepting_an_invitation_never_replaces_an_existing_password(client, business, other_business):
-    """A person invited to a second business keeps the password they already have."""
-    from app.core.security import verify_password
-
+def _invite_the_other_owner(client, business, other_business) -> str:
+    """The owner of one business invites the owner of another, and reads the link."""
     invite = client.post(
         "/api/v1/team/invite",
         json={
@@ -507,27 +505,79 @@ def test_accepting_an_invitation_never_replaces_an_existing_password(client, bus
         headers=business.headers(),
     )
     assert invite.status_code == 201
+    return invite.json()["invitation_url"].split("token=")[1]
 
-    from app.models.access import TenantMembership
+
+def test_an_invitation_alone_does_not_open_an_account_that_has_a_password(
+    client, business, other_business
+):
+    """Anybody can invite any email, and the inviter reads the link.
+
+    So the link must not sign its holder in as the person invited: that
+    would hand the owner of one shop every other shop on the platform.
+    """
+    from app.core.security import verify_password
+    from app.models.access import MembershipStatus, TenantMembership
+
+    token = _invite_the_other_owner(client, business, other_business)
+
+    for body in (
+        {"token": token},
+        {"token": token, "password": "attacker-chosen-pw-1"},
+    ):
+        refused = client.post("/api/v1/auth/accept-invitation", json=body)
+        assert refused.status_code == 422, refused.text
+        assert refused.json()["code"] == "account_password_needed"
+        assert "access_token" not in refused.json()
 
     membership = (
-        business.db.query(TenantMembership).filter(TenantMembership.id == invite.json()["id"]).one()
+        business.db.query(TenantMembership)
+        .filter(
+            TenantMembership.tenant_id == business.tenant.id,
+            TenantMembership.user_id == other_business.owner.id,
+        )
+        .one()
     )
+    assert membership.status == MembershipStatus.INVITED
+    business.db.refresh(other_business.owner)
+    assert verify_password("test-password-123", other_business.owner.password_hash)
+
+
+def test_somebody_with_an_account_joins_a_second_business_with_their_own_password(
+    client, business, other_business
+):
+    """A person invited to a second business keeps the password they already have."""
+    from app.core.security import verify_password
+
+    token = _invite_the_other_owner(client, business, other_business)
     accepted = client.post(
         "/api/v1/auth/accept-invitation",
-        json={"token": membership.invitation_token, "password": "attacker-chosen-pw-1"},
+        json={"token": token, "password": "test-password-123"},
     )
-    assert accepted.status_code == 200
+    assert accepted.status_code == 200, accepted.text
 
     business.db.refresh(other_business.owner)
     assert verify_password("test-password-123", other_business.owner.password_hash)
-    assert not verify_password("attacker-chosen-pw-1", other_business.owner.password_hash)
     # …and is now a member of both businesses.
     mine = client.get(
         "/api/v1/auth/memberships",
         headers={"Authorization": f"Bearer {accepted.json()['access_token']}"},
     ).json()
     assert {m["tenant_id"] for m in mine} == {str(business.tenant.id), str(other_business.tenant.id)}
+
+
+def test_guessing_a_password_through_invitations_is_limited(client, business, other_business):
+    """The invitation asks for a password, so it is limited as sign-in is."""
+    token = _invite_the_other_owner(client, business, other_business)
+    answers = [
+        client.post(
+            "/api/v1/auth/accept-invitation",
+            json={"token": token, "password": f"guess-number-{n}"},
+        ).status_code
+        for n in range(12)
+    ]
+    assert answers[:10] == [422] * 10
+    assert answers[10:] == [429, 429]
 
 
 def test_a_new_invitee_must_choose_a_password(client, business):

@@ -67,6 +67,7 @@ class Variant {
     this.purchasePrice,
     this.quantityOnHand,
     this.reorderLevel,
+    this.taxRate,
     this.packs = const [],
   });
 
@@ -75,6 +76,10 @@ class Variant {
   final String? sku;
   final String? barcode;
   final String? sellingPrice;
+
+  /// This product's own tax, as a share ("0.1500" is 15%); null to take the
+  /// shop's.
+  final String? taxRate;
 
   /// What it last cost to buy in.  Only present for somebody allowed to see
   /// cost (PRD 5.1); the server leaves it out for everybody else.
@@ -98,6 +103,7 @@ class Variant {
         purchasePrice: json['purchase_price']?.toString(),
         quantityOnHand: json['quantity_on_hand']?.toString(),
         reorderLevel: json['reorder_level']?.toString(),
+        taxRate: json['tax_rate']?.toString(),
         packs: ((json['packs'] as List<dynamic>?) ?? const [])
             .map((item) => Pack.fromJson(Map<String, dynamic>.from(item as Map)))
             .toList(),
@@ -112,6 +118,7 @@ class Variant {
         'purchase_price': purchasePrice,
         'quantity_on_hand': quantityOnHand,
         'reorder_level': reorderLevel,
+        'tax_rate': taxRate,
         'packs': packs.map((pack) => pack.toJson()).toList(),
       };
 }

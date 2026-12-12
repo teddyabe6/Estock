@@ -204,7 +204,9 @@ difference onto the largest line so the parts always sum back to the total
 exactly.
 
 Receiving updates a weighted average cost: stock already on hand keeps its cost,
-the new units bring theirs.
+the new units bring theirs. A product has one average cost for the whole
+business, so "on hand" is everything the business holds across its branches,
+not only the shelf the delivery lands on.
 
 ## Returns are documents, not edits
 
@@ -340,10 +342,28 @@ client address, and per account for sign-in so one guessed address cannot lock
 out an office behind one NAT. The window lives in process memory, which is
 right for the single-container deployment the PRD starts with; a multi-worker
 deployment puts the same limits at the reverse proxy or swaps the window for a
-Redis-backed one behind the same interface.
+Redis-backed one behind the same interface. Opening a new shop and accepting
+an invitation are limited the same way.
+
+The address a limit counts is one the caller cannot make up
+(`client_ip` in `app/core/deps.py`). `X-Forwarded-For` is only as good as
+whoever wrote it: a proxy adds the address it heard from at the end, and
+everything before that came with the request. So the server counts back from
+the end by the number of proxies it stands behind (`TRUSTED_PROXY_HOPS`), and
+with none it ignores the header. Left unset, it works this out per request:
+one proxy when the caller is on a private network, none when the caller is a
+public address. Set it when that guess is wrong — two when a content network
+sits in front of your own proxy, zero when the server is published straight
+from a container whose port forwarding hides the caller's address.
 
 Password reset issues a single-use token with an expiry and hands the link to
 the email transport. The reply is the same whether or not the address exists.
+
+A new password ends the sessions opened with the old one. A session token
+carries a short keyed mark of the password it was opened with
+(`password_fingerprint` in `app/core/security.py`), compared on every
+request, so nothing has to be stored or looked up to revoke it. Tokens from
+before the mark existed carry none and simply run out.
 
 ## What the storefront can and cannot do
 

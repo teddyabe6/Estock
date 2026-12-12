@@ -442,7 +442,11 @@ def invite_user(
         user = User(email=email, phone=phone, full_name=full_name.strip(), is_active=True)
         db.add(user)
         db.flush()
-    elif phone and not user.phone:
+    elif phone and not user.phone and user.password_hash is None:
+        # Only while nobody has claimed the account.  An account somebody
+        # already signs in to keeps its own details: a number added here
+        # would be one its owner never gave, and support finds an owner by
+        # the number on the account.
         user.phone = phone
 
     existing = db.execute(
@@ -461,6 +465,9 @@ def invite_user(
         has_all_branches=all_branches,
         invited_at=utcnow(),
         invitation_token=generate_share_token(),
+        invited_name=full_name.strip(),
+        invited_email=email,
+        invited_phone=phone,
     )
     _issue_code(membership, CODE_TO_JOIN)
     db.add(membership)
@@ -724,20 +731,44 @@ def invitation_link(membership: TenantMembership) -> str | None:
     return f"{settings.public_base_url}/accept-invitation?token={membership.invitation_token}"
 
 
+class AccountPasswordNeeded(ValidationError):
+    """The invitation is for somebody who already has a password, and it was not typed."""
+
+    code = "account_password_needed"
+
+
+def _pending_invitation(db: Session, token: str) -> TenantMembership | None:
+    membership = db.execute(
+        select(TenantMembership).where(TenantMembership.invitation_token == token)
+    ).scalar_one_or_none()
+    if membership is None or membership.status != MembershipStatus.INVITED:
+        return None
+    return membership
+
+
+def invited_account_id(db: Session, token: str) -> uuid.UUID | None:
+    """Whose account a pending invitation is for; None once the link is dead.
+
+    For counting tries per account: many invitations to one person must not
+    be many chances at that person's password.
+    """
+    membership = _pending_invitation(db, token)
+    return membership.user_id if membership else None
+
+
 def accept_invitation(
     db: Session, *, token: str, password: str | None = None, full_name: str | None = None
 ) -> TenantMembership:
     """Activate an invited membership.
 
-    A person invited to a second business already has a password; the
-    invitation must not be a way to replace it, so an existing password is
-    kept and the one supplied here is ignored.  Only an account that has never
-    signed in takes its password from the invitation.
+    An account that has never signed in takes its password from the
+    invitation.  An account that already has one must type it: the link is
+    seen by whoever sent the invitation, and anybody can invite any email or
+    phone number, so the link alone must never open an account that is
+    already somebody's.  Nor is it a way to replace a password.
     """
-    membership = db.execute(
-        select(TenantMembership).where(TenantMembership.invitation_token == token)
-    ).scalar_one_or_none()
-    if membership is None or membership.status != MembershipStatus.INVITED:
+    membership = _pending_invitation(db, token)
+    if membership is None:
         raise ValidationError("This invitation is no longer valid")
 
     user = membership.user
@@ -748,6 +779,10 @@ def accept_invitation(
         if full_name:
             user.full_name = full_name.strip()
         user.email_verified_at = user.email_verified_at or utcnow()
+    elif not password or not verify_password(password, user.password_hash):
+        raise AccountPasswordNeeded(
+            "This account already has a password. Type that password to join."
+        )
     membership.status = MembershipStatus.ACTIVE
     membership.accepted_at = utcnow()
     membership.invitation_token = None

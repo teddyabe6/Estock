@@ -10,7 +10,8 @@
   --brand: #0f766e;
   --brand-strong: #0b5a54;
   --brand-tint: #e6f4f2;
-  --ok: #157f46;
+  /* A shade under #157f46, so 14px text on --ok-tint reads at 4.6:1. */
+  --ok: #147c44;
   --ok-tint: #e5f4ec;
   --warn: #9a6200;
   --warn-tint: #fdf2e0;
@@ -943,6 +944,10 @@ button.link:hover:not(:disabled) {
   position: relative;
   display: inline-flex;
   align-items: center;
+  justify-content: center;
+  /* Big enough for a thumb: it was 37 by 37. */
+  min-width: 44px;
+  min-height: 44px;
   padding: 6px 8px;
   border-radius: 999px;
   color: var(--text);
@@ -1113,6 +1118,37 @@ button.link:hover:not(:disabled) {
 
 .receipt table {
   font-size: 0.88rem;
+}
+
+/* Four columns of figures on a phone 360 wide: with the usual cell padding
+   the last column - the totals - ran off the edge of the card.  Tighter
+   cells keep every amount on the screen; the item's name wraps instead. */
+.receipt th,
+.receipt td {
+  padding-left: 4px;
+  padding-right: 4px;
+}
+
+.receipt th:first-child,
+.receipt td:first-child {
+  padding-left: 0;
+}
+
+.receipt th:last-child,
+.receipt td:last-child {
+  padding-right: 0;
+}
+
+@media (max-width: 340px) {
+  .receipt table {
+    font-size: 0.8rem;
+  }
+
+  .receipt th,
+  .receipt td {
+    padding-left: 2px;
+    padding-right: 2px;
+  }
 }
 
 .receipt .centre {

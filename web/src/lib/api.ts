@@ -230,6 +230,8 @@ export type Session = {
   all_branches: boolean;
   branches: Branch[];
   timezone: string;
+  /** The tax a sale adds when a product has no rate of its own: "0.1500" is 15%. */
+  default_tax_rate?: string | null;
   is_support: boolean;
   subscription: {
     tenant_status: string;
@@ -1022,6 +1024,10 @@ export type SalesReport = {
     discounts: string;
     tax: string;
     net_sales: string;
+    /** What customers brought back in the period.  Profit is after these. */
+    return_count?: number;
+    returns_value?: string;
+    net_after_returns?: string;
     cost_of_goods?: string;
     gross_profit?: string;
     profit_basis?: string;
@@ -1053,7 +1059,11 @@ export type BranchReport = {
     branch_id: string;
     branch_name: string;
     sale_count: number;
+    /** Sold, before returns. */
     total_sales: string;
+    returns_value?: string;
+    net_after_returns?: string;
+    /** After returns, like the sales report. */
     gross_profit?: string;
   }>;
   note: string;
@@ -1401,7 +1411,14 @@ export const api = {
   creditActivities: (id: string) => request<FollowUp[]>(`/credit/transactions/${id}/activities`),
   recordCreditPayment: (
     id: string,
-    body: { amount: string; method: string; reference?: string; note?: string; paid_on?: string },
+    body: {
+      amount: string;
+      method: string;
+      reference?: string;
+      note?: string;
+      paid_on?: string;
+      idempotency_key?: string;
+    },
   ) =>
     request<CreditTransaction>(`/credit/transactions/${id}/payments`, { method: "POST", body }),
   reversePayment: (paymentId: string, reason: string) =>

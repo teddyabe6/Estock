@@ -137,6 +137,27 @@ def test_proof_cannot_be_sent_before_the_seller_has_quoted(db, business, sent_pr
     assert "not sent a price" in str(raised.value).lower()
 
 
+def test_a_slip_that_only_says_it_is_a_picture_is_refused(db, sent_proforma):
+    """A stranger sends this.  What it is comes from its bytes, not its label."""
+    with pytest.raises(ValidationError) as raised:
+        attach_payment_slip(
+            db,
+            sent_proforma.share_token,
+            _slip(content=b"<html><script>alert(1)</script>", content_type="image/png"),
+        )
+    assert "picture or a PDF" in raised.value.message
+    assert db.query(PaymentSlip).count() == 0
+
+
+def test_a_pdf_slip_is_kept_as_a_pdf_whatever_its_label(db, sent_proforma):
+    slip = attach_payment_slip(
+        db,
+        sent_proforma.share_token,
+        _slip(filename="receipt.pdf", content=b"%PDF-1.4\n%bank receipt", content_type="image/png"),
+    )
+    assert db.get(FileAsset, slip.file_asset_id).content_type == "application/pdf"
+
+
 @pytest.mark.parametrize(
     "content_type", ["text/html", "application/zip", "application/x-msdownload"]
 )
