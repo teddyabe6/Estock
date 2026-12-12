@@ -129,7 +129,7 @@ reset-db: ## Drop everything and rebuild from migrations, then seed
 test: test-backend test-mobile ## Run the backend and mobile suites
 
 test-backend: ## Backend tests on SQLite (fast)
-	@cd backend && DATABASE_URL="sqlite://" ../$(VENV)/bin/pytest
+	@cd backend && TEST_DATABASE_URL="sqlite://" DATABASE_URL="sqlite://" ../$(VENV)/bin/pytest
 
 test-backend-pg: ## Backend tests on PostgreSQL (also covers row locking)
 	@cd backend && TEST_DATABASE_URL="$(TEST_DB_URL)" DATABASE_URL="$(TEST_DB_URL)" ../$(VENV)/bin/pytest
