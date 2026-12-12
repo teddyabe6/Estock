@@ -289,3 +289,62 @@ def test_listing_sales_with_returns_is_flat_in_the_number_of_sales(
     assert lines_reads <= 1, (
         f"listing 8 sales read sale_return_lines {lines_reads} times"
     )
+
+
+# -- lists read what they show for the whole page at once -------------------- #
+
+
+def _owing(business, *, customer=None, supplier=None, amount="250.00"):
+    from app.models.credit import CreditKind
+    from app.services.credit import create_credit_transaction
+
+    return create_credit_transaction(
+        business.db,
+        business.ctx,
+        kind=CreditKind.RECEIVABLE if customer is not None else CreditKind.PAYABLE,
+        amount=Decimal(amount),
+        branch_id=business.branch.id,
+        customer_id=customer.id if customer is not None else None,
+        supplier_id=supplier.id if supplier is not None else None,
+    )
+
+
+def test_listing_customers_reads_what_they_owe_once_for_the_page(client, business, counted):
+    customers = [business.add_customer(f"Customer {i:02d}") for i in range(8)]
+    for customer in customers[:5]:
+        _owing(business, customer=customer)
+    _owing(business, customer=customers[0], amount="100.00")
+    business.db.flush()
+    business.db.expire_all()
+
+    counter = counted()
+    response = client.get("/api/v1/customers?limit=50", headers=business.headers())
+    assert response.status_code == 200
+    owed = {row["name"]: Decimal(row["outstanding_balance"]) for row in response.json()["items"]}
+    assert owed["Customer 00"] == Decimal("350.00")
+    assert owed["Customer 04"] == Decimal("250.00")
+    assert owed["Customer 07"] == Decimal("0")
+
+    reads = counter.matching("FROM credit_transactions")
+    assert reads <= 1, (
+        f"listing 8 customers read credit_transactions {reads} times; what the "
+        "page's customers owe should come back in one query"
+    )
+
+
+def test_listing_suppliers_reads_what_is_owed_once_for_the_page(client, business, counted):
+    suppliers = [business.add_supplier(f"Supplier {i:02d}") for i in range(8)]
+    for supplier in suppliers[:5]:
+        _owing(business, supplier=supplier)
+    business.db.flush()
+    business.db.expire_all()
+
+    counter = counted()
+    response = client.get("/api/v1/suppliers?limit=50", headers=business.headers())
+    assert response.status_code == 200
+    owed = {row["name"]: Decimal(row["outstanding_balance"]) for row in response.json()["items"]}
+    assert owed["Supplier 00"] == Decimal("250.00")
+    assert owed["Supplier 07"] == Decimal("0")
+
+    reads = counter.matching("FROM credit_transactions")
+    assert reads <= 1, f"listing 8 suppliers read credit_transactions {reads} times"

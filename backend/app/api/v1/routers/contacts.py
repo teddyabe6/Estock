@@ -52,6 +52,41 @@ def _outstanding(db, tenant_id, *, customer_id=None, supplier_id=None) -> Decima
     return Decimal(db.execute(stmt).scalar_one() or 0)
 
 
+def _outstanding_for_page(
+    db, tenant_id, *, customer_ids=None, supplier_ids=None
+) -> dict[uuid.UUID, Decimal]:
+    """What each customer (or supplier) on a page owes, in one query.
+
+    The same sum as ``_outstanding``.  Asking once per row made a page of 50
+    customers cost 50 queries, on the screen a till opens to pick a buyer.
+    """
+    party = (
+        CreditTransaction.customer_id
+        if customer_ids is not None
+        else CreditTransaction.supplier_id
+    )
+    ids = list(customer_ids if customer_ids is not None else supplier_ids or [])
+    if not ids:
+        return {}
+    rows = db.execute(
+        select(
+            party,
+            func.coalesce(
+                func.sum(CreditTransaction.original_amount - CreditTransaction.amount_paid), 0
+            ),
+        )
+        .where(
+            CreditTransaction.tenant_id == tenant_id,
+            CreditTransaction.cancelled_at.is_(None),
+            CreditTransaction.kind
+            == (CreditKind.RECEIVABLE if customer_ids is not None else CreditKind.PAYABLE),
+            party.in_(ids),
+        )
+        .group_by(party)
+    )
+    return {row[0]: Decimal(row[1] or 0) for row in rows}
+
+
 @router.get("/customers", response_model=Page[CustomerOut])
 def list_customers(
     ctx: Ctx,
@@ -78,13 +113,16 @@ def list_customers(
     ).scalars().all()
 
     show_credit = ctx.has(Permission.CREDIT_VIEW)
+    owed = (
+        _outstanding_for_page(db, ctx.tenant_id, customer_ids=[c.id for c in rows])
+        if show_credit
+        else {}
+    )
     items = []
     for customer in rows:
         payload = CustomerOut.model_validate(customer)
         if show_credit:
-            payload.outstanding_balance = _outstanding(
-                db, ctx.tenant_id, customer_id=customer.id
-            )
+            payload.outstanding_balance = owed.get(customer.id, Decimal(0))
         else:
             payload.credit_limit = None
         items.append(payload)
@@ -243,13 +281,17 @@ def list_suppliers(
     total = db.execute(select(func.count()).select_from(stmt.subquery())).scalar_one()
     rows = db.execute(stmt.order_by(Supplier.name).limit(limit).offset(offset)).scalars().all()
 
+    show_credit = ctx.has(Permission.CREDIT_VIEW, Permission.PURCHASE_VIEW)
+    owed = (
+        _outstanding_for_page(db, ctx.tenant_id, supplier_ids=[s.id for s in rows])
+        if show_credit
+        else {}
+    )
     items = []
     for supplier in rows:
         payload = SupplierOut.model_validate(supplier)
-        if ctx.has(Permission.CREDIT_VIEW, Permission.PURCHASE_VIEW):
-            payload.outstanding_balance = _outstanding(
-                db, ctx.tenant_id, supplier_id=supplier.id
-            )
+        if show_credit:
+            payload.outstanding_balance = owed.get(supplier.id, Decimal(0))
         items.append(payload)
     return Page(items=items, total=total, limit=limit, offset=offset)
 
