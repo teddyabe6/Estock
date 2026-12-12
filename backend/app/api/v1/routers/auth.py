@@ -43,6 +43,7 @@ from app.services import subscription as subscription_service
 from app.services.onboarding import (
     WrongAccessCode,
     accept_invitation,
+    invited_account_id,
     live_access_code,
     redeem_access_code,
     register_business,
@@ -240,7 +241,12 @@ def login(payload: LoginRequest, db: DbSession, request: Request) -> TokenRespon
 
 
 @router.post("/accept-invitation", response_model=TokenResponse)
-def accept_invite(payload: AcceptInviteRequest, db: DbSession) -> TokenResponse:
+def accept_invite(payload: AcceptInviteRequest, db: DbSession, request: Request) -> TokenResponse:
+    # An invitation to somebody who already has an account asks for their
+    # password, so it is limited as sign-in is: per address and per account,
+    # however many invitations point at that account.
+    account = invited_account_id(db, payload.token)
+    login_limiter.check(client_ip(request), "invitation", str(account) if account else None)
     membership = accept_invitation(
         db, token=payload.token, password=payload.password, full_name=payload.full_name
     )

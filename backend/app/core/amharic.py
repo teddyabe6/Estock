@@ -97,6 +97,9 @@ MESSAGES: dict[str, str] = {
     "This phone number already has a password. Type that password to join.": (
         "ይህ ስልክ ቁጥር የይለፍ ቃል አለው። ለመቀላቀል ያንን የይለፍ ቃል ይጻፉ።"
     ),
+    "This account already has a password. Type that password to join.": (
+        "ይህ መለያ የይለፍ ቃል አለው። ለመቀላቀል ያንን የይለፍ ቃል ይጻፉ።"
+    ),
     "Too many attempts. Please wait {minute} and try again.": "ብዙ ጊዜ ተሞክሯል። {minute} ቆይተው እንደገና ይሞክሩ።",
     # ------------------------------------------------------------------ #
     # The team
