@@ -855,6 +855,10 @@ tfoot th {
     white-space: nowrap;
   }
 
+  table[data-stacked][data-fold-rows] > tbody > tr > td.is-overdue {
+    color: var(--danger);
+  }
+
   /* A column narrowed for the box it holds — the till's quantity — is told
      above to take the whole card's width when it folds.  In a row it is one
      part among several, as wide as its box. */
@@ -944,6 +948,13 @@ tfoot th {
     margin: 0;
     padding: 0;
   }
+}
+
+/* A date that has passed is the one figure in a list of debts that asks
+   for something to be done. */
+td.is-overdue {
+  color: var(--danger);
+  font-weight: 600;
 }
 
 /* ---------- Badges ---------- */

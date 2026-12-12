@@ -327,7 +327,7 @@ function Credit() {
                             (row.counterparty_name ?? <span className="muted">{tr("Not named")}</span>)
                           )}
                         </td>
-                        <td className={row.is_overdue ? "nowrap" : "muted nowrap"}>
+                        <td className={row.is_overdue ? "nowrap is-overdue" : "muted nowrap"}>
                           {dueLabel(row.due_date, row.is_overdue, row.days_overdue)}
                         </td>
                         <td className="num">{amount(row.original_amount)}</td>
