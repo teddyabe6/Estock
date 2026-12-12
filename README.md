@@ -11,7 +11,7 @@ business can see another's data.
 
 | Area | Status |
 | --- | --- |
-| Registration, business profile, first branch, staff invitations | Done — the inviter gets the accept link to pass on; an existing account keeps its password |
+| Registration, business profile, first branch, staff invitations | Done — the inviter gets the accept link to pass on; an existing account keeps its password and types it to accept |
 | Roles and granular permissions, branch assignment, tenant isolation | Done |
 | Products, categories, variants, cost and price fields, opening stock | Done, with editing and a price suggestion from the pricing rule |
 | Spreadsheet import: upload → map → preview → confirm | Done, in the API and the web app |
