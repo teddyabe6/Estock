@@ -19,7 +19,7 @@ from datetime import date, datetime, timedelta
 from decimal import Decimal
 
 from sqlalchemy import func, or_, select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 
 from app.core.audit import AuditAction, record_audit
 from app.core.clock import local_today
@@ -199,7 +199,13 @@ def list_public_products(
             func.lower(Category.name) == category.strip().lower()
         )
 
-    products = list(db.execute(stmt.order_by(Product.name)).scalars())
+    products = list(
+        db.execute(
+            # Every product shows its category's name: read them together,
+            # not one by one as each product is written out.
+            stmt.order_by(Product.name).options(selectinload(Product.category))
+        ).scalars()
+    )
     stock = _stock_by_variant(db, store.tenant_id, products)
 
     results: list[PublicProduct] = []

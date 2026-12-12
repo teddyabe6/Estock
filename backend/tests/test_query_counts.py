@@ -367,3 +367,24 @@ def test_listing_products_reads_their_categories_once_for_the_page(client, busin
         f"listing 8 products read categories {reads} times; the page's "
         "categories should come back in one query"
     )
+
+
+def test_the_online_shop_reads_its_categories_once_for_the_page(client, business, counted):
+    from app.models.commerce import OnlineStore
+
+    store = business.db.query(OnlineStore).filter_by(tenant_id=business.tenant.id).one()
+    store.is_published = True
+    for i in range(8):
+        business.add_product(f"Item {i}", category_name=f"Shelf {i}", is_published=True)
+    business.db.flush()
+    business.db.expire_all()
+
+    counter = counted()
+    response = client.get(f"/api/v1/public/shops/{store.slug}/products")
+    assert response.status_code == 200
+    assert {row["category"] for row in response.json()["items"]} == {
+        f"Shelf {i}" for i in range(8)
+    }
+
+    reads = sum(1 for s in counter.statements if s.startswith("SELECT categories."))
+    assert reads <= 1, f"a shopper's page of 8 products read categories {reads} times"
