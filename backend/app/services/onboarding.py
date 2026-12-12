@@ -442,7 +442,11 @@ def invite_user(
         user = User(email=email, phone=phone, full_name=full_name.strip(), is_active=True)
         db.add(user)
         db.flush()
-    elif phone and not user.phone:
+    elif phone and not user.phone and user.password_hash is None:
+        # Only while nobody has claimed the account.  An account somebody
+        # already signs in to keeps its own details: a number added here
+        # would be one its owner never gave, and support finds an owner by
+        # the number on the account.
         user.phone = phone
 
     existing = db.execute(
@@ -461,6 +465,9 @@ def invite_user(
         has_all_branches=all_branches,
         invited_at=utcnow(),
         invitation_token=generate_share_token(),
+        invited_name=full_name.strip(),
+        invited_email=email,
+        invited_phone=phone,
     )
     _issue_code(membership, CODE_TO_JOIN)
     db.add(membership)

@@ -136,6 +136,12 @@ class TenantMembership(UUIDPrimaryKey, Timestamped, TenantScoped, Base):
     invited_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
     invitation_token: Mapped[str | None] = mapped_column(String(64), index=True)
     accepted_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
+    #: What the inviter typed.  The team list shows these until the
+    #: invitation is accepted: the account behind an email or a phone number
+    #: may be somebody else's, and its details are not the inviter's to see.
+    invited_name: Mapped[str | None] = mapped_column(ShortText)
+    invited_email: Mapped[str | None] = mapped_column(MediumText)
+    invited_phone: Mapped[str | None] = mapped_column(String(32))
     #: A short number the owner hands over in person — to join the business
     #: (``join``) or to choose a new password (``reset``) — for someone with
     #: no email to send a link to.  Single use; a few wrong tries void it.
