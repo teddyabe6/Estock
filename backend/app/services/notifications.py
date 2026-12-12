@@ -149,6 +149,23 @@ def _reminder_text(transaction: CreditTransaction, kind: ReminderKind) -> tuple[
     return headline, body
 
 
+def _may_open(membership: TenantMembership, transaction: CreditTransaction) -> bool:
+    """Whether this person could open the debt a reminder is about.
+
+    The same rule as the debt's own screen: it is in a branch they work in,
+    and what the shop owes a supplier is for people who may see purchases.
+    A reminder names the debt and says how much, so it goes no further.
+    """
+    if (
+        transaction.kind == CreditKind.PAYABLE
+        and Permission.PURCHASE_VIEW not in membership.effective_permissions()
+    ):
+        return False
+    if transaction.branch_id is None or membership.has_all_branches:
+        return True
+    return transaction.branch_id in membership.branch_ids()
+
+
 def run_due_reminders(db: Session, *, on: date | None = None) -> ReminderRunResult:
     """Deliver scheduled reminders to authorised staff (PRD 11.4).
 
@@ -183,10 +200,14 @@ def run_due_reminders(db: Session, *, on: date | None = None) -> ReminderRunResu
         title, body = _reminder_text(transaction, reminder.kind)
         # Deep links into the web app (web/src/app/credit, web/src/app/stock).
         link = f"/credit?kind={transaction.kind.value}&open={transaction.id}"
-        staff = recipients_for(db, transaction.tenant_id, Permission.CREDIT_VIEW)
+        staff = [
+            membership
+            for membership in recipients_for(db, transaction.tenant_id, Permission.CREDIT_VIEW)
+            if _may_open(membership, transaction)
+        ]
         if not staff:
             reminder.status = ReminderStatus.FAILED
-            reminder.failure_reason = "No staff member holds the credit:view permission"
+            reminder.failure_reason = "No staff member may open this balance"
             result.failed += 1
             continue
 

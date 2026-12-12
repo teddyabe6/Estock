@@ -636,6 +636,73 @@ def test_reminder_delivery_notifies_authorised_staff_only(business, credit_sale,
     assert all("no message has been sent" in (n.body or "") for n in notifications)
 
 
+def _told_about_debts(business) -> set:
+    from app.models.system import Notification, NotificationKind
+
+    return {
+        n.user_id
+        for n in business.db.query(Notification).filter(
+            Notification.kind == NotificationKind.CREDIT_REMINDER
+        )
+    }
+
+
+def test_a_reminder_goes_only_to_people_who_work_in_the_debts_branch(
+    business, credit_sale, today
+):
+    """Somebody who cannot open a debt is not told who owes how much on it."""
+    from app.services.notifications import run_due_reminders
+
+    transaction = credit_sale.credit_transaction
+    for reminder in transaction.reminders:
+        reminder.scheduled_for = today
+    other_branch, _ = business.add_branch("Bole")
+    here, _ = business.add_user(RoleName.SALESPERSON)
+    elsewhere, elsewhere_ctx = business.add_user(RoleName.SALESPERSON, branches=[other_branch])
+    everywhere, _ = business.add_user(RoleName.MANAGER, all_branches=True)
+    business.db.flush()
+    assert Permission.CREDIT_VIEW in elsewhere_ctx.permissions
+    assert not elsewhere_ctx.can_access_branch(transaction.branch_id)
+
+    assert run_due_reminders(business.db, on=today).delivered > 0
+
+    told = _told_about_debts(business)
+    assert {business.owner.id, here.id, everywhere.id} <= told
+    assert elsewhere.id not in told
+
+
+def test_a_reminder_about_a_supplier_goes_only_to_people_who_may_see_purchases(
+    business, today
+):
+    """What the shop owes a supplier is purchasing data: not for a salesperson."""
+    from app.services.credit import create_credit_transaction
+    from app.services.notifications import run_due_reminders
+
+    supplier = business.add_supplier("Dashen Wholesale")
+    payable = create_credit_transaction(
+        business.db,
+        business.ctx,
+        kind=CreditKind.PAYABLE,
+        amount=Decimal("12000.00"),
+        branch_id=business.branch.id,
+        supplier_id=supplier.id,
+        due_date=today,
+    )
+    for reminder in payable.reminders:
+        reminder.scheduled_for = today
+    salesperson, sales_ctx = business.add_user(RoleName.SALESPERSON)
+    manager, _ = business.add_user(RoleName.MANAGER)
+    business.db.flush()
+    assert Permission.CREDIT_VIEW in sales_ctx.permissions
+    assert Permission.PURCHASE_VIEW not in sales_ctx.permissions
+
+    assert run_due_reminders(business.db, on=today).delivered > 0
+
+    told = _told_about_debts(business)
+    assert {business.owner.id, manager.id} <= told
+    assert salesperson.id not in told
+
+
 def test_reminders_for_a_settled_balance_are_skipped(business, credit_sale, today):
     from app.services.notifications import run_due_reminders
 
