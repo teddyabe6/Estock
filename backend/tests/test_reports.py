@@ -6,7 +6,14 @@ from datetime import UTC, date, datetime
 from decimal import Decimal
 
 from app.core.clock import day_end, day_start, local_date, local_today, tzinfo_for
-from app.services.reports import DateRange, home_dashboard, range_for, sales_by_day, sales_summary
+from app.services.reports import (
+    DateRange,
+    home_dashboard,
+    product_performance,
+    range_for,
+    sales_by_day,
+    sales_summary,
+)
 
 ADDIS = "Africa/Addis_Ababa"
 
@@ -70,3 +77,61 @@ def test_sales_by_day_totals_agree_with_the_summary(business):
     assert sum(Decimal(r["total"]) for r in rows) == sales_summary(
         business.db, business.ctx, period
     ).net_sales
+
+
+# -- profit is what the shop keeps, whichever report shows it ---------------- #
+
+
+def _taxed_sale_with_a_return(business):
+    """Two sold at 100 + 15% tax (cost 60 each), one brought back."""
+    from app.models.sales import PaymentMethod
+    from app.services.sales import (
+        PaymentInput,
+        ReturnLineInput,
+        SaleInput,
+        SaleLineInput,
+        SaleReturnInput,
+        create_sale,
+        create_sale_return,
+    )
+
+    business.tenant.default_tax_rate = Decimal("0.15")
+    business.db.flush()
+    product = business.add_product(
+        "Cement", selling_price="100.00", purchase_price="60.00", opening_stock="10"
+    )
+    sale = create_sale(
+        business.db,
+        business.ctx,
+        SaleInput(
+            lines=[SaleLineInput(variant_id=product.default_variant.id, quantity=Decimal("2"))],
+            payments=[PaymentInput(method=PaymentMethod.CASH, amount=Decimal("230.00"))],
+        ),
+    ).sale
+    create_sale_return(
+        business.db,
+        business.ctx,
+        sale.id,
+        SaleReturnInput(
+            lines=[ReturnLineInput(sale_line_id=sale.lines[0].id, quantity=Decimal("1"))],
+            reason="Bag was torn",
+        ),
+    )
+    business.db.flush()
+    today = local_today(business.tenant.timezone)
+    return DateRange(today, today, business.tenant.timezone)
+
+
+def test_a_products_profit_leaves_out_the_tax(business):
+    """Tax is collected for the government.  It is not the shop's profit."""
+    period = _taxed_sale_with_a_return(business)
+
+    row = product_performance(business.db, business.ctx, period)[0]
+    assert row["revenue"] == "230.00"
+    assert row["returns_value"] == "115.00"
+    assert row["net_revenue"] == "115.00"
+    # One kept: 100 before tax, less its cost of 60.
+    assert row["gross_profit"] == "40.00"
+    # The one product sold is the whole period, so the two reports must agree.
+    summary = sales_summary(business.db, business.ctx, period)
+    assert Decimal(row["gross_profit"]) == summary.gross_profit

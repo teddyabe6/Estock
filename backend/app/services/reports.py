@@ -357,6 +357,7 @@ def product_performance(
                 func.sum(SaleLine.quantity * SaleLine.units_per_pack), 0
             ).label("quantity"),
             func.coalesce(func.sum(SaleLine.line_total), 0).label("revenue"),
+            func.coalesce(func.sum(SaleLine.tax_amount), 0).label("tax"),
             func.coalesce(
                 func.sum(SaleLine.quantity * func.coalesce(SaleLine.unit_cost, 0)), 0
             ).label("cost"),
@@ -370,32 +371,48 @@ def product_performance(
     )
 
     returned = _returns_by_product(db, ctx, period, branch_ids)
+    nothing_back = ProductReturns()
 
     results = []
     for row in rows:
-        back = returned.get(row.id, (ZERO, ZERO, ZERO))
+        back = returned.get(row.id, nothing_back)
         revenue = quantize_money(Decimal(row.revenue or 0))
-        returns_value = quantize_money(back[1])
         entry = {
             "product_id": str(row.id),
             "name": row.name,
             "quantity_sold": str(quantize_quantity(Decimal(row.quantity or 0))),
             "revenue": str(revenue),
-            "quantity_returned": str(back[0]),
-            "returns_value": str(returns_value),
-            "net_revenue": str(revenue - returns_value),
+            "quantity_returned": str(back.units),
+            "returns_value": str(back.value),
+            "net_revenue": str(revenue - back.value),
         }
         if include_cost:
             # quantity is Numeric(14,3) and unit_cost Numeric(14,2), so their
             # product carries five decimals on PostgreSQL.  Money is money:
             # quantize before it reaches a reader.
             cost = quantize_money(Decimal(row.cost or 0))
-            returns_cost = quantize_money(back[2])
+            tax = quantize_money(Decimal(row.tax or 0))
             entry["cost"] = str(cost)
-            entry["returns_cost"] = str(returns_cost)
-            entry["gross_profit"] = str((revenue - returns_value) - (cost - returns_cost))
+            entry["returns_cost"] = str(back.cost)
+            # The same sum as the sales summary, so the two always agree:
+            # a line's total includes its tax, and tax is not the shop's money.
+            entry["gross_profit"] = str(
+                (revenue - back.value) - (tax - back.tax) - (cost - back.cost)
+            )
         results.append(entry)
     return results
+
+
+@dataclass(slots=True)
+class ProductReturns:
+    """What came back of one product in the period."""
+
+    #: Counted in the product's own unit: a carton of 24 is 24.
+    units: Decimal = ZERO
+    #: What the customer got back, tax included.
+    value: Decimal = ZERO
+    tax: Decimal = ZERO
+    cost: Decimal = ZERO
 
 
 def _returns_by_product(
@@ -403,32 +420,33 @@ def _returns_by_product(
     ctx: AuthContext,
     period: DateRange,
     branch_ids: list[uuid.UUID] | None,
-) -> dict[uuid.UUID, tuple[Decimal, Decimal, Decimal]]:
-    """Units, value and cost returned per product in the period."""
+) -> dict[uuid.UUID, ProductReturns]:
     scope = _returns_scope(ctx, db, period, branch_ids).subquery()
     rows = db.execute(
         select(
             SaleReturnLine.product_id,
             func.coalesce(
                 func.sum(SaleReturnLine.quantity * SaleReturnLine.units_per_pack), 0
-            ),
-            func.coalesce(func.sum(SaleReturnLine.line_total), 0),
+            ).label("units"),
+            func.coalesce(func.sum(SaleReturnLine.line_total), 0).label("value"),
+            func.coalesce(func.sum(SaleReturnLine.tax_amount), 0).label("tax"),
             func.coalesce(
                 func.sum(
                     SaleReturnLine.quantity * func.coalesce(SaleReturnLine.unit_cost, 0)
                 ),
                 0,
-            ),
+            ).label("cost"),
         )
         .select_from(SaleReturnLine)
         .join(scope, scope.c.id == SaleReturnLine.sale_return_id)
         .group_by(SaleReturnLine.product_id)
     )
     return {
-        row[0]: (
-            quantize_quantity(Decimal(row[1] or 0)),
-            quantize_money(Decimal(row[2] or 0)),
-            quantize_money(Decimal(row[3] or 0)),
+        row.product_id: ProductReturns(
+            units=quantize_quantity(Decimal(row.units or 0)),
+            value=quantize_money(Decimal(row.value or 0)),
+            tax=quantize_money(Decimal(row.tax or 0)),
+            cost=quantize_money(Decimal(row.cost or 0)),
         )
         for row in rows
     }
