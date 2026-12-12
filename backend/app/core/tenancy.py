@@ -14,6 +14,7 @@ from typing import TypeVar
 from sqlalchemy import ColumnElement, Select, or_, select
 from sqlalchemy.orm import Session
 
+from app.core.db import supports_row_locks
 from app.core.errors import NotFoundError, PermissionDenied
 from app.core.permissions import READ_ONLY_PERMISSIONS, Permission
 from app.models.access import TenantMembership, User
@@ -132,19 +133,27 @@ def get_tenant_object(
     *,
     label: str | None = None,
     required: bool = True,
+    for_update: bool = False,
 ) -> ModelT | None:
     """Fetch one row, refusing to cross the tenant boundary.
 
     A row belonging to another tenant is reported as *not found* rather than
     *forbidden*, so the API never confirms that an id exists elsewhere.
+
+    ``for_update`` holds the row until the transaction ends (on PostgreSQL;
+    SQLite has one writer at a time anyway) and reads it afresh, over
+    anything this session already held.  For a row whose figures are checked
+    and then changed — a balance, say — so that two requests at the same
+    moment go one after the other instead of both passing the check.
     """
     if object_id is None:
         if required:
             raise NotFoundError(f"{label or model.__name__} is required")
         return None
-    obj = db.execute(
-        tenant_query(model, tenant_id).where(model.id == object_id)  # type: ignore[attr-defined]
-    ).scalar_one_or_none()
+    stmt = tenant_query(model, tenant_id).where(model.id == object_id)  # type: ignore[attr-defined]
+    if for_update and supports_row_locks(db):
+        stmt = stmt.with_for_update(of=model).execution_options(populate_existing=True)
+    obj = db.execute(stmt).scalar_one_or_none()
     if obj is None and required:
         raise NotFoundError(f"{label or model.__name__} not found")
     return obj

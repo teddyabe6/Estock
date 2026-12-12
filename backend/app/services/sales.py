@@ -46,7 +46,7 @@ from app.models.sales import (
 from app.services import credit as credit_service
 from app.services.catalogue import pack_of
 from app.services.inventory import MovementRefs, StockPosting, post_movement
-from app.services.numbering import next_number
+from app.services.numbering import queue_for_number
 from app.services.pricing import (
     below_list,
     check_price_allowance,
@@ -176,6 +176,13 @@ def create_sale(db: Session, ctx: AuthContext, data: SaleInput) -> SaleResult:
     if not data.lines:
         raise ValidationError("A sale needs at least one product")
 
+    sold_at = data.sold_at or utcnow()
+    # Sales of one business are posted one at a time, and this is where they
+    # queue.  Only then is it safe to ask whether this very sale is already
+    # recorded: a phone that sends one sale twice at the same moment would
+    # find nothing both times if it asked before queueing, and the second
+    # would then fail on the unique key — an error for a sale that was saved.
+    numbers = queue_for_number(db, Sale, ctx.tenant_id, "sale", now=sold_at)
     if data.idempotency_key:
         existing = db.execute(
             tenant_query(Sale, ctx.tenant_id).where(
@@ -196,12 +203,11 @@ def create_sale(db: Session, ctx: AuthContext, data: SaleInput) -> SaleResult:
         db, Customer, data.customer_id, ctx.tenant_id, label="Customer", required=False
     )
 
-    sold_at = data.sold_at or utcnow()
     warnings: list[str] = []
 
     sale = Sale(
         tenant_id=ctx.tenant_id,
-        number=next_number(db, Sale, ctx.tenant_id, "sale", now=sold_at),
+        number=numbers.take(),
         branch_id=branch.id,
         location_id=location.id,
         customer_id=customer.id if customer else None,
@@ -792,6 +798,14 @@ def create_sale_return(
             },
         )
 
+    returned_at = data.returned_at or utcnow()
+    # Returns of one business queue here, before anything is read.  What can
+    # still be returned is then counted with no other return half-written,
+    # so two tills cannot both hand back the same goods; and a return sent
+    # twice at the same moment finds itself already recorded.
+    numbers = queue_for_number(
+        db, SaleReturn, ctx.tenant_id, "sale_return", now=returned_at
+    )
     if data.idempotency_key:
         existing = db.execute(
             tenant_query(SaleReturn, ctx.tenant_id).where(
@@ -811,7 +825,6 @@ def create_sale_return(
 
     by_id = {line.id: line for line in sale.lines}
     already = returned_so_far(db, ctx.tenant_id, sale.id)
-    returned_at = data.returned_at or utcnow()
 
     # Counted in the product's own unit, whichever way each was asked, so a
     # carton and six loose bars of it add up.
@@ -852,7 +865,7 @@ def create_sale_return(
 
     sale_return = SaleReturn(
         tenant_id=ctx.tenant_id,
-        number=next_number(db, SaleReturn, ctx.tenant_id, "sale_return", now=returned_at),
+        number=numbers.take(),
         sale_id=sale.id,
         branch_id=sale.branch_id,
         location_id=sale.location_id,

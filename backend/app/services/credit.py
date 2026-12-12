@@ -202,8 +202,18 @@ def record_payment(
     with the credit-override permission (PRD 11.6).
     """
     ctx.require(Permission.CREDIT_PAYMENT_RECORD)
+    # Held until this payment is saved.  Two payments on one balance at the
+    # same moment then go one after the other: the second sees what the
+    # first left, instead of both being checked against the same balance
+    # and together paying more than is owed.  The same payment sent twice
+    # finds itself already recorded.
     transaction = get_tenant_object(
-        db, CreditTransaction, transaction_id, ctx.tenant_id, label="Credit transaction"
+        db,
+        CreditTransaction,
+        transaction_id,
+        ctx.tenant_id,
+        label="Credit transaction",
+        for_update=True,
     )
     _require_credit_access(ctx, transaction)
 

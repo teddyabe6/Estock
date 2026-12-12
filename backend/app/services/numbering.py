@@ -44,7 +44,22 @@ def prefix_for(kind: str, now: datetime | None = None) -> str:
     return f"{PREFIXES.get(kind, kind.upper()[:3])}-{now.year}-"
 
 
-def next_number(
+class NumberQueue:
+    """A place in the queue for the next number, held until the transaction ends."""
+
+    def __init__(self, db: Session, sequence: DocumentSequence, prefix: str) -> None:
+        self._db = db
+        self._sequence = sequence
+        self._prefix = prefix
+
+    def take(self) -> str:
+        """Use up the next number."""
+        self._sequence.last_number += 1
+        self._db.flush()
+        return f"{self._prefix}{self._sequence.last_number:06d}"
+
+
+def queue_for_number(
     db: Session,
     model: type,
     tenant_id: uuid.UUID,
@@ -52,8 +67,13 @@ def next_number(
     *,
     now: datetime | None = None,
     column: str = "number",
-) -> str:
-    """Return the next document number for this business, kind and year."""
+) -> NumberQueue:
+    """Wait for this business's turn to post a document of this kind.
+
+    Locks the sequence without using a number up.  Whatever is read after
+    this is read with no other such document half-written: the place to ask
+    "was this very one already recorded?" before taking a number for it.
+    """
     now = now or utcnow()
     prefix = prefix_for(kind, now)
     period = str(now.year)
@@ -69,10 +89,20 @@ def next_number(
     sequence = db.execute(stmt).scalar_one_or_none()
     if sequence is None:
         sequence = _start_sequence(db, model, tenant_id, kind, period, prefix, column, stmt)
+    return NumberQueue(db, sequence, prefix)
 
-    sequence.last_number += 1
-    db.flush()
-    return f"{prefix}{sequence.last_number:06d}"
+
+def next_number(
+    db: Session,
+    model: type,
+    tenant_id: uuid.UUID,
+    kind: str,
+    *,
+    now: datetime | None = None,
+    column: str = "number",
+) -> str:
+    """Return the next document number for this business, kind and year."""
+    return queue_for_number(db, model, tenant_id, kind, now=now, column=column).take()
 
 
 def _start_sequence(db, model, tenant_id, kind, period, prefix, column, locked_stmt):
