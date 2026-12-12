@@ -8,6 +8,7 @@ from decimal import Decimal
 from app.core.clock import day_end, day_start, local_date, local_today, tzinfo_for
 from app.services.reports import (
     DateRange,
+    branch_comparison,
     home_dashboard,
     product_performance,
     range_for,
@@ -135,3 +136,45 @@ def test_a_products_profit_leaves_out_the_tax(business):
     # The one product sold is the whole period, so the two reports must agree.
     summary = sales_summary(business.db, business.ctx, period)
     assert Decimal(row["gross_profit"]) == summary.gross_profit
+
+
+def test_a_branchs_figures_take_off_what_came_back(business):
+    """A branch that sold two and took one back kept one sale, not two."""
+    period = _taxed_sale_with_a_return(business)
+    business.add_branch("Piassa")
+
+    rows = {row["branch_name"]: row for row in branch_comparison(business.db, business.ctx, period)}
+    main = rows[business.branch.name]
+    assert main["total_sales"] == "230.00"
+    assert main["returns_value"] == "115.00"
+    assert main["net_after_returns"] == "115.00"
+    # The same sum as the summary: kept 115, less 15 tax, less 60 cost.
+    assert main["gross_profit"] == "40.00"
+    assert Decimal(main["gross_profit"]) == sales_summary(
+        business.db, business.ctx, period
+    ).gross_profit
+
+    quiet = rows["Piassa"]
+    assert quiet["sale_count"] == 0
+    assert Decimal(quiet["total_sales"]) == 0
+    assert Decimal(quiet["returns_value"]) == 0
+    assert Decimal(quiet["gross_profit"]) == 0
+
+
+def test_a_return_is_filed_under_its_own_branch_as_the_summary_does(business):
+    """A return carries its own branch.  The comparison must read that one."""
+    from app.models.sales import SaleReturn
+
+    period = _taxed_sale_with_a_return(business)
+    second, _ = business.add_branch("Piassa")
+    for sale_return in business.db.query(SaleReturn).all():
+        sale_return.branch_id = second.id
+    business.db.flush()
+
+    rows = {row["branch_name"]: row for row in branch_comparison(business.db, business.ctx, period)}
+    assert rows[business.branch.name]["net_after_returns"] == "230.00"
+    assert rows["Piassa"]["returns_value"] == "115.00"
+    assert rows["Piassa"]["net_after_returns"] == "-115.00"
+    assert sum(Decimal(row["gross_profit"]) for row in rows.values()) == sales_summary(
+        business.db, business.ctx, period
+    ).gross_profit

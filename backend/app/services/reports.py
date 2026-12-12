@@ -537,22 +537,58 @@ def branch_comparison(
         .group_by(Branch.id, Branch.name)
         .order_by(Branch.name)
     )
+    returned = _returns_by_branch(db, ctx, period)
+    nothing_back = ReturnsTotals()
+
     results = []
     for row in rows:
+        back = returned.get(row.id, nothing_back)
+        total = Decimal(row.total or 0)
         entry = {
             "branch_id": str(row.id),
             "branch_name": row.name,
             "sale_count": int(row.sale_count or 0),
-            "total_sales": str(Decimal(row.total or 0)),
+            # What was sold, before returns - as the summary's net sales.
+            "total_sales": str(total),
+            "returns_value": str(back.value),
+            "net_after_returns": str(total - back.value),
             "period": period.as_dict(),
             "currency": ctx.tenant.currency,
         }
         if include_cost:
+            # The same sum as the sales summary, so the branches add up to it.
             entry["gross_profit"] = str(
-                Decimal(row.total or 0) - Decimal(row.tax or 0) - Decimal(row.cost or 0)
+                (total - back.value)
+                - (Decimal(row.tax or 0) - back.tax)
+                - (Decimal(row.cost or 0) - back.cost)
             )
         results.append(entry)
     return results
+
+
+def _returns_by_branch(
+    db: Session, ctx: AuthContext, period: DateRange
+) -> dict[uuid.UUID, ReturnsTotals]:
+    """What came back in the period, filed under the branch that took it back."""
+    scope = _returns_scope(ctx, db, period, None).subquery()
+    rows = db.execute(
+        select(
+            scope.c.branch_id,
+            func.count().label("count"),
+            func.coalesce(func.sum(scope.c.total_amount), 0).label("value"),
+            func.coalesce(func.sum(scope.c.tax_total), 0).label("tax"),
+            func.coalesce(func.sum(scope.c.cost_total), 0).label("cost"),
+        ).group_by(scope.c.branch_id)
+    )
+    return {
+        row.branch_id: ReturnsTotals(
+            count=int(row.count or 0),
+            value=Decimal(row.value or 0),
+            tax=Decimal(row.tax or 0),
+            cost=Decimal(row.cost or 0),
+        )
+        for row in rows
+    }
 
 
 @dataclass(slots=True)
