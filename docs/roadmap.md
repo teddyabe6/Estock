@@ -140,6 +140,20 @@ customer communications, marketplace and discovery, accounting integrations.
   not have an integration test yet.
 - **Backups** are a deployment concern and are not automated in this
   repository. The PRD requires tested restoration before production.
+- **Offline sales keep neither their time nor their price.** A sale made
+  offline is dated when the phone syncs, not when it was made, and priced
+  at sync time: the phone does not send the price the customer saw. The
+  owner chose to leave both as they are for now; change them only with the
+  owner's say.
+- **Platform admins have no 2-step sign-in and no roles.** Any admin can
+  open a shop or issue an owner a reset code; no second admin approves it
+  and the owner is not told.
+- **The phone app has never been built for iPhone.** The project is in
+  `mobile/ios` (with the photo permission text), but a build needs a Mac
+  with Xcode and an Apple Developer account. The "please update" screen
+  has one download link, the Android APK, and Android's wording.
+- **The app icon is still Flutter's placeholder**, on Android and iPhone
+  alike; the Suqe mark exists only on the web (`web/src/app/icon.svg`).
 - **Release APKs are signed with the debug key** of whichever machine built
   them (`mobile/android/app/build.gradle`). Android installs an update over
   the old app only when both carry the same key, and a phone that has to
