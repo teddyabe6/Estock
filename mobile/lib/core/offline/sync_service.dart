@@ -219,6 +219,14 @@ class SyncService extends ChangeNotifier {
     entry.lastTriedAt = DateTime.now();
     try {
       final dynamic response = await _api.post(entry.path, body: entry.body);
+      if (!_isTheServersYes(entry, response)) {
+        // An answer, but not one the server gives when it has saved this.
+        // Keep the work and try again later, as with no connection at all:
+        // marking it sent would delete it from this phone unsaved.
+        entry.lastError = null;
+        await _outbox.update(entry);
+        return null;
+      }
       entry.status = OutboxStatus.synced;
       entry.lastError = null;
       entry.serverReference = _referenceFrom(response);
@@ -253,6 +261,14 @@ class SyncService extends ChangeNotifier {
       await _outbox.update(entry);
       return null;
     }
+  }
+
+  /// Whether [response] is what the server sends back when it has saved
+  /// [entry]: the saved record, and for a sale the sale itself.
+  bool _isTheServersYes(OutboxEntry entry, dynamic response) {
+    if (response is! Map<String, dynamic>) return false;
+    if (entry.path == '/sales') return response['sale'] is Map;
+    return true;
   }
 
   String? _referenceFrom(dynamic response) {

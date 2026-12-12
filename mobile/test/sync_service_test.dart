@@ -129,7 +129,7 @@ void main() {
     final service = serviceWith(MockClient((request) async {
       final body = jsonDecode(request.body) as Map<String, dynamic>;
       order.add(body['label'] as String);
-      return http.Response(jsonEncode({'number': 'S-1'}), 201);
+      return http.Response(jsonEncode({'sale': {'number': 'S-1'}}), 201);
     }));
 
     await outbox.add(path: '/sales', body: {'label': 'first'}, summary: 'First');
@@ -169,7 +169,7 @@ void main() {
           409,
         );
       }
-      return http.Response(jsonEncode({'number': 'S-9'}), 201);
+      return http.Response(jsonEncode({'sale': {'number': 'S-9'}}), 201);
     }));
 
     final entry = await outbox.add(path: '/sales', body: {}, summary: 'Sale');
@@ -255,5 +255,69 @@ void main() {
     // front of them still.
     await service.dismissRejected(result.entryId!);
     expect(await outbox.all(), isEmpty);
+  });
+
+  group('only the server saying yes counts as a sale saved', () {
+    // What the mobile network, a wifi sign-in page or a proxy can answer in
+    // the server's place.  Each used to mark the sale as sent, and a sale
+    // marked sent is deleted from this phone twelve hours later.
+    final notTheServer = <String, http.Response>{
+      'a page from the network in between': http.Response(
+        '<html><body>Please top up your balance</body></html>',
+        200,
+        headers: {'content-type': 'text/html'},
+      ),
+      'a redirect to somewhere else': http.Response(
+        '',
+        302,
+        headers: {'location': 'http://portal.example/login'},
+      ),
+      'an answer that cannot be read': http.Response.bytes([0xff, 0xfe, 0xfd], 200),
+      'an answer that is not a sale': http.Response(
+        jsonEncode({'status': 'ok'}),
+        200,
+        headers: {'content-type': 'application/json'},
+      ),
+    };
+
+    for (final MapEntry(key: name, value: response) in notTheServer.entries) {
+      test('$name keeps a queued sale waiting', () async {
+        final service = serviceWith(MockClient((request) async => response));
+        await outbox.add(path: '/sales', body: {}, summary: 'Sale');
+
+        final result = await service.sync();
+
+        expect(result.synced, 0);
+        expect(result.rejected, 0);
+        final entry = (await outbox.all()).single;
+        expect(entry.status, OutboxStatus.pending);
+        expect(service.pendingCount, 1);
+      });
+
+      test('$name tells the cashier the sale is on this phone', () async {
+        final service = serviceWith(MockClient((request) async => response));
+
+        final result = await service.submit(path: '/sales', body: {}, summary: 'Sale');
+
+        expect(result.isQueued, isTrue);
+        expect((await outbox.all()).single.status, OutboxStatus.pending);
+      });
+    }
+
+    test('the sale goes through once the real server answers', () async {
+      var real = false;
+      final service = serviceWith(MockClient((request) async => real
+          ? http.Response(jsonEncode({'sale': {'number': 'S-2026-000007'}}), 201)
+          : http.Response('<html>Sign in to this wifi</html>', 200)));
+      await outbox.add(path: '/sales', body: {}, summary: 'Sale');
+
+      await service.sync();
+      expect((await outbox.all()).single.status, OutboxStatus.pending);
+
+      real = true;
+      final result = await service.sync();
+      expect(result.synced, 1);
+      expect((await outbox.all()).single.serverReference, 'S-2026-000007');
+    });
   });
 }

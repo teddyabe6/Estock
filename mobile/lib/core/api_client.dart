@@ -182,8 +182,24 @@ class ApiClient {
   dynamic _answer(http.Response response) {
     if (response.statusCode == 204) return null;
 
-    final text = utf8.decode(response.bodyBytes);
+    final status = response.statusCode;
+    final text = utf8.decode(response.bodyBytes, allowMalformed: true);
     final dynamic payload = text.isEmpty ? null : _tryDecode(text);
+
+    // Something between this phone and the server can answer in its place:
+    // the mobile network's "top up your balance" page, a wifi sign-in page,
+    // a redirect to either.  Those arrive as 200 or 30x.  The server itself
+    // only ever answers a call like this in JSON, so anything else is the
+    // same as no connection: nothing reached the server, and the work must
+    // stay queued rather than be taken for done.
+    final notJson = text.trim().isNotEmpty && payload == null && text.trim() != 'null';
+    if ((status >= 300 && status < 400) || (status < 300 && notJson)) {
+      throw ApiException(
+        0,
+        'not_the_server',
+        tr('No connection. Your work is saved and will sync when you are back online.'),
+      );
+    }
 
     if (response.statusCode >= 400) {
       final map = payload is Map<String, dynamic> ? payload : const <String, dynamic>{};
