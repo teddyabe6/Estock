@@ -72,6 +72,7 @@ final _catalogue = [
 /// would not balance.
 Future<(AppState, List<Map<String, dynamic>>)> signedIn({
   String? refuse,
+  double? tax,
 }) async {
   final prefs = await SharedPreferences.getInstance();
   final posted = <Map<String, dynamic>>[];
@@ -109,7 +110,7 @@ Future<(AppState, List<Map<String, dynamic>>)> signedIn({
     catalogue: CatalogueCache(preferences: prefs),
   );
   state.loading = false;
-  state.session = const UserSession(
+  state.session = UserSession(
     userId: 'u1',
     fullName: 'Tigist Bekele',
     email: 'tigist@merkato-demo.et',
@@ -117,8 +118,9 @@ Future<(AppState, List<Map<String, dynamic>>)> signedIn({
     tenantName: 'Merkato Wholesale',
     currency: 'ETB',
     role: 'owner',
-    permissions: ['sale:view', 'sale:create'],
-    branches: [Branch(id: 'b1', name: 'Merkato Main', isDefault: true)],
+    permissions: const ['sale:view', 'sale:create'],
+    branches: const [Branch(id: 'b1', name: 'Merkato Main', isDefault: true)],
+    defaultTaxRate: tax,
   );
   state.products = _catalogue
       .map((p) => Product.fromJson(Map<String, dynamic>.from(p)))
@@ -218,6 +220,63 @@ void main() {
       expect(posted.single['payments'], [
         {'method': 'cash', 'amount': '720.00'},
       ]);
+    });
+
+    testWidgets('a shop that charges tax takes it at the till',
+        (tester) async {
+      // The server adds the tax on top of the price.  A till that left it
+      // out took too little: the sale was refused, or the tax became a debt.
+      final (state, posted) = await signedIn(tax: 0.15);
+      await openTill(tester, state);
+      await addCoffee(tester);
+
+      expect(find.text('Tax'), findsOneWidget);
+      expect(find.text('108.00 ETB'), findsOneWidget);
+      expect(find.text('828.00 ETB'), findsWidgets);
+
+      await tester.tap(find.byKey(const Key('completeSale')));
+      await tester.pumpAndSettle();
+
+      expect(posted.single['payments'], [
+        {'method': 'cash', 'amount': '828.00'},
+      ]);
+    });
+
+    testWidgets('a product with its own tax is taxed at its own',
+        (tester) async {
+      final (state, posted) = await signedIn(tax: 0.15);
+      state.products = [
+        Product.fromJson({
+          ..._catalogue.first,
+          'variants': [
+            {
+              'id': 'v-coffee',
+              'name': null,
+              'selling_price': '720.00',
+              'tax_rate': '0.0200',
+            }
+          ],
+        }),
+      ];
+      await openTill(tester, state);
+      await addCoffee(tester);
+
+      expect(find.text('14.40 ETB'), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('completeSale')));
+      await tester.pumpAndSettle();
+
+      expect(posted.single['payments'], [
+        {'method': 'cash', 'amount': '734.40'},
+      ]);
+    });
+
+    testWidgets('a shop with no tax shows no tax line', (tester) async {
+      final (state, _) = await signedIn();
+      await openTill(tester, state);
+      await addCoffee(tester);
+
+      expect(find.byKey(const Key('saleTax')), findsNothing);
     });
 
     testWidgets('less than the total is still credit', (tester) async {

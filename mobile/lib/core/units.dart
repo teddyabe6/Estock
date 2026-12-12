@@ -44,3 +44,15 @@ double lineTotal(double quantity, double price) {
   final product = thousandths * cents; // in hundred-thousandths
   return ((product + 500) ~/ 1000) / 100;
 }
+
+/// The tax a line adds, to the cent, as the server works it out.
+///
+/// [rate] is a share — 0.15 for 15% — and the server keeps four decimals of
+/// it.  The line's amount times the rate is rounded half up in whole
+/// numbers, so 33.33 at 15% is 5.00 here as it is there.
+double lineTax(double lineAmount, double? rate) {
+  if (rate == null || rate <= 0) return 0;
+  final cents = (lineAmount * 100).round();
+  final tenThousandths = (rate * 10000).round();
+  return ((cents * tenThousandths + 5000) ~/ 10000) / 100;
+}

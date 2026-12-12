@@ -13,6 +13,19 @@ void main() {
       expect(lineTotal(24, 25), 600.00);
     });
 
+    test('its tax too, a half rounded up, and none where there is no rate',
+        () {
+      expect(lineTax(100, 0.15), 15.00);
+      // 33.33 at 15% is 4.9995: 5.00, as the server makes it.
+      expect(lineTax(33.33, 0.15), 5.00);
+      // 0.10 at 15% is a cent and a half: two cents.
+      expect(lineTax(0.10, 0.15), 0.02);
+      expect(lineTax(0.03, 0.15), 0.00);
+      expect(lineTax(4750, 0.15), 712.50);
+      expect(lineTax(720, null), 0);
+      expect(lineTax(720, 0), 0);
+    });
+
     test('quantities keep the three decimals a gram needs', () {
       expect(roundQuantity(50 / 45), 1.111);
       expect(roundQuantity(2.25), 2.25);
