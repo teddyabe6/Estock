@@ -471,6 +471,37 @@ def test_average_cost_takes_over_when_nothing_is_on_hand(business):
     assert variant.average_cost == Decimal("30")
 
 
+def test_average_cost_counts_what_the_other_branches_hold(business):
+    """One average cost for the whole business, over all of its stock.
+
+    A hundred at 10.00 in the main branch, then ten at 20.00 delivered to a
+    second branch that had none: 1,200 over 110 units is 10.91.  Averaged over
+    the receiving shelf alone it became 20.00, which doubled what the hundred
+    were said to have cost and halved the profit reported on every sale of
+    them.
+    """
+    product = business.add_product("Sugar", purchase_price="10", opening_stock="100")
+    variant = product.default_variant
+    second, second_location = business.add_branch("Second")
+
+    receive_purchase(
+        business.db,
+        business.ctx,
+        PurchaseInput(
+            lines=[
+                PurchaseLineInput(
+                    variant_id=variant.id, quantity=Decimal("10"), unit_cost=Decimal("20")
+                )
+            ],
+            branch_id=second.id,
+            location_id=second_location.id,
+        ),
+    )
+    business.db.flush()
+
+    assert variant.average_cost == Decimal("10.91")
+
+
 @pytest.mark.parametrize(
     ("quantity", "min_stock", "reorder", "expected"),
     [

@@ -204,7 +204,9 @@ difference onto the largest line so the parts always sum back to the total
 exactly.
 
 Receiving updates a weighted average cost: stock already on hand keeps its cost,
-the new units bring theirs.
+the new units bring theirs. A product has one average cost for the whole
+business, so "on hand" is everything the business holds across its branches,
+not only the shelf the delivery lands on.
 
 ## Returns are documents, not edits
 

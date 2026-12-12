@@ -11,6 +11,7 @@ from dataclasses import dataclass, field
 from datetime import date, datetime
 from decimal import Decimal
 
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.core.audit import AuditAction, record_audit
@@ -28,7 +29,7 @@ from app.core.tenancy import (
 from app.models.catalogue import ProductPack, ProductVariant
 from app.models.contacts import Supplier
 from app.models.credit import CreditKind, CreditTransaction
-from app.models.inventory import MovementReason
+from app.models.inventory import MovementReason, StockBalance
 from app.models.purchasing import Purchase, PurchaseLine, PurchaseStatus
 from app.models.sales import Payment, PaymentDirection, PaymentMethod
 from app.services import credit as credit_service
@@ -187,6 +188,24 @@ def receive_purchase(db: Session, ctx: AuthContext, data: PurchaseInput) -> Purc
     db.add(purchase)
     db.flush()
 
+    # A product has one average cost for the whole business, so the stock it
+    # is averaged over is everything the business holds — not only what is on
+    # the shelf this delivery lands on.  Ten units arriving at an empty branch
+    # must not reprice the hundred sitting in another.  One query for the
+    # whole delivery, whatever its length.
+    held_elsewhere = {
+        variant_id: Decimal(quantity or 0)
+        for variant_id, quantity in db.execute(
+            select(StockBalance.variant_id, func.sum(StockBalance.quantity))
+            .where(
+                StockBalance.tenant_id == ctx.tenant_id,
+                StockBalance.variant_id.in_({variant.id for variant in variants}),
+                StockBalance.location_id != location.id,
+            )
+            .group_by(StockBalance.variant_id)
+        )
+    }
+
     repriced: list[uuid.UUID] = []
     lines = zip(data.lines, variants, packs, quantities, base_quantities, allocations, strict=True)
     for index, (line, variant, pack, quantity, base_quantity, allocation) in enumerate(lines):
@@ -231,9 +250,14 @@ def receive_purchase(db: Session, ctx: AuthContext, data: PurchaseInput) -> Purc
                 occurred_at=received_at,
                 refs=refs,
             )
-            # The movement already read the balance under its lock, so take the
-            # before-quantity from it rather than reading the same row again.
-            on_hand_before = Decimal(movement.balance_after) - Decimal(movement.quantity)
+            # The movement already read this shelf's balance under its lock, so
+            # take the before-quantity from it rather than reading the same row
+            # again, and add what the other shelves hold.
+            on_hand_before = (
+                Decimal(movement.balance_after)
+                - Decimal(movement.quantity)
+                + held_elsewhere.get(variant.id, Decimal(0))
+            )
             update_average_cost(variant, base_quantity, landed_unit_cost, on_hand_before)
         else:
             variant.average_cost = landed_unit_cost
