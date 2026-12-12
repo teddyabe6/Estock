@@ -31,7 +31,7 @@ from app.core.wording import count_of, plain_quantity
 from app.models.catalogue import Product, ProductVariant
 from app.models.contacts import Customer
 from app.models.credit import CreditKind, CreditTransaction
-from app.models.inventory import MovementReason
+from app.models.inventory import MovementReason, StockMovement
 from app.models.sales import (
     Payment,
     PaymentDirection,
@@ -516,7 +516,22 @@ def void_sale(db: Session, ctx: AuthContext, sale_id: uuid.UUID, *, reason: str)
         variant_ids=[line.variant_id for line in sale.lines],
         location_ids=[sale.location_id],
     )
+    # Put back what this sale took off the shelf, and only that.  A line for
+    # something the shop was not counting when it was sold — a delivery fee, a
+    # repair — moved no stock, so there is none of it to put back, whatever
+    # the product is set to today.
+    took_stock = set(
+        db.execute(
+            select(StockMovement.variant_id).where(
+                StockMovement.tenant_id == ctx.tenant_id,
+                StockMovement.source_type == "sale",
+                StockMovement.source_id == sale.id,
+            )
+        ).scalars()
+    )
     for index, line in enumerate(sale.lines):
+        if line.variant_id not in took_stock:
+            continue
         post_movement(
             db,
             ctx,
