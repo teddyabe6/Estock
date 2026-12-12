@@ -335,6 +335,31 @@ h2 {
   .shell.has-tabbar main {
     padding-bottom: calc(76px + env(safe-area-inset-bottom, 0px));
   }
+
+  /* The bar at the top is the shop's name and the bell, on one line.  Who is
+     signed in and the way out are on the More page, a tap away: on every
+     screen they cost a sixth of a small phone, above the thing the page was
+     opened for. */
+  .shell.has-tabbar .topbar {
+    padding-block: 4px;
+    flex-wrap: nowrap;
+  }
+
+  .shell.has-tabbar .topbar .brand {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  .shell.has-tabbar .topbar > .row {
+    flex: none;
+    flex-wrap: nowrap;
+  }
+
+  .shell.has-tabbar .topbar .who,
+  .shell.has-tabbar .topbar > .row > button {
+    display: none;
+  }
 }
 
 main {
@@ -1233,10 +1258,15 @@ button.link:hover:not(:disabled) {
   text-decoration: none;
 }
 
+.bell svg {
+  width: 22px;
+  height: 22px;
+}
+
 .bell-count {
   position: absolute;
-  top: -2px;
-  right: -4px;
+  top: 2px;
+  right: 0;
   min-width: 18px;
   height: 18px;
   padding: 0 5px;
