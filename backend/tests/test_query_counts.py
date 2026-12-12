@@ -388,3 +388,47 @@ def test_the_online_shop_reads_its_categories_once_for_the_page(client, business
 
     reads = sum(1 for s in counter.statements if s.startswith("SELECT categories."))
     assert reads <= 1, f"a shopper's page of 8 products read categories {reads} times"
+
+
+def test_the_debt_age_report_does_not_read_debts_that_are_paid(client, business, counted):
+    """A shop's paid debts only ever grow, and each one drags its payments in."""
+    from app.services.credit import record_payment
+
+    customers = [business.add_customer(f"Customer {i:02d}") for i in range(6)]
+    for customer in customers:
+        settled = _owing(business, customer=customer)
+        record_payment(
+            business.db,
+            business.ctx,
+            settled.id,
+            amount=Decimal("250.00"),
+            method=PaymentMethod.CASH,
+        )
+    business.db.flush()
+    business.db.expire_all()
+
+    counter = counted()
+    response = client.get("/api/v1/credit/aging", headers=business.headers())
+    assert response.status_code == 200
+    assert {row["bucket"]: Decimal(row["amount"]) for row in response.json()} == {
+        "not_due": Decimal("0"),
+        "no_due_date": Decimal("0"),
+        "1_30": Decimal("0"),
+        "31_60": Decimal("0"),
+        "61_90": Decimal("0"),
+        "over_90": Decimal("0"),
+    }
+    reads = counter.matching("FROM payments")
+    assert reads == 0, (
+        f"the debt-age report read payments {reads} time(s) for debts that are "
+        "all paid; a paid debt has no age to report"
+    )
+
+    # One debt still open is counted exactly as before.
+    _owing(business, customer=customers[0], amount="100.00")
+    business.db.flush()
+    business.db.expire_all()
+    response = client.get("/api/v1/credit/aging", headers=business.headers())
+    amounts = {row["bucket"]: Decimal(row["amount"]) for row in response.json()}
+    assert amounts["no_due_date"] == Decimal("100.00")
+    assert sum(amounts.values()) == Decimal("100.00")

@@ -763,10 +763,14 @@ def credit_aging(
         "over_90": ZERO,
     }
     allowed = ctx.visible_branch_ids(db)
+    # Paid debts are left where they are, as the summary cards leave them: a
+    # shop's paid debts only ever grow, and each one read here brings its
+    # payments with it.
     rows = db.execute(
         tenant_query(CreditTransaction, ctx.tenant_id).where(
             CreditTransaction.kind == kind,
             CreditTransaction.cancelled_at.is_(None),
+            CreditTransaction.status != CreditStatus.PAID,
             in_branches(CreditTransaction.branch_id, allowed),
         )
     ).scalars()
