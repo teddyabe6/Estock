@@ -1705,14 +1705,16 @@ def stock_overview(
     # category's products arrive together, whichever page they land on.
     alphabetical = (Product.name, ProductVariant.sort_order, ProductVariant.id)
     leading = {
-        "product": Product.name,
+        "product": [Product.name],
         # Uncategorised last: it is not a heading anybody wants at the top.
-        "category": func.coalesce(Category.name, "\uffff"),
-        "total": func.coalesce(held.c.held, 0),
-    }.get(sort, Product.name)
-    order = leading.desc() if direction == "desc" else leading.asc()
+        # Sorted on by itself, so it does not depend on where the database's
+        # language rules would put a stand-in name.
+        "category": [Category.name.is_(None), Category.name],
+        "total": [func.coalesce(held.c.held, 0)],
+    }.get(sort, [Product.name])
+    order = [key.desc() if direction == "desc" else key.asc() for key in leading]
     page = db.execute(
-        matching.order_by(order, *alphabetical).limit(limit).offset(offset)
+        matching.order_by(*order, *alphabetical).limit(limit).offset(offset)
     ).all()
 
     cells: dict[tuple[uuid.UUID, uuid.UUID], Decimal] = {}

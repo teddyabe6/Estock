@@ -619,32 +619,32 @@ def search_products(
         .correlate(Product)
         .scalar_subquery()
     )
-    # Outside the subquery, not inside it: a product with no category
-    # matches no row, so the subquery is null and a coalesce written within
-    # it never fires.  Which also settles where null sorts — SQLite puts it
-    # first and PostgreSQL last, and "uncategorised" is not a heading
-    # anybody wants at the top.
-    category_name = func.coalesce(
+    category_name = (
         select(Category.name)
         .where(Category.id == Product.category_id)
         .correlate(Product)
-        .scalar_subquery(),
-        "\uffff",
+        .scalar_subquery()
     )
+    # "Uncategorised" is not a heading anybody wants at the top, so whether a
+    # product has a category is sorted on first, by itself.  Left to the name
+    # alone, a product with none sorts wherever the database puts nothing —
+    # SQLite first, PostgreSQL last — and a stand-in character in its place
+    # sorts wherever the database's language rules put that character: last
+    # in some, first in others.
     leading = {
-        "name": Product.name,
-        "price": cheapest,
-        "stock": held,
-        "category": category_name,
-    }.get(sort, Product.name)
+        "name": [Product.name],
+        "price": [cheapest],
+        "stock": [held],
+        "category": [category_name.is_(None), category_name],
+    }.get(sort, [Product.name])
     facing = direction or _PRODUCT_FACING.get(sort, "asc")
-    order = leading.desc() if facing == "desc" else leading.asc()
+    order = [key.desc() if facing == "desc" else key.asc() for key in leading]
 
     rows = (
         db.execute(
             # Alphabetical under whatever the heading is, and a stable
             # tie-break so a product never appears on two pages.
-            stmt.order_by(order, Product.name, Product.id)
+            stmt.order_by(*order, Product.name, Product.id)
             .limit(limit)
             .offset(offset)
             # Every row shows its category's name.  Read them for the page

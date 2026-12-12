@@ -229,6 +229,18 @@ def test_the_overview_can_lead_with_what_there_is_most_of(business):
     assert [row.name for row in result.rows] == ["Many", "Some", "Few"]
 
 
+def test_the_overview_by_category_puts_a_product_with_none_last(business):
+    """Whatever the database's language rules: it is asked for, not hoped for."""
+    business.add_product("Zebra", category_name="Animals", opening_stock="5")
+    business.add_product("Apple", opening_stock="5")
+    business.add_product("Cement", category_name="Building", opening_stock="5")
+
+    result = stock_overview(business.db, business.ctx, sort="category")
+
+    assert [row.name for row in result.rows] == ["Zebra", "Cement", "Apple"]
+    assert [row.category_name for row in result.rows] == ["Animals", "Building", None]
+
+
 def test_the_overview_row_names_its_category(business):
     business.add_product("Teff flour", category_name="Grains", opening_stock="40")
 
