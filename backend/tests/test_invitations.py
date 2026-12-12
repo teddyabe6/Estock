@@ -138,3 +138,36 @@ def test_the_team_list_shows_the_account_once_the_person_has_joined(
     row = next(member for member in team if member["user"]["id"] == str(newcomer.id))
     assert row["status"] == "active"
     assert row["user"]["full_name"] == newcomer.full_name
+
+
+def test_turning_access_on_does_not_accept_an_invitation_for_somebody(client, business):
+    """Only the person invited can join; the owner's switch does not do it for them."""
+    invited = _invite(client, business, phone="0912345678", full_name="Selam")
+
+    for switch in ("active", "disabled", "active"):
+        changed = client.patch(
+            f"{API}/team/{invited['id']}", headers=business.headers(), json={"status": switch}
+        )
+        assert changed.status_code == 200, changed.text
+        assert changed.json()["status"] == ("disabled" if switch == "disabled" else "invited")
+
+    # …and the person still joins the usual way.
+    waiting = _pending(client, business.headers())
+    joined = client.post(
+        f"{API}/auth/redeem-code",
+        json={"phone": "0912345678", "code": waiting["access_code"], "password": "selam-pass-1"},
+    )
+    assert joined.status_code == 200, joined.text
+
+
+def test_somebody_who_joined_can_be_turned_off_and_on_again(client, business):
+    invited = _invite(client, business, phone="0912345678", full_name="Selam")
+    client.post(
+        f"{API}/auth/redeem-code",
+        json={"phone": "0912345678", "code": invited["access_code"], "password": "selam-pass-1"},
+    )
+    for switch in ("disabled", "active"):
+        changed = client.patch(
+            f"{API}/team/{invited['id']}", headers=business.headers(), json={"status": switch}
+        )
+        assert changed.json()["status"] == switch

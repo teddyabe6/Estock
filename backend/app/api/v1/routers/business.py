@@ -400,7 +400,14 @@ def update_membership(
             summary=f"Disabled {membership.user.email or membership.user.phone or membership.user.full_name}",
         )
     elif payload.status == "active":
-        membership.status = MembershipStatus.ACTIVE
+        # Turning access on is not joining.  An invitation nobody has
+        # accepted goes back to waiting for that person, who still has to
+        # use the link or the code: otherwise whoever holds the account it
+        # points at would walk in without ever being handed either.
+        never_joined = membership.invited_at is not None and membership.accepted_at is None
+        membership.status = (
+            MembershipStatus.INVITED if never_joined else MembershipStatus.ACTIVE
+        )
 
     db.flush()
     return _membership_out(membership)
