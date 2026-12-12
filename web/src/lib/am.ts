@@ -25,6 +25,7 @@ export const amharic: Record<string, string> = {
   "Your name": "ስምዎ",
   "optional": "ግዴታ አይደለም",
   "Choose a password": "የይለፍ ቃል ይምረጡ",
+  "Your Suqe password": "የሱቄ የይለፍ ቃልዎ",
   "at least 8 characters": "ቢያንስ 8 ፊደላት",
   "Joining…": "በመቀላቀል ላይ…",
   "Accept invitation": "ግብዣውን ይቀበሉ",
