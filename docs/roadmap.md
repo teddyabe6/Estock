@@ -62,10 +62,11 @@ done at a desk, and each needs its own conflict answer.
 
 Ordered by what a first real shop would miss soonest.
 
-1. **Amharic translations.** Ethiopic text renders correctly everywhere —
-   database, API, web and mobile, with the font bundled in the app — and there
-   are tests. What is missing is translating the interface strings themselves
-   and a locale switch.
+1. **Amharic translations.** Done: the web, the phone app and the server's
+   own messages are translated, each with a language switch, and a check on
+   each fails on a sentence left in English (`npm run check:amharic`, the
+   phone's and the server's wording tests). The operator console stays in
+   English on purpose.
 2. **Email delivery.** `EmailSender` is a one-class swap once a provider is
    chosen. Until then password-reset links are written to the API log rather
    than sent, and the owner passes an invitation link on by hand: the Team
@@ -112,17 +113,20 @@ customer communications, marketplace and discovery, accounting integrations.
   console grants it and confirms it is recorded, but the operator has to use
   the token themselves. Opening the shop in a new tab as that session is the
   obvious next step.
-- **Returns have no web screen yet.** The API covers the whole flow — what is
-  returnable, taking a return, listing returns against a sale — and the typed
-  client has the calls, but no page uses them. This is the next thing to build.
+- **Returns are on the sale's own page**, on the web ("Take goods back") and
+  on the phone. There is no list of all returns across sales yet; a return is
+  found through its sale.
 - **Purchase returns** are not modelled. Goods going back to a supplier is the
   mirror of a sale return and `PURCHASE_RETURN` exists as a movement reason,
   but nothing creates one.
 - **Reminder scheduling** runs hourly from a single worker. That is right for
   the current scale and will need a proper queue before it is not.
-- **Query counts** are pinned only for the operations that post one stock
-  movement per line (`test_query_counts.py`). List and report endpoints have no
-  such guard, so an N+1 there would not be caught by the suite.
+- **Query counts** are pinned for the operations that post one stock movement
+  per line, for the sales list, and for the customer, supplier, product and
+  online-shop lists and the debt-age report (`test_query_counts.py`). The
+  other list and report endpoints have no such guard, so an N+1 there would
+  not be caught by the suite. `docs/review-2026-12.md` lists the ones measured
+  and left as they are.
 - **The test suite is not safe to run twice at once** against one PostgreSQL
   database: the session fixture drops and recreates the schema, so two
   concurrent runs destroy each other. Use separate databases, or the SQLite
