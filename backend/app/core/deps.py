@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import ipaddress
 import uuid
 from typing import Annotated
 
@@ -125,11 +126,65 @@ def get_platform_admin(
 PlatformAdminUser = Annotated[PlatformAdmin, Depends(get_platform_admin)]
 
 
+#: Where a proxy in front of this server would be calling from: this
+#: machine, or a network that is not reachable from the internet.  Spelled
+#: out, because ``ipaddress.is_private`` also covers ranges that are merely
+#: reserved.
+_PRIVATE_NETWORKS = tuple(
+    ipaddress.ip_network(network)
+    for network in (
+        "127.0.0.0/8",
+        "10.0.0.0/8",
+        "172.16.0.0/12",
+        "192.168.0.0/16",
+        "169.254.0.0/16",
+        "100.64.0.0/10",
+        "::1/128",
+        "fc00::/7",
+        "fe80::/10",
+    )
+)
+
+
+def _on_a_private_network(host: str | None) -> bool:
+    try:
+        address = ipaddress.ip_address(host or "")
+    except ValueError:
+        return False
+    if isinstance(address, ipaddress.IPv6Address) and address.ipv4_mapped:
+        address = address.ipv4_mapped
+    return any(
+        address.version == network.version and address in network
+        for network in _PRIVATE_NETWORKS
+    )
+
+
 def client_ip(request: Request) -> str | None:
-    forwarded = request.headers.get("x-forwarded-for")
-    if forwarded:
-        return forwarded.split(",")[0].strip()
-    return request.client.host if request.client else None
+    """The address a rate limit is counted against.
+
+    ``X-Forwarded-For`` is only as good as whoever wrote it.  A proxy adds
+    the address it heard from at the end; everything before that came with
+    the request, so a caller can put anything there.  Reading the first
+    entry, as this once did, let anybody get a fresh allowance for every
+    request by making an address up.  So: count back from the end by the
+    number of proxies we stand behind, and with none, ignore the header.
+    """
+    peer = request.client.host if request.client else None
+    hops = settings.trusted_proxy_hops
+    if hops is None:
+        # A caller on a private network is a proxy in front of us (or a
+        # developer's own machine); a public address is the caller itself.
+        hops = 1 if _on_a_private_network(peer) else 0
+    if hops <= 0:
+        return peer
+    forwarded = [
+        part.strip()
+        for part in request.headers.get("x-forwarded-for", "").split(",")
+        if part.strip()
+    ]
+    if not forwarded:
+        return peer
+    return forwarded[-hops] if len(forwarded) >= hops else forwarded[0]
 
 
 #: Sign-in and password-reset attempts, per address and account (PRD 20).
@@ -140,6 +195,9 @@ login_limiter = RateLimiter(
 #: Codes by SMS cost money and reach a stranger's phone: a few an hour from
 #: any one address, on top of the per-number limits.
 phone_code_limiter = RateLimiter("phone-code", limit=10, window_seconds=3600)
+#: New shops, per address.  Opening one is free, and each is a place to
+#: send invitations and enquiries from, so they are not handed out without end.
+signup_limiter = RateLimiter("signup", limit=settings.signup_rate_limit, window_seconds=3600)
 
 public_limiter = RateLimiter(
     "public", limit=settings.public_rate_limit, window_seconds=settings.public_rate_window_seconds

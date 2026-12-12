@@ -37,6 +37,15 @@ class Settings(BaseSettings):
     login_rate_window_seconds: int = 300
     public_rate_limit: int = 30
     public_rate_window_seconds: int = 60
+    #: New shops opened from one address in an hour.
+    signup_rate_limit: int = 10
+    #: How many reverse proxies stand between the internet and this server,
+    #: which decides whose address a limit counts.  Each proxy adds the
+    #: address it heard from to the end of ``X-Forwarded-For``; anything
+    #: before that is whatever the caller typed.  0: none, the header is
+    #: ignored.  Unset: worked out per request — one proxy when the caller
+    #: is on a private network, none when it is a public address.
+    trusted_proxy_hops: int | None = None
 
     # Background jobs / notifications
     redis_url: str = "redis://localhost:6379/0"

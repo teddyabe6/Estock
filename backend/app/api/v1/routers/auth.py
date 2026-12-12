@@ -18,6 +18,7 @@ from app.core.deps import (
     client_ip,
     login_limiter,
     phone_code_limiter,
+    signup_limiter,
 )
 from app.core.errors import AuthenticationError, ConflictError, RegistrationClosed, ValidationError
 from app.core.phone import NOT_A_MOBILE, ethiopian_mobile
@@ -160,6 +161,9 @@ def register(payload: RegisterRequest, db: DbSession, request: Request) -> Token
     """
     if not platform_settings.is_enabled(db, "registration_open"):
         raise RegistrationClosed(CLOSED_TO_NEW_SHOPS)
+    # Every try counts, so the form is no quick way to ask which emails and
+    # numbers have accounts either.
+    signup_limiter.check(client_ip(request))
     verified = False
     if platform_settings.is_enabled(db, "verify_phone_at_signup"):
         if not payload.phone:
