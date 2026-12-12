@@ -320,4 +320,104 @@ void main() {
       expect((await outbox.all()).single.serverReference, 'S-2026-000007');
     });
   });
+
+  group('a server having a bad moment', () {
+    // Busy, restarting, behind a proxy that cannot reach it, or asking the
+    // phone to slow down.  None of it is about the sale.
+    for (final (status, body) in [
+      (502, '<html><body>502 Bad Gateway</body></html>'),
+      (503, '<html>Service Unavailable</html>'),
+      (504, '<html>Gateway Timeout</html>'),
+      (429, '{"code":"rate_limited","message":"Too many attempts."}'),
+      (500, 'Internal Server Error'),
+    ]) {
+      test('HTTP $status leaves every queued sale waiting, in order', () async {
+        var posts = 0;
+        final service = serviceWith(MockClient((request) async {
+          posts++;
+          return http.Response(body, status);
+        }));
+        for (var i = 0; i < 3; i++) {
+          await outbox.add(path: '/sales', body: {}, summary: 'Sale $i');
+        }
+
+        final result = await service.sync();
+
+        expect(result.rejected, 0);
+        expect(result.stillPending, 3);
+        expect(posts, 1, reason: 'stop at the first; do not hammer a server that is down');
+        expect(service.rejectedCount, 0);
+        expect((await outbox.pending()).first.lastError, isNotNull);
+      });
+
+      test('HTTP $status with the cashier watching says "saved on this phone"', () async {
+        final service = serviceWith(
+            MockClient((request) async => http.Response(body, status)));
+
+        final result = await service.submit(path: '/sales', body: {}, summary: 'Sale');
+
+        expect(result.isQueued, isTrue);
+        expect(result.isRefused, isFalse);
+        expect((await outbox.all()).single.status, OutboxStatus.pending);
+      });
+    }
+
+    test('the waiting sales go through when the server is back', () async {
+      var down = true;
+      final service = serviceWith(MockClient((request) async => down
+          ? http.Response('<html>Service Unavailable</html>', 503)
+          : http.Response(jsonEncode({'sale': {'number': 'S-1'}}), 201)));
+      for (var i = 0; i < 3; i++) {
+        await outbox.add(path: '/sales', body: {}, summary: 'Sale $i');
+      }
+      await service.sync();
+      await service.sync();
+      expect(service.pendingCount, 3);
+
+      down = false;
+      final result = await service.sync();
+
+      expect(result.synced, 3);
+      expect(service.pendingCount, 0);
+    });
+
+    test('a server that breaks on one sale every time hands it to a person', () async {
+      // Not a bad moment: this sale will never go through as it is, and the
+      // sales behind it must not wait for ever.
+      final service = serviceWith(MockClient((request) async {
+        final body = jsonDecode(request.body) as Map<String, dynamic>;
+        return body['broken'] == true
+            ? http.Response('Internal Server Error', 500)
+            : http.Response(jsonEncode({'sale': {'number': 'S-2'}}), 201);
+      }));
+      await outbox.add(path: '/sales', body: {'broken': true}, summary: 'Breaks');
+      await outbox.add(path: '/sales', body: {}, summary: 'Fine');
+
+      for (var i = 0; i < 4; i++) {
+        await service.sync();
+      }
+      expect(service.rejectedCount, 0);
+      expect(service.pendingCount, 2);
+
+      final result = await service.sync();
+
+      expect(result.rejected, 1);
+      expect(result.synced, 1);
+      final entries = await outbox.all();
+      expect(entries.first.status, OutboxStatus.rejected);
+      expect(entries.last.status, OutboxStatus.synced);
+    });
+
+    test('a refusal on its merits is still a refusal', () async {
+      final service = serviceWith(MockClient((request) async => http.Response(
+            jsonEncode({'code': 'insufficient_stock', 'message': 'Not enough stock'}),
+            409,
+          )));
+      await outbox.add(path: '/sales', body: {}, summary: 'Sale');
+
+      final result = await service.sync();
+
+      expect(result.rejected, 1);
+    });
+  });
 }

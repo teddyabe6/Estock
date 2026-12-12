@@ -76,7 +76,10 @@ class SyncResult {
 ///   The entry is marked *rejected* and surfaced to a person. It is never
 ///   silently dropped, and the app never invents a correction on its own: what
 ///   to do about a sale that cannot be posted is a business decision.
-/// * **Could not reach the server** — the entry stays pending and is retried.
+/// * **Could not reach the server**, or the server was busy, restarting or
+///   broke (5xx, 429) — the entry stays pending and is retried.  Only a
+///   server that breaks on the same entry several times running hands it to
+///   a person.
 ///
 /// Sales replay strictly in the order they were captured, so the stock the
 /// server sees is drawn down in the same order the shop actually sold.
@@ -95,6 +98,10 @@ class SyncService extends ChangeNotifier {
 
   StreamSubscription<List<ConnectivityResult>>? _subscription;
   Timer? _retryTimer;
+
+  /// A server that breaks on the same entry this many times running is not
+  /// having a bad moment; the entry goes to a person, and the queue moves on.
+  static const _serverErrorsBeforeAPersonLooks = 5;
 
   bool _online = true;
   bool _syncing = false;
@@ -243,7 +250,7 @@ class SyncService extends ChangeNotifier {
       }
       if (error.isAuthError) {
         // The session expired. Keep the work; it replays after signing in.
-        entry.lastError = 'Sign in again to finish syncing this.';
+        entry.lastError = tr('Sign in again to finish sending this.');
         await _outbox.update(entry);
         return null;
       }
@@ -255,9 +262,23 @@ class SyncService extends ChangeNotifier {
         await _outbox.update(entry);
         return null;
       }
-      // The server refused it on its merits. A person decides what happens next.
+      if (error.isTemporary ||
+          (error.isServerError && ++entry.serverErrors < _serverErrorsBeforeAPersonLooks)) {
+        // The server is busy, restarting, or broke this once.  That says
+        // nothing about the work, and the same key makes sending it again
+        // safe, so it keeps its place in the queue.  Calling this a refusal
+        // would turn one bad minute into every waiting sale marked "could
+        // not be saved", each needing somebody to send it again by hand.
+        entry.lastError = tr('Suqe could not take this just now. It will be sent again.');
+        await _outbox.update(entry);
+        return null;
+      }
+      // The server refused it on its merits, or broke on it every time.
+      // A person decides what happens next.
       entry.status = OutboxStatus.rejected;
-      entry.lastError = error.message;
+      entry.lastError = error.isServerError
+          ? tr('Suqe could not save this, even after several tries.')
+          : error.message;
       await _outbox.update(entry);
       return null;
     }

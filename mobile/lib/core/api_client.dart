@@ -27,9 +27,27 @@ class ApiException implements Exception {
   /// waiting to be sent keeps waiting for the new version to send it.
   bool get isUpdateRequired => code == 'app_update_required';
 
+  /// The server, or something in front of it, could not answer just now: it
+  /// is busy, restarting, or asking us to slow down.  Nothing about the
+  /// request was wrong, so sending the same thing again later is right.
+  bool get isTemporary =>
+      statusCode == 408 ||
+      statusCode == 429 ||
+      statusCode == 502 ||
+      statusCode == 503 ||
+      statusCode == 504;
+
+  /// The server itself broke while handling this.  Often the next try works;
+  /// if it keeps breaking on the same request, a person has to look.
+  bool get isServerError => statusCode >= 500 && !isTemporary;
+
   /// The server refused the request on its merits; retrying will not help.
   bool get isPermanent =>
-      statusCode >= 400 && statusCode < 500 && !isAuthError && !isUpdateRequired;
+      statusCode >= 400 &&
+      statusCode < 500 &&
+      !isAuthError &&
+      !isUpdateRequired &&
+      !isTemporary;
 
   @override
   String toString() => message;

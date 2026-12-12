@@ -31,6 +31,7 @@ class OutboxEntry {
     required this.summary,
     this.status = OutboxStatus.pending,
     this.attempts = 0,
+    this.serverErrors = 0,
     this.lastError,
     this.lastTriedAt,
     this.serverReference,
@@ -49,6 +50,10 @@ class OutboxEntry {
 
   OutboxStatus status;
   int attempts;
+
+  /// How many times the server itself broke on this entry (a 500), as
+  /// against being unreachable or busy.  A few in a row and a person looks.
+  int serverErrors;
   String? lastError;
   DateTime? lastTriedAt;
 
@@ -64,6 +69,7 @@ class OutboxEntry {
         'summary': summary,
         'status': status.name,
         'attempts': attempts,
+        'server_errors': serverErrors,
         'last_error': lastError,
         'last_tried_at': lastTriedAt?.toIso8601String(),
         'server_reference': serverReference,
@@ -81,6 +87,7 @@ class OutboxEntry {
           orElse: () => OutboxStatus.pending,
         ),
         attempts: json['attempts'] as int? ?? 0,
+        serverErrors: json['server_errors'] as int? ?? 0,
         lastError: json['last_error'] as String?,
         lastTriedAt: json['last_tried_at'] == null
             ? null

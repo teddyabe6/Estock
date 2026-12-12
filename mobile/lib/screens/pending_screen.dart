@@ -92,15 +92,22 @@ class _PendingScreenState extends State<PendingScreen> {
                       ...pending.map((entry) => ListTile(
                             leading: const Icon(Icons.schedule),
                             title: Text(entry.summary),
+                            // Why it is still waiting, when the app
+                            // knows: sign in again, get the new app, or
+                            // the server could not take it just now.
+                            isThreeLine: entry.lastError != null,
                             subtitle: Text(
                               [
-                                tr('Captured {time}',
-                                    {'time': Money.dateTime(entry.createdAt)}),
-                                if (entry.attempts > 0)
-                                  tr('tried {times}', {
-                                    'times': countOf(entry.attempts, 'time'),
-                                  }),
-                              ].join(' · '),
+                                [
+                                  tr('Captured {time}',
+                                      {'time': Money.dateTime(entry.createdAt)}),
+                                  if (entry.attempts > 0)
+                                    tr('tried {times}', {
+                                      'times': countOf(entry.attempts, 'time'),
+                                    }),
+                                ].join(' · '),
+                                if (entry.lastError != null) entry.lastError!,
+                              ].join('\n'),
                             ),
                           )),
                     ],
