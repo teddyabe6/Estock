@@ -586,8 +586,11 @@ class _CreditDetailScreenState extends State<CreditDetailScreen> {
                   ].join(' · '),
                 ),
                 // Undoing is the same permission as taking: whoever may
-                // write a payment down may correct one.
-                trailing: mayTake && !(payment['is_reversed'] as bool? ?? false)
+                // write a payment down may correct one.  What a return took
+                // off was never paid in, so there is nothing to undo.
+                trailing: mayTake &&
+                        !(payment['is_reversed'] as bool? ?? false) &&
+                        payment['method'] != 'credit_note'
                     ? TextButton(
                         key: Key('undoPayment-${payment['id']}'),
                         onPressed: () => _undoPayment(payment),

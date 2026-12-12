@@ -673,6 +673,22 @@ void main() {
       expect(find.byKey(const Key('undoPayment-pay1')), findsNothing);
     });
 
+    testWidgets('that a return took off the debt has nothing to undo',
+        (tester) async {
+      final (state, _) = await signedIn(payments: [
+        {...paid(), 'method': 'credit_note', 'reference': 'R-0001'},
+      ]);
+      await open(tester, state, const CreditDetailScreen(transactionId: 'c1'));
+      await tester.scrollUntilVisible(
+        find.textContaining('R-0001'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+
+      expect(find.byKey(const Key('undoPayment-pay1')), findsNothing,
+          reason: 'undone, the returned goods would be owed for again');
+    });
+
     testWidgets('cannot be undone by somebody who may not take payments',
         (tester) async {
       final (state, _) = await signedIn(
