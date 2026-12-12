@@ -370,6 +370,49 @@ def test_a_posted_count_cannot_be_posted_again(business):
         post_count(business.db, business.ctx, count.id)
 
 
+def test_a_sale_during_a_count_does_not_spoil_it(business):
+    """Counted 8 where the books said 10; then 3 sold; posting leaves 5."""
+    product = business.add_product("Bottles", opening_stock="10")
+    variant = product.default_variant
+    count = start_count(business.db, business.ctx, location_id=business.location.id)
+    record_count_line(
+        business.db, business.ctx, count.id, variant_id=variant.id, counted_quantity=Decimal("8")
+    )
+    business.sell(product, quantity="3")
+
+    post_count(business.db, business.ctx, count.id)
+    assert get_balance(
+        business.db, business.tenant.id, variant.id, business.location.id
+    ) == Decimal("5.000")
+
+
+def test_counting_a_product_again_compares_with_the_books_as_they_are_now(business):
+    """A second count is set against today's books, not the first count's.
+
+    Counted 8 where the books said 10.  Three sold, so the books say 7, and
+    a recount finds 5 on the shelf: two are missing, as before.  Set against
+    the first count's 10 it would post five missing and leave 2.
+    """
+    product = business.add_product("Bottles", opening_stock="10")
+    variant = product.default_variant
+    count = start_count(business.db, business.ctx, location_id=business.location.id)
+    record_count_line(
+        business.db, business.ctx, count.id, variant_id=variant.id, counted_quantity=Decimal("8")
+    )
+    business.sell(product, quantity="3")
+
+    line = record_count_line(
+        business.db, business.ctx, count.id, variant_id=variant.id, counted_quantity=Decimal("5")
+    )
+    assert line.expected_quantity == Decimal("7.000")
+    assert line.variance == Decimal("-2.000")
+
+    post_count(business.db, business.ctx, count.id)
+    assert get_balance(
+        business.db, business.tenant.id, variant.id, business.location.id
+    ) == Decimal("5.000")
+
+
 # --------------------------------------------------------------------------- #
 # Costing, alerts and reconciliation
 # --------------------------------------------------------------------------- #

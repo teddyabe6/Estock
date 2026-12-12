@@ -1078,7 +1078,14 @@ def record_count_line(
     reason: str | None = None,
     note: str | None = None,
 ) -> StockCountLine:
-    """Record a counted quantity, snapshotting what the system expected."""
+    """Record a counted quantity, snapshotting what the system expected.
+
+    The two are a pair: what was on the shelf and what the books said at
+    that same moment.  Counting a product again replaces both, because the
+    books may have moved since the first count — three sold in between — and
+    a new count set against the old books would post a difference nobody
+    found.
+    """
     ctx.require(Permission.STOCK_COUNT)
     count = get_tenant_object(db, StockCount, count_id, ctx.tenant_id, label="Stock count")
     if count.status != StockCountStatus.IN_PROGRESS:
@@ -1098,6 +1105,7 @@ def record_count_line(
         # Append through the relationship so ``count.lines`` stays current for
         # the caller that posts the count next.
         count.lines.append(line)
+    line.expected_quantity = expected
     line.counted_quantity = Decimal(counted_quantity)
     line.reason = reason
     line.note = note
