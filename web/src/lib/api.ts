@@ -1022,6 +1022,10 @@ export type SalesReport = {
     discounts: string;
     tax: string;
     net_sales: string;
+    /** What customers brought back in the period.  Profit is after these. */
+    return_count?: number;
+    returns_value?: string;
+    net_after_returns?: string;
     cost_of_goods?: string;
     gross_profit?: string;
     profit_basis?: string;
@@ -1053,7 +1057,11 @@ export type BranchReport = {
     branch_id: string;
     branch_name: string;
     sale_count: number;
+    /** Sold, before returns. */
     total_sales: string;
+    returns_value?: string;
+    net_after_returns?: string;
+    /** After returns, like the sales report. */
     gross_profit?: string;
   }>;
   note: string;
