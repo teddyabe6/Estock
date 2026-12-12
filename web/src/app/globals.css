@@ -1115,6 +1115,37 @@ button.link:hover:not(:disabled) {
   font-size: 0.88rem;
 }
 
+/* Four columns of figures on a phone 360 wide: with the usual cell padding
+   the last column - the totals - ran off the edge of the card.  Tighter
+   cells keep every amount on the screen; the item's name wraps instead. */
+.receipt th,
+.receipt td {
+  padding-left: 4px;
+  padding-right: 4px;
+}
+
+.receipt th:first-child,
+.receipt td:first-child {
+  padding-left: 0;
+}
+
+.receipt th:last-child,
+.receipt td:last-child {
+  padding-right: 0;
+}
+
+@media (max-width: 340px) {
+  .receipt table {
+    font-size: 0.8rem;
+  }
+
+  .receipt th,
+  .receipt td {
+    padding-left: 2px;
+    padding-right: 2px;
+  }
+}
+
 .receipt .centre {
   text-align: center;
 }
