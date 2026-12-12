@@ -365,10 +365,10 @@ function Storefront() {
             <table>
               <thead>
                 <tr>
-                  <th>{tr("Product")}</th>
-                  <th className="num">{tr("Price")}</th>
-                  <th>{tr("Online")}</th>
-                  {manage && <th />}
+                  <th data-fold="title">{tr("Product")}</th>
+                  <th className="num" data-fold="amount">{tr("Price")}</th>
+                  <th data-fold="status">{tr("Online")}</th>
+                  {manage && <th data-fold="actions" />}
                 </tr>
               </thead>
               <tbody>
@@ -409,7 +409,7 @@ function Storefront() {
                         </button>
                         {store?.list_on_marketplace && (
                           <>
-                            {" · "}
+                            <span className="muted sep"> · </span>
                             <button
                               type="button"
                               className="link"
@@ -489,10 +489,10 @@ function Enquiries({
             <table>
               <thead>
                 <tr>
-                  <th>{tr("When")}</th>
-                  <th>{tr("From|sender")}</th>
-                  <th>{tr("Message")}</th>
-                  <th>{tr("Status")}</th>
+                  <th data-fold="meta">{tr("When")}</th>
+                  <th data-fold="title">{tr("From|sender")}</th>
+                  <th data-fold="body">{tr("Message")}</th>
+                  <th data-fold="status">{tr("Status")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -500,7 +500,7 @@ function Enquiries({
                   <tr key={enquiry.id}>
                     <td className="muted nowrap">{dateTime(enquiry.created_at)}</td>
                     <td>
-                      <button type="button" className="link" onClick={() => setSelected(enquiry.id)}>
+                      <button type="button" className="link row-link" onClick={() => setSelected(enquiry.id)}>
                         {enquiry.contact_name}
                       </button>
                       <div className="muted" style={{ fontSize: "0.82rem" }}>
@@ -508,7 +508,9 @@ function Enquiries({
                         {enquiry.wants_proforma ? tr(" · wants a proforma") : ""}
                       </div>
                     </td>
-                    <td className="muted">{enquiry.message ?? "—"}</td>
+                    <td className="muted" data-fold-as={enquiry.message ? undefined : "hide"}>
+                      {enquiry.message ?? "—"}
+                    </td>
                     <td className="nowrap">
                       <Badge status={enquiry.status} />
                     </td>
@@ -693,18 +695,20 @@ function Proformas({ openId, onChanged }: { openId: string | null; onChanged: ()
             <table>
               <thead>
                 <tr>
-                  <th>{tr("Number")}</th>
-                  <th>{tr("Customer")}</th>
-                  <th>{tr("When")}</th>
-                  <th className="num">{tr("Total ({currency})", { currency: currencySymbol(currency) })}</th>
-                  <th>{tr("Status")}</th>
+                  <th data-fold="meta">{tr("Number")}</th>
+                  <th data-fold="title">{tr("Customer")}</th>
+                  <th data-fold="meta">{tr("When")}</th>
+                  <th className="num" data-fold="amount">
+                    {tr("Total ({currency})", { currency: currencySymbol(currency) })}
+                  </th>
+                  <th data-fold="status">{tr("Status")}</th>
                 </tr>
               </thead>
               <tbody>
                 {shown.map((q) => (
                   <tr key={q.id}>
                     <td className="nowrap">
-                      <button type="button" className="link" onClick={() => setSelectedId(q.id)}>
+                      <button type="button" className="link row-link" onClick={() => setSelectedId(q.id)}>
                         {q.number}
                       </button>
                       {q.source === "storefront" && (
@@ -1046,10 +1050,10 @@ function ProformaDrawer({
             <table>
               <thead>
                 <tr>
-                  <th>{tr("Item")}</th>
-                  <th className="num">{tr("Qty")}</th>
-                  <th className="num">{tr("Unit")}</th>
-                  <th className="num">{tr("Total")}</th>
+                  <th data-fold="title">{tr("Item")}</th>
+                  <th className="num" data-fold="fact">{tr("Qty")}</th>
+                  <th className="num" data-fold="fact">{tr("Unit")}</th>
+                  <th className="num" data-fold="amount">{tr("Total")}</th>
                 </tr>
               </thead>
               <tbody>

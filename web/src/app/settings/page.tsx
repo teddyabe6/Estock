@@ -539,11 +539,11 @@ function TeamSection() {
         <table>
           <thead>
             <tr>
-              <th>{tr("Person")}</th>
+              <th data-fold="title">{tr("Person")}</th>
               <th>{tr("Role")}</th>
-              <th>{tr("Branches")}</th>
-              <th>{tr("Status")}</th>
-              {manage && <th />}
+              <th data-fold="meta">{tr("Branches")}</th>
+              <th data-fold="status">{tr("Status")}</th>
+              {manage && <th data-fold="actions" />}
             </tr>
           </thead>
           <tbody>

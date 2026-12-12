@@ -183,10 +183,10 @@ function Proforma({ token }: { token: string }) {
           <table>
             <thead>
               <tr>
-                <th>{tr("Item")}</th>
-                <th className="num">{tr("Qty")}</th>
-                {proforma.amounts_visible && <th className="num">{tr("Unit price")}</th>}
-                {proforma.amounts_visible && <th className="num">{tr("Total")}</th>}
+                <th data-fold="title">{tr("Item")}</th>
+                <th className="num" data-fold="fact">{tr("Qty")}</th>
+                {proforma.amounts_visible && <th className="num" data-fold="fact">{tr("Unit price")}</th>}
+                {proforma.amounts_visible && <th className="num" data-fold="amount">{tr("Total")}</th>}
               </tr>
             </thead>
             <tbody>

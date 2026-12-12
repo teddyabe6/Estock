@@ -111,17 +111,21 @@ function Customers() {
             <table>
               <thead>
                 <tr>
-                  <th>{tr("Name")}</th>
-                  <th>{tr("Phone")}</th>
-                  {can("credit:view") && <th className="num">{tr("Owes ({currency})", { currency: currencySymbol(currency) })}</th>}
-                  <th />
+                  <th data-fold="title">{tr("Name")}</th>
+                  <th data-fold="meta">{tr("Phone")}</th>
+                  {can("credit:view") && (
+                    <th className="num" data-fold="amount">
+                      {tr("Owes ({currency})", { currency: currencySymbol(currency) })}
+                    </th>
+                  )}
+                  <th data-fold="side" />
                 </tr>
               </thead>
               <tbody>
                 {items.map((customer) => (
                   <tr key={customer.id}>
                     <td>
-                      <button type="button" className="link" onClick={() => void openHistory(customer)}>
+                      <button type="button" className="link row-link" onClick={() => void openHistory(customer)}>
                         {customer.name}
                       </button>
                       {customer.is_walk_in && (
@@ -131,9 +135,16 @@ function Customers() {
                       )}
                       {customer.company && <div className="muted" style={{ fontSize: "0.82rem" }}>{customer.company}</div>}
                     </td>
-                    <td className="muted nowrap">{customer.phone ?? "—"}</td>
+                    {/* A dash holds the column's place on a desk; on a phone
+                        a row with no number and no debt simply has neither. */}
+                    <td className="muted nowrap" data-fold-as={customer.phone ? undefined : "hide"}>
+                      {customer.phone ?? "—"}
+                    </td>
                     {can("credit:view") && (
-                      <td className="num">
+                      <td
+                        className="num"
+                        data-fold-as={Number(customer.outstanding_balance ?? 0) > 0 ? undefined : "hide"}
+                      >
                         {Number(customer.outstanding_balance ?? 0) > 0 ? <strong>{money(customer.outstanding_balance, currency)}</strong> : <span className="muted">—</span>}
                       </td>
                     )}
@@ -380,21 +391,31 @@ function Suppliers() {
             <table>
               <thead>
                 <tr>
-                  <th>{tr("Name")}</th>
-                  <th>{tr("Contact")}</th>
+                  <th data-fold="title">{tr("Name")}</th>
+                  <th data-fold="meta">{tr("Contact")}</th>
                   {can("purchase:view") && can("credit:view") && (
-                    <th className="num">{tr("You owe ({currency})", { currency: currencySymbol(currency) })}</th>
+                    <th className="num" data-fold="amount">
+                      {tr("You owe ({currency})", { currency: currencySymbol(currency) })}
+                    </th>
                   )}
-                  <th />
+                  <th data-fold="side" />
                 </tr>
               </thead>
               <tbody>
                 {items.map((supplier) => (
                   <tr key={supplier.id}>
                     <td>{supplier.name}</td>
-                    <td className="muted">{[supplier.contact_person, supplier.phone].filter(Boolean).join(" · ") || "—"}</td>
+                    <td
+                      className="muted"
+                      data-fold-as={supplier.contact_person || supplier.phone ? undefined : "hide"}
+                    >
+                      {[supplier.contact_person, supplier.phone].filter(Boolean).join(" · ") || "—"}
+                    </td>
                     {can("purchase:view") && can("credit:view") && (
-                      <td className="num">
+                      <td
+                        className="num"
+                        data-fold-as={Number(supplier.outstanding_balance ?? 0) > 0 ? undefined : "hide"}
+                      >
                         {Number(supplier.outstanding_balance ?? 0) > 0 ? (
                           <Link href="/credit?kind=payable"><strong>{money(supplier.outstanding_balance, currency)}</strong></Link>
                         ) : (

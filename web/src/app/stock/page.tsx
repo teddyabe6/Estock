@@ -444,9 +444,10 @@ function Overview() {
                   sort={chosen.sort}
                   direction={chosen.direction}
                   onSort={headSort}
+                  fold="title"
                 />
                 {shown.map((branch) => (
-                  <th key={branch.branch_id} className="num">
+                  <th key={branch.branch_id} className="num" data-fold="fact">
                     {branch.name}
                   </th>
                 ))}
@@ -457,8 +458,9 @@ function Overview() {
                   sort={chosen.sort}
                   direction={chosen.direction}
                   onSort={headSort}
+                  fold="amount"
                 />
-                <th>{tr("Status")}</th>
+                <th data-fold="status">{tr("Status")}</th>
               </tr>
             </thead>
             <tbody>
@@ -495,6 +497,7 @@ function Overview() {
                             key={branch.branch_id}
                             className={Number(held) === 0 ? "num muted" : "num"}
                             title={carries ? undefined : tr("Not stocked here")}
+                            data-fold-as={carries ? undefined : "hide"}
                           >
                             {carries ? quantity(held) : "—"}
                           </td>
@@ -503,7 +506,10 @@ function Overview() {
                       <td className="num">
                         <strong>{quantity(row.total)}</strong>
                       </td>
-                      <td className="nowrap">
+                      <td
+                        className="nowrap"
+                        data-fold-as={worstBranchStatus(row) === "ok" ? "hide" : undefined}
+                      >
                         {/* The worst shelf, not the business's total: the
                             row above already says how much there is in all,
                             and "ok" beside a column reading 6 is the sort
@@ -689,6 +695,7 @@ function Levels({ initialLow }: { initialLow: boolean }) {
                   sort={chosen.sort}
                   direction={chosen.direction}
                   onSort={headSort}
+                  fold="title"
                 />
                 <SortableHead
                   label={tr("Branch")}
@@ -696,6 +703,7 @@ function Levels({ initialLow }: { initialLow: boolean }) {
                   sort={chosen.sort}
                   direction={chosen.direction}
                   onSort={headSort}
+                  fold="meta"
                 />
                 <SortableHead
                   label={tr("On hand")}
@@ -704,15 +712,17 @@ function Levels({ initialLow }: { initialLow: boolean }) {
                   sort={chosen.sort}
                   direction={chosen.direction}
                   onSort={headSort}
+                  fold="amount"
                 />
-                <th className="num">{tr("Min")}</th>
-                <th className="num">{tr("Reorder at")}</th>
+                <th className="num" data-fold="fact">{tr("Min")}</th>
+                <th className="num" data-fold="fact">{tr("Reorder at")}</th>
                 <SortableHead
                   label={tr("Status")}
                   by="status"
                   sort={chosen.sort}
                   direction={chosen.direction}
                   onSort={headSort}
+                  fold="status"
                 />
               </tr>
             </thead>
@@ -736,13 +746,13 @@ function Levels({ initialLow }: { initialLow: boolean }) {
                       </td>
                       {/* Under a branch heading the column would say it
                           again on every row. */}
-                      <td className="muted">
+                      <td className="muted" data-fold-as={row.branch_name ? undefined : "hide"}>
                         {chosen.sort === "branch" ? "" : (row.branch_name ?? "—")}
                       </td>
                       <td className="num">{quantity(row.quantity)}</td>
                       <td className="num muted">{quantity(row.min_stock)}</td>
                       <td className="num muted">{quantity(row.reorder_level)}</td>
-                      <td className="nowrap">
+                      <td className="nowrap" data-fold-as={row.status === "ok" ? "hide" : undefined}>
                         <Badge status={row.status} />
                       </td>
                     </tr>
@@ -1636,11 +1646,11 @@ function Transfers() {
             <table>
               <thead>
                 <tr>
-                  <th>{tr("Reference")}</th>
-                  <th>{tr("From → to")}</th>
-                  <th>{tr("Asked for")}</th>
-                  <th>{tr("Why")}</th>
-                  <th />
+                  <th data-fold="meta">{tr("Reference")}</th>
+                  <th data-fold="title">{tr("From → to")}</th>
+                  <th data-fold="body">{tr("Asked for")}</th>
+                  <th data-fold="body">{tr("Why")}</th>
+                  <th data-fold="actions" />
                 </tr>
               </thead>
               <tbody>
@@ -1664,7 +1674,7 @@ function Transfers() {
                       >
                         {tr("Approve")}
                       </button>
-                      <span className="muted"> · </span>
+                      <span className="muted sep"> · </span>
                       <button
                         type="button"
                         className="link"
@@ -1691,10 +1701,10 @@ function Transfers() {
             <table>
               <thead>
                 <tr>
-                  <th>{tr("Reference")}</th>
-                  <th>{tr("From → to")}</th>
+                  <th data-fold="meta">{tr("Reference")}</th>
+                  <th data-fold="title">{tr("From → to")}</th>
                   <th>{tr("Approved")}</th>
-                  <th />
+                  <th data-fold="actions" />
                 </tr>
               </thead>
               <tbody>
@@ -1722,7 +1732,7 @@ function Transfers() {
                       >
                         {tr("Accept")}
                       </button>
-                      <span className="muted"> · </span>
+                      <span className="muted sep"> · </span>
                       <button
                         type="button"
                         className="link"
@@ -1751,11 +1761,11 @@ function Transfers() {
             <table>
               <thead>
                 <tr>
-                  <th>{tr("Reference")}</th>
-                  <th>{tr("From → to")}</th>
-                  <th>{tr("Lines")}</th>
-                  <th>{tr("Status")}</th>
-                  <th />
+                  <th data-fold="meta">{tr("Reference")}</th>
+                  <th data-fold="title">{tr("From → to")}</th>
+                  <th data-fold="body">{tr("Lines")}</th>
+                  <th data-fold="status">{tr("Status")}</th>
+                  <th data-fold="actions" />
                 </tr>
               </thead>
               <tbody>
@@ -1795,7 +1805,7 @@ function Transfers() {
                       {mayMove && (transfer.status === "draft" || transfer.status === "requested") && (
                         <>
                           {transfer.status === "draft" && isMine(transfer.from_branch_id) && (
-                            <span className="muted"> · </span>
+                            <span className="muted sep"> · </span>
                           )}
                           <button
                             type="button"
@@ -2302,13 +2312,13 @@ function Movements() {
           <table>
             <thead>
               <tr>
-                <th>{tr("When")}</th>
-                <th>{tr("Product")}</th>
-                {branches.length > 1 && <th>{tr("Branch")}</th>}
-                <th>{tr("Reason")}</th>
-                <th className="num">{tr("Change|quantity")}</th>
-                <th className="num">{tr("After")}</th>
-                <th>{tr("Who")}</th>
+                <th data-fold="meta">{tr("When")}</th>
+                <th data-fold="title">{tr("Product")}</th>
+                {branches.length > 1 && <th data-fold="note">{tr("Branch")}</th>}
+                <th data-fold="status">{tr("Reason")}</th>
+                <th className="num" data-fold="amount">{tr("Change|quantity")}</th>
+                <th className="num" data-fold="fact">{tr("After")}</th>
+                <th data-fold="note">{tr("Who")}</th>
               </tr>
             </thead>
             <tbody>
@@ -2323,7 +2333,11 @@ function Movements() {
                       </div>
                     )}
                   </td>
-                  {branches.length > 1 && <td className="muted">{m.branch_name ?? "—"}</td>}
+                  {branches.length > 1 && (
+                    <td className="muted" data-fold-as={m.branch_name ? undefined : "hide"}>
+                      {m.branch_name ?? "—"}
+                    </td>
+                  )}
                   <td className="nowrap">
                     <Badge status={m.reason} />
                   </td>
@@ -2332,7 +2346,9 @@ function Movements() {
                     {quantity(m.quantity)}
                   </td>
                   <td className="num muted">{quantity(m.balance_after)}</td>
-                  <td className="muted nowrap">{m.by_name ?? "—"}</td>
+                  <td className="muted nowrap" data-fold-as={m.by_name ? undefined : "hide"}>
+                    {m.by_name ?? "—"}
+                  </td>
                 </tr>
               ))}
             </tbody>

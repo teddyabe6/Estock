@@ -216,14 +216,18 @@ function Sales() {
             <table>
               <thead>
                 <tr>
-                  <th>{tr("Number")}</th>
-                  <th>{tr("Customer")}</th>
+                  {/* On a phone the row leads with whose sale it was, as the
+                      phone app's list does: a number tells one sale from
+                      another only to somebody who already knows it. */}
+                  <th data-fold="meta">{tr("Number")}</th>
+                  <th data-fold="title">{tr("Customer")}</th>
                   <SortableHead
                     label={tr("When")}
                     by="when"
                     sort={chosen.sort}
                     direction={chosen.direction}
                     onSort={headSort}
+                    fold="meta"
                   />
                   <SortableHead
                     label={tr("Total ({currency})", { currency: currencySymbol(currency) })}
@@ -232,10 +236,11 @@ function Sales() {
                     sort={chosen.sort}
                     direction={chosen.direction}
                     onSort={headSort}
+                    fold="amount"
                   />
-                  <th className="num">{tr("Paid|amount")}</th>
-                  <th className="num">{tr("Balance")}</th>
-                  <th>{tr("Status")}</th>
+                  <th className="num" data-fold="hide">{tr("Paid|amount")}</th>
+                  <th className="num" data-fold="fact">{tr("Balance")}</th>
+                  <th data-fold="status">{tr("Status")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -250,7 +255,9 @@ function Sales() {
                       {heading && <GroupRow label={heading} span={7} />}
                       <tr>
                         <td className="nowrap">
-                          <Link href={`/sales/${sale.id}`}>{sale.number}</Link>
+                          <Link href={`/sales/${sale.id}`} className="row-link">
+                            {sale.number}
+                          </Link>
                         </td>
                         {/* You can search by customer; without the column
                             the results do not say which one you found. */}
@@ -262,14 +269,19 @@ function Sales() {
                         <td className="muted nowrap">{dateTime(sale.sold_at)}</td>
                         <td className="num">{amount(sale.total_amount)}</td>
                         <td className="num">{amount(sale.amount_paid)}</td>
-                        <td className="num">
+                        <td className="num" data-fold-as={Number(sale.balance_due) > 0 ? undefined : "hide"}>
                           {Number(sale.balance_due) > 0 ? (
                             <strong>{amount(sale.balance_due)}</strong>
                           ) : (
                             <span className="muted">—</span>
                           )}
                         </td>
-                        <td className="nowrap">
+                        {/* Nearly every sale is completed; on a phone the
+                            badge is kept for the ones that are not. */}
+                        <td
+                          className="nowrap"
+                          data-fold-as={sale.status === "completed" ? "hide" : undefined}
+                        >
                           <Badge status={sale.status} />
                         </td>
                       </tr>

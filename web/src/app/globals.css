@@ -674,6 +674,269 @@ tfoot th {
     font-weight: 600;
   }
 
+  /* ---- Rows made for a phone ----
+     A list whose columns say what they are (data-fold, on the heading) folds
+     into rows built for reading, not into cards of names and values: who
+     and how much on the first line, a quiet line and the status under it,
+     then the named figures side by side, then the buttons.  Seven lines a
+     sale became three, so a screen holds six sales instead of two.
+
+     The cells keep the order they have in the table for a keyboard and a
+     screen reader; `order` only moves where they are drawn.  The two empty
+     pseudo-elements are the line breaks between the three groups. */
+  table[data-stacked][data-fold-rows] > tbody > tr {
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    column-gap: 12px;
+    margin: 0;
+    padding: 12px 0;
+    border: none;
+    border-bottom: 1px solid var(--border);
+    border-radius: 0;
+  }
+
+  table[data-stacked][data-fold-rows] > tbody > tr:first-child {
+    padding-top: 2px;
+  }
+
+  table[data-stacked][data-fold-rows] > tbody > tr:last-child {
+    padding-bottom: 2px;
+    border-bottom: none;
+  }
+
+  table[data-stacked][data-fold-rows] > tbody > tr::before,
+  table[data-stacked][data-fold-rows] > tbody > tr::after {
+    content: "";
+    flex: 0 0 100%;
+    height: 0;
+  }
+
+  table[data-stacked][data-fold-rows] > tbody > tr::before {
+    order: 3;
+  }
+
+  table[data-stacked][data-fold-rows] > tbody > tr::after {
+    order: 6;
+  }
+
+  /* A column that says nothing: its name, then its value, on a line of its
+     own — what every cell was before, and laid out as it was (a table of
+     two columns), so a value of several parts stays beside its name. */
+  table[data-stacked][data-fold-rows] > tbody > tr > td {
+    order: 7;
+    flex: 0 0 100%;
+    min-width: 0;
+    margin-top: 4px;
+    padding: 0;
+    text-align: left;
+  }
+
+  /* One pixel, not none: a line break is as wide as the row, and a title
+     with no width at all would share its line with the break and be left
+     no room — one letter to a line. */
+  table[data-stacked][data-fold-rows] > tbody > tr > td[data-fold="title"] {
+    order: 1;
+    flex: 1 1 1px;
+    display: block;
+    width: auto;
+    margin-top: 0;
+    font-size: 0.95rem;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+
+  /* A second line under the name — its other name, a note, what is in the
+     box — is not the name, and is not read as loudly. */
+  table[data-stacked][data-fold-rows] > tbody > tr > td[data-fold="title"] > div {
+    font-weight: 400;
+  }
+
+  /* Pushed to the right by its margin, so it sits there even in a row that
+     has no title to push it. */
+  table[data-stacked][data-fold-rows] > tbody > tr > td[data-fold="amount"] {
+    order: 2;
+    flex: none;
+    display: block;
+    width: auto;
+    margin-top: 0;
+    margin-left: auto;
+    font-size: 0.95rem;
+    font-weight: 650;
+    text-align: right;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+
+  table[data-stacked][data-fold-rows] > tbody > tr > td[data-fold="meta"] {
+    order: 4;
+    flex: 0 1 auto;
+    display: block;
+    width: auto;
+    margin-top: 2px;
+    color: var(--text-muted);
+    font-size: calc(0.84rem * var(--small-text));
+  }
+
+  table[data-stacked][data-fold-rows] > tbody > tr > td:is([data-fold="status"], [data-fold="side"]) {
+    order: 5;
+    flex: none;
+    display: block;
+    width: auto;
+    margin-top: 2px;
+    margin-left: auto;
+  }
+
+  /* Named figures sit side by side: "COST 320.00   ON HAND 57". */
+  table[data-stacked][data-fold-rows] > tbody > tr > td[data-fold="fact"] {
+    flex: 0 1 auto;
+    display: block;
+    width: auto;
+    font-size: 0.88rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  table[data-stacked][data-fold-rows] > tbody > tr > td[data-fold="fact"]::before {
+    display: inline;
+    width: auto;
+    padding-right: 6px;
+  }
+
+  /* A word that needs no name beside it — which branch, who did it — sits
+     with the figures, quietly. */
+  table[data-stacked][data-fold-rows] > tbody > tr > td[data-fold="note"] {
+    flex: 0 1 auto;
+    display: block;
+    width: auto;
+    color: var(--text-muted);
+    font-size: 0.88rem;
+  }
+
+  table[data-stacked][data-fold-rows] > tbody > tr > td[data-fold="body"] {
+    display: block;
+    color: var(--text-muted);
+    font-size: 0.9rem;
+  }
+
+  /* The row's buttons close it, at the right: beside the figures when
+     there is room, on a line of their own when there is not. */
+  table[data-stacked][data-fold-rows] > tbody > tr > td[data-fold="actions"] {
+    order: 8;
+    flex: 0 1 auto;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: flex-end;
+    gap: 4px 14px;
+    width: auto;
+    margin-left: auto;
+  }
+
+  /* The row's own words say what these are; a column name would only be
+     read twice.  A screen reader still gets it: the name is drawn one pixel
+     square rather than not at all. */
+  table[data-stacked][data-fold-rows] > tbody > tr > td:is(
+      [data-fold="title"],
+      [data-fold="amount"],
+      [data-fold="meta"],
+      [data-fold="status"],
+      [data-fold="side"],
+      [data-fold="note"],
+      [data-fold="body"],
+      [data-fold="actions"]
+    )::before {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  /* A column narrowed for the box it holds — the till's quantity — is told
+     above to take the whole card's width when it folds.  In a row it is one
+     part among several, as wide as its box. */
+  table[data-stacked][data-fold-rows] > tbody > tr > td[data-fold][style*="width"] {
+    width: auto !important;
+  }
+
+  table[data-stacked][data-fold-rows] > tbody > tr > td:is([data-fold="side"], [data-fold="amount"]) > input {
+    width: 5.5rem;
+  }
+
+  table[data-stacked][data-fold-rows] > tbody > tr > td[data-fold="hide"],
+  table[data-stacked][data-fold-rows] > tbody > tr > td:empty {
+    display: none;
+  }
+
+  /* A thumb needs more than a word to land on: what can be pressed in a
+     row is as tall as a fingertip, and wider than its own letters. */
+  table[data-stacked][data-fold-rows] td:is([data-fold="actions"], [data-fold="side"]) :is(a, button.link) {
+    display: inline-flex;
+    align-items: center;
+    min-height: 40px;
+    padding: 0 6px;
+    margin: -8px -6px;
+    font-size: 0.9rem;
+    font-weight: 600;
+  }
+
+  /* The dot between two links on a desk; two buttons need none. */
+  table[data-stacked][data-fold-rows] td[data-fold="actions"] > .sep {
+    display: none;
+  }
+
+  /* The whole row opens what its link opens, so there is nothing small to
+     aim at.  Anything else in the row that can be pressed stays on top. */
+  table[data-stacked][data-fold-rows] .row-link::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+  }
+
+  table[data-stacked][data-fold-rows] .row-link:focus-visible {
+    outline: none;
+  }
+
+  /* A row that opens something answers the thumb that lands on it. */
+  table[data-stacked][data-fold-rows] > tbody > tr:has(.row-link:active) {
+    background: var(--surface-muted);
+  }
+
+  table[data-stacked][data-fold-rows] .row-link:focus-visible::after {
+    outline: 2px solid var(--brand);
+    outline-offset: 2px;
+    border-radius: var(--radius-sm);
+  }
+
+  table[data-stacked][data-fold-rows] > tbody > tr :is(a, button, select, input, textarea, label):not(.row-link) {
+    position: relative;
+    z-index: 1;
+  }
+
+  /* A heading inside the list — a branch, a category — is a band across it,
+     not a row of its own. */
+  table[data-stacked][data-fold-rows] > tbody > tr.group-row {
+    display: block;
+    padding: 0;
+    border-bottom: none;
+  }
+
+  table[data-stacked][data-fold-rows] > tbody > tr.group-row::before,
+  table[data-stacked][data-fold-rows] > tbody > tr.group-row::after {
+    content: none;
+  }
+
+  table[data-stacked][data-fold-rows] > tbody > tr.group-row > th {
+    display: block;
+    width: auto;
+    margin: 6px 0 0;
+    padding: 6px 10px;
+    border-radius: var(--radius-sm);
+  }
+
   /* Nothing to scroll sideways any more, so the wrapper stops reaching into
      the card's gutters for room it no longer needs. */
   .table-wrap:has(> table[data-stacked]) {

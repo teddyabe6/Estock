@@ -284,6 +284,7 @@ function Products() {
                     sort={chosen.sort}
                     direction={chosen.direction}
                     onSort={headSort}
+                    fold="title"
                   />
                   <SortableHead
                     label={tr("Category")}
@@ -291,6 +292,7 @@ function Products() {
                     sort={chosen.sort}
                     direction={chosen.direction}
                     onSort={headSort}
+                    fold="meta"
                   />
                   <SortableHead
                     label={tr("Price")}
@@ -299,8 +301,9 @@ function Products() {
                     sort={chosen.sort}
                     direction={chosen.direction}
                     onSort={headSort}
+                    fold="amount"
                   />
-                  {showCost && <th className="num">{tr("Cost")}</th>}
+                  {showCost && <th className="num" data-fold="fact">{tr("Cost")}</th>}
                   <SortableHead
                     label={tr("On hand")}
                     by="stock"
@@ -308,9 +311,10 @@ function Products() {
                     sort={chosen.sort}
                     direction={chosen.direction}
                     onSort={headSort}
+                    fold="fact"
                   />
-                  <th>{tr("Status")}</th>
-                  {(manage || can("shop:manage")) && <th />}
+                  <th data-fold="status">{tr("Status")}</th>
+                  {(manage || can("shop:manage")) && <th data-fold="side" />}
                 </tr>
               </thead>
               <tbody>
@@ -333,15 +337,15 @@ function Products() {
                       <tr>
                       <td>
                         {manage ? (
-                          <button type="button" className="link" onClick={() => setEditing(product)}>
+                          <button type="button" className="link row-link" onClick={() => setEditing(product)}>
                             {product.name}
                           </button>
                         ) : (
                           product.name
                         )}
-                        {product.local_name && (
-                          <div className="muted" lang="am" style={{ fontSize: "0.85rem" }}>{product.local_name}</div>
-                        )}
+                        {/* Beside the name, not under the second name: a
+                            badge on a line of its own made every product
+                            that is online a line taller. */}
                         {product.is_published && (
                           <>
                             {" "}
@@ -356,6 +360,9 @@ function Products() {
                             <span className="badge">{tr("archived")}</span>
                           </>
                         )}
+                        {product.local_name && (
+                          <div className="muted" lang="am" style={{ fontSize: "0.85rem" }}>{product.local_name}</div>
+                        )}
                         {product.sku && (
                           <div className="muted" style={{ fontSize: "0.8rem" }}>
                             {product.sku}
@@ -364,15 +371,19 @@ function Products() {
                       </td>
                       {/* Under its own heading the category would be the
                           same word on every row of the group. */}
-                      <td className="muted">
+                      <td className="muted" data-fold-as={product.category_name ? undefined : "hide"}>
                         {chosen.sort === "category" ? "" : (product.category_name ?? "—")}
                       </td>
                       <td className="num">{money(variant?.selling_price, currency)}</td>
                       {showCost && (
                         <td className="num">{money(variant?.average_cost ?? variant?.landed_cost, currency)}</td>
                       )}
-                      <td className="num">{product.track_stock ? quantity(product.quantity_on_hand) : "—"}</td>
-                      <td>
+                      <td className="num" data-fold-as={product.track_stock ? undefined : "hide"}>
+                        {product.track_stock ? quantity(product.quantity_on_hand) : "—"}
+                      </td>
+                      {/* "Enough" on every row says nothing; on a phone the
+                          badge is kept for the rows that need a look. */}
+                      <td data-fold-as={product.stock_status === "ok" ? "hide" : undefined}>
                         {product.stock_status ? (
                           <Badge status={product.stock_status} />
                         ) : (

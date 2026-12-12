@@ -143,10 +143,10 @@ function Home() {
               <table>
                 <thead>
                   <tr>
-                    <th>{tr("Product")}</th>
-                    {manyBranches && <th>{tr("Branch")}</th>}
-                    <th className="num">{tr("On hand")}</th>
-                    <th>{tr("Status")}</th>
+                    <th data-fold="title">{tr("Product")}</th>
+                    {manyBranches && <th data-fold="meta">{tr("Branch")}</th>}
+                    <th className="num" data-fold="amount">{tr("On hand")}</th>
+                    <th data-fold="status">{tr("Status")}</th>
                   </tr>
                 </thead>
                 <tbody>

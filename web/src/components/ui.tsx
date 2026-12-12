@@ -289,6 +289,29 @@ export function Picker({
   );
 }
 
+/**
+ * What a column is when its table folds into rows on a phone (StackedTables).
+ *
+ * `title` leads the row and `amount` sits at its right; `meta` is a quiet
+ * line under the title, with `status` (a badge) or `side` (one small button)
+ * at its right; `fact` is a named figure, several to a line, and `note` a
+ * word that needs no name (a branch, a person) on that same line; `body` is
+ * a sentence on a line of its own; `actions` are the row's buttons; `hide`
+ * is left out on a phone. A column that says nothing keeps its name beside
+ * its value on a line of its own.
+ */
+export type Fold =
+  | "title"
+  | "amount"
+  | "status"
+  | "side"
+  | "meta"
+  | "fact"
+  | "note"
+  | "body"
+  | "actions"
+  | "hide";
+
 /** One of the orders a list offers: a column, and the way round it is read. */
 export type Ordering<T extends string> = {
   value: string;
@@ -340,6 +363,7 @@ export function SortableHead<T extends string>({
   direction,
   onSort,
   className,
+  fold,
 }: {
   label: string;
   by: T;
@@ -347,10 +371,16 @@ export function SortableHead<T extends string>({
   direction: "asc" | "desc";
   onSort: (by: T) => void;
   className?: string;
+  /** What this column is when the table folds into rows on a phone. */
+  fold?: Fold;
 }) {
   const active = sort === by;
   return (
-    <th className={className} aria-sort={active ? (direction === "asc" ? "ascending" : "descending") : "none"}>
+    <th
+      className={className}
+      data-fold={fold}
+      aria-sort={active ? (direction === "asc" ? "ascending" : "descending") : "none"}
+    >
       <button type="button" className="sort" onClick={() => onSort(by)}>
         {label}
         <span aria-hidden className={active ? "arrow on" : "arrow"}>

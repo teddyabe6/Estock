@@ -569,12 +569,12 @@ function CameBack({ sale }: { sale: Sale }) {
         <table>
           <thead>
             <tr>
-              <th>{tr("Return")}</th>
-              <th>{tr("When")}</th>
-              <th>{tr("Items")}</th>
-              <th>{tr("Why")}</th>
-              <th className="num">{tr("Value")}</th>
-              <th className="num">{tr("Given back")}</th>
+              <th data-fold="meta">{tr("Return")}</th>
+              <th data-fold="meta">{tr("When")}</th>
+              <th data-fold="title">{tr("Items")}</th>
+              <th data-fold="body">{tr("Why")}</th>
+              <th className="num" data-fold="amount">{tr("Value")}</th>
+              <th className="num" data-fold="body">{tr("Given back")}</th>
             </tr>
           </thead>
           <tbody>

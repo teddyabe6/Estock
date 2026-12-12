@@ -410,11 +410,14 @@ function NewSale() {
                 <table>
                   <thead>
                     <tr>
-                      <th>{tr("Item")}</th>
-                      <th className="num">{tr("Price")}</th>
-                      <th className="num">{tr("Qty")}</th>
-                      <th className="num">{tr("Total")}</th>
-                      <th />
+                      {/* On a phone a line of the cart is two lines, as it
+                          is in the phone app: what and what it comes to,
+                          then its price, how many, and the way to drop it. */}
+                      <th data-fold="title">{tr("Item")}</th>
+                      <th className="num" data-fold="meta">{tr("Price")}</th>
+                      <th className="num" data-fold="side">{tr("Qty")}</th>
+                      <th className="num" data-fold="amount">{tr("Total")}</th>
+                      <th data-fold="side" />
                     </tr>
                   </thead>
                   <tbody>
