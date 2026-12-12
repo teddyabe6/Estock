@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:estock_mobile/core/offline/outbox.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -50,6 +52,63 @@ void main() {
     SharedPreferences.setMockInitialValues({'estock.outbox.v1': 'not json'});
     final recovered = Outbox(preferences: await SharedPreferences.getInstance());
     expect(await recovered.all(), isEmpty);
+  });
+
+  test('storage that cannot be read at all is put aside, not written over', () async {
+    SharedPreferences.setMockInitialValues({'estock.outbox.v1': 'not json'});
+    final prefs = await SharedPreferences.getInstance();
+    final recovered = Outbox(preferences: prefs);
+
+    await recovered.add(path: '/sales', body: {}, summary: 'The next sale');
+
+    expect((await recovered.all()).single.summary, 'The next sale');
+    expect(prefs.getString(Outbox.damagedKey), 'not json');
+  });
+
+  test('one entry that cannot be read does not cost the shop the others', () async {
+    final prefs = await SharedPreferences.getInstance();
+    final first = Outbox(preferences: prefs);
+    await first.add(path: '/sales', body: {}, summary: 'Sale 1');
+    await first.add(path: '/sales', body: {}, summary: 'Sale 2');
+    final stored = jsonDecode(prefs.getString('estock.outbox.v1')!) as List<dynamic>;
+    // Something this version cannot make sense of: no path, no body.
+    stored.insert(1, {'id': 'x', 'what': 'from another version'});
+    await prefs.setString('estock.outbox.v1', jsonEncode(stored));
+
+    final reopened = Outbox(preferences: prefs);
+    final seen = await reopened.all();
+    expect(seen.map((entry) => entry.summary), ['Sale 1', 'Sale 2']);
+    expect(reopened.unreadableCount, 1);
+
+    // The next sale is added to the queue; it does not replace it.
+    await reopened.add(path: '/sales', body: {}, summary: 'Sale 3');
+    final after = jsonDecode(prefs.getString('estock.outbox.v1')!) as List<dynamic>;
+    expect(after.length, 4);
+    expect(after.where((item) => (item as Map)['what'] == 'from another version').length, 1,
+        reason: 'the unreadable entry is kept as it was, for a version that can read it');
+
+    final again = Outbox(preferences: prefs);
+    expect((await again.all()).length, 3);
+  });
+
+  test('an entry with no time or key of its own can still be sent', () async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(
+      'estock.outbox.v1',
+      jsonEncode([
+        {
+          'id': 'old-entry',
+          'path': '/sales',
+          'body': {'lines': []},
+        },
+      ]),
+    );
+
+    final entry = (await Outbox(preferences: prefs).pending()).single;
+
+    expect(entry.path, '/sales');
+    expect(entry.idempotencyKey, 'old-entry', reason: 'the same on every try');
+    expect(entry.createdAt.isBefore(DateTime(2000)), isTrue, reason: 'sent first');
   });
 
   test('rejected entries are listed separately and never dropped', () async {
