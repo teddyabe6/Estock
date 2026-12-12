@@ -1073,7 +1073,9 @@ def _settle(
                 reference=sale_return.number,
                 note=f"Return {sale_return.number}: {sale_return.reason}",
                 idempotency_key=(
-                    f"return-credit:{sale_return.id}" if sale_return.id else None
+                    f"{credit_service.RETURN_CREDIT_KEY}{sale_return.id}"
+                    if sale_return.id
+                    else None
                 ),
                 created_by_id=ctx.user_id,
             )
@@ -1097,7 +1099,7 @@ def _settle(
                 customer_id=sale_return.customer_id,
                 reference=sale_return.number,
                 note=f"Refund for return {sale_return.number}",
-                idempotency_key=f"return-refund:{sale_return.id}",
+                idempotency_key=f"{credit_service.RETURN_REFUND_KEY}{sale_return.id}",
                 created_by_id=ctx.user_id,
             )
         )

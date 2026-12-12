@@ -782,3 +782,46 @@ def test_the_receipt_tells_a_refund_from_a_payment(client, business):
     ]
     # And the sale's own figure still agrees with netting them.
     assert receipt["sale"]["amount_paid"] == "300.00"
+
+
+# -- what a return settled cannot be undone as if it were a payment ---------- #
+
+
+def test_the_amount_a_return_took_off_a_debt_cannot_be_undone(business):
+    """Undoing it would put the returned bags back on what the customer owes."""
+    from app.services.credit import reverse_payment
+
+    product = business.add_product("Teff", selling_price="100", opening_stock="10")
+    customer = business.add_customer("Abebe")
+    sale = _sell(business, product, quantity="5", paid=0, customer_id=customer.id).sale
+    receivable = business.db.query(CreditTransaction).filter_by(sale_id=sale.id).one()
+    _return(business, sale, quantity="2")
+    business.db.flush()
+    note = next(p for p in receivable.payments if p.method == PaymentMethod.CREDIT_NOTE)
+
+    with pytest.raises(ConflictError) as refused:
+        reverse_payment(business.db, business.ctx, note.id, reason="Pressed the wrong row")
+
+    assert refused.value.code == "made_by_a_return"
+    assert note.is_reversed is False
+    # The debt and the sale still tell the same story: three bags kept, unpaid.
+    assert receivable.balance == Decimal("300.00")
+    assert sale.balance_due == Decimal("300.00")
+
+
+def test_a_refund_a_return_handed_back_cannot_be_undone(business):
+    """The cash left the till.  Undoing the row would let it be refunded again."""
+    from app.services.credit import reverse_payment
+
+    product = business.add_product("Teff", selling_price="100", opening_stock="10")
+    sale = _sell(business, product, quantity="5").sale
+    _return(business, sale, quantity="2")
+    business.db.flush()
+    refund = next(p for p in sale.payments if p.direction == PaymentDirection.OUT)
+
+    with pytest.raises(ConflictError) as refused:
+        reverse_payment(business.db, business.ctx, refund.id, reason="Pressed the wrong row")
+
+    assert refused.value.code == "made_by_a_return"
+    assert refund.is_reversed is False
+    assert sale.amount_paid == Decimal("300.00")

@@ -274,6 +274,9 @@ MESSAGES: dict[str, str] = {
     "A payment cannot be dated in the future": "ክፍያ ወደፊት ባለ ቀን ሊመዘገብ አይችልም።",
     "A reason is required to reverse a payment": "ክፍያን ለመቀልበስ ምክንያት ያስፈልጋል።",
     "This payment has already been reversed": "ይህ ክፍያ ቀድሞ ተቀልብሷል።",
+    "This was recorded by a return of goods. It cannot be undone.": (
+        "ይህ የተመዘገበው ዕቃ ሲመለስ ነው። መቀልበስ አይቻልም።"
+    ),
     "Payment not found": "ክፍያው አልተገኘም።",
     "A reason is required to cancel a credit transaction": "የዱቤ ሂሳብ ለመሰረዝ ምክንያት ያስፈልጋል።",
     "This transaction has been cancelled": "ይህ ሂሳብ ተሰርዟል።",

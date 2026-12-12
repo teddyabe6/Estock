@@ -283,6 +283,20 @@ def record_payment(
     return payment
 
 
+#: How a return marks the two rows it writes, so they can be told from
+#: money somebody recorded by hand.
+RETURN_CREDIT_KEY = "return-credit:"
+RETURN_REFUND_KEY = "return-refund:"
+
+
+def made_by_a_return(payment: Payment) -> bool:
+    """A return's credit note or its refund, not a payment somebody took."""
+    key = payment.idempotency_key or ""
+    return payment.method == PaymentMethod.CREDIT_NOTE or key.startswith(
+        (RETURN_CREDIT_KEY, RETURN_REFUND_KEY)
+    )
+
+
 def reverse_payment(
     db: Session, ctx: AuthContext, payment_id: uuid.UUID, *, reason: str
 ) -> Payment:
@@ -294,6 +308,15 @@ def reverse_payment(
     ctx.require_branch(payment.branch_id)
     if payment.is_reversed:
         raise ConflictError("This payment has already been reversed")
+    if made_by_a_return(payment):
+        # Nobody paid this: a return took it off the debt, or handed it back.
+        # Undone, the returned goods would be owed for again, or the same
+        # cash could be refunded a second time - and the return itself cannot
+        # be made again to put it right.
+        raise ConflictError(
+            "This was recorded by a return of goods. It cannot be undone.",
+            code="made_by_a_return",
+        )
     if not reason:
         raise ValidationError("A reason is required to reverse a payment")
 
