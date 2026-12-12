@@ -14,12 +14,15 @@ AMHARIC = {"Accept-Language": "am"}
 
 #: What only the platform's own staff read, in the operator console, which
 #: stays in English: the platform's admin and settings, and billing between
-#: the platform and a shop.  Everything else is read in Amharic too — in the
-#: phone app, and in the web app, its public shop and the marketplace.
+#: the platform and a shop.  So does what the server says to whoever starts
+#: it when its settings are not safe to run on; no shop ever sees that.
+#: Everything else is read in Amharic too — in the phone app, and in the web
+#: app, its public shop and the marketplace.
 WEB_ONLY = (
     "services/billing.py",
     "routers/platform_admin.py",
     "services/platform_settings.py",
+    "core/config.py",
 )
 _ERROR_CLASS = re.compile(r"(Error|Denied|Stock|Inactive|Reached|Closed|Limited|AccessCode)$")
 
