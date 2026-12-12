@@ -2234,6 +2234,8 @@ const amharic = <String, String>{
       'የዕቃው ግዢ ከተቀነሰ በኋላ',
   'Discounts given: {amount}':
       'የተሰጠ ቅናሽ፦ {amount}',
+  'Came back: {amount}':
+      'የተመለሰ፦ {amount}',
   'How they paid':
       'እንዴት እንደከፈሉ',
   'Day by day':

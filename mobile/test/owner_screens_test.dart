@@ -359,6 +359,7 @@ void main() {
                 'sale_count': 12,
                 'items_sold': '30',
                 'net_sales': '15400.00',
+                'returns_value': '650.00',
                 'discounts': '100.00',
                 'gross_profit': '3200.00',
               },
@@ -396,6 +397,8 @@ void main() {
 
       expect(find.text('15,400.00 ETB'), findsOneWidget);
       expect(find.text('3,200.00 ETB'), findsOneWidget);
+      expect(find.text('Came back: 650.00 ETB'), findsOneWidget,
+          reason: 'profit is after returns, so the returns are shown');
       expect(find.text('Teff flour 25kg'), findsOneWidget);
       expect(find.text('250,000.00 ETB'), findsOneWidget);
       expect(find.text('8,200.00 ETB'), findsNWidgets(2));

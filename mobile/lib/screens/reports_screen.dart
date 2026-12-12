@@ -196,6 +196,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
     final count = (summary['sale_count'] as num?)?.toInt() ?? 0;
     final profit = summary['gross_profit'];
     final discounts = Money.parse(summary['discounts']) ?? 0;
+    final cameBack = Money.parse(summary['returns_value']) ?? 0;
     final methods = (report['by_payment_method'] as List<dynamic>? ?? const [])
         .map((row) => Map<String, dynamic>.from(row as Map))
         .where((row) => (Money.parse(row['total']) ?? 0) != 0)
@@ -232,6 +233,12 @@ class _ReportsScreenState extends State<ReportsScreen> {
                 icon: Icons.trending_up,
               ),
       ),
+      // Profit is worked out after returns, so the reader is told of them.
+      if (cameBack > 0)
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 4, 20, 0),
+          child: Text(tr('Came back: {amount}', {'amount': _money(cameBack)})),
+        ),
       if (discounts > 0)
         Padding(
           padding: const EdgeInsets.fromLTRB(20, 4, 20, 0),
