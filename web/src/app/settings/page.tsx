@@ -559,7 +559,11 @@ function TeamSection() {
                   </td>
                   <td>
                     {manage && !isMe ? (
-                      <select value={member.role_name} onChange={(e) => void update(member, { role_name: e.target.value })}>
+                      <select
+                        aria-label={tr("Role of {name}", { name: member.user.full_name })}
+                        value={member.role_name}
+                        onChange={(e) => void update(member, { role_name: e.target.value })}
+                      >
                         {roles.map((role) => (
                           <option key={role.name} value={role.name}>{roleName(role.name)}</option>
                         ))}

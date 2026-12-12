@@ -794,6 +794,7 @@ export const amharic: Record<string, string> = {
   "Roles are bundles of permissions. A salesperson sees no costs or profit; a stock user cannot sell. The server enforces this, not the screen.": "ሚና የፈቃዶች ስብስብ ነው። ሻጭ ወጪና ትርፍ አያይም። ዕቃ ጠባቂ መሸጥ አይችልም። ይህን ሱቄ ራሱ ይቆጣጠራል።",
   "Person": "ሰው",
   "Role": "ሚና",
+  "Role of {name}": "የ{name} ሚና",
   "Good until {until}": "እስከ {until} ይሰራል",
   "Reset code": "የይለፍ ቃል ኮድ",
   "Code": "ኮድ",
