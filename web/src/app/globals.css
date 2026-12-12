@@ -2794,6 +2794,42 @@ th .sort:hover .arrow,
   color: var(--on-brand);
 }
 
+/* Where the list is narrow — a phone, the till's own column — all three do
+   not fit on a line, and what gave way was the price and the count: the two
+   things the row is read for ("1,200.00 ETB · 118 …").  There the details
+   go under the name, whole, and the Add sits to the right of the name. */
+.picks {
+  container-type: inline-size;
+}
+
+@container (max-width: 520px) {
+  .pick {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: 10px;
+    row-gap: 1px;
+  }
+
+  .pick-name {
+    max-width: none;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .pick-meta {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    overflow: visible;
+    white-space: normal;
+  }
+
+  .pick-action {
+    grid-column: 2;
+    grid-row: 1;
+  }
+}
+
 /* The packs a product comes in, under its row: a whole carton is a click. */
 .pick-packs {
   display: flex;
