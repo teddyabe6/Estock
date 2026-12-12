@@ -1401,7 +1401,14 @@ export const api = {
   creditActivities: (id: string) => request<FollowUp[]>(`/credit/transactions/${id}/activities`),
   recordCreditPayment: (
     id: string,
-    body: { amount: string; method: string; reference?: string; note?: string; paid_on?: string },
+    body: {
+      amount: string;
+      method: string;
+      reference?: string;
+      note?: string;
+      paid_on?: string;
+      idempotency_key?: string;
+    },
   ) =>
     request<CreditTransaction>(`/credit/transactions/${id}/payments`, { method: "POST", body }),
   reversePayment: (paymentId: string, reason: string) =>

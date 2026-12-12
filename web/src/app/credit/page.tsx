@@ -1,7 +1,7 @@
 "use client";
 
 import { useSearchParams } from "next/navigation";
-import { Fragment, Suspense, useCallback, useEffect, useState } from "react";
+import { Fragment, Suspense, useCallback, useEffect, useRef, useState } from "react";
 
 import { AppShell } from "@/components/AppShell";
 import {
@@ -643,7 +643,13 @@ function PaymentForm({
 }: {
   balance: string;
   currency: string;
-  onSubmit: (body: { amount: string; method: string; reference?: string; note?: string }) => Promise<void>;
+  onSubmit: (body: {
+    amount: string;
+    method: string;
+    reference?: string;
+    note?: string;
+    idempotency_key: string;
+  }) => Promise<void>;
   onCancel: () => void;
 }) {
   const [amountValue, setAmountValue] = useState(balance);
@@ -651,19 +657,31 @@ function PaymentForm({
   const [reference, setReference] = useState("");
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
+  // One key for one payment, however many times it is sent. A request can
+  // reach the server and its answer be lost; sent again with the same key
+  // the payment is recorded once. Change what is typed and it is another
+  // payment, with a key of its own.
+  const attempt = useRef<{ typed: string; key: string } | null>(null);
 
   return (
     <form
       className="card"
       onSubmit={(event) => {
         event.preventDefault();
-        setBusy(true);
-        void onSubmit({
+        const body = {
           amount: amountValue,
           method,
           reference: reference || undefined,
           note: note || undefined,
-        }).finally(() => setBusy(false));
+        };
+        const typed = JSON.stringify(body);
+        if (attempt.current?.typed !== typed) {
+          attempt.current = { typed, key: crypto.randomUUID() };
+        }
+        setBusy(true);
+        void onSubmit({ ...body, idempotency_key: attempt.current.key }).finally(() =>
+          setBusy(false),
+        );
       }}
     >
       <div className="card-title">{tr("Record a payment")}</div>
