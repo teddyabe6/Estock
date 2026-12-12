@@ -34,6 +34,20 @@ export function lineTotal(quantityOf: number, price: number): number {
   return Math.floor((product + 500) / 1000) / 100;
 }
 
+/**
+ * The tax a line adds, to the cent, as the server works it out.
+ *
+ * ``rate`` is a share - 0.15 for 15% - and the server keeps four decimals of
+ * it.  The line's amount times the rate is rounded half up in whole numbers,
+ * so 33.33 at 15% is 5.00 here as it is there.
+ */
+export function lineTax(lineAmount: number, rate: number | null | undefined): number {
+  if (!rate || rate <= 0) return 0;
+  const cents = Math.round(lineAmount * 100);
+  const tenThousandths = Math.round(rate * 10000);
+  return Math.floor((cents * tenThousandths + 5000) / 10000) / 100;
+}
+
 /** "Carton (24 pcs)", "Sack (50 kg)": the pack and what is in it. */
 export function packLabel(pack: Pick<Pack, "name" | "units">, unit: string | null | undefined): string {
   const own = unitLabel(unit ?? "");

@@ -230,6 +230,8 @@ export type Session = {
   all_branches: boolean;
   branches: Branch[];
   timezone: string;
+  /** The tax a sale adds when a product has no rate of its own: "0.1500" is 15%. */
+  default_tax_rate?: string | null;
   is_support: boolean;
   subscription: {
     tenant_status: string;
