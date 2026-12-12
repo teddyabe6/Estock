@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import base64
+import hashlib
 import hmac
 import secrets
 import uuid
@@ -14,20 +16,32 @@ import jwt
 from app.core.config import settings
 from app.core.errors import AuthenticationError
 
-#: bcrypt truncates at 72 bytes; reject longer input rather than silently ignore it.
+#: bcrypt reads 72 bytes and no more.
 MAX_PASSWORD_BYTES = 72
 
 
-def hash_password(password: str) -> str:
+def _for_bcrypt(password: str) -> bytes:
+    """The bytes bcrypt is given for a password.
+
+    A password of up to 72 bytes goes in as typed, as it always has.  A
+    longer one is first hashed down to 44 bytes, so every letter of it
+    counts and none is cut off.  Long is not rare here: the forms allow 72
+    characters, and an Amharic letter is three bytes, so a 25-letter
+    Amharic password is already past what bcrypt reads.
+    """
     encoded = password.encode("utf-8")
-    if len(encoded) > MAX_PASSWORD_BYTES:
-        raise ValueError("Password must be at most 72 bytes")
-    return bcrypt.hashpw(encoded, bcrypt.gensalt()).decode("utf-8")
+    if len(encoded) <= MAX_PASSWORD_BYTES:
+        return encoded
+    return base64.b64encode(hashlib.sha256(encoded).digest())
+
+
+def hash_password(password: str) -> str:
+    return bcrypt.hashpw(_for_bcrypt(password), bcrypt.gensalt()).decode("utf-8")
 
 
 def verify_password(password: str, password_hash: str) -> bool:
     try:
-        return bcrypt.checkpw(password.encode("utf-8"), password_hash.encode("utf-8"))
+        return bcrypt.checkpw(_for_bcrypt(password), password_hash.encode("utf-8"))
     except (ValueError, TypeError):
         return False
 
