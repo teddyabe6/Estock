@@ -450,6 +450,136 @@ def test_settling_a_balance_cancels_its_pending_reminders(business, credit_sale)
     assert all(r.status != ReminderStatus.SCHEDULED for r in transaction.reminders)
 
 
+def _scheduled(transaction) -> set[tuple]:
+    return {
+        (r.kind, r.channel, r.scheduled_for)
+        for r in transaction.reminders
+        if r.status == ReminderStatus.SCHEDULED
+    }
+
+
+def test_undoing_the_payment_that_settled_a_balance_brings_its_reminders_back(
+    business, today
+):
+    """A cheque that bounces leaves a debt nobody is reminded of otherwise.
+
+    Paying in full cancels the reminders.  Undoing that payment makes the
+    debt whole again, and the reminders for its due date with it.
+    """
+    customer = business.add_customer("Bounced cheque")
+    transaction = create_credit_transaction(
+        business.db,
+        business.ctx,
+        kind=CreditKind.RECEIVABLE,
+        amount=Decimal("500.00"),
+        branch_id=business.branch.id,
+        customer_id=customer.id,
+        due_date=today + timedelta(days=10),
+    )
+    planned = _scheduled(transaction)
+    assert len(planned) == 6
+
+    payment = record_payment(
+        business.db,
+        business.ctx,
+        transaction.id,
+        amount=Decimal("500.00"),
+        method=PaymentMethod.CHEQUE,
+    )
+    business.db.refresh(transaction)
+    assert _scheduled(transaction) == set()
+
+    reverse_payment(business.db, business.ctx, payment.id, reason="Cheque bounced")
+    business.db.refresh(transaction)
+    assert transaction.balance == Decimal("500.00")
+    assert _scheduled(transaction) == planned
+
+
+def test_moving_a_due_date_away_and_back_keeps_its_reminders(business, today):
+    customer = business.add_customer("Changed my mind")
+    first = today + timedelta(days=10)
+    transaction = create_credit_transaction(
+        business.db,
+        business.ctx,
+        kind=CreditKind.RECEIVABLE,
+        amount=Decimal("500.00"),
+        branch_id=business.branch.id,
+        customer_id=customer.id,
+        due_date=first,
+    )
+    planned = _scheduled(transaction)
+
+    change_due_date(
+        business.db, business.ctx, transaction.id, due_date=today + timedelta(days=20)
+    )
+    change_due_date(business.db, business.ctx, transaction.id, due_date=first)
+    business.db.refresh(transaction)
+
+    assert _scheduled(transaction) == planned
+
+
+def test_the_due_date_of_an_old_debt_can_be_corrected_the_same_day(business, today):
+    """An overdue notice for a day already gone is given today.
+
+    Correcting the date to another day already gone asks for that same notice
+    again; it must be the one notice, switched back on, and not a second one
+    the database refuses.
+    """
+    customer = business.add_customer("Old debt")
+    transaction = create_credit_transaction(
+        business.db,
+        business.ctx,
+        kind=CreditKind.RECEIVABLE,
+        amount=Decimal("500.00"),
+        branch_id=business.branch.id,
+        customer_id=customer.id,
+        due_date=today - timedelta(days=30),
+    )
+    assert {(kind, day) for kind, _, day in _scheduled(transaction)} == {
+        (ReminderKind.OVERDUE, today)
+    }
+
+    change_due_date(
+        business.db, business.ctx, transaction.id, due_date=today - timedelta(days=20)
+    )
+    business.db.refresh(transaction)
+
+    assert {(kind, day) for kind, _, day in _scheduled(transaction)} == {
+        (ReminderKind.OVERDUE, today)
+    }
+    assert len(transaction.reminders) == 2
+
+
+def test_an_overdue_notice_already_given_is_not_given_again(business, today):
+    """Undoing a payment on a debt long overdue does not repeat its notice."""
+    from app.services.notifications import run_due_reminders
+
+    customer = business.add_customer("Late payer")
+    transaction = create_credit_transaction(
+        business.db,
+        business.ctx,
+        kind=CreditKind.RECEIVABLE,
+        amount=Decimal("500.00"),
+        branch_id=business.branch.id,
+        customer_id=customer.id,
+        due_date=today - timedelta(days=30),
+    )
+    assert run_due_reminders(business.db, on=today).delivered == 2
+
+    payment = record_payment(
+        business.db,
+        business.ctx,
+        transaction.id,
+        amount=Decimal("100.00"),
+        method=PaymentMethod.CASH,
+    )
+    reverse_payment(business.db, business.ctx, payment.id, reason="Typed twice")
+    business.db.refresh(transaction)
+
+    assert _scheduled(transaction) == set()
+    assert len(transaction.reminders) == 2
+
+
 def test_reminder_delivery_notifies_authorised_staff_only(business, credit_sale, today):
     """Reminders are internal; nothing is sent to the customer (PRD 11.4)."""
     from app.models.system import Notification, NotificationKind

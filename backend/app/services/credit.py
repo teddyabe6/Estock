@@ -447,30 +447,50 @@ def schedule_reminders(
     ]
 
     existing = {
-        (reminder.kind, reminder.channel, reminder.scheduled_for)
+        (reminder.kind, reminder.channel, reminder.scheduled_for): reminder
         for reminder in transaction.reminders
     }
     created: list[Reminder] = []
-    for kind, scheduled_for in wanted:
-        if scheduled_for < today and kind != ReminderKind.OVERDUE:
+    for kind, planned_for in wanted:
+        if planned_for < today and kind != ReminderKind.OVERDUE:
             # Nothing to schedule in the past except the standing overdue notice.
             continue
+        # An overdue notice whose own day has gone is given today instead.
+        scheduled_for = max(planned_for, today)
         for channel in channels:
-            key = (kind, channel, scheduled_for)
-            if key in existing:
+            # A reminder is kept under the day it is given, which for a late
+            # overdue notice is not the day it was planned for.  Look under
+            # both, so one already given is not given again.
+            same = [
+                existing.get((kind, channel, day)) for day in {planned_for, scheduled_for}
+            ]
+            if any(
+                found is not None and found.status != ReminderStatus.CANCELLED
+                for found in same
+            ):
                 continue
-            reminder = Reminder(
-                tenant_id=transaction.tenant_id,
-                credit_transaction_id=transaction.id,
-                kind=kind,
-                channel=channel,
-                status=ReminderStatus.SCHEDULED,
-                scheduled_for=max(scheduled_for, today),
-            )
-            # Append through the relationship so the duplicate check above sees
-            # reminders added earlier in this same transaction.
-            transaction.reminders.append(reminder)
-            existing.add((kind, channel, reminder.scheduled_for))
+            reminder = existing.get((kind, channel, scheduled_for))
+            if reminder is not None:
+                # Cancelled when the balance was settled or the date moved, and
+                # wanted again now: a payment was undone, or the date moved
+                # back.  The same row is switched back on, because there can
+                # be only one per kind, channel and day.
+                reminder.status = ReminderStatus.SCHEDULED
+                reminder.sent_at = None
+                reminder.failure_reason = None
+            else:
+                reminder = Reminder(
+                    tenant_id=transaction.tenant_id,
+                    credit_transaction_id=transaction.id,
+                    kind=kind,
+                    channel=channel,
+                    status=ReminderStatus.SCHEDULED,
+                    scheduled_for=scheduled_for,
+                )
+                # Append through the relationship so the check above sees
+                # reminders added earlier in this same transaction.
+                transaction.reminders.append(reminder)
+                existing[(kind, channel, scheduled_for)] = reminder
             created.append(reminder)
     db.flush()
     return created
