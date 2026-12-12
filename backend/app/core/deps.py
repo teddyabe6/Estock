@@ -29,6 +29,20 @@ def _bearer_token(authorization: str | None) -> str:
     return authorization.split(" ", 1)[1].strip()
 
 
+def _account_id(payload: dict) -> uuid.UUID:
+    """Whose session a token is.
+
+    Other tokens are signed with the same key — the one that proves a phone
+    number, for one — and they are not sessions.
+    """
+    if payload.get("typ") not in (None, "access"):
+        raise AuthenticationError("Invalid authentication token")
+    try:
+        return uuid.UUID(str(payload.get("sub")))
+    except ValueError as exc:
+        raise AuthenticationError("Invalid authentication token") from exc
+
+
 def get_current_user(
     db: DbSession,
     authorization: Annotated[str | None, Header()] = None,
@@ -36,7 +50,7 @@ def get_current_user(
     payload = decode_access_token(_bearer_token(authorization))
     if payload.get("pa"):
         raise AuthenticationError("Use the platform admin API with this token")
-    user = db.get(User, uuid.UUID(payload["sub"]))
+    user = db.get(User, _account_id(payload))
     if user is None or not user.is_active:
         raise AuthenticationError("This account is no longer active")
     return user
@@ -117,7 +131,7 @@ def get_platform_admin(
     payload = decode_access_token(_bearer_token(authorization))
     if not payload.get("pa"):
         raise PermissionDenied("Platform administrator access is required")
-    admin = db.get(PlatformAdmin, uuid.UUID(payload["sub"]))
+    admin = db.get(PlatformAdmin, _account_id(payload))
     if admin is None or not admin.is_active:
         raise AuthenticationError("This administrator account is no longer active")
     return admin
