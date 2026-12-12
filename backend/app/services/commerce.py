@@ -60,6 +60,7 @@ from app.services.pricing import (
 from app.services.product_search import name_matches
 from app.services.storage import (
     get_storage,
+    picture_or_pdf_type,
     public_file_url,
     safe_filename,
     validate_upload,
@@ -1617,12 +1618,19 @@ def attach_payment_slip(db: Session, token: str, slip: PaymentSlipInput) -> Paym
         content=slip.content,
         allowed_types=ALLOWED_SLIP_TYPES,
     )
+    # Anybody with the link sends this.  What it is comes from its bytes, not
+    # from the label they put on it, and that is the type staff are shown.
+    actual_type = picture_or_pdf_type(slip.content)
+    if actual_type is None:
+        raise ValidationError(
+            "That file is not a picture or a PDF. Send a photo of the slip, or a PDF."
+        )
     storage = get_storage()
     key = storage.save(quotation.tenant_id, slip.filename, slip.content)
     asset = FileAsset(
         tenant_id=quotation.tenant_id,
         filename=safe_filename(slip.filename),
-        content_type=slip.content_type,
+        content_type=actual_type,
         size_bytes=len(slip.content),
         storage_key=key,
         checksum_sha256=checksum,

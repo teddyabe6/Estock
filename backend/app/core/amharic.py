@@ -198,6 +198,9 @@ MESSAGES: dict[str, str] = {
     "That file is not a picture. Use a PNG, JPEG or WebP picture.": (
         "ይህ ፋይል ስዕል አይደለም። PNG፣ JPEG ወይም WebP ስዕል ይጠቀሙ።"
     ),
+    "That file is not a picture or a PDF. Send a photo of the slip, or a PDF.": (
+        "ይህ ፋይል ስዕል ወይም PDF አይደለም። የደረሰኙን ፎቶ ወይም PDF ይላኩ።"
+    ),
     "Discount cannot be negative": "ቅናሽ ከዜሮ በታች ሊሆን አይችልም።",
     "Discounts cannot be negative": "ቅናሽ ከዜሮ በታች ሊሆን አይችልም።",
     "Discount cannot exceed the line total": "ቅናሹ ከዕቃው ዋጋ መብለጥ አይችልም።",

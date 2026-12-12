@@ -399,6 +399,9 @@ def public_file(asset_id: uuid.UUID, db: DbSession) -> Response:
             # Every upload gets a new id, so a file never changes behind its URL.
             "Cache-Control": "public, max-age=31536000, immutable",
             "Content-Disposition": f'inline; filename="{asset.filename}"',
+            # The type above is the one read from the file.  A browser must
+            # not guess another from the bytes.
+            "X-Content-Type-Options": "nosniff",
         },
     )
 

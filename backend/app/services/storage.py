@@ -102,6 +102,24 @@ def get_storage() -> StorageBackend:
     return backend()
 
 
+def picture_type(content: bytes) -> str | None:
+    """PNG, JPEG or WebP, by the first bytes of the file; None for anything else."""
+    if content.startswith(b"\x89PNG\r\n\x1a\n"):
+        return "image/png"
+    if content.startswith(b"\xff\xd8\xff"):
+        return "image/jpeg"
+    if content[:4] == b"RIFF" and content[8:12] == b"WEBP":
+        return "image/webp"
+    return None
+
+
+def picture_or_pdf_type(content: bytes) -> str | None:
+    """As ``picture_type``, and PDF too; None for anything else."""
+    if content.startswith(b"%PDF-"):
+        return "application/pdf"
+    return picture_type(content)
+
+
 def validate_upload(
     *, filename: str, content_type: str, content: bytes, allowed_types: set[str]
 ) -> str:

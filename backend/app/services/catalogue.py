@@ -827,6 +827,7 @@ def set_product_image(
     from app.services.storage import (
         ALLOWED_IMAGE_TYPES,
         get_storage,
+        picture_type,
         safe_filename,
         validate_upload,
     )
@@ -839,11 +840,17 @@ def set_product_image(
         content=content,
         allowed_types=ALLOWED_IMAGE_TYPES,
     )
+    # The label is the sender's word; the bytes are the file.  This one is
+    # handed to any visitor of the shop, so it is kept and served as what it
+    # really is, and anything that is not a picture is turned away.
+    actual_type = picture_type(content)
+    if actual_type is None:
+        raise ValidationError("That file is not a picture. Use a PNG, JPEG or WebP picture.")
     key = get_storage().save(ctx.tenant_id, filename, content)
     asset = FileAsset(
         tenant_id=ctx.tenant_id,
         filename=safe_filename(filename),
-        content_type=content_type,
+        content_type=actual_type,
         size_bytes=len(content),
         storage_backend=settings.storage_backend,
         storage_key=key,
