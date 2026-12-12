@@ -46,6 +46,7 @@ from app.models.commerce import (
 )
 from app.models.contacts import Customer
 from app.models.inventory import StockBalance
+from app.models.organisation import Branch
 from app.models.platform import Tenant, TenantStatus
 from app.models.system import FileAsset, NotificationKind
 from app.services.marketplace import UNAVAILABLE_STATUSES, taking_part
@@ -446,6 +447,25 @@ class BasketItem:
     quantity: Decimal
 
 
+def _own(
+    db: Session, ctx: AuthContext, model, object_id: uuid.UUID | None, label: str
+) -> uuid.UUID | None:
+    """``object_id`` once it is known to be this business's own; None if none was given."""
+    if object_id is None:
+        return None
+    return get_tenant_object(db, model, object_id, ctx.tenant_id, label=label).id
+
+
+def _own_branch(
+    db: Session, ctx: AuthContext, branch_id: uuid.UUID | None
+) -> uuid.UUID | None:
+    """A branch of this business that the person writing the proforma works in."""
+    branch_id = _own(db, ctx, Branch, branch_id, "Branch")
+    if branch_id is not None:
+        ctx.require_branch(branch_id)
+    return branch_id
+
+
 def create_quotation(db: Session, ctx: AuthContext, data: QuotationInput) -> Quotation:
     """Build a numbered proforma.  Not a sale and not a stock deduction (PRD 14)."""
     ctx.require(Permission.QUOTATION_MANAGE)
@@ -461,13 +481,20 @@ def create_quotation(db: Session, ctx: AuthContext, data: QuotationInput) -> Quo
     if valid_until < today:
         raise ValidationError("The validity date is in the past")
 
+    # Checked before anything is kept: an id from the request is only an id.
+    # Unchecked, a proforma could point at another business's customer or
+    # branch, and later be turned into a sale against them.
+    branch_id = _own_branch(db, ctx, data.branch_id)
+    customer_id = _own(db, ctx, Customer, data.customer_id, "Customer")
+    enquiry_id = _own(db, ctx, CustomerEnquiry, data.enquiry_id, "Enquiry")
+
     quotation = Quotation(
         tenant_id=ctx.tenant_id,
         number=next_number(db, Quotation, ctx.tenant_id, "quotation"),
         status=QuotationStatus.DRAFT,
-        branch_id=data.branch_id,
-        customer_id=data.customer_id,
-        enquiry_id=data.enquiry_id,
+        branch_id=branch_id,
+        customer_id=customer_id,
+        enquiry_id=enquiry_id,
         customer_name=data.customer_name.strip(),
         customer_phone=data.customer_phone,
         customer_email=data.customer_email,
@@ -865,6 +892,8 @@ def update_quotation(
             raise ValidationError(f"'{key}' cannot be changed here")
         if key == "customer_name" and not (value or "").strip():
             raise ValidationError("Who is this proforma for?")
+        if key == "branch_id":
+            value = _own_branch(db, ctx, value)
         setattr(quotation, key, value)
 
     today = local_today(ctx.tenant.timezone)

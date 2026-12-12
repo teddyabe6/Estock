@@ -204,3 +204,69 @@ def test_api_requires_authentication(client, business):
         client.get("/api/v1/products", headers={"Authorization": "Bearer nonsense"}).status_code
         == 401
     )
+
+
+# -- a proforma can only point at this business's own records ---------------- #
+
+
+def _proforma(business, **fields):
+    from app.services.commerce import QuotationInput, QuotationLineInput, create_quotation
+
+    return create_quotation(
+        business.db,
+        business.ctx,
+        QuotationInput(
+            customer_name="Abebe",
+            lines=[
+                QuotationLineInput(
+                    description="Delivery", quantity=Decimal("1"), unit_price=Decimal("50")
+                )
+            ],
+            **fields,
+        ),
+    )
+
+
+def test_a_proforma_cannot_name_another_businesss_customer(business, other_business):
+    theirs = other_business.add_customer("Their customer", phone="0911000001")
+    with pytest.raises(NotFoundError):
+        _proforma(business, customer_id=theirs.id)
+
+
+def test_a_proforma_cannot_be_made_for_another_businesss_branch(business, other_business):
+    with pytest.raises(NotFoundError):
+        _proforma(business, branch_id=other_business.branch.id)
+
+
+def test_a_proforma_cannot_be_moved_to_another_businesss_branch(business, other_business):
+    from app.services.commerce import update_quotation
+
+    proforma = _proforma(business, branch_id=business.branch.id)
+    with pytest.raises(NotFoundError):
+        update_quotation(
+            business.db, business.ctx, proforma.id, fields={"branch_id": other_business.branch.id}
+        )
+    assert proforma.branch_id == business.branch.id
+
+
+def test_a_proforma_is_for_a_branch_its_writer_works_in(business):
+    from app.core.permissions import RoleName
+
+    second, _ = business.add_branch("Piassa")
+    _, seller = business.add_user(RoleName.MANAGER, branches=[business.branch])
+    from app.services.commerce import QuotationInput, QuotationLineInput, create_quotation
+
+    with pytest.raises(PermissionDenied):
+        create_quotation(
+            business.db,
+            seller,
+            QuotationInput(
+                customer_name="Abebe",
+                lines=[
+                    QuotationLineInput(
+                        description="Delivery", quantity=Decimal("1"), unit_price=Decimal("50")
+                    )
+                ],
+                branch_id=second.id,
+            ),
+        )
