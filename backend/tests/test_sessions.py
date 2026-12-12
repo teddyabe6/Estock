@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from decimal import Decimal
+
 from app.core.security import hash_password, verify_password
 from app.services.phone_codes import issue_token
 
@@ -92,3 +94,14 @@ def test_a_session_from_before_this_check_still_works_until_it_runs_out(client, 
 
     older = create_access_token(subject=business.owner.id, tenant_id=business.tenant.id)
     assert client.get(f"{API}/team", headers=_bearer(older)).status_code == 200
+
+
+def test_the_session_says_what_tax_the_shop_adds(client, business):
+    """A till shows the total before the sale is sent, so it needs the rate."""
+    session = client.get("/api/v1/auth/session", headers=business.headers()).json()
+    assert session["default_tax_rate"] is None
+
+    business.tenant.default_tax_rate = Decimal("0.15")
+    business.db.flush()
+    session = client.get("/api/v1/auth/session", headers=business.headers()).json()
+    assert Decimal(session["default_tax_rate"]) == Decimal("0.15")

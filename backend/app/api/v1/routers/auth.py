@@ -337,6 +337,7 @@ def current_session(ctx: Ctx, db: DbSession, language: Language) -> SessionOut:
         branches=[BranchOut.model_validate(b) for b in branches],
         subscription=subscription_service.describe(db, ctx.tenant).as_dict(language),
         timezone=ctx.tenant.timezone,
+        default_tax_rate=ctx.tenant.default_tax_rate,
         is_support=ctx.is_support,
     )
 
