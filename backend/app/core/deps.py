@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hmac
 import ipaddress
 import uuid
 from typing import Annotated
@@ -15,7 +16,7 @@ from app.core.errors import AuthenticationError, PermissionDenied, SubscriptionI
 from app.core.language import language_of
 from app.core.permissions import Permission
 from app.core.ratelimit import RateLimiter
-from app.core.security import decode_access_token
+from app.core.security import decode_access_token, password_fingerprint
 from app.core.tenancy import AuthContext
 from app.models.access import User
 from app.models.platform import PlatformAdmin
@@ -53,6 +54,14 @@ def get_current_user(
     user = db.get(User, _account_id(payload))
     if user is None or not user.is_active:
         raise AuthenticationError("This account is no longer active")
+    # A session carries a mark of the password it was opened with.  A new
+    # password ends it, which is what somebody who lost a phone expects.
+    # Sessions from before the mark existed run out on their own.
+    opened_with = payload.get("pwd")
+    if opened_with is not None and not hmac.compare_digest(
+        str(opened_with), password_fingerprint(user.password_hash)
+    ):
+        raise AuthenticationError("Session expired, please sign in again")
     return user
 
 

@@ -359,6 +359,12 @@ from a container whose port forwarding hides the caller's address.
 Password reset issues a single-use token with an expiry and hands the link to
 the email transport. The reply is the same whether or not the address exists.
 
+A new password ends the sessions opened with the old one. A session token
+carries a short keyed mark of the password it was opened with
+(`password_fingerprint` in `app/core/security.py`), compared on every
+request, so nothing has to be stored or looked up to revoke it. Tokens from
+before the mark existed carry none and simply run out.
+
 ## What the storefront can and cannot do
 
 The public endpoints under `/api/v1/public/` take no token. Every lookup starts

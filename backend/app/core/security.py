@@ -46,6 +46,21 @@ def verify_password(password: str, password_hash: str) -> bool:
         return False
 
 
+def password_fingerprint(password_hash: str | None) -> str:
+    """A short mark of the password a session was opened with.
+
+    Carried in the session token and compared on every request, so a new
+    password ends the sessions opened with the old one.  Keyed with the
+    server's secret: it says nothing about the password or its hash.
+    """
+    digest = hmac.new(
+        settings.secret_key.encode("utf-8"),
+        (password_hash or "").encode("utf-8"),
+        hashlib.sha256,
+    )
+    return digest.hexdigest()[:16]
+
+
 def create_access_token(
     *,
     subject: uuid.UUID,

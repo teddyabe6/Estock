@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import uuid
 from typing import Literal
 
 from fastapi import APIRouter, Request, status
@@ -22,7 +23,7 @@ from app.core.deps import (
 )
 from app.core.errors import AuthenticationError, ConflictError, RegistrationClosed, ValidationError
 from app.core.phone import NOT_A_MOBILE, ethiopian_mobile
-from app.core.security import create_access_token, verify_password
+from app.core.security import create_access_token, password_fingerprint, verify_password
 from app.core.tenancy import tenant_query
 from app.models.access import MembershipStatus, TenantMembership, User
 from app.models.organisation import Branch
@@ -61,6 +62,15 @@ from app.services.phone_codes import (
 )
 
 router = APIRouter(prefix="/auth", tags=["auth"])
+
+
+def session_token(user: User, tenant_id: uuid.UUID | None) -> str:
+    """A session for this person: good until it runs out or their password changes."""
+    return create_access_token(
+        subject=user.id,
+        tenant_id=tenant_id,
+        extra_claims={"pwd": password_fingerprint(user.password_hash)},
+    )
 
 
 def required_mobile(value: str) -> str:
@@ -186,7 +196,7 @@ def register(payload: RegisterRequest, db: DbSession, request: Request) -> Token
         phone_verified=verified,
     )
     db.flush()
-    token = create_access_token(subject=result.user.id, tenant_id=result.tenant.id)
+    token = session_token(result.user, result.tenant.id)
     return TokenResponse(
         access_token=token,
         expires_in_minutes=settings.access_token_ttl_minutes,
@@ -233,9 +243,7 @@ def login(payload: LoginRequest, db: DbSession, request: Request) -> TokenRespon
     ).scalars().first()
     user.last_login_at = utcnow()
 
-    token = create_access_token(
-        subject=user.id, tenant_id=membership.tenant_id if membership else None
-    )
+    token = session_token(user, membership.tenant_id if membership else None)
     return TokenResponse(
         access_token=token,
         expires_in_minutes=settings.access_token_ttl_minutes,
@@ -254,9 +262,7 @@ def accept_invite(payload: AcceptInviteRequest, db: DbSession, request: Request)
     membership = accept_invitation(
         db, token=payload.token, password=payload.password, full_name=payload.full_name
     )
-    token = create_access_token(
-        subject=membership.user_id, tenant_id=membership.tenant_id
-    )
+    token = session_token(membership.user, membership.tenant_id)
     return TokenResponse(
         access_token=token,
         expires_in_minutes=settings.access_token_ttl_minutes,
@@ -281,7 +287,7 @@ def redeem_code(payload: RedeemCodeRequest, db: DbSession, request: Request) -> 
         # Keep the count of wrong tries, which the error would otherwise undo.
         db.commit()
         raise
-    token = create_access_token(subject=membership.user_id, tenant_id=membership.tenant_id)
+    token = session_token(membership.user, membership.tenant_id)
     return TokenResponse(
         access_token=token,
         expires_in_minutes=settings.access_token_ttl_minutes,

@@ -58,3 +58,37 @@ def test_a_token_that_is_not_a_session_is_refused_not_a_crash(client):
     for path in ("/auth/session", "/auth/memberships", "/products"):
         refused = client.get(f"{API}{path}", headers=_bearer(phone_token))
         assert refused.status_code == 401, (path, refused.text)
+
+
+def test_a_new_password_ends_the_sessions_opened_with_the_old_one(client, business):
+    """Somebody who changes their password after losing a phone expects this."""
+    old = client.post(
+        f"{API}/auth/login",
+        json={"email": business.owner.email, "password": "test-password-123"},
+    ).json()["access_token"]
+    assert client.get(f"{API}/team", headers=_bearer(old)).status_code == 200
+
+    client.post(f"{API}/auth/password-reset/request", json={"email": business.owner.email})
+    business.db.refresh(business.owner)
+    changed = client.post(
+        f"{API}/auth/password-reset/confirm",
+        json={"token": business.owner.password_reset_token, "password": "a-brand-new-password-1"},
+    )
+    assert changed.status_code == 200, changed.text
+
+    assert client.get(f"{API}/team", headers=_bearer(old)).status_code == 401
+    assert client.get(f"{API}/auth/memberships", headers=_bearer(old)).status_code == 401
+
+    new = client.post(
+        f"{API}/auth/login",
+        json={"email": business.owner.email, "password": "a-brand-new-password-1"},
+    ).json()["access_token"]
+    assert client.get(f"{API}/team", headers=_bearer(new)).status_code == 200
+
+
+def test_a_session_from_before_this_check_still_works_until_it_runs_out(client, business):
+    """Phones keep their token; a release must not sign everybody out."""
+    from app.core.security import create_access_token
+
+    older = create_access_token(subject=business.owner.id, tenant_id=business.tenant.id)
+    assert client.get(f"{API}/team", headers=_bearer(older)).status_code == 200
