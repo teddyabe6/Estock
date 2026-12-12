@@ -52,7 +52,7 @@ from app.services.commerce import (
     store_for_tenant,
     submit_enquiry,
 )
-from app.services.storage import get_storage
+from app.services.storage import get_storage, read_upload
 
 router = APIRouter(prefix="/public", tags=["public storefront"])
 
@@ -434,7 +434,7 @@ async def send_payment_slip(
     confirms, and the money reaches their books through the ordinary payment
     flow on the sale.
     """
-    content = await file.read()
+    content = await read_upload(file)
     slip = attach_payment_slip(
         db,
         token,

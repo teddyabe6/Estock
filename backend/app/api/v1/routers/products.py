@@ -50,6 +50,7 @@ from app.services.catalogue import (
     add_variant as add_variant_to_product,
 )
 from app.services.pricing import resolve_pricing_rule, suggested_price
+from app.services.storage import read_upload
 
 router = APIRouter(tags=["catalogue"])
 
@@ -265,7 +266,7 @@ async def upload_product_image(
     file: UploadFile = File(...),
 ) -> ProductOut:
     """Attach a photo for the storefront: JPEG, PNG or WebP (PRD 13)."""
-    content = await file.read()
+    content = await read_upload(file)
     product = set_product_image(
         db,
         ctx,

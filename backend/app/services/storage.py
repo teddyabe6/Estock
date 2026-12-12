@@ -102,6 +102,16 @@ def get_storage() -> StorageBackend:
     return backend()
 
 
+async def read_upload(file) -> bytes:
+    """An upload's bytes, but never more than one past the size limit.
+
+    The size check comes after reading.  Reading everything first let anybody
+    make the server hold a file of any size in memory just to be told it was
+    too big; one byte past the limit is enough to know that.
+    """
+    return await file.read(settings.max_upload_bytes + 1)
+
+
 def picture_type(content: bytes) -> str | None:
     """PNG, JPEG or WebP, by the first bytes of the file; None for anything else."""
     if content.startswith(b"\x89PNG\r\n\x1a\n"):

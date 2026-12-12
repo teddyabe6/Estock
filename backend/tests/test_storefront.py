@@ -752,3 +752,46 @@ def test_the_customer_s_link_answers_in_the_language_asked_for(client, business)
     assert said["next_step"] == "ሻጩ ጥያቄዎን እያዩ ነው። ዋጋ የተሰጠበትን ፕሮፎርማ እዚህ ይልካሉ።"
     assert said["disclaimer"] == "ይህ ፕሮፎርማ ነው። ደረሰኝ አይደለም፤ ምንም ክፍያም አልተመዘገበበትም።"
     assert said["status"] == english["status"] == "requested", "codes stay English for the page"
+
+
+@pytest.mark.parametrize("target", ["product photo", "payment slip", "import"])
+def test_an_oversized_upload_is_refused_without_reading_all_of_it(
+    client, business, monkeypatch, target
+):
+    """The size limit is checked after reading; so reading stops just past it."""
+    from starlette.datastructures import UploadFile
+
+    from app.core.config import settings
+
+    asked: list[int] = []
+    real_read = UploadFile.read
+
+    async def read(self, size: int = -1) -> bytes:
+        asked.append(size)
+        return await real_read(self, size)
+
+    monkeypatch.setattr(UploadFile, "read", read)
+    monkeypatch.setattr(settings, "max_upload_bytes", 2048)
+    too_big = PNG + b"\x00" * 10_000
+
+    if target == "product photo":
+        product = business.add_product("Coffee", selling_price="850", opening_stock="5")
+        response = client.post(
+            f"/api/v1/products/{product.id}/image",
+            files={"file": ("coffee.png", io.BytesIO(too_big), "image/png")},
+            headers=business.headers(),
+        )
+    elif target == "payment slip":
+        response = client.post(
+            "/api/v1/public/quotations/no-such-link/payment-slip",
+            files={"file": ("slip.png", io.BytesIO(too_big), "image/png")},
+        )
+    else:
+        response = client.post(
+            "/api/v1/imports",
+            files={"file": ("products.csv", io.BytesIO(too_big), "text/csv")},
+            headers=business.headers(),
+        )
+
+    assert response.status_code in (404, 422), response.text
+    assert asked == [2049], f"the {target} was read with size {asked}, not up to the limit"
