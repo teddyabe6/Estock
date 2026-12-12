@@ -907,6 +907,9 @@ def dispatch_transfer(db: Session, ctx: AuthContext, transfer_id: uuid.UUID) -> 
         variant_ids=[line.variant_id for line in transfer.lines],
         location_ids=[transfer.from_location_id],
     )
+    # Sending takes stock off the source branch's shelf, so it is for somebody
+    # who works there — not for anybody in the business who may move stock.
+    ctx.require_branch(refs.location(transfer.from_location_id).branch_id)
     for line in transfer.lines:
         post_movement(
             db,
@@ -968,6 +971,10 @@ def receive_transfer(
         variant_ids=[line.variant_id for line in transfer.lines],
         location_ids=[transfer.to_location_id],
     )
+    # Saying what arrived, and how much of it is missing, is for the branch it
+    # arrived at.  Anybody else could write a whole delivery off as a loss on
+    # a shelf they have never seen.
+    ctx.require_branch(refs.location(transfer.to_location_id).branch_id)
     for line in transfer.lines:
         quantity_received = Decimal(received.get(line.id, line.quantity_sent))
         if quantity_received < 0:
@@ -1088,6 +1095,7 @@ def record_count_line(
     """
     ctx.require(Permission.STOCK_COUNT)
     count = get_tenant_object(db, StockCount, count_id, ctx.tenant_id, label="Stock count")
+    ctx.require_branch(count.branch_id)
     if count.status != StockCountStatus.IN_PROGRESS:
         raise ConflictError("This count is no longer open")
 
@@ -1119,6 +1127,9 @@ def post_count(db: Session, ctx: AuthContext, count_id: uuid.UUID) -> StockCount
     """Turn counted variances into adjustment movements (PRD 9, A5)."""
     ctx.require(Permission.STOCK_COUNT, Permission.STOCK_ADJUST)
     count = get_tenant_object(db, StockCount, count_id, ctx.tenant_id, label="Stock count")
+    # A count ends in adjustments to its branch's stock, like any other
+    # adjustment there.
+    ctx.require_branch(count.branch_id)
     if count.status != StockCountStatus.IN_PROGRESS:
         raise ConflictError("This count has already been posted")
 

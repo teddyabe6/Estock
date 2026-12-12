@@ -802,6 +802,7 @@ def begin_count(payload: CountStartIn, ctx: WritableCtx, db: DbSession) -> Count
 def get_count(count_id: uuid.UUID, ctx: Ctx, db: DbSession) -> CountOut:
     ctx.require(Permission.STOCK_COUNT)
     count = get_tenant_object(db, StockCount, count_id, ctx.tenant_id, label="Stock count")
+    ctx.require_branch(count.branch_id)
     return _count_out(count)
 
 
