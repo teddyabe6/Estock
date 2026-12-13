@@ -447,7 +447,8 @@ Future<void> showWelcome(BuildContext context) {
               if (walkIn != null)
                 given(
                   Icons.directions_walk,
-                  tr('{name}, for people who buy and go.', {'name': walkIn.name}),
+                  tr('{name}, for people who buy and go.',
+                      {'name': customerName(walkIn.name)}),
                 ),
               const SizedBox(height: 6),
               Text(

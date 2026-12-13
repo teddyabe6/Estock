@@ -23,6 +23,14 @@
  *
  * A table that must keep its grid — a printed receipt — says so by sitting
  * inside `data-keep-grid`.
+ *
+ * A list people scroll through all day can do better than a card of names
+ * and values, and says how: each column's heading names what the column is
+ * on a phone (`data-fold`) — the row's title, its amount, its status, a
+ * quiet line under the title, a named fact, its actions — or that it can be
+ * left out there. The row is then laid out for reading: who and how much on
+ * the first line, the rest under it. A table that says nothing folds as it
+ * always has.
  */
 
 import { useEffect } from "react";
@@ -49,6 +57,18 @@ function headings(table: HTMLTableElement): string[] {
   return names;
 }
 
+/** What each column is on a phone, one per column, as its heading says. */
+function folds(table: HTMLTableElement): string[] {
+  const head = table.tHead?.rows[table.tHead.rows.length - 1];
+  if (!head) return [];
+  const roles: string[] = [];
+  for (const cell of Array.from(head.cells)) {
+    const role = cell.getAttribute("data-fold") ?? "";
+    for (let n = 0; n < Math.max(1, cell.colSpan); n += 1) roles.push(role);
+  }
+  return roles;
+}
+
 /**
  * Give every body cell the name of its column, and spell out the roles that
  * `display: block` would otherwise take away from the table.
@@ -56,6 +76,10 @@ function headings(table: HTMLTableElement): string[] {
  * A cell spanning several columns belongs to no single one of them — an
  * "add the first one" line across an empty table — so it is left unlabelled
  * and stands on its own in the card.
+ *
+ * A cell also takes what its column is on a phone. One cell may differ from
+ * its column — a balance of nothing is not worth a line — and says so itself
+ * with `data-fold-as`.
  */
 function prepare(table: HTMLTableElement) {
   table.setAttribute("role", "table");
@@ -72,13 +96,20 @@ function prepare(table: HTMLTableElement) {
 
   const names = headings(table);
   if (names.length === 0) return;
+  const roles = folds(table);
+  if (roles.some(Boolean)) table.setAttribute("data-fold-rows", "");
+  else table.removeAttribute("data-fold-rows");
   for (const body of Array.from(table.tBodies)) {
     for (const row of Array.from(body.rows)) {
       let column = 0;
       for (const cell of Array.from(row.cells)) {
-        const name = cell.colSpan > 1 ? "" : (names[column] ?? "");
+        const single = cell.colSpan <= 1;
+        const name = single ? (names[column] ?? "") : "";
         if (name) cell.setAttribute("data-label", name);
         else cell.removeAttribute("data-label");
+        const role = single ? (cell.getAttribute("data-fold-as") ?? roles[column] ?? "") : "";
+        if (role) cell.setAttribute("data-fold", role);
+        else cell.removeAttribute("data-fold");
         column += Math.max(1, cell.colSpan);
       }
     }

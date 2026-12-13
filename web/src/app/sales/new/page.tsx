@@ -4,9 +4,9 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { AppShell } from "@/components/AppShell";
-import { Alert, Empty, Field, PageHead, Pick, PickList } from "@/components/ui";
+import { Alert, Empty, Field, PageHead, Pick, PickList, Stat } from "@/components/ui";
 import { api, type Customer, type Pack, type Product, type Variant } from "@/lib/api";
-import { money, quantity, unitLabel } from "@/lib/format";
+import { customerName, money, quantity, unitLabel } from "@/lib/format";
 import { describeError, useSession } from "@/lib/session";
 import { english, tr, trRich } from "@/lib/i18n";
 import { isMeasured, lineTax, lineTotal, packLabel, roundQuantity, weighHint } from "@/lib/units";
@@ -410,11 +410,14 @@ function NewSale() {
                 <table>
                   <thead>
                     <tr>
-                      <th>{tr("Item")}</th>
-                      <th className="num">{tr("Price")}</th>
-                      <th className="num">{tr("Qty")}</th>
-                      <th className="num">{tr("Total")}</th>
-                      <th />
+                      {/* On a phone a line of the cart is two lines, as it
+                          is in the phone app: what and what it comes to,
+                          then its price, how many, and the way to drop it. */}
+                      <th data-fold="title">{tr("Item")}</th>
+                      <th className="num" data-fold="meta">{tr("Price")}</th>
+                      <th className="num" data-fold="side">{tr("Qty")}</th>
+                      <th className="num" data-fold="amount">{tr("Total")}</th>
+                      <th data-fold="side" />
                     </tr>
                   </thead>
                   <tbody>
@@ -534,7 +537,7 @@ function NewSale() {
                     }}
                     required={balance > 0}
                   >
-                    <option value="">{walkIn?.name ?? tr("Walk-in customer")}</option>
+                    <option value="">{walkIn ? customerName(walkIn.name) : tr("Walk-in customer")}</option>
                     {customers.filter((customer) => !customer.is_walk_in).map((customer) => (
                       <option key={customer.id} value={customer.id}>
                         {customer.name}
@@ -581,25 +584,23 @@ function NewSale() {
               )}
 
               <div className="grid" style={{ marginTop: 6 }}>
-                <div className="stat">
-                  <div className="label">{tr("Total")}</div>
-                  <div className="value">{money(total, currency)}</div>
-                  {tax > 0 && (
-                    <div className="note">
-                      {tr("Tax")}: {money(tax, currency)}
-                    </div>
-                  )}
-                </div>
-                <div className={balance > 0 ? "stat is-warn" : "stat"}>
-                  <div className="label">{balance > 0 ? tr("On credit") : tr("Change due")}</div>
-                  <div className="value">{money(balance > 0 ? balance : paid - total, currency)}</div>
-                  {balance > 0 && !duePreset && (
-                    <div className="note">{tr("No due date: stays outstanding, never marked overdue.")}</div>
-                  )}
-                  {balance > 0 && duePreset && (
-                    <div className="note">{tr("A reminder is scheduled for staff. Nothing is sent to the customer.")}</div>
-                  )}
-                </div>
+                <Stat
+                  label={tr("Total")}
+                  value={money(total, currency)}
+                  note={tax > 0 ? `${tr("Tax")}: ${money(tax, currency)}` : undefined}
+                />
+                <Stat
+                  label={balance > 0 ? tr("On credit") : tr("Change due")}
+                  value={money(balance > 0 ? balance : paid - total, currency)}
+                  tone={balance > 0 ? "warn" : "muted"}
+                  note={
+                    balance <= 0
+                      ? undefined
+                      : duePreset
+                        ? tr("A reminder is scheduled for staff. Nothing is sent to the customer.")
+                        : tr("No due date: stays outstanding, never marked overdue.")
+                  }
+                />
               </div>
 
               <button type="submit" disabled={busy} style={{ marginTop: 10 }}>

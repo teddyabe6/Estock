@@ -179,7 +179,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               className="bell"
               aria-label={unread ? tr("{count} unread notifications", { count: unread }) : tr("Notifications")}
             >
-              <span aria-hidden>🔔</span>
+              <NavIcon name="bell" />
               {unread > 0 && <span className="bell-count">{unread > 99 ? "99+" : unread}</span>}
             </Link>
             {isOperator && (

@@ -95,8 +95,8 @@ function PeriodLine({ period, currency, extra }: { period: { start: string; end:
     <p className="muted" style={{ fontSize: "0.85rem" }}>
       {tr("{start} to {end}", { start: shortDate(period.start), end: shortDate(period.end) })} ·{" "}
       {currencySymbol(currency)}
-      {period.timezone ? ` · ${tr("days in {timezone}", { timezone: timezoneName(period.timezone) })}` : ""}
-      {extra ? ` · ${datesIn(extra)}` : ""}
+      {period.timezone ? ` · ${tr("days counted in {timezone} time", { timezone: timezoneName(period.timezone) })}` : ""}
+      {extra ? ` · ${datesIn(serverNote(extra))}` : ""}
     </p>
   );
 }
@@ -149,16 +149,19 @@ function Sales({ period }: { period: ReportPeriod }) {
                 <table>
                   <thead>
                     <tr>
-                      <th>{tr("Date")}</th>
-                      <th className="num">{tr("Orders")}</th>
-                      <th className="num">{tr("Total")}</th>
-                      <th style={{ width: "40%" }} />
+                      <th data-fold="title">{tr("Date")}</th>
+                      <th className="num" data-fold="fact">{tr("Orders")}</th>
+                      <th className="num" data-fold="amount">{tr("Total")}</th>
+                      <th className="bar-col" data-fold="body" />
                     </tr>
                   </thead>
                   <tbody>
                     {report.by_day.map((row) => (
                       <tr key={row.date}>
-                        <td>{row.date}</td>
+                        {/* The day as it is read everywhere else, in the
+                            calendar the reader counts in: "2026-11-22" is
+                            how a database writes a day. */}
+                        <td className="nowrap">{shortDate(row.date)}</td>
                         <td className="num">{row.sale_count}</td>
                         <td className="num">{money(row.total, currency)}</td>
                         <td>
@@ -191,9 +194,9 @@ function Sales({ period }: { period: ReportPeriod }) {
                 <table>
                   <thead>
                     <tr>
-                      <th>{tr("Method")}</th>
-                      <th className="num">{tr("Payments")}</th>
-                      <th className="num">{tr("Total")}</th>
+                      <th data-fold="title">{tr("Method")}</th>
+                      <th className="num" data-fold="fact">{tr("Payments")}</th>
+                      <th className="num" data-fold="amount">{tr("Total")}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -235,10 +238,12 @@ function Products({ period }: { period: ReportPeriod }) {
                 <table>
                   <thead>
                     <tr>
-                      <th>{tr("Product")}</th>
-                      <th className="num">{tr("Sold|quantity")}</th>
-                      <th className="num">{tr("Revenue")}</th>
-                      {report.products[0]?.gross_profit !== undefined && <th className="num">{tr("Gross profit")}</th>}
+                      <th data-fold="title">{tr("Product")}</th>
+                      <th className="num" data-fold="fact">{tr("Sold|quantity")}</th>
+                      <th className="num" data-fold="amount">{tr("Revenue")}</th>
+                      {report.products[0]?.gross_profit !== undefined && (
+                        <th className="num" data-fold="fact">{tr("Gross profit")}</th>
+                      )}
                     </tr>
                   </thead>
                   <tbody>
@@ -264,9 +269,9 @@ function Products({ period }: { period: ReportPeriod }) {
                 <table>
                   <thead>
                     <tr>
-                      <th>{tr("Category")}</th>
-                      <th className="num">{tr("Sold|quantity")}</th>
-                      <th className="num">{tr("Revenue")}</th>
+                      <th data-fold="title">{tr("Category")}</th>
+                      <th className="num" data-fold="fact">{tr("Sold|quantity")}</th>
+                      <th className="num" data-fold="amount">{tr("Revenue")}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -303,10 +308,12 @@ function Branches({ period }: { period: ReportPeriod }) {
             <table>
               <thead>
                 <tr>
-                  <th>{tr("Branch")}</th>
-                  <th className="num">{tr("Orders")}</th>
-                  <th className="num">{tr("Sales")}</th>
-                  {report.branches[0]?.gross_profit !== undefined && <th className="num">{tr("Gross profit")}</th>}
+                  <th data-fold="title">{tr("Branch")}</th>
+                  <th className="num" data-fold="fact">{tr("Orders")}</th>
+                  <th className="num" data-fold="amount">{tr("Sales")}</th>
+                  {report.branches[0]?.gross_profit !== undefined && (
+                    <th className="num" data-fold="fact">{tr("Gross profit")}</th>
+                  )}
                 </tr>
               </thead>
               <tbody>
@@ -398,13 +405,13 @@ function Credit() {
             <Stat label={tr("Overdue")} value={money(report.summary.overdue, currency)} tone={Number(report.summary.overdue) > 0 ? "danger" : "muted"} />
           </div>
           <div className="card">
-            <div className="card-title">{tr("Aging")}</div>
+            <div className="card-title">{tr("How late")}</div>
             <div className="table-wrap">
               <table>
                 <thead>
                   <tr>
-                    <th>{tr("Bucket")}</th>
-                    <th className="num">{tr("Amount ({currency})", { currency: currencySymbol(currency) })}</th>
+                    <th data-fold="title">{tr("Due")}</th>
+                    <th className="num" data-fold="amount">{tr("Amount ({currency})", { currency: currencySymbol(currency) })}</th>
                   </tr>
                 </thead>
                 <tbody>

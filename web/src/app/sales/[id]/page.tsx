@@ -13,9 +13,9 @@ import Link from "next/link";
 import { use, useCallback, useEffect, useState } from "react";
 
 import { AppShell } from "@/components/AppShell";
-import { Alert, Badge, Field, PageHead } from "@/components/ui";
+import { Alert, Badge, Field, PageHead, Stat } from "@/components/ui";
 import { api, type Receipt, type ReturnableLine, type Sale } from "@/lib/api";
-import { amount, dateTime, money, paymentMethodLabel, quantity, unitLabel } from "@/lib/format";
+import { amount, customerName, dateTime, money, paymentMethodLabel, quantity, unitLabel } from "@/lib/format";
 import { isMeasured, packLabel, saidQuantity } from "@/lib/units";
 import { describeError, useSession } from "@/lib/session";
 import { countOf, tr } from "@/lib/i18n";
@@ -167,7 +167,7 @@ function SaleDetail({ id }: { id: string }) {
         </div>
         {receipt.customer && (
           <div className="muted" style={{ fontSize: "0.85rem" }}>
-            {tr("Customer: {name}", { name: receipt.customer.name })}
+            {tr("Customer: {name}", { name: customerName(receipt.customer.name) })}
             {receipt.customer.phone ? ` · ${receipt.customer.phone}` : ""}
           </div>
         )}
@@ -253,20 +253,20 @@ function SaleDetail({ id }: { id: string }) {
         <div className="card no-print">
           <div className="card-title">{tr("For the books")}</div>
           <div className="grid">
-            <div className="stat">
-              <div className="label">{tr("Cost of goods")}</div>
-              <div className="value">{money(costKept, currency)}</div>
-              {returnedCost > 0 && (
-                <div className="note">
-                  {tr("{amount} of it came back", { amount: money(returnedCost, currency) })}
-                </div>
-              )}
-            </div>
-            <div className="stat">
-              <div className="label">{tr("Gross profit")}</div>
-              <div className="value">{money(sale.gross_profit, currency)}</div>
-              <div className="note">{tr("Sale-time cost snapshots, excluding tax")}</div>
-            </div>
+            <Stat
+              label={tr("Cost of goods")}
+              value={money(costKept, currency)}
+              note={
+                returnedCost > 0
+                  ? tr("{amount} of it came back", { amount: money(returnedCost, currency) })
+                  : undefined
+              }
+            />
+            <Stat
+              label={tr("Gross profit")}
+              value={money(sale.gross_profit, currency)}
+              note={tr("Sale-time cost snapshots, excluding tax")}
+            />
           </div>
         </div>
       )}
@@ -569,12 +569,12 @@ function CameBack({ sale }: { sale: Sale }) {
         <table>
           <thead>
             <tr>
-              <th>{tr("Return")}</th>
-              <th>{tr("When")}</th>
-              <th>{tr("Items")}</th>
-              <th>{tr("Why")}</th>
-              <th className="num">{tr("Value")}</th>
-              <th className="num">{tr("Given back")}</th>
+              <th data-fold="meta">{tr("Return")}</th>
+              <th data-fold="meta">{tr("When")}</th>
+              <th data-fold="title">{tr("Items")}</th>
+              <th data-fold="body">{tr("Why")}</th>
+              <th className="num" data-fold="amount">{tr("Value")}</th>
+              <th className="num" data-fold="body">{tr("Given back")}</th>
             </tr>
           </thead>
           <tbody>

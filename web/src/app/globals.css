@@ -335,6 +335,31 @@ h2 {
   .shell.has-tabbar main {
     padding-bottom: calc(76px + env(safe-area-inset-bottom, 0px));
   }
+
+  /* The bar at the top is the shop's name and the bell, on one line.  Who is
+     signed in and the way out are on the More page, a tap away: on every
+     screen they cost a sixth of a small phone, above the thing the page was
+     opened for. */
+  .shell.has-tabbar .topbar {
+    padding-block: 4px;
+    flex-wrap: nowrap;
+  }
+
+  .shell.has-tabbar .topbar .brand {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  .shell.has-tabbar .topbar > .row {
+    flex: none;
+    flex-wrap: nowrap;
+  }
+
+  .shell.has-tabbar .topbar .who,
+  .shell.has-tabbar .topbar > .row > button {
+    display: none;
+  }
 }
 
 main {
@@ -370,7 +395,10 @@ main {
   box-shadow: var(--shadow);
 }
 
-.card + .card {
+/* A card keeps its distance from what is above it, a row of figures as
+   much as another card. */
+.card + .card,
+.grid + .card {
   margin-top: 14px;
 }
 
@@ -402,7 +430,11 @@ main {
 }
 
 .stat .value {
-  font-size: 1.45rem;
+  /* The size a figure is drawn at where it has the room.  A row of figures
+     sets it, below, and a card too narrow for its figure goes under it. */
+  --value-size: 1.45rem;
+
+  font-size: var(--value-size);
   font-weight: 650;
   margin-top: 4px;
   font-variant-numeric: tabular-nums;
@@ -482,7 +514,8 @@ a.stat.is-link:focus-visible .label::after {
   }
 
   .grid:has(> .stat) .value {
-    font-size: 1.1rem;
+    --value-size: 1.1rem;
+
     margin-top: 2px;
   }
 
@@ -494,6 +527,60 @@ a.stat.is-link:focus-visible .label::after {
      rather than looking like something failed to load. */
   .grid:has(> .stat) > .stat:last-child:nth-child(odd) {
     grid-column: span 2;
+  }
+}
+
+/* The same on a wider screen.  Five figures — a report's summary, the
+   credit summary — were four across on a laptop with the fifth alone on a
+   second row, three gaps beside it.  A row of exactly five measures itself:
+   where five fit with the type a size smaller they sit in one row, which is
+   the usual laptop; where exactly four fit, the fifth takes the whole of
+   its row, as the odd one out does on a phone. */
+@media (min-width: 561px) {
+  /* The row is asked for by name: each card in it is measured too, further
+     down, and a question with no name would be answered by the card. */
+  .grid:has(> .stat:nth-child(5):last-child) {
+    container: figures / inline-size;
+    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  }
+
+  @container figures (max-width: 1049.98px) {
+    .grid:has(> .stat:nth-child(5):last-child) > .stat .value {
+      --value-size: 1.2rem;
+    }
+  }
+
+  @container figures (min-width: 716px) and (max-width: 897.98px) {
+    .grid:has(> .stat:nth-child(5):last-child) > .stat:last-child {
+      grid-column: 1 / -1;
+    }
+  }
+}
+
+/* A sum stays beside its currency.  Half a phone's width holds
+   "35,600.00 ETB" and not "135,600.00 ETB": the number filled the line and
+   "ETB" stood alone under it, and the row of cards grew by a line.  A shop
+   that sells in hundreds of thousands saw that on every sum it looked at.
+
+   The card says how many characters its figure has (`--chars`, from Stat).
+   A character of a sum is at most 0.565 of the type's size wide, measured
+   in this typeface with its figures all one width, so the size that fits
+   is the card's width over 0.57 for each character.  The figure is drawn
+   at that or at its usual size, whichever is smaller: a million birr is a
+   size down, and what fitted before is as it was.  Under 0.85rem it stops
+   shrinking and breaks as it used to; that is a sum in the hundreds of
+   millions.
+
+   Only for a card whose width its row decides, since a card measured this
+   way no longer has a width of its own.  A browser that cannot measure a
+   card keeps the usual size and the second line. */
+@supports (width: 1cqi) {
+  .grid > .stat {
+    container-type: inline-size;
+  }
+
+  .grid > .stat .value {
+    font-size: clamp(0.85rem, calc(100cqi / (var(--chars, 1) * 0.57)), var(--value-size));
   }
 }
 
@@ -566,8 +653,12 @@ tfoot th {
     display: block;
   }
 
-  /* Out of sight, not out of the accessibility tree: the column names are
-     still what a screen reader reads each cell against. */
+  /* Gone for everybody, not only out of sight.  Folded, the table is no
+     longer a grid, so a screen reader reads no cell against its heading;
+     each cell carries its column's name itself.  And a heading that sorts
+     was a button nobody could see that still took the keyboard's focus:
+     Tab went into the hidden row and seemed to go nowhere.  The order
+     picker above the list is how a folded list is sorted. */
   table[data-stacked] > thead {
     position: absolute;
     width: 1px;
@@ -576,6 +667,7 @@ tfoot th {
     overflow: hidden;
     clip-path: inset(50%);
     white-space: nowrap;
+    visibility: hidden;
   }
 
   table[data-stacked] > tbody,
@@ -674,6 +766,278 @@ tfoot th {
     font-weight: 600;
   }
 
+  /* ---- Rows made for a phone ----
+     A list whose columns say what they are (data-fold, on the heading) folds
+     into rows built for reading, not into cards of names and values: who
+     and how much on the first line, a quiet line and the status under it,
+     then the named figures side by side, then the buttons.  Seven lines a
+     sale became three, so a screen holds six sales instead of two.
+
+     The cells keep the order they have in the table for a keyboard and a
+     screen reader; `order` only moves where they are drawn.  The two empty
+     pseudo-elements are the line breaks between the three groups. */
+  table[data-stacked][data-fold-rows] > tbody > tr {
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    column-gap: 12px;
+    margin: 0;
+    padding: 12px 0;
+    border: none;
+    border-bottom: 1px solid var(--border);
+    border-radius: 0;
+  }
+
+  table[data-stacked][data-fold-rows] > tbody > tr:first-child {
+    padding-top: 2px;
+  }
+
+  table[data-stacked][data-fold-rows] > tbody > tr:last-child {
+    padding-bottom: 2px;
+    border-bottom: none;
+  }
+
+  table[data-stacked][data-fold-rows] > tbody > tr::before,
+  table[data-stacked][data-fold-rows] > tbody > tr::after {
+    content: "";
+    flex: 0 0 100%;
+    height: 0;
+  }
+
+  table[data-stacked][data-fold-rows] > tbody > tr::before {
+    order: 3;
+  }
+
+  table[data-stacked][data-fold-rows] > tbody > tr::after {
+    order: 6;
+  }
+
+  /* A column that says nothing: its name, then its value, on a line of its
+     own — what every cell was before, and laid out as it was (a table of
+     two columns), so a value of several parts stays beside its name. */
+  table[data-stacked][data-fold-rows] > tbody > tr > td {
+    order: 7;
+    flex: 0 0 100%;
+    min-width: 0;
+    margin-top: 4px;
+    padding: 0;
+    text-align: left;
+  }
+
+  /* One pixel, not none: a line break is as wide as the row, and a title
+     with no width at all would share its line with the break and be left
+     no room — one letter to a line. */
+  table[data-stacked][data-fold-rows] > tbody > tr > td[data-fold="title"] {
+    order: 1;
+    flex: 1 1 1px;
+    display: block;
+    width: auto;
+    margin-top: 0;
+    font-size: 0.95rem;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+
+  /* A second line under the name — its other name, a note, what is in the
+     box — is not the name, and is not read as loudly.  The same for a line
+     under the amount: "120.00 of it came back". */
+  table[data-stacked][data-fold-rows] > tbody > tr > td:is([data-fold="title"], [data-fold="amount"]) > div {
+    font-weight: 400;
+  }
+
+  table[data-stacked][data-fold-rows] > tbody > tr > td[data-fold="amount"] > div {
+    font-size: calc(0.84rem * var(--small-text));
+  }
+
+  /* Pushed to the right by its margin, so it sits there even in a row that
+     has no title to push it. */
+  table[data-stacked][data-fold-rows] > tbody > tr > td[data-fold="amount"] {
+    order: 2;
+    flex: none;
+    display: block;
+    width: auto;
+    margin-top: 0;
+    margin-left: auto;
+    font-size: 0.95rem;
+    font-weight: 650;
+    text-align: right;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+
+  table[data-stacked][data-fold-rows] > tbody > tr > td[data-fold="meta"] {
+    order: 4;
+    flex: 0 1 auto;
+    display: block;
+    width: auto;
+    margin-top: 2px;
+    color: var(--text-muted);
+    font-size: calc(0.84rem * var(--small-text));
+  }
+
+  table[data-stacked][data-fold-rows] > tbody > tr > td:is([data-fold="status"], [data-fold="side"]) {
+    order: 5;
+    flex: none;
+    display: block;
+    width: auto;
+    margin-top: 2px;
+    margin-left: auto;
+  }
+
+  /* Named figures sit side by side: "COST 320.00   ON HAND 57". */
+  table[data-stacked][data-fold-rows] > tbody > tr > td[data-fold="fact"] {
+    flex: 0 1 auto;
+    display: block;
+    width: auto;
+    font-size: 0.88rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  table[data-stacked][data-fold-rows] > tbody > tr > td[data-fold="fact"]::before {
+    display: inline;
+    width: auto;
+    padding-right: 6px;
+  }
+
+  /* A word that needs no name beside it — which branch, who did it — sits
+     with the figures, quietly. */
+  table[data-stacked][data-fold-rows] > tbody > tr > td[data-fold="note"] {
+    flex: 0 1 auto;
+    display: block;
+    width: auto;
+    color: var(--text-muted);
+    font-size: 0.88rem;
+  }
+
+  table[data-stacked][data-fold-rows] > tbody > tr > td[data-fold="body"] {
+    display: block;
+    color: var(--text-muted);
+    font-size: 0.9rem;
+  }
+
+  /* The row's buttons close it, at the right: beside the figures when
+     there is room, on a line of their own when there is not. */
+  table[data-stacked][data-fold-rows] > tbody > tr > td[data-fold="actions"] {
+    order: 8;
+    flex: 0 1 auto;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: flex-end;
+    gap: 4px 14px;
+    width: auto;
+    margin-left: auto;
+  }
+
+  /* The row's own words say what these are; a column name would only be
+     read twice.  A screen reader still gets it: the name is drawn one pixel
+     square rather than not at all. */
+  table[data-stacked][data-fold-rows] > tbody > tr > td:is(
+      [data-fold="title"],
+      [data-fold="amount"],
+      [data-fold="meta"],
+      [data-fold="status"],
+      [data-fold="side"],
+      [data-fold="note"],
+      [data-fold="body"],
+      [data-fold="actions"]
+    )::before {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  table[data-stacked][data-fold-rows] > tbody > tr > td.is-overdue {
+    color: var(--danger);
+  }
+
+  /* A column narrowed for the box it holds — the till's quantity — is told
+     above to take the whole card's width when it folds.  In a row it is one
+     part among several, as wide as its box. */
+  table[data-stacked][data-fold-rows] > tbody > tr > td[data-fold][style*="width"] {
+    width: auto !important;
+  }
+
+  table[data-stacked][data-fold-rows] > tbody > tr > td:is([data-fold="side"], [data-fold="amount"]) > input {
+    width: 5.5rem;
+  }
+
+  table[data-stacked][data-fold-rows] > tbody > tr > td[data-fold="hide"],
+  table[data-stacked][data-fold-rows] > tbody > tr > td:empty {
+    display: none;
+  }
+
+  /* A thumb needs more than a word to land on: what can be pressed in a
+     row is as tall as a fingertip, and wider than its own letters. */
+  table[data-stacked][data-fold-rows] td:is([data-fold="actions"], [data-fold="side"]) :is(a, button.link) {
+    display: inline-flex;
+    align-items: center;
+    min-height: 40px;
+    padding: 0 6px;
+    margin: -8px -6px;
+    font-size: 0.9rem;
+    font-weight: 600;
+  }
+
+  /* The dot between two links on a desk; two buttons need none. */
+  table[data-stacked][data-fold-rows] td[data-fold="actions"] > .sep {
+    display: none;
+  }
+
+  /* The whole row opens what its link opens, so there is nothing small to
+     aim at.  Anything else in the row that can be pressed stays on top. */
+  table[data-stacked][data-fold-rows] .row-link::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+  }
+
+  table[data-stacked][data-fold-rows] .row-link:focus-visible {
+    outline: none;
+  }
+
+  /* A row that opens something answers the thumb that lands on it. */
+  table[data-stacked][data-fold-rows] > tbody > tr:has(.row-link:active) {
+    background: var(--surface-muted);
+  }
+
+  table[data-stacked][data-fold-rows] .row-link:focus-visible::after {
+    outline: 2px solid var(--brand);
+    outline-offset: 2px;
+    border-radius: var(--radius-sm);
+  }
+
+  table[data-stacked][data-fold-rows] > tbody > tr :is(a, button, select, input, textarea, label):not(.row-link) {
+    position: relative;
+    z-index: 1;
+  }
+
+  /* A heading inside the list — a branch, a category — is a band across it,
+     not a row of its own. */
+  table[data-stacked][data-fold-rows] > tbody > tr.group-row {
+    display: block;
+    padding: 0;
+    border-bottom: none;
+  }
+
+  table[data-stacked][data-fold-rows] > tbody > tr.group-row::before,
+  table[data-stacked][data-fold-rows] > tbody > tr.group-row::after {
+    content: none;
+  }
+
+  table[data-stacked][data-fold-rows] > tbody > tr.group-row > th {
+    display: block;
+    width: auto;
+    margin: 6px 0 0;
+    padding: 6px 10px;
+    border-radius: var(--radius-sm);
+  }
+
   /* Nothing to scroll sideways any more, so the wrapper stops reaching into
      the card's gutters for room it no longer needs. */
   .table-wrap:has(> table[data-stacked]) {
@@ -681,6 +1045,13 @@ tfoot th {
     margin: 0;
     padding: 0;
   }
+}
+
+/* A date that has passed is the one figure in a list of debts that asks
+   for something to be done. */
+td.is-overdue {
+  color: var(--danger);
+  font-weight: 600;
 }
 
 /* ---------- Badges ---------- */
@@ -959,10 +1330,15 @@ button.link:hover:not(:disabled) {
   text-decoration: none;
 }
 
+.bell svg {
+  width: 22px;
+  height: 22px;
+}
+
 .bell-count {
   position: absolute;
-  top: -2px;
-  right: -4px;
+  top: 2px;
+  right: 0;
   min-width: 18px;
   height: 18px;
   padding: 0 5px;
@@ -1220,6 +1596,14 @@ button.link:hover:not(:disabled) {
   display: inline-flex;
   align-items: center;
   gap: 10px;
+}
+
+/* On the shop's own front page its name is the page's heading.  It is
+   marked as one and looks exactly as it does on every other page. */
+.store-title {
+  margin: 0;
+  font: inherit;
+  line-height: inherit;
 }
 
 /* A shop's logo beside its name, in its own header. */
@@ -2205,11 +2589,6 @@ ul.basket-lines {
   margin-bottom: 4px;
 }
 
-.slip-form input[type="file"] {
-  padding: 8px;
-  background: var(--surface-muted);
-}
-
 .slip-row {
   display: flex;
   flex-wrap: wrap;
@@ -2278,7 +2657,25 @@ ul.basket-lines {
 
 /* The search box earns more of the row than a two-word dropdown. */
 .filter-bar .field.wide {
-  flex: 2 1 220px;
+  flex: 2 1 180px;
+}
+
+/* Where the controls sit side by side, a dropdown starts as wide as its
+   longest choice, so none of them is cut off with three dots ("On and off
+   the sh…"), and a short one ("Both") leaves its room to the others: six
+   controls then fit the row five did.  One left alone on a second row does
+   not stretch across the page as if it were the search box. */
+@media (min-width: 561px) {
+  .filter-bar .field:not(.wide) {
+    flex: 1 1 auto;
+    min-width: 120px;
+    max-width: 280px;
+  }
+
+  /* A date box asks for more than a date needs. */
+  .filter-bar .field:has(> input[type="date"]) {
+    flex-basis: 140px;
+  }
 }
 
 .filter-bar > button {
@@ -2290,7 +2687,7 @@ ul.basket-lines {
    written there.  The button that would open them has nothing to open. */
 .filter-primary {
   display: flex;
-  flex: 2 1 220px;
+  flex: 2 1 180px;
   min-width: 0;
 }
 
@@ -2392,6 +2789,18 @@ th .sort:hover .arrow,
   color: var(--brand);
 }
 
+/* The bar beside a day's total in a report: most of the row on a desk,
+   a sliver on a phone, where the figures need the room. */
+.bar-col {
+  width: 40%;
+}
+
+@media (max-width: 560px) {
+  .bar-col {
+    width: 18%;
+  }
+}
+
 /* The rows under one heading, ruled off from the ones under the last. */
 .group-row th {
   background: var(--surface-muted);
@@ -2488,6 +2897,42 @@ th .sort:hover .arrow,
 .pick:hover .pick-action {
   background: var(--brand);
   color: var(--on-brand);
+}
+
+/* Where the list is narrow — a phone, the till's own column — all three do
+   not fit on a line, and what gave way was the price and the count: the two
+   things the row is read for ("1,200.00 ETB · 118 …").  There the details
+   go under the name, whole, and the Add sits to the right of the name. */
+.picks {
+  container-type: inline-size;
+}
+
+@container (max-width: 520px) {
+  .pick {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: 10px;
+    row-gap: 1px;
+  }
+
+  .pick-name {
+    max-width: none;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .pick-meta {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    overflow: visible;
+    white-space: normal;
+  }
+
+  .pick-action {
+    grid-column: 2;
+    grid-row: 1;
+  }
 }
 
 /* The packs a product comes in, under its row: a whole carton is a click. */
@@ -2961,4 +3406,277 @@ th .sort:hover .arrow,
   .store-actions .lang-switch button {
     padding: 6px 10px;
   }
+
+  /* The shop's name shared its line with the two buttons, and its tagline
+     was squeezed under the name into what they left: three words to a line,
+     then cut off ("Wholesale grains, spices and buildin…"), although it is
+     most of what tells a stranger what the shop sells.  The name and the
+     buttons keep the first line; the tagline has the whole of the second.
+     `contents` lets the name and the tagline be placed in the bar one by
+     one without changing the order they are read in. */
+  .storefront .topbar {
+    flex-wrap: wrap;
+    row-gap: 2px;
+  }
+
+  .storefront .topbar .store-brand {
+    display: contents;
+  }
+
+  .storefront .topbar .store-brand > :first-child {
+    order: 1;
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  .storefront .topbar .store-actions {
+    order: 2;
+  }
+
+  .storefront .topbar .who {
+    order: 3;
+    flex: 0 0 100%;
+  }
+
+  /* The search box and "Ask a question" were a line each.  Side by side
+     they give the first products a line more of the screen; the box keeps
+     enough width to read what is typed in it. */
+  .search-row:has(> button) {
+    flex-wrap: nowrap;
+  }
+
+  .search-row:has(> button) > input {
+    flex: 1 1 0;
+  }
+
+  .search-row:has(> button) > button {
+    flex: none;
+  }
+}
+
+
+/* --------------------------------------------------------------------------
+   Sizes for a thumb.
+
+   A fingertip covers about 44 pixels.  The standard button was 42.5 high, a
+   link drawn as a button 38 and a dropdown 42: each a little short of it,
+   and each a different height from the one beside it.  They are all 44 now,
+   on every screen, so a form's boxes and its buttons also line up.
+   -------------------------------------------------------------------------- */
+
+button,
+.btn,
+select,
+input:not([type="checkbox"], [type="radio"], [type="range"]) {
+  min-height: 44px;
+}
+
+/* A link drawn as a button is a line of words in a taller box, and the box
+   has to centre them itself. */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* What is drawn as a word, a column's heading or a small pill keeps the
+   height of what is in it. */
+button.link,
+th .sort,
+.tab,
+.chip,
+.pick-pack,
+.lang-switch button,
+.filter-list button,
+.stepper button,
+.stepper input {
+  min-height: 0;
+}
+
+/* The small controls stay small where there is a mouse to point with, and
+   grow where there is only a thumb: any touch screen, and any screen as
+   narrow as a phone. */
+@media (pointer: coarse), (max-width: 560px) {
+  .tab,
+  .chip,
+  .pick-pack,
+  .lang-switch button {
+    min-height: 40px;
+  }
+
+  .pick-pack,
+  .lang-switch button,
+  .store-actions .lang-switch button {
+    padding-inline: 14px;
+  }
+
+  .filter-list button,
+  .stepper button,
+  .stepper input {
+    min-height: 44px;
+  }
+
+  .stepper button {
+    min-width: 44px;
+  }
+
+  /* A word that is pressed — "Close", "Mark as read", "Download CSV" — is
+     twenty pixels high.  Padding makes the place to land forty, and the
+     same margin taken back leaves everything around it where it was. */
+  button.link,
+  .row > a:not([class]) {
+    padding-block: 10px;
+    margin-block: -10px;
+  }
+
+  /* Two links on two lines, under the sign-in form, are a thumb apart. */
+  .auth .sub a {
+    display: inline-block;
+    padding-block: 8px;
+  }
+
+  /* The shop's name at the top goes home; it is as tall as the bell. */
+  .shell.has-tabbar .topbar .brand {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+  }
+
+  /* The language switch in the corner before signing in is taller than it
+     was; the mark under it starts below it, on a short screen too. */
+  .auth-side {
+    padding-top: max(7vh, 72px);
+  }
+}
+
+
+/* --------------------------------------------------------------------------
+   Tick boxes.
+
+   The browser's own tick box is thirteen pixels and blue, on a page where
+   everything else that is switched on is the shop's green.  It is drawn in
+   that green and at eighteen, big enough to see whether it is ticked; on a
+   touch screen its whole label is tall enough to press.
+   -------------------------------------------------------------------------- */
+
+input[type="checkbox"],
+input[type="radio"] {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  accent-color: var(--brand);
+}
+
+.toggle input {
+  margin-top: 2px;
+}
+
+@media (pointer: coarse), (max-width: 560px) {
+  label:has(> input[type="checkbox"]),
+  label:has(> input[type="radio"]) {
+    min-height: 40px;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Boxes for sentences.
+
+   A box two lines high held a shop's three-line checkout note with the last
+   line behind a scroll bar an inch tall.  Where the browser can, the box
+   grows with what is written in it, up to half the screen; the lines asked
+   for with `rows` are still where it starts.
+   -------------------------------------------------------------------------- */
+
+@supports (field-sizing: content) {
+  textarea {
+    field-sizing: content;
+    min-height: calc(2lh + 20px);
+    max-height: 50vh;
+  }
+
+  textarea[rows="3"] {
+    min-height: calc(3lh + 20px);
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Choosing a file.
+
+   The browser draws a file box in its own words and its own language:
+   "Choose File" and "No file chosen", whatever the shop reads.  The real
+   box is kept, because it is what opens a phone's camera or its files and
+   what a keyboard and a screen reader know.  It lies unseen over a button
+   of ours, with the name of what was chosen in our words beside it.
+   -------------------------------------------------------------------------- */
+
+span.file-pick {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  min-width: 0;
+  margin-bottom: 0;
+  font-size: inherit;
+  font-weight: 400;
+}
+
+.file-pick-button {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 9px 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--text);
+  font-weight: 600;
+}
+
+.file-pick-button:hover:not(.is-disabled) {
+  background: var(--surface-muted);
+}
+
+.file-pick-button:focus-within {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+
+.file-pick-button.is-disabled {
+  opacity: 0.55;
+}
+
+/* Over the button's border too, so that all of what is seen can be pressed. */
+.file-pick-button input[type="file"] {
+  position: absolute;
+  inset: -1px;
+  width: calc(100% + 2px);
+  height: calc(100% + 2px);
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.file-pick-button input[type="file"]::file-selector-button {
+  cursor: pointer;
+}
+
+.file-pick-button.is-disabled input[type="file"],
+.file-pick-button.is-disabled input[type="file"]::file-selector-button {
+  cursor: not-allowed;
+}
+
+/* Beside the button when it is short.  A file from a phone's camera is
+   named in thirty letters and no spaces: that goes under the button, where
+   it has the whole width to break across. */
+.file-pick-name {
+  flex: 0 1 auto;
+  min-width: 0;
+  color: var(--text-muted);
+  font-size: calc(0.88rem * var(--small-text));
+  overflow-wrap: anywhere;
 }

@@ -582,13 +582,11 @@ class _ShopScreenState extends State<ShopScreen> {
       key: Key('order-${order['id']}'),
       leading: Monogram(customer),
       title: Text(customer),
-      subtitle: Text(
-        [
-          countOf(lines, 'item'),
-          Money.format(order['total_amount'], currency: currency),
-          Money.dateTime(order['created_at']),
-        ].join(' · '),
-      ),
+      subtitle: Facts([
+        countOf(lines, 'item'),
+        Money.format(order['total_amount'], currency: currency),
+        Money.dateTime(order['created_at']),
+      ]),
       trailing: StatusChip(
         status: orderTone(order),
         label: orderLabel(order),
@@ -668,7 +666,7 @@ class _EnquirySheet extends StatelessWidget {
               style: theme.textTheme.titleLarge,
             ),
             const SizedBox(height: 2),
-            Text(
+            Facts(
               [
                 if (phone.isNotEmpty) phone,
                 if (enquiry['company'] != null) '${enquiry['company']}',
@@ -676,7 +674,7 @@ class _EnquirySheet extends StatelessWidget {
                   tr('Deliver to {place}',
                       {'place': enquiry['delivery_location']}),
                 Money.dateTime(enquiry['created_at']),
-              ].join(' · '),
+              ],
               style: muted,
             ),
             if (message != null && message.isNotEmpty) ...[

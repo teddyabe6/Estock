@@ -264,13 +264,16 @@ function Credit() {
             <table>
               <thead>
                 <tr>
-                  <th>{tr("Reference")}</th>
+                  {/* On a phone the row is the phone app's: who and how much,
+                      when it falls due and how it stands, then its number. */}
+                  <th data-fold="note">{tr("Reference")}</th>
                   <SortableHead
                     label={kind === "receivable" ? tr("Customer") : tr("Supplier")}
                     by="name"
                     sort={chosen.sort}
                     direction={chosen.direction}
                     onSort={headSort}
+                    fold="title"
                   />
                   <SortableHead
                     label={tr("Due")}
@@ -278,9 +281,12 @@ function Credit() {
                     sort={chosen.sort}
                     direction={chosen.direction}
                     onSort={headSort}
+                    fold="meta"
                   />
-                  <th className="num">{tr("Total ({currency})", { currency: currencySymbol(currency) })}</th>
-                  <th className="num">{tr("Paid|amount")}</th>
+                  <th className="num" data-fold="hide">
+                    {tr("Total ({currency})", { currency: currencySymbol(currency) })}
+                  </th>
+                  <th className="num" data-fold="fact">{tr("Paid|amount")}</th>
                   <SortableHead
                     label={tr("Balance")}
                     by="outstanding"
@@ -288,8 +294,9 @@ function Credit() {
                     sort={chosen.sort}
                     direction={chosen.direction}
                     onSort={headSort}
+                    fold="amount"
                   />
-                  <th>{tr("Status")}</th>
+                  <th data-fold="status">{tr("Status")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -304,8 +311,10 @@ function Credit() {
                     <Fragment key={row.id}>
                       {heading && <GroupRow label={heading} span={7} />}
                       <tr>
-                        <td className="nowrap">
-                          <button type="button" className="link" onClick={() => setOpenId(row.id)}>
+                        {/* Under a name's heading the row has no name of its
+                            own to lead with, so on a phone its reference does. */}
+                        <td className="nowrap" data-fold-as={chosen.sort === "name" ? "title" : undefined}>
+                          <button type="button" className="link row-link" onClick={() => setOpenId(row.id)}>
                             {row.reference}
                           </button>
                         </td>
@@ -318,11 +327,13 @@ function Credit() {
                             (row.counterparty_name ?? <span className="muted">{tr("Not named")}</span>)
                           )}
                         </td>
-                        <td className={row.is_overdue ? "nowrap" : "muted nowrap"}>
+                        <td className={row.is_overdue ? "nowrap is-overdue" : "muted nowrap"}>
                           {dueLabel(row.due_date, row.is_overdue, row.days_overdue)}
                         </td>
                         <td className="num">{amount(row.original_amount)}</td>
-                        <td className="num muted">{amount(row.amount_paid)}</td>
+                        <td className="num muted" data-fold-as={Number(row.amount_paid) > 0 ? undefined : "hide"}>
+                          {amount(row.amount_paid)}
+                        </td>
                         <td className="num">
                           <strong>{amount(row.balance)}</strong>
                         </td>
@@ -530,10 +541,10 @@ function TransactionDrawer({
                 <table>
                   <thead>
                     <tr>
-                      <th>{tr("When")}</th>
-                      <th>{tr("Method")}</th>
-                      <th className="num">{tr("Amount")}</th>
-                      <th />
+                      <th data-fold="meta">{tr("When")}</th>
+                      <th data-fold="title">{tr("Method")}</th>
+                      <th className="num" data-fold="amount">{tr("Amount")}</th>
+                      <th data-fold="actions" />
                     </tr>
                   </thead>
                   <tbody>

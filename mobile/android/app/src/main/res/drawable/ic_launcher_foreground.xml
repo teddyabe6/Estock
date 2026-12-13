@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The shop of the Suqe mark (web/src/app/icon.svg), on the 108dp canvas
+     of an adaptive icon.  A launcher shows the middle 72dp at most and may
+     cut a circle 66dp across out of that.  The mark's 48 units are drawn at
+     one and a half times their size in the middle of the canvas, so its
+     furthest corner is 30dp from the centre and nothing is cut off. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group
+        android:scaleX="1.5"
+        android:scaleY="1.5"
+        android:translateX="18"
+        android:translateY="18">
+        <!-- The awning: its sloped top, then its scalloped edge. -->
+        <path
+            android:fillColor="#0C5650"
+            android:pathData="M10,18 L13.5,11 H34.5 L38,18 Z" />
+        <path
+            android:fillColor="#0C5650"
+            android:pathData="M10,18 H38 V20.5 A4.67,4.67 0 0 1 28.67,20.5 A4.67,4.67 0 0 1 19.33,20.5 A4.67,4.67 0 0 1 10,20.5 Z" />
+        <!-- The walls, in outline. -->
+        <path
+            android:strokeColor="#0C5650"
+            android:strokeWidth="2.6"
+            android:pathData="M14.5,24.5 H33.5 A2,2 0 0 1 35.5,26.5 V36 A2,2 0 0 1 33.5,38 H14.5 A2,2 0 0 1 12.5,36 V26.5 A2,2 0 0 1 14.5,24.5 Z" />
+        <!-- The door. -->
+        <path
+            android:fillColor="#0C5650"
+            android:pathData="M22,29 H26 A1,1 0 0 1 27,30 V37 A1,1 0 0 1 26,38 H22 A1,1 0 0 1 21,37 V30 A1,1 0 0 1 22,29 Z" />
+    </group>
+</vector>

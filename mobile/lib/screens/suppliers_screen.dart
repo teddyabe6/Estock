@@ -215,14 +215,26 @@ class _SuppliersScreenState extends State<SuppliersScreen> {
       key: Key('supplier-${supplier.id}'),
       leading: Monogram(supplier.name),
       title: Text(supplier.name),
-      subtitle: details.isEmpty ? null : Text(details.join(' · ')),
-      trailing: owed > 0
-          ? StatusChip(
-              status: 'warning',
-              label: tr('you owe {amount}',
-                  {'amount': Money.format(owed, currency: currency)}),
-            )
-          : const Icon(Icons.chevron_right),
+      // What is owed is at the end of the second line, as on the list of
+      // customers, so that a large sum never squeezes a long name.
+      subtitle: details.isEmpty && owed <= 0
+          ? null
+          : Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              spacing: 8,
+              runSpacing: 4,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                if (details.isNotEmpty) Text(details.join(' · ')),
+                if (owed > 0)
+                  StatusChip(
+                    status: 'warning',
+                    label: tr('you owe {amount}',
+                        {'amount': Money.format(owed, currency: currency)}),
+                  ),
+              ],
+            ),
+      trailing: owed > 0 ? null : const Icon(Icons.chevron_right),
       onTap: () => _open(supplier),
     );
   }
@@ -549,14 +561,14 @@ class _SupplierScreenState extends State<SupplierScreen> {
               title: Text(
                 Money.format(delivery['total_amount'], currency: currency),
               ),
-              subtitle: Text([
+              subtitle: Facts([
                 _goods(delivery),
                 '${delivery['number']}',
                 Money.dateTime(DateTime.tryParse('${delivery['received_at']}')),
                 if ((Money.parse(delivery['balance_due']) ?? 0) > 0)
                   tr('{amount} still owed',
                       {'amount': Money.amount(delivery['balance_due'])}),
-              ].where((part) => part.isNotEmpty).join(' · ')),
+              ]),
             ),
           if (_deliveries.length > shown.length)
             Center(

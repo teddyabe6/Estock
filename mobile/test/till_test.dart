@@ -4,6 +4,7 @@ import 'package:estock_mobile/core/api_client.dart';
 import 'package:estock_mobile/core/app_state.dart';
 import 'package:estock_mobile/core/offline/catalogue_cache.dart';
 import 'package:estock_mobile/core/offline/outbox.dart';
+import 'package:estock_mobile/l10n/strings.dart';
 import 'package:estock_mobile/models/customer.dart';
 import 'package:estock_mobile/models/product.dart';
 import 'package:estock_mobile/models/session.dart';
@@ -128,6 +129,22 @@ Future<(AppState, List<Map<String, dynamic>>)> signedIn({
   return (state, posted);
 }
 
+/// Eight things with "tea" in their name, as a real catalogue has.
+List<Product> _teas() => [
+      for (var i = 1; i <= 8; i++)
+        Product.fromJson({
+          'id': 'p-tea-$i',
+          'name': 'Tea $i',
+          'unit_of_measure': 'pcs',
+          'track_stock': true,
+          'quantity_on_hand': '10.000',
+          'stock_status': 'ok',
+          'variants': [
+            {'id': 'v-tea-$i', 'name': null, 'selling_price': '30.00'}
+          ],
+        }),
+    ];
+
 Future<void> openTill(WidgetTester tester, AppState state) async {
   await tester.pumpWidget(AppScope(
     state: state,
@@ -167,6 +184,56 @@ void main() {
       await tester.enterText(find.byKey(const Key('productSearch')), 'coffee');
       await tester.pump();
       expect(find.textContaining('No product called'), findsNothing);
+    });
+
+    testWidgets('with nothing in the basket, what was found has the screen',
+        (tester) async {
+      final (state, _) = await signedIn();
+      state.products = [..._teas(), ...state.products];
+      await openTill(tester, state);
+      expect(find.text('Nothing added yet'), findsOneWidget);
+
+      await tester.enterText(find.byKey(const Key('productSearch')), 'tea');
+      await tester.pump();
+
+      // Two and a half of the eight showed, in 160 of a screen's height,
+      // above a picture of an empty basket.  Now the list has the room.
+      for (var i = 1; i <= 6; i++) {
+        expect(
+          find.byKey(Key('match-p-tea-$i')).hitTestable(),
+          findsOneWidget,
+          reason: 'tea $i should be on the screen',
+        );
+      }
+      expect(find.text('Nothing added yet'), findsNothing);
+    });
+
+    testWidgets('beside a basket, what was found keeps to its share',
+        (tester) async {
+      final (state, _) = await signedIn();
+      state.products = [..._teas(), ...state.products];
+      await openTill(tester, state);
+      await addCoffee(tester);
+
+      await tester.enterText(find.byKey(const Key('productSearch')), 'tea');
+      await tester.pump();
+
+      // Two fifths of the till, so the button that completes the sale and
+      // the basket are not pushed off by a long list.
+      final till = tester.getSize(find.byType(SaleScreen)).height;
+      final first = tester.getRect(find.byKey(const Key('match-p-tea-1')));
+      final list = tester.getRect(
+        find
+            .ancestor(
+              of: find.byKey(const Key('match-p-tea-1')),
+              matching: find.byType(ListView),
+            )
+            .first,
+      );
+      expect(list.top, first.top);
+      expect(list.height, lessThanOrEqualTo(till * 0.4 + 0.5));
+      expect(list.height, greaterThan(160));
+      expect(find.byKey(const Key('completeSale')).hitTestable(), findsOneWidget);
     });
 
     testWidgets('a shop with nothing to sell is told where things come from',
@@ -542,6 +609,32 @@ void main() {
       await tester.tap(find.byKey(const Key('completeSale')));
       await tester.pumpAndSettle();
       expect(posted.single['customer_id'], 'c-walk');
+    });
+
+    testWidgets('is named in the language the till is read in', (tester) async {
+      // The shop was opened in English, which is the name that is kept, and
+      // this till is read in Amharic.
+      final (state, _) = await signedIn();
+      currentLanguage = AppLanguage.am;
+      addTearDown(() => currentLanguage = AppLanguage.en);
+      state.customers = [walkIn, hana];
+      await openTill(tester, state);
+      await addCoffee(tester);
+      expect(find.text('አላፊ ደንበኛ'), findsOneWidget);
+      expect(find.text('Walk-in customer'), findsNothing);
+    });
+
+    testWidgets('keeps a name the shop gave it itself', (tester) async {
+      final (state, _) = await signedIn();
+      currentLanguage = AppLanguage.am;
+      addTearDown(() => currentLanguage = AppLanguage.en);
+      state.customers = [
+        const Customer(id: 'c-walk', name: 'Cash sales', isWalkIn: true),
+        hana,
+      ];
+      await openTill(tester, state);
+      await addCoffee(tester);
+      expect(find.text('Cash sales'), findsOneWidget);
     });
 
     testWidgets('never buys on credit: the till asks who is buying', (tester) async {

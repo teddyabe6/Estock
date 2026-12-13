@@ -16,6 +16,7 @@ import {
   Drawer,
   Empty,
   Field,
+  FilePick,
   FilterBar,
   GroupRow,
   PageHead,
@@ -62,7 +63,7 @@ const ORDERS = [
 
 /** Whether a product is on the shop's own storefront. */
 const ONLINE = [
-  { value: "", label: english("On and off the shop") },
+  { value: "", label: english("All products") },
   { value: "yes", label: english("On the shop") },
   { value: "no", label: english("Not on the shop") },
 ] as const;
@@ -284,6 +285,7 @@ function Products() {
                     sort={chosen.sort}
                     direction={chosen.direction}
                     onSort={headSort}
+                    fold="title"
                   />
                   <SortableHead
                     label={tr("Category")}
@@ -291,6 +293,7 @@ function Products() {
                     sort={chosen.sort}
                     direction={chosen.direction}
                     onSort={headSort}
+                    fold="meta"
                   />
                   <SortableHead
                     label={tr("Price")}
@@ -299,8 +302,9 @@ function Products() {
                     sort={chosen.sort}
                     direction={chosen.direction}
                     onSort={headSort}
+                    fold="amount"
                   />
-                  {showCost && <th className="num">{tr("Cost")}</th>}
+                  {showCost && <th className="num" data-fold="fact">{tr("Cost")}</th>}
                   <SortableHead
                     label={tr("On hand")}
                     by="stock"
@@ -308,9 +312,10 @@ function Products() {
                     sort={chosen.sort}
                     direction={chosen.direction}
                     onSort={headSort}
+                    fold="fact"
                   />
-                  <th>{tr("Status")}</th>
-                  {(manage || can("shop:manage")) && <th />}
+                  <th data-fold="status">{tr("Status")}</th>
+                  {(manage || can("shop:manage")) && <th data-fold="side" />}
                 </tr>
               </thead>
               <tbody>
@@ -333,15 +338,15 @@ function Products() {
                       <tr>
                       <td>
                         {manage ? (
-                          <button type="button" className="link" onClick={() => setEditing(product)}>
+                          <button type="button" className="link row-link" onClick={() => setEditing(product)}>
                             {product.name}
                           </button>
                         ) : (
                           product.name
                         )}
-                        {product.local_name && (
-                          <div className="muted" lang="am" style={{ fontSize: "0.85rem" }}>{product.local_name}</div>
-                        )}
+                        {/* Beside the name, not under the second name: a
+                            badge on a line of its own made every product
+                            that is online a line taller. */}
                         {product.is_published && (
                           <>
                             {" "}
@@ -356,6 +361,9 @@ function Products() {
                             <span className="badge">{tr("archived")}</span>
                           </>
                         )}
+                        {product.local_name && (
+                          <div className="muted" lang="am" style={{ fontSize: "0.85rem" }}>{product.local_name}</div>
+                        )}
                         {product.sku && (
                           <div className="muted" style={{ fontSize: "0.8rem" }}>
                             {product.sku}
@@ -364,15 +372,19 @@ function Products() {
                       </td>
                       {/* Under its own heading the category would be the
                           same word on every row of the group. */}
-                      <td className="muted">
+                      <td className="muted" data-fold-as={product.category_name ? undefined : "hide"}>
                         {chosen.sort === "category" ? "" : (product.category_name ?? "—")}
                       </td>
                       <td className="num">{money(variant?.selling_price, currency)}</td>
                       {showCost && (
                         <td className="num">{money(variant?.average_cost ?? variant?.landed_cost, currency)}</td>
                       )}
-                      <td className="num">{product.track_stock ? quantity(product.quantity_on_hand) : "—"}</td>
-                      <td>
+                      <td className="num" data-fold-as={product.track_stock ? undefined : "hide"}>
+                        {product.track_stock ? quantity(product.quantity_on_hand) : "—"}
+                      </td>
+                      {/* "Enough" on every row says nothing; on a phone the
+                          badge is kept for the rows that need a look. */}
+                      <td data-fold-as={product.stock_status === "ok" ? "hide" : undefined}>
                         {product.stock_status ? (
                           <Badge status={product.stock_status} />
                         ) : (
@@ -841,11 +853,12 @@ function EditProduct({
               <p className="muted" style={{ margin: "0 0 8px", fontSize: "0.85rem" }}>
                 {tr("Shown on the product card and page in your online shop. JPEG, PNG or WebP.")}
               </p>
-              <input
-                type="file"
+              <FilePick
+                label={image ? tr("Change photo") : tr("Choose a photo")}
+                ariaLabel={image ? tr("Change photo") : tr("Choose a photo")}
                 accept="image/jpeg,image/png,image/webp"
                 disabled={imageBusy || !canWrite}
-                onChange={(e) => void changeImage(e.target.files?.[0] ?? null)}
+                onPick={(file) => void changeImage(file)}
               />
               {image && (
                 <p style={{ margin: "8px 0 0" }}>
@@ -1028,11 +1041,12 @@ function ImportWizard({ onDone }: { onDone: () => void }) {
         </>
       ) : !uploadResult ? (
         <div className="row">
-          <input
-            type="file"
+          <FilePick
+            label={file ? tr("Choose another file") : tr("Choose a file")}
+            ariaLabel={file ? tr("Choose another file") : tr("Choose a file")}
+            chosen={file ? file.name : null}
             accept=".xlsx,.csv,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-            onChange={(e) => setFile(e.target.files?.[0] ?? null)}
-            style={{ width: "auto" }}
+            onPick={setFile}
           />
           <button type="button" disabled={!file || busy} onClick={() => void uploadFile()}>
             {busy ? tr("Reading…") : tr("Upload")}

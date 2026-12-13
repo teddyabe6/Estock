@@ -530,6 +530,40 @@ String countOf(int number, String one, [String? many]) {
   return '$number ${number == 1 ? word : (many ?? '${word}s')}';
 }
 
+/// What a row says under its name, fact by fact:
+/// "2 items · 29,350.00 ETB · 12 Dec, 10:26".
+///
+/// Written as one run of words, a row too narrow for all of it broke
+/// wherever a space fell: a sum on one line and its "ብር" on the next, a
+/// date cut between the day and the month.  Here each fact is a piece of
+/// its own.  A line ends after the dot between two of them, and a fact is
+/// only broken inside when it is wider than the whole row by itself.
+class Facts extends StatelessWidget {
+  const Facts(this.parts, {super.key, this.style});
+
+  /// The facts, in the order they are read.  An empty one is left out.
+  final List<String> parts;
+  final TextStyle? style;
+
+  @override
+  Widget build(BuildContext context) {
+    final said = parts.where((part) => part.isNotEmpty).toList();
+    return Semantics(
+      // Read aloud as the one line it looks like.
+      label: said.join(' · '),
+      child: ExcludeSemantics(
+        child: Wrap(
+          children: [
+            for (var i = 0; i < said.length; i++)
+              Text(i < said.length - 1 ? '${said[i]} · ' : said[i],
+                  style: style),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 /// Section heading inside a scrolling screen.
 class SectionTitle extends StatelessWidget {
   const SectionTitle(this.text, {super.key, this.trailing});

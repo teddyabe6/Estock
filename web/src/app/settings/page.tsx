@@ -9,7 +9,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 
 import { AppShell } from "@/components/AppShell";
-import { Alert, Badge, Empty, Field, PageHead, Toggle } from "@/components/ui";
+import { Alert, Badge, Empty, Field, FilePick, PageHead, Toggle } from "@/components/ui";
 import {
   api,
   type Branch,
@@ -174,15 +174,12 @@ function BusinessSection() {
             </p>
             {manage && (
               <div className="row">
-                <input
-                  type="file"
+                <FilePick
+                  label={business?.logo_url ? tr("Change logo") : tr("Upload logo")}
+                  ariaLabel={business?.logo_url ? tr("Change logo") : tr("Upload logo")}
                   accept="image/png,image/jpeg,image/webp"
-                  aria-label={business?.logo_url ? tr("Change logo") : tr("Upload logo")}
                   disabled={logoBusy}
-                  onChange={(e) => {
-                    void changeLogo(e.target.files?.[0] ?? null);
-                    e.target.value = "";
-                  }}
+                  onPick={(file) => void changeLogo(file)}
                 />
                 {business?.logo_url && (
                   <button type="button" className="link" disabled={logoBusy} onClick={() => void removeLogo()}>
@@ -406,6 +403,7 @@ function TeamSection() {
   const [notice, setNotice] = useState<{ text: string; link?: string; code?: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const manage = canWrite && can("user:manage");
+  const chosenRole = roles.find((role) => role.name === form.role_name);
 
   function copy(text: string) {
     void navigator.clipboard?.writeText(text);
@@ -539,11 +537,11 @@ function TeamSection() {
         <table>
           <thead>
             <tr>
-              <th>{tr("Person")}</th>
+              <th data-fold="title">{tr("Person")}</th>
               <th>{tr("Role")}</th>
-              <th>{tr("Branches")}</th>
-              <th>{tr("Status")}</th>
-              {manage && <th />}
+              <th data-fold="meta">{tr("Branches")}</th>
+              <th data-fold="status">{tr("Status")}</th>
+              {manage && <th data-fold="actions" />}
             </tr>
           </thead>
           <tbody>
@@ -630,11 +628,17 @@ function TeamSection() {
             <Field label={tr("Email")} hint={tr("optional if you gave a phone number")}>
               <input type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
             </Field>
-            <Field label={tr("Role")}>
+            {/* The box holds the role's name; what the role may do is the
+                line under it.  Both in the box was a sentence cut off after
+                three words on a phone. */}
+            <Field
+              label={tr("Role")}
+              help={chosenRole ? roleDescription(chosenRole.name, chosenRole.description) : undefined}
+            >
               <select value={form.role_name} onChange={(e) => setForm({ ...form, role_name: e.target.value })}>
                 {roles.map((role) => (
                   <option key={role.name} value={role.name}>
-                    {roleName(role.name)} — {roleDescription(role.name, role.description)}
+                    {roleName(role.name)}
                   </option>
                 ))}
               </select>
@@ -644,10 +648,9 @@ function TeamSection() {
           {!form.all_branches && branches.length > 1 && (
             <div className="row" style={{ marginBottom: 12 }}>
               {branches.map((branch) => (
-                <label key={branch.id} className="row" style={{ gap: 4 }}>
+                <label key={branch.id} className="row" style={{ gap: 6 }}>
                   <input
                     type="checkbox"
-                    style={{ width: "auto" }}
                     checked={form.branch_ids.includes(branch.id)}
                     onChange={(e) =>
                       setForm({

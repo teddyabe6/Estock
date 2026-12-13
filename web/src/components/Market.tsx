@@ -27,16 +27,20 @@ export function MarketShell({
   shopCount,
   basketTotal,
   showBar = true,
+  titled = false,
   children,
 }: {
   basketCount: number;
   shopCount: number;
   basketTotal: number | null;
   showBar?: boolean;
+  /** The marketplace's front page: its name is the page's heading. */
+  titled?: boolean;
   children: ReactNode;
 }) {
   return (
     <PublicShell
+      titled={titled}
       brandHref="/market"
       brandName={tr("Marketplace")}
       tagline={tr("Products from every shop on the platform, in one place.")}

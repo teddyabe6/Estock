@@ -3,10 +3,26 @@
 /** Small presentational pieces shared across screens. */
 
 import Link from "next/link";
-import { useId, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from "react";
 
 import { shortDate, statusLabel, statusTone } from "@/lib/format";
 import { tr, useLanguage } from "@/lib/i18n";
+
+/**
+ * How many characters a figure is written with: "1,135,600.00 ETB" is 16.
+ *
+ * A card half a phone wide holds a sum up to about a hundred thousand birr.
+ * A longer one used to leave its "ETB" or "ብር" alone on a second line.  The
+ * card is told how long its figure is, and draws a long one a little smaller
+ * so that it stays whole (`.grid > .stat` in globals.css).  Only a number is
+ * counted, with the short word after it if it has one.  A date or a sentence
+ * is left to wrap as words do.
+ */
+function figureLength(value: ReactNode): number | undefined {
+  if (typeof value === "number") return String(value).length;
+  if (typeof value !== "string") return undefined;
+  return /^[-−+]?\d[\d,.\s]*(\s\S{1,4})?$/.test(value) ? value.length : undefined;
+}
 
 /**
  * One figure, and where it came from.
@@ -31,10 +47,13 @@ export function Stat({
 }) {
   const cls =
     tone === "danger" ? "stat is-danger" : tone === "warn" ? "stat is-warn" : "stat";
+  const chars = figureLength(value);
   const inside = (
     <>
       <div className="label">{label}</div>
-      <div className="value">{value}</div>
+      <div className="value" style={chars ? ({ "--chars": chars } as CSSProperties) : undefined}>
+        {value}
+      </div>
       {note ? <div className="note">{note}</div> : null}
     </>
   );
@@ -125,6 +144,70 @@ export function Field({
       {children}
       {help ? <small className="field-help">{help}</small> : null}
     </label>
+  );
+}
+
+/**
+ * A button that opens the device's own way of choosing a file.
+ *
+ * A bare file box is drawn by the browser, in the browser's words and the
+ * browser's language: "Choose File" and "No file chosen" on an Amharic
+ * screen.  The real box is still here, because it is what opens a phone's
+ * camera or its files and what a keyboard and a screen reader know.  It lies
+ * unseen over a button that says what we want said.
+ *
+ * With `chosen`, the page holds the file until a form is sent, and the name
+ * given is shown beside the button (`null` for none yet).  Without it the
+ * file is sent the moment it is picked, as a logo or a photo is, and the
+ * box forgets it at once so that the same file can be picked again.
+ */
+export function FilePick({
+  label,
+  chosen,
+  accept,
+  disabled,
+  ariaLabel,
+  onPick,
+}: {
+  /** What the button says: "Choose a file", "Change logo". */
+  label: string;
+  chosen?: string | null;
+  accept?: string;
+  disabled?: boolean;
+  /** For a screen reader.  Left out inside a `Field`, whose label names it. */
+  ariaLabel?: string;
+  onPick: (file: File | null) => void;
+}) {
+  const box = useRef<HTMLInputElement>(null);
+  const holds = chosen !== undefined;
+  // What the page holds and what the box holds stay the same thing.
+  useEffect(() => {
+    if (chosen === null && box.current) box.current.value = "";
+  }, [chosen]);
+  return (
+    <span className="file-pick">
+      <span className={`file-pick-button${disabled ? " is-disabled" : ""}`}>
+        <span aria-hidden="true">{label}</span>
+        <input
+          ref={box}
+          type="file"
+          accept={accept}
+          disabled={disabled}
+          aria-label={ariaLabel}
+          // The browser's own "No file chosen" as a tooltip, otherwise.
+          title=""
+          onChange={(event) => {
+            onPick(event.target.files?.[0] ?? null);
+            if (!holds) event.target.value = "";
+          }}
+        />
+      </span>
+      {holds && (
+        <span className="file-pick-name" aria-hidden="true">
+          {chosen ?? tr("No file chosen")}
+        </span>
+      )}
+    </span>
   );
 }
 
@@ -289,6 +372,29 @@ export function Picker({
   );
 }
 
+/**
+ * What a column is when its table folds into rows on a phone (StackedTables).
+ *
+ * `title` leads the row and `amount` sits at its right; `meta` is a quiet
+ * line under the title, with `status` (a badge) or `side` (one small button)
+ * at its right; `fact` is a named figure, several to a line, and `note` a
+ * word that needs no name (a branch, a person) on that same line; `body` is
+ * a sentence on a line of its own; `actions` are the row's buttons; `hide`
+ * is left out on a phone. A column that says nothing keeps its name beside
+ * its value on a line of its own.
+ */
+export type Fold =
+  | "title"
+  | "amount"
+  | "status"
+  | "side"
+  | "meta"
+  | "fact"
+  | "note"
+  | "body"
+  | "actions"
+  | "hide";
+
 /** One of the orders a list offers: a column, and the way round it is read. */
 export type Ordering<T extends string> = {
   value: string;
@@ -340,6 +446,7 @@ export function SortableHead<T extends string>({
   direction,
   onSort,
   className,
+  fold,
 }: {
   label: string;
   by: T;
@@ -347,10 +454,16 @@ export function SortableHead<T extends string>({
   direction: "asc" | "desc";
   onSort: (by: T) => void;
   className?: string;
+  /** What this column is when the table folds into rows on a phone. */
+  fold?: Fold;
 }) {
   const active = sort === by;
   return (
-    <th className={className} aria-sort={active ? (direction === "asc" ? "ascending" : "descending") : "none"}>
+    <th
+      className={className}
+      data-fold={fold}
+      aria-sort={active ? (direction === "asc" ? "ascending" : "descending") : "none"}
+    >
       <button type="button" className="sort" onClick={() => onSort(by)}>
         {label}
         <span aria-hidden className={active ? "arrow on" : "arrow"}>

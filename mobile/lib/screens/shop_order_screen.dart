@@ -659,17 +659,15 @@ class _ShopOrderScreenState extends State<ShopOrderScreen> {
           ListTile(
             leading: const Icon(Icons.person_outline),
             title: Text(order['customer_name'] as String? ?? tr('A customer')),
-            subtitle: Text(
-              [
-                if (phone != null && phone.isNotEmpty) phone,
-                if (order['customer_company'] != null)
-                  '${order['customer_company']}',
-                if (order['delivery_location'] != null)
-                  tr('Deliver to {place}',
-                      {'place': order['delivery_location']}),
-                Money.dateTime(order['created_at']),
-              ].join(' · '),
-            ),
+            subtitle: Facts([
+              if (phone != null && phone.isNotEmpty) phone,
+              if (order['customer_company'] != null)
+                '${order['customer_company']}',
+              if (order['delivery_location'] != null)
+                tr('Deliver to {place}',
+                    {'place': order['delivery_location']}),
+              Money.dateTime(order['created_at']),
+            ]),
             trailing: phone == null || phone.isEmpty
                 ? null
                 : TextButton.icon(
@@ -971,7 +969,7 @@ class _ShopOrderScreenState extends State<ShopOrderScreen> {
                 ),
               ],
             ),
-            Text(
+            Facts(
               [
                 if (method != null && method.isNotEmpty)
                   tr(_methods
@@ -984,7 +982,7 @@ class _ShopOrderScreenState extends State<ShopOrderScreen> {
                   tr('from {name}', {'name': slip['sender_name']}),
                 if (slip['paid_on'] != null)
                   tr('paid {date}', {'date': Money.date(slip['paid_on'])}),
-              ].join(' · '),
+              ],
               style: theme.textTheme.bodySmall?.copyWith(
                 color: theme.colorScheme.onSurfaceVariant,
               ),
