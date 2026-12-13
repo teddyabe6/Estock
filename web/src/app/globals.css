@@ -3402,3 +3402,32 @@ th .sort,
     padding-top: max(7vh, 72px);
   }
 }
+
+
+/* --------------------------------------------------------------------------
+   Tick boxes.
+
+   The browser's own tick box is thirteen pixels and blue, on a page where
+   everything else that is switched on is the shop's green.  It is drawn in
+   that green and at eighteen, big enough to see whether it is ticked; on a
+   touch screen its whole label is tall enough to press.
+   -------------------------------------------------------------------------- */
+
+input[type="checkbox"],
+input[type="radio"] {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  accent-color: var(--brand);
+}
+
+.toggle input {
+  margin-top: 2px;
+}
+
+@media (pointer: coarse), (max-width: 560px) {
+  label:has(> input[type="checkbox"]),
+  label:has(> input[type="radio"]) {
+    min-height: 40px;
+  }
+}

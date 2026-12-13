@@ -651,10 +651,9 @@ function TeamSection() {
           {!form.all_branches && branches.length > 1 && (
             <div className="row" style={{ marginBottom: 12 }}>
               {branches.map((branch) => (
-                <label key={branch.id} className="row" style={{ gap: 4 }}>
+                <label key={branch.id} className="row" style={{ gap: 6 }}>
                   <input
                     type="checkbox"
-                    style={{ width: "auto" }}
                     checked={form.branch_ids.includes(branch.id)}
                     onChange={(e) =>
                       setForm({
