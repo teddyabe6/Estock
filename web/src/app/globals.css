@@ -3431,3 +3431,24 @@ input[type="radio"] {
     min-height: 40px;
   }
 }
+
+/* --------------------------------------------------------------------------
+   Boxes for sentences.
+
+   A box two lines high held a shop's three-line checkout note with the last
+   line behind a scroll bar an inch tall.  Where the browser can, the box
+   grows with what is written in it, up to half the screen; the lines asked
+   for with `rows` are still where it starts.
+   -------------------------------------------------------------------------- */
+
+@supports (field-sizing: content) {
+  textarea {
+    field-sizing: content;
+    min-height: calc(2lh + 20px);
+    max-height: 50vh;
+  }
+
+  textarea[rows="3"] {
+    min-height: calc(3lh + 20px);
+  }
+}
