@@ -1531,6 +1531,14 @@ button.link:hover:not(:disabled) {
   gap: 10px;
 }
 
+/* On the shop's own front page its name is the page's heading.  It is
+   marked as one and looks exactly as it does on every other page. */
+.store-title {
+  margin: 0;
+  font: inherit;
+  line-height: inherit;
+}
+
 /* A shop's logo beside its name, in its own header. */
 .storefront .topbar .store-logo {
   height: 36px;

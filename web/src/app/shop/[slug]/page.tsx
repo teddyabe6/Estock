@@ -125,7 +125,7 @@ function Catalogue({ slug }: { slug: string }) {
   }
 
   return (
-    <StorefrontShell slug={slug} shop={shop} basketCount={basket.count} basketTotal={basket.total}>
+    <StorefrontShell slug={slug} shop={shop} basketCount={basket.count} basketTotal={basket.total} titled>
       {shop && (shop.about || shop.address || shop.contact_phone) && (
         <section className="store-intro">
           {shop.about && <p style={{ marginTop: 0 }}>{shop.about}</p>}

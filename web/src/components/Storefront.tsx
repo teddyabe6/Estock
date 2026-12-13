@@ -45,6 +45,7 @@ export function PublicShell({
   basketCount,
   bar,
   footer,
+  titled = false,
   children,
 }: {
   brandHref: string;
@@ -52,23 +53,33 @@ export function PublicShell({
   /** A shop's own logo, beside its name. */
   brandLogo?: string | null;
   tagline?: ReactNode;
+  /**
+   * This is the brand's own front page, which has no heading of its own:
+   * the name in the bar is the page's title, and is marked as one so a
+   * screen reader has something to announce. A product or a basket has a
+   * heading in the page and leaves this off.
+   */
+  titled?: boolean;
   basketHref: string;
   basketCount: number;
   bar?: ReactNode;
   footer?: ReactNode;
   children: ReactNode;
 }) {
+  const brand = (
+    <Link href={brandHref} className="brand">
+      {brandLogo && (
+        // eslint-disable-next-line @next/next/no-img-element -- served by the API
+        <img className="store-logo" src={brandLogo} alt="" />
+      )}
+      {brandName}
+    </Link>
+  );
   return (
     <div className="shell storefront">
       <header className="topbar">
         <div className="store-brand">
-          <Link href={brandHref} className="brand">
-            {brandLogo && (
-              // eslint-disable-next-line @next/next/no-img-element -- served by the API
-              <img className="store-logo" src={brandLogo} alt="" />
-            )}
-            {brandName}
-          </Link>
+          {titled ? <h1 className="store-title">{brand}</h1> : brand}
           {tagline && <div className="who">{tagline}</div>}
         </div>
         <div className="row store-actions">
@@ -99,6 +110,7 @@ export function StorefrontShell({
   basketCount,
   basketTotal,
   showBar = true,
+  titled = false,
   children,
 }: {
   slug: string;
@@ -106,11 +118,14 @@ export function StorefrontShell({
   basketCount: number;
   basketTotal: number | null;
   showBar?: boolean;
+  /** The shop's front page: its name is the page's heading. */
+  titled?: boolean;
   children: ReactNode;
 }) {
   const currency = shop?.currency ?? "ETB";
   return (
     <PublicShell
+      titled={titled}
       brandHref={`/shop/${slug}`}
       brandName={shop?.display_name ?? tr("Loading…")}
       brandLogo={shop?.logo_url}

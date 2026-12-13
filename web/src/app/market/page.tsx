@@ -126,6 +126,7 @@ function Market() {
       basketCount={basket.count}
       shopCount={basket.shopCount}
       basketTotal={basket.total}
+      titled
     >
       <div className="shop-search">
         <input
