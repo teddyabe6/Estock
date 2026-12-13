@@ -424,9 +424,10 @@ class _HomeScreenState extends State<HomeScreen> {
             : tr('Good evening');
     final soft = Colors.white.withValues(alpha: 0.78);
 
-    Widget figure(String value, String label) => Expanded(
+    Widget figure(String value, String label, {int flex = 7}) => Expanded(
+          flex: flex,
           child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 9),
             decoration: BoxDecoration(
               color: Colors.white.withValues(alpha: 0.13),
               borderRadius: BorderRadius.circular(14),
@@ -439,6 +440,12 @@ class _HomeScreenState extends State<HomeScreen> {
                   alignment: Alignment.centerLeft,
                   child: Text(
                     value,
+                    // One line, said outright: the row asks each box how
+                    // tall it wants to be, and a sum too long for its box
+                    // answered for two lines although it is drawn smaller,
+                    // on one.
+                    maxLines: 1,
+                    softWrap: false,
                     style: theme.textTheme.titleMedium?.copyWith(
                       color: Colors.white,
                       fontWeight: FontWeight.w700,
@@ -464,10 +471,15 @@ class _HomeScreenState extends State<HomeScreen> {
         : [
             figure('${today['sale_count'] ?? 0}', tr('sales made')),
             figure(Money.quantity(today['items_sold']), tr('items sold')),
+            // A sum of money is longer than a count, and in a box the width
+            // of the other two it was drawn much smaller than they were to
+            // fit.  It has a little more of the row: as much as the counts
+            // can give up and still say "sales made" on one line.
             if (today['gross_profit'] != null)
               figure(
                 Money.format(today['gross_profit'], currency: currency),
                 tr('profit'),
+                flex: 8,
               ),
           ];
 
@@ -537,13 +549,18 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                   ),
                   const SizedBox(height: 14),
-                  Row(
-                    children: [
-                      for (var i = 0; i < figures.length; i++) ...[
-                        if (i > 0) const SizedBox(width: 8),
-                        figures[i],
+                  // As tall as the tallest: a name that takes two lines
+                  // ("የተሸጡ ዕቃዎች") made its box taller than the two beside it.
+                  IntrinsicHeight(
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        for (var i = 0; i < figures.length; i++) ...[
+                          if (i > 0) const SizedBox(width: 8),
+                          figures[i],
+                        ],
                       ],
-                    ],
+                    ),
                   ),
                 ] else if (_loading) ...[
                   const SizedBox(height: 18),
