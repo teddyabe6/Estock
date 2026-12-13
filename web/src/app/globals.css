@@ -2555,11 +2555,6 @@ ul.basket-lines {
   margin-bottom: 4px;
 }
 
-.slip-form input[type="file"] {
-  padding: 8px;
-  background: var(--surface-muted);
-}
-
 .slip-row {
   display: flex;
   flex-wrap: wrap;
@@ -3568,4 +3563,86 @@ input[type="radio"] {
   textarea[rows="3"] {
     min-height: calc(3lh + 20px);
   }
+}
+
+/* --------------------------------------------------------------------------
+   Choosing a file.
+
+   The browser draws a file box in its own words and its own language:
+   "Choose File" and "No file chosen", whatever the shop reads.  The real
+   box is kept, because it is what opens a phone's camera or its files and
+   what a keyboard and a screen reader know.  It lies unseen over a button
+   of ours, with the name of what was chosen in our words beside it.
+   -------------------------------------------------------------------------- */
+
+span.file-pick {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  min-width: 0;
+  margin-bottom: 0;
+  font-size: inherit;
+  font-weight: 400;
+}
+
+.file-pick-button {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 9px 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--text);
+  font-weight: 600;
+}
+
+.file-pick-button:hover:not(.is-disabled) {
+  background: var(--surface-muted);
+}
+
+.file-pick-button:focus-within {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+
+.file-pick-button.is-disabled {
+  opacity: 0.55;
+}
+
+/* Over the button's border too, so that all of what is seen can be pressed. */
+.file-pick-button input[type="file"] {
+  position: absolute;
+  inset: -1px;
+  width: calc(100% + 2px);
+  height: calc(100% + 2px);
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.file-pick-button input[type="file"]::file-selector-button {
+  cursor: pointer;
+}
+
+.file-pick-button.is-disabled input[type="file"],
+.file-pick-button.is-disabled input[type="file"]::file-selector-button {
+  cursor: not-allowed;
+}
+
+/* Beside the button when it is short.  A file from a phone's camera is
+   named in thirty letters and no spaces: that goes under the button, where
+   it has the whole width to break across. */
+.file-pick-name {
+  flex: 0 1 auto;
+  min-width: 0;
+  color: var(--text-muted);
+  font-size: calc(0.88rem * var(--small-text));
+  overflow-wrap: anywhere;
 }

@@ -3,7 +3,7 @@
 /** Small presentational pieces shared across screens. */
 
 import Link from "next/link";
-import { useId, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 
 import { shortDate, statusLabel, statusTone } from "@/lib/format";
 import { tr, useLanguage } from "@/lib/i18n";
@@ -125,6 +125,70 @@ export function Field({
       {children}
       {help ? <small className="field-help">{help}</small> : null}
     </label>
+  );
+}
+
+/**
+ * A button that opens the device's own way of choosing a file.
+ *
+ * A bare file box is drawn by the browser, in the browser's words and the
+ * browser's language: "Choose File" and "No file chosen" on an Amharic
+ * screen.  The real box is still here, because it is what opens a phone's
+ * camera or its files and what a keyboard and a screen reader know.  It lies
+ * unseen over a button that says what we want said.
+ *
+ * With `chosen`, the page holds the file until a form is sent, and the name
+ * given is shown beside the button (`null` for none yet).  Without it the
+ * file is sent the moment it is picked, as a logo or a photo is, and the
+ * box forgets it at once so that the same file can be picked again.
+ */
+export function FilePick({
+  label,
+  chosen,
+  accept,
+  disabled,
+  ariaLabel,
+  onPick,
+}: {
+  /** What the button says: "Choose a file", "Change logo". */
+  label: string;
+  chosen?: string | null;
+  accept?: string;
+  disabled?: boolean;
+  /** For a screen reader.  Left out inside a `Field`, whose label names it. */
+  ariaLabel?: string;
+  onPick: (file: File | null) => void;
+}) {
+  const box = useRef<HTMLInputElement>(null);
+  const holds = chosen !== undefined;
+  // What the page holds and what the box holds stay the same thing.
+  useEffect(() => {
+    if (chosen === null && box.current) box.current.value = "";
+  }, [chosen]);
+  return (
+    <span className="file-pick">
+      <span className={`file-pick-button${disabled ? " is-disabled" : ""}`}>
+        <span aria-hidden="true">{label}</span>
+        <input
+          ref={box}
+          type="file"
+          accept={accept}
+          disabled={disabled}
+          aria-label={ariaLabel}
+          // The browser's own "No file chosen" as a tooltip, otherwise.
+          title=""
+          onChange={(event) => {
+            onPick(event.target.files?.[0] ?? null);
+            if (!holds) event.target.value = "";
+          }}
+        />
+      </span>
+      {holds && (
+        <span className="file-pick-name" aria-hidden="true">
+          {chosen ?? tr("No file chosen")}
+        </span>
+      )}
+    </span>
   );
 }
 

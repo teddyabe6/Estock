@@ -12,6 +12,7 @@ import {
   Alert,
   EthiopianDay,
   Field,
+  FilePick,
 } from "@/components/ui";
 import { currencySymbol, money, unitLabel } from "@/lib/format";
 import {
@@ -693,18 +694,13 @@ export function PaymentSlipForm({
       </div>
 
       <Field label={tr("The slip")} hint={tr("a photo or a PDF, up to 10MB")}>
-        <input
-          type="file"
+        <FilePick
+          label={file ? tr("Choose another file") : tr("Choose a file")}
+          chosen={file ? `${file.name} · ${Math.round(file.size / 1024)} KB` : null}
           accept="image/jpeg,image/png,image/webp,application/pdf"
-          onChange={(e) => setFile(e.target.files?.[0] ?? null)}
-          required
+          onPick={setFile}
         />
       </Field>
-      {file && (
-        <p className="muted" style={{ marginTop: -6, fontSize: "0.85rem" }}>
-          {file.name} · {Math.round(file.size / 1024)} KB
-        </p>
-      )}
 
       <Field label={tr("Anything else they should know")} hint={tr("optional")}>
         <textarea rows={2} value={note} onChange={(e) => setNote(e.target.value)} />

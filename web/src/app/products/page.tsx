@@ -16,6 +16,7 @@ import {
   Drawer,
   Empty,
   Field,
+  FilePick,
   FilterBar,
   GroupRow,
   PageHead,
@@ -852,11 +853,12 @@ function EditProduct({
               <p className="muted" style={{ margin: "0 0 8px", fontSize: "0.85rem" }}>
                 {tr("Shown on the product card and page in your online shop. JPEG, PNG or WebP.")}
               </p>
-              <input
-                type="file"
+              <FilePick
+                label={image ? tr("Change photo") : tr("Choose a photo")}
+                ariaLabel={image ? tr("Change photo") : tr("Choose a photo")}
                 accept="image/jpeg,image/png,image/webp"
                 disabled={imageBusy || !canWrite}
-                onChange={(e) => void changeImage(e.target.files?.[0] ?? null)}
+                onPick={(file) => void changeImage(file)}
               />
               {image && (
                 <p style={{ margin: "8px 0 0" }}>
@@ -1039,11 +1041,12 @@ function ImportWizard({ onDone }: { onDone: () => void }) {
         </>
       ) : !uploadResult ? (
         <div className="row">
-          <input
-            type="file"
+          <FilePick
+            label={file ? tr("Choose another file") : tr("Choose a file")}
+            ariaLabel={file ? tr("Choose another file") : tr("Choose a file")}
+            chosen={file ? file.name : null}
             accept=".xlsx,.csv,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-            onChange={(e) => setFile(e.target.files?.[0] ?? null)}
-            style={{ width: "auto" }}
+            onPick={setFile}
           />
           <button type="button" disabled={!file || busy} onClick={() => void uploadFile()}>
             {busy ? tr("Reading…") : tr("Upload")}

@@ -9,7 +9,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 
 import { AppShell } from "@/components/AppShell";
-import { Alert, Badge, Empty, Field, PageHead, Toggle } from "@/components/ui";
+import { Alert, Badge, Empty, Field, FilePick, PageHead, Toggle } from "@/components/ui";
 import {
   api,
   type Branch,
@@ -174,15 +174,12 @@ function BusinessSection() {
             </p>
             {manage && (
               <div className="row">
-                <input
-                  type="file"
+                <FilePick
+                  label={business?.logo_url ? tr("Change logo") : tr("Upload logo")}
+                  ariaLabel={business?.logo_url ? tr("Change logo") : tr("Upload logo")}
                   accept="image/png,image/jpeg,image/webp"
-                  aria-label={business?.logo_url ? tr("Change logo") : tr("Upload logo")}
                   disabled={logoBusy}
-                  onChange={(e) => {
-                    void changeLogo(e.target.files?.[0] ?? null);
-                    e.target.value = "";
-                  }}
+                  onPick={(file) => void changeLogo(file)}
                 />
                 {business?.logo_url && (
                   <button type="button" className="link" disabled={logoBusy} onClick={() => void removeLogo()}>
