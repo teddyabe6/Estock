@@ -6,7 +6,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { AppShell } from "@/components/AppShell";
 import { Alert, Empty, Field, PageHead, Pick, PickList } from "@/components/ui";
 import { api, type Customer, type Pack, type Product, type Variant } from "@/lib/api";
-import { money, quantity, unitLabel } from "@/lib/format";
+import { customerName, money, quantity, unitLabel } from "@/lib/format";
 import { describeError, useSession } from "@/lib/session";
 import { english, tr, trRich } from "@/lib/i18n";
 import { isMeasured, lineTax, lineTotal, packLabel, roundQuantity, weighHint } from "@/lib/units";
@@ -537,7 +537,7 @@ function NewSale() {
                     }}
                     required={balance > 0}
                   >
-                    <option value="">{walkIn?.name ?? tr("Walk-in customer")}</option>
+                    <option value="">{walkIn ? customerName(walkIn.name) : tr("Walk-in customer")}</option>
                     {customers.filter((customer) => !customer.is_walk_in).map((customer) => (
                       <option key={customer.id} value={customer.id}>
                         {customer.name}

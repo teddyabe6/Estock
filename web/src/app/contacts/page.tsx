@@ -9,7 +9,7 @@ import { Suspense, useCallback, useEffect, useState } from "react";
 import { AppShell } from "@/components/AppShell";
 import { Alert, Badge, Drawer, Empty, Field, PageHead, Tabs } from "@/components/ui";
 import { api, type Customer, type CustomerHistory, type Supplier } from "@/lib/api";
-import { currencySymbol, dateTime, dueLabel, limitBehaviourLabel, money } from "@/lib/format";
+import { currencySymbol, customerName, dateTime, dueLabel, limitBehaviourLabel, money } from "@/lib/format";
 import { describeError, useSession } from "@/lib/session";
 import { tr } from "@/lib/i18n";
 
@@ -126,7 +126,7 @@ function Customers() {
                   <tr key={customer.id}>
                     <td>
                       <button type="button" className="link row-link" onClick={() => void openHistory(customer)}>
-                        {customer.name}
+                        {customerName(customer.name)}
                       </button>
                       {customer.is_walk_in && (
                         <div className="muted" style={{ fontSize: "0.82rem" }}>
@@ -180,7 +180,7 @@ function Customers() {
       )}
 
       {history && (
-        <Drawer title={history.customer.name} onClose={() => setHistory(null)}>
+        <Drawer title={customerName(history.customer.name)} onClose={() => setHistory(null)}>
           <p className="muted">
             {[history.customer.phone, history.customer.email, history.customer.address].filter(Boolean).join(" · ") || tr("No contact details")}
           </p>
@@ -294,7 +294,7 @@ function CustomerForm({ customer, onClose, onSaved }: { customer: Customer | nul
   }
 
   return (
-    <Drawer title={customer ? customer.name : tr("New customer")} onClose={onClose}>
+    <Drawer title={customer ? customerName(customer.name) : tr("New customer")} onClose={onClose}>
       <Alert>{error}</Alert>
       <form onSubmit={save}>
         <Field label={tr("Name")}>

@@ -30,7 +30,7 @@ import {
   SortableHead,
 } from "@/components/ui";
 import { api, type Page, type Sale, type SaleSort } from "@/lib/api";
-import { amount, currencySymbol, dateTime } from "@/lib/format";
+import { amount, currencySymbol, customerName, dateTime } from "@/lib/format";
 import { describeError, useSession } from "@/lib/session";
 import { english, translated, tr } from "@/lib/i18n";
 
@@ -262,7 +262,9 @@ function Sales() {
                         {/* You can search by customer; without the column
                             the results do not say which one you found. */}
                         <td>
-                          {sale.customer_name ?? (
+                          {sale.customer_name ? (
+                            customerName(sale.customer_name)
+                          ) : (
                             <span className="muted">{tr("Walk-in")}</span>
                           )}
                         </td>

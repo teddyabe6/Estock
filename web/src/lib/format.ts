@@ -110,6 +110,23 @@ export function timezoneName(zone: string): string {
 }
 
 /**
+ * The name a new shop's first customer is given, in each language the shop
+ * may have been opened in (the server's WALK_IN_CUSTOMER_NAMES).
+ */
+const WALK_IN_NAMES = new Set(["Walk-in customer", "አላፊ ደንበኛ"]);
+
+/**
+ * A customer's name as it is shown. Every shop starts with one customer for
+ * people who buy and go, named in the language of the day the shop opened.
+ * Somebody reading the other language reads that one name in theirs: a shop
+ * opened in English no longer has "Walk-in customer" on every row of an
+ * Amharic list. A name the shop gave it is left alone, as everybody's is.
+ */
+export function customerName(name: string): string {
+  return WALK_IN_NAMES.has(name.trim()) ? tr("Walk-in customer") : name;
+}
+
+/**
  * A sentence the server writes to say how a figure was worked out, in the
  * web's language and in a shopkeeper's words when it is one the web knows.
  * The server's own wording is an accountant's ("minus sale-time cost
