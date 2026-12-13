@@ -386,7 +386,15 @@ class _SaleScreenState extends State<SaleScreen> {
         : state.search(_search.text).take(8).toList();
 
     return CustomMultiChildLayout(
-      delegate: _TillLayout(searching: _searchFocus.hasFocus),
+      delegate: _TillLayout(
+        searching: _searchFocus.hasFocus,
+        emptyBasket: _lines.isEmpty,
+        // Room for the pack buttons under a product, where it has any.
+        leastFound: matches.any((p) =>
+                (p.defaultVariant?.packs ?? const <Pack>[]).isNotEmpty)
+            ? 230
+            : 160,
+      ),
       children: [
         LayoutId(
           id: _TillPart.search,
@@ -446,21 +454,13 @@ class _SaleScreenState extends State<SaleScreen> {
         if (matches.isNotEmpty)
           LayoutId(
             id: _TillPart.found,
-            child: ConstrainedBox(
-              // Room for the pack buttons under a product, where it has any.
-              constraints: BoxConstraints(
-                maxHeight: matches.any((p) =>
-                        (p.defaultVariant?.packs ?? const <Pack>[]).isNotEmpty)
-                    ? 230
-                    : 160,
-              ),
-              child: ListView(
-                shrinkWrap: true,
-                children: [
-                  for (final product in matches)
-                    _match(context, product, currency),
-                ],
-              ),
+            // As tall as what was found, up to the room the layout gives it.
+            child: ListView(
+              shrinkWrap: true,
+              children: [
+                for (final product in matches)
+                  _match(context, product, currency),
+              ],
             ),
           ),
         LayoutId(
@@ -475,16 +475,20 @@ class _SaleScreenState extends State<SaleScreen> {
               ),
             ),
             child: _lines.isEmpty
-                ? EmptyState(
-                    icon: Icons.shopping_basket_outlined,
-                    title: tr('Nothing added yet'),
-                    // With nothing in the catalogue there is nothing to
-                    // search for; say where the things to sell come from.
-                    message: state.products.isEmpty
-                        ? tr(
-                            'There is nothing to sell yet. Add what you sell under Stock first.')
-                        : tr('Search above, or scan a barcode.'),
-                  )
+                // "Search above" under what the search has just found is
+                // a picture in the way: the results have the screen.
+                ? matches.isNotEmpty
+                    ? const SizedBox.shrink()
+                    : EmptyState(
+                        icon: Icons.shopping_basket_outlined,
+                        title: tr('Nothing added yet'),
+                        // With nothing in the catalogue there is nothing to
+                        // search for; say where the things to sell come from.
+                        message: state.products.isEmpty
+                            ? tr(
+                                'There is nothing to sell yet. Add what you sell under Stock first.')
+                            : tr('Search above, or scan a barcode.'),
+                      )
                 : ListView.builder(
                     itemCount: _lines.length,
                     itemBuilder: (context, index) =>
@@ -915,22 +919,33 @@ enum _TillPart { search, found, basket, payment, complete }
 /// up to type the amount received, the panel ran off the bottom of the
 /// screen ("bottom overflowed").
 class _TillLayout extends MultiChildLayoutDelegate {
-  _TillLayout({required this.searching});
+  _TillLayout({
+    required this.searching,
+    required this.emptyBasket,
+    required this.leastFound,
+  });
 
   /// The search box has the keyboard.
   final bool searching;
 
+  /// Nothing has been added yet, so there is no basket to keep room for.
+  final bool emptyBasket;
+
+  /// The least what the search found is offered beside a basket: two
+  /// products and the top of a third, so it is plain the list scrolls.
+  final double leastFound;
+
   @override
   void performLayout(Size size) {
     var room = size.height;
-    Size place(_TillPart part) {
+    Size place(_TillPart part, {double? atMost}) {
       if (!hasChild(part)) return Size.zero;
       final laid = layoutChild(
         part,
         BoxConstraints(
           minWidth: size.width,
           maxWidth: size.width,
-          maxHeight: math.max(0, room),
+          maxHeight: math.max(0, math.min(room, atMost ?? room)),
         ),
       );
       room -= laid.height;
@@ -939,14 +954,22 @@ class _TillLayout extends MultiChildLayoutDelegate {
 
     final search = place(_TillPart.search);
     final complete = place(_TillPart.complete);
+    // What was found had 160 whatever the screen: two and a half products
+    // above the picture of an empty basket, on a phone with room for eight.
+    // With nothing in the basket it takes the room there is.  Beside a
+    // basket it takes two fifths of the screen: no more than before with the
+    // keyboard up, four products or so without it.
+    final foundAtMost = emptyBasket
+        ? double.infinity
+        : math.max(leastFound, size.height * 0.4);
     final Size found;
     final Size payment;
     if (searching) {
-      found = place(_TillPart.found);
+      found = place(_TillPart.found, atMost: foundAtMost);
       payment = place(_TillPart.payment);
     } else {
       payment = place(_TillPart.payment);
-      found = place(_TillPart.found);
+      found = place(_TillPart.found, atMost: foundAtMost);
     }
     layoutChild(
       _TillPart.basket,
@@ -972,7 +995,9 @@ class _TillLayout extends MultiChildLayoutDelegate {
 
   @override
   bool shouldRelayout(_TillLayout oldDelegate) =>
-      oldDelegate.searching != searching;
+      oldDelegate.searching != searching ||
+      oldDelegate.emptyBasket != emptyBasket ||
+      oldDelegate.leastFound != leastFound;
 }
 
 /// Lets a panel's shadow fall upward, over what is above it, and nowhere
