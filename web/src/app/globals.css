@@ -591,8 +591,12 @@ tfoot th {
     display: block;
   }
 
-  /* Out of sight, not out of the accessibility tree: the column names are
-     still what a screen reader reads each cell against. */
+  /* Gone for everybody, not only out of sight.  Folded, the table is no
+     longer a grid, so a screen reader reads no cell against its heading;
+     each cell carries its column's name itself.  And a heading that sorts
+     was a button nobody could see that still took the keyboard's focus:
+     Tab went into the hidden row and seemed to go nowhere.  The order
+     picker above the list is how a folded list is sorted. */
   table[data-stacked] > thead {
     position: absolute;
     width: 1px;
@@ -601,6 +605,7 @@ tfoot th {
     overflow: hidden;
     clip-path: inset(50%);
     white-space: nowrap;
+    visibility: hidden;
   }
 
   table[data-stacked] > tbody,
