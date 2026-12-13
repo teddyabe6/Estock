@@ -522,6 +522,31 @@ a.stat.is-link:focus-visible .label::after {
   }
 }
 
+/* The same on a wider screen.  Five figures — a report's summary, the
+   credit summary — were four across on a laptop with the fifth alone on a
+   second row, three gaps beside it.  A row of exactly five measures itself:
+   where five fit with the type a size smaller they sit in one row, which is
+   the usual laptop; where exactly four fit, the fifth takes the whole of
+   its row, as the odd one out does on a phone. */
+@media (min-width: 561px) {
+  .grid:has(> .stat:nth-child(5):last-child) {
+    container-type: inline-size;
+    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  }
+
+  @container (max-width: 1049.98px) {
+    .grid:has(> .stat:nth-child(5):last-child) > .stat .value {
+      font-size: 1.2rem;
+    }
+  }
+
+  @container (min-width: 716px) and (max-width: 897.98px) {
+    .grid:has(> .stat:nth-child(5):last-child) > .stat:last-child {
+      grid-column: 1 / -1;
+    }
+  }
+}
+
 /* ---------- Tables ---------- */
 
 .table-wrap {
