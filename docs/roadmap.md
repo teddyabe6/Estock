@@ -156,8 +156,6 @@ customer communications, marketplace and discovery, accounting integrations.
   `mobile/ios` (with the photo permission text), but a build needs a Mac
   with Xcode and an Apple Developer account. The "please update" screen
   has one download link, the Android APK, and Android's wording.
-- **The app icon is still Flutter's placeholder**, on Android and iPhone
-  alike; the Suqe mark exists only on the web (`web/src/app/icon.svg`).
 - **Release APKs are signed with the debug key** of whichever machine built
   them (`mobile/android/app/build.gradle`). Android installs an update over
   the old app only when both carry the same key, and a phone that has to

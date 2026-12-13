@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The Suqe mark on Android 8 and later, which cuts the launcher's own
+     shape (a circle on one phone, a rounded square on another) out of two
+     layers: a yellow ground, and the shop drawn on it.  Older phones use the
+     ready-made pictures in the mipmap folders beside this one. -->
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@color/ic_launcher_background" />
+    <foreground android:drawable="@drawable/ic_launcher_foreground" />
+</adaptive-icon>
