@@ -395,7 +395,10 @@ main {
   box-shadow: var(--shadow);
 }
 
-.card + .card {
+/* A card keeps its distance from what is above it, a row of figures as
+   much as another card. */
+.card + .card,
+.grid + .card {
   margin-top: 14px;
 }
 
