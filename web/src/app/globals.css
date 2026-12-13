@@ -3302,3 +3302,98 @@ th .sort:hover .arrow,
     padding: 6px 10px;
   }
 }
+
+
+/* --------------------------------------------------------------------------
+   Sizes for a thumb.
+
+   A fingertip covers about 44 pixels.  The standard button was 42.5 high, a
+   link drawn as a button 38 and a dropdown 42: each a little short of it,
+   and each a different height from the one beside it.  They are all 44 now,
+   on every screen, so a form's boxes and its buttons also line up.
+   -------------------------------------------------------------------------- */
+
+button,
+.btn,
+select,
+input:not([type="checkbox"], [type="radio"], [type="range"]) {
+  min-height: 44px;
+}
+
+/* A link drawn as a button is a line of words in a taller box, and the box
+   has to centre them itself. */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* What is drawn as a word, a column's heading or a small pill keeps the
+   height of what is in it. */
+button.link,
+th .sort,
+.tab,
+.chip,
+.pick-pack,
+.lang-switch button,
+.filter-list button,
+.stepper button,
+.stepper input {
+  min-height: 0;
+}
+
+/* The small controls stay small where there is a mouse to point with, and
+   grow where there is only a thumb: any touch screen, and any screen as
+   narrow as a phone. */
+@media (pointer: coarse), (max-width: 560px) {
+  .tab,
+  .chip,
+  .pick-pack,
+  .lang-switch button {
+    min-height: 40px;
+  }
+
+  .pick-pack,
+  .lang-switch button,
+  .store-actions .lang-switch button {
+    padding-inline: 14px;
+  }
+
+  .filter-list button,
+  .stepper button,
+  .stepper input {
+    min-height: 44px;
+  }
+
+  .stepper button {
+    min-width: 44px;
+  }
+
+  /* A word that is pressed — "Close", "Mark as read", "Download CSV" — is
+     twenty pixels high.  Padding makes the place to land forty, and the
+     same margin taken back leaves everything around it where it was. */
+  button.link,
+  .row > a:not([class]) {
+    padding-block: 10px;
+    margin-block: -10px;
+  }
+
+  /* Two links on two lines, under the sign-in form, are a thumb apart. */
+  .auth .sub a {
+    display: inline-block;
+    padding-block: 8px;
+  }
+
+  /* The shop's name at the top goes home; it is as tall as the bell. */
+  .shell.has-tabbar .topbar .brand {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+  }
+
+  /* The language switch in the corner before signing in is taller than it
+     was; the mark under it starts below it, on a short screen too. */
+  .auth-side {
+    padding-top: max(7vh, 72px);
+  }
+}
