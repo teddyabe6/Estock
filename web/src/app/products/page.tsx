@@ -62,7 +62,7 @@ const ORDERS = [
 
 /** Whether a product is on the shop's own storefront. */
 const ONLINE = [
-  { value: "", label: english("On and off the shop") },
+  { value: "", label: english("All products") },
   { value: "yes", label: english("On the shop") },
   { value: "no", label: english("Not on the shop") },
 ] as const;

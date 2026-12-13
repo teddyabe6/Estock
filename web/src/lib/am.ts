@@ -418,7 +418,6 @@ export const amharic: Record<string, string> = {
   "Most on hand": "ብዙ ያለው መጀመሪያ",
   "Fewest on hand": "ጥቂት ያለው መጀመሪያ",
   "By category": "በዓይነት",
-  "On and off the shop": "በኦንላይን ሱቅ ያለውም የሌለውም",
   "On the shop": "በኦንላይን ሱቅ ያለ",
   "Not on the shop": "በኦንላይን ሱቅ የሌለ",
   "Could not load products": "ዕቃዎችን መጫን አልተቻለም",

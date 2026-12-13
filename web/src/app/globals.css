@@ -2628,7 +2628,25 @@ ul.basket-lines {
 
 /* The search box earns more of the row than a two-word dropdown. */
 .filter-bar .field.wide {
-  flex: 2 1 220px;
+  flex: 2 1 180px;
+}
+
+/* Where the controls sit side by side, a dropdown starts as wide as its
+   longest choice, so none of them is cut off with three dots ("On and off
+   the sh…"), and a short one ("Both") leaves its room to the others: six
+   controls then fit the row five did.  One left alone on a second row does
+   not stretch across the page as if it were the search box. */
+@media (min-width: 561px) {
+  .filter-bar .field:not(.wide) {
+    flex: 1 1 auto;
+    min-width: 120px;
+    max-width: 280px;
+  }
+
+  /* A date box asks for more than a date needs. */
+  .filter-bar .field:has(> input[type="date"]) {
+    flex-basis: 140px;
+  }
 }
 
 .filter-bar > button {
@@ -2640,7 +2658,7 @@ ul.basket-lines {
    written there.  The button that would open them has nothing to open. */
 .filter-primary {
   display: flex;
-  flex: 2 1 220px;
+  flex: 2 1 180px;
   min-width: 0;
 }
 
