@@ -134,6 +134,21 @@ void main() {
     expect(unitLabel(''), '');
   });
 
+  test('the walk-in customer is named in the language it is read in', () {
+    // backend/app/services/onboarding.py WALK_IN_CUSTOMER_NAMES: a shop's
+    // walk-in customer is named once, in the language the shop was opened
+    // in.  A shop opened in Amharic, read in English:
+    expect(customerName('አላፊ ደንበኛ'), 'Walk-in customer');
+    expect(customerName('Hana Tesfaye'), 'Hana Tesfaye');
+    currentLanguage = AppLanguage.am;
+    // And one opened in English, read in Amharic.
+    expect(customerName('Walk-in customer'), 'አላፊ ደንበኛ');
+    expect(customerName('አላፊ ደንበኛ'), 'አላፊ ደንበኛ');
+    // A name the shop gave it itself is the shop's, in any language.
+    expect(customerName('Cash sales'), 'Cash sales');
+    expect(customerName('Hana Tesfaye'), 'Hana Tesfaye');
+  });
+
   test('every Amharic sentence is short, and says what to do', () {
     // Read at a counter by someone with grade-10 schooling: one sentence of
     // at most twelve words at a time, about what to do rather than how the

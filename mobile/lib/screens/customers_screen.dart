@@ -251,7 +251,7 @@ class _CustomersScreenState extends State<CustomersScreen> {
       return ListTile(
         key: Key('customer-${customer.id}'),
         leading: IconBadge(Icons.directions_walk, colour: context.palette.good),
-        title: Text(customer.name),
+        title: Text(customerName(customer.name)),
         subtitle: Text(tr('For people who buy and go')),
         trailing: const Icon(Icons.chevron_right),
         onTap: () => _open(customer),
@@ -368,7 +368,8 @@ class _CustomerScreenState extends State<CustomerScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(customer?.name ?? tr('Customer')),
+        title: Text(
+            customer == null ? tr('Customer') : customerName(customer.name)),
         actions: [
           if (customer != null && mayEdit && !_offline)
             IconButton(

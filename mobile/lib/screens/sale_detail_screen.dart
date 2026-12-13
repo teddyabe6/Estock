@@ -85,7 +85,8 @@ class _SaleDetailScreenState extends State<SaleDetailScreen> {
       // The year too: a receipt is kept, and read again months later.
       ..writeln('${receipt.number}  ·  ${Money.date(receipt.soldAt)}  ${Money.time(receipt.soldAt)}');
     if (receipt.customerName != null) {
-      out.writeln(tr('Customer: {name}', {'name': receipt.customerName}));
+      out.writeln(tr(
+          'Customer: {name}', {'name': customerName(receipt.customerName!)}));
     }
     if (receipt.salespersonName != null) {
       out.writeln(tr('Sold by {name}', {'name': receipt.salespersonName}));
@@ -314,7 +315,7 @@ class _SaleDetailScreenState extends State<SaleDetailScreen> {
                 padding: const EdgeInsets.only(top: 2),
                 child: Text(
                   [
-                    receipt.customerName!,
+                    customerName(receipt.customerName!),
                     if (receipt.customerPhone != null) receipt.customerPhone!,
                   ].join(' · '),
                   style: theme.textTheme.bodySmall

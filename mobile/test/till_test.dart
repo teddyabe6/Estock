@@ -4,6 +4,7 @@ import 'package:estock_mobile/core/api_client.dart';
 import 'package:estock_mobile/core/app_state.dart';
 import 'package:estock_mobile/core/offline/catalogue_cache.dart';
 import 'package:estock_mobile/core/offline/outbox.dart';
+import 'package:estock_mobile/l10n/strings.dart';
 import 'package:estock_mobile/models/customer.dart';
 import 'package:estock_mobile/models/product.dart';
 import 'package:estock_mobile/models/session.dart';
@@ -608,6 +609,32 @@ void main() {
       await tester.tap(find.byKey(const Key('completeSale')));
       await tester.pumpAndSettle();
       expect(posted.single['customer_id'], 'c-walk');
+    });
+
+    testWidgets('is named in the language the till is read in', (tester) async {
+      // The shop was opened in English, which is the name that is kept, and
+      // this till is read in Amharic.
+      final (state, _) = await signedIn();
+      currentLanguage = AppLanguage.am;
+      addTearDown(() => currentLanguage = AppLanguage.en);
+      state.customers = [walkIn, hana];
+      await openTill(tester, state);
+      await addCoffee(tester);
+      expect(find.text('አላፊ ደንበኛ'), findsOneWidget);
+      expect(find.text('Walk-in customer'), findsNothing);
+    });
+
+    testWidgets('keeps a name the shop gave it itself', (tester) async {
+      final (state, _) = await signedIn();
+      currentLanguage = AppLanguage.am;
+      addTearDown(() => currentLanguage = AppLanguage.en);
+      state.customers = [
+        const Customer(id: 'c-walk', name: 'Cash sales', isWalkIn: true),
+        hana,
+      ];
+      await openTill(tester, state);
+      await addCoffee(tester);
+      expect(find.text('Cash sales'), findsOneWidget);
     });
 
     testWidgets('never buys on credit: the till asks who is buying', (tester) async {

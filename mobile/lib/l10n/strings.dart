@@ -55,3 +55,18 @@ String tr(String english, [Map<String, Object?> args = const {}]) {
 /// shop typed for itself has no translation and is shown as it was typed.
 String unitLabel(String unit) =>
     unit.isEmpty || unit.contains('|') ? unit : tr('$unit|unit');
+
+/// The names a new shop's walk-in customer is given, one for each language a
+/// shop can be opened in.  The server's WALK_IN_CUSTOMER_NAMES.
+const _walkInNames = {'Walk-in customer', 'አላፊ ደንበኛ'};
+
+/// A customer's name as the person reading should see it.
+///
+/// Every new shop starts with a walk-in customer.  It is named once, in the
+/// language the shop was opened in, and that name is what is kept.  Somebody
+/// reading in the other language saw the first one: an Amharic till that
+/// said "Walk-in customer".  That one name is said in the reader's language.
+/// A name a shop gave a customer itself, the walk-in one renamed too, is
+/// shown as it was typed.
+String customerName(String name) =>
+    _walkInNames.contains(name.trim()) ? tr('Walk-in customer') : name;

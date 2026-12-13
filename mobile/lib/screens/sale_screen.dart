@@ -787,9 +787,9 @@ class _SaleScreenState extends State<SaleScreen> {
                 contentPadding: EdgeInsets.zero,
                 dense: true,
                 leading: const Icon(Icons.person_outline),
-                title: Text(_customer?.name ??
+                title: Text(customerName(_customer?.name ??
                     state.walkInCustomer?.name ??
-                    tr('Walk-in customer')),
+                    tr('Walk-in customer'))),
                 subtitle: Text(
                   _customer?.phone ??
                       (_balance > 0
