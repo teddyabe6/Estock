@@ -253,6 +253,12 @@ void main() {
 
       expect(find.text('you owe 30,000.00 ETB'), findsOneWidget);
       expect(find.text('+251911445566 · Abebe Girma'), findsOneWidget);
+      // Under the name, as on the list of customers.
+      expect(
+        tester.getRect(find.text('you owe 30,000.00 ETB')).top,
+        greaterThanOrEqualTo(
+            tester.getRect(find.text('Highland Grain Suppliers')).bottom),
+      );
 
       await tester.enterText(find.byKey(const Key('suppliersSearch')), 'girma');
       await tester.pump(const Duration(milliseconds: 400));

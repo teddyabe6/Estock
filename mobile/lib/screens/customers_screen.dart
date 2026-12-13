@@ -266,14 +266,29 @@ class _CustomersScreenState extends State<CustomersScreen> {
       key: Key('customer-${customer.id}'),
       leading: Monogram(customer.name),
       title: Text(customer.name),
-      subtitle: details.isEmpty ? null : Text(details.join(' · ')),
-      trailing: owes > 0
-          ? StatusChip(
-              status: 'warning',
-              label: tr('owes {amount}',
-                  {'amount': Money.format(owes, currency: currency)}),
-            )
-          : const Icon(Icons.chevron_right),
+      // What they owe is on the second line, at its end, and not beside
+      // the name.  There a large sum left the name a third of the row:
+      // "Selam Construction PLC" stood on three lines, with its phone
+      // number cut in two under it.  Where the line cannot hold both, what
+      // is owed goes under how to reach them.
+      subtitle: details.isEmpty && owes <= 0
+          ? null
+          : Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              spacing: 8,
+              runSpacing: 4,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                if (details.isNotEmpty) Text(details.join(' · ')),
+                if (owes > 0)
+                  StatusChip(
+                    status: 'warning',
+                    label: tr('owes {amount}',
+                        {'amount': Money.format(owes, currency: currency)}),
+                  ),
+              ],
+            ),
+      trailing: owes > 0 ? null : const Icon(Icons.chevron_right),
       onTap: () => _open(customer),
     );
   }

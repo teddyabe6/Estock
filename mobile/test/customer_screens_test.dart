@@ -227,6 +227,12 @@ void main() {
 
       expect(find.text('owes 8,200.00 ETB'), findsOneWidget);
       expect(find.text('+251911000111 · Almaz Shop'), findsOneWidget);
+      // Under the name, with how to reach them.  At the end of the row a
+      // large sum left a long name a third of the row to be written in.
+      expect(
+        tester.getRect(find.text('owes 8,200.00 ETB')).top,
+        greaterThanOrEqualTo(tester.getRect(find.text('Yonas Alemu')).bottom),
+      );
 
       await tester.enterText(find.byKey(const Key('customersSearch')), '0111');
       await tester.pump(const Duration(milliseconds: 400));
