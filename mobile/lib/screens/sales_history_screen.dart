@@ -326,11 +326,9 @@ class _SalesHistoryScreenState extends State<SalesHistoryScreen> {
 
     return ListTile(
       title: Text(headline, maxLines: 1, overflow: TextOverflow.ellipsis),
-      subtitle: Text(
-        notes.join(' · '),
-        maxLines: 2,
-        overflow: TextOverflow.ellipsis,
-      ),
+      // Each whole: a date was cut from its time, and what did not fit
+      // on two lines ("300.00 on credit") was three dots.
+      subtitle: Facts(notes),
       trailing: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         crossAxisAlignment: CrossAxisAlignment.end,

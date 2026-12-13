@@ -281,6 +281,9 @@ void main() {
       expect(find.textContaining('S-2026-000012'), findsOneWidget);
       expect(find.text('1,750.00 ETB'), findsOneWidget);
       expect(find.textContaining('750.00 on credit'), findsOneWidget);
+      // A piece of its own, so that a narrow row breaks before it and not
+      // inside it, and it is never the part cut off with three dots.
+      expect(find.text('750.00 on credit'), findsOneWidget);
       expect(find.textContaining('1 sale'), findsOneWidget);
     });
 
