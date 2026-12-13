@@ -48,7 +48,9 @@ export default function SignInPage() {
               value={who}
               onChange={(e) => setWho(e.target.value)}
               autoComplete="username"
-              placeholder={tr("you@example.com or 0911 22 33 44")}
+              // One example, the usual one: both forms on the line were
+              // wider than the box on a phone, and the label names both.
+              placeholder="0911 22 33 44"
               required
             />
           </Field>

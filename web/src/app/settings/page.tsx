@@ -406,6 +406,7 @@ function TeamSection() {
   const [notice, setNotice] = useState<{ text: string; link?: string; code?: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const manage = canWrite && can("user:manage");
+  const chosenRole = roles.find((role) => role.name === form.role_name);
 
   function copy(text: string) {
     void navigator.clipboard?.writeText(text);
@@ -630,11 +631,17 @@ function TeamSection() {
             <Field label={tr("Email")} hint={tr("optional if you gave a phone number")}>
               <input type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
             </Field>
-            <Field label={tr("Role")}>
+            {/* The box holds the role's name; what the role may do is the
+                line under it.  Both in the box was a sentence cut off after
+                three words on a phone. */}
+            <Field
+              label={tr("Role")}
+              help={chosenRole ? roleDescription(chosenRole.name, chosenRole.description) : undefined}
+            >
               <select value={form.role_name} onChange={(e) => setForm({ ...form, role_name: e.target.value })}>
                 {roles.map((role) => (
                   <option key={role.name} value={role.name}>
-                    {roleName(role.name)} — {roleDescription(role.name, role.description)}
+                    {roleName(role.name)}
                   </option>
                 ))}
               </select>

@@ -158,7 +158,7 @@ function Sales() {
               <input
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder={tr("S-2026-000012, or a name…")}
+                placeholder="S-2026-000012"
               />
             </label>
           }
