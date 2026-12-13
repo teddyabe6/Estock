@@ -411,12 +411,12 @@ class _StockTransfersScreenState extends State<StockTransfersScreen> {
               ),
             ],
             const SizedBox(height: 4),
-            Text(
+            Facts(
               [
                 transfer.reference,
                 if (who != null) who,
                 if (when != null) Money.dateTime(when),
-              ].join(' · '),
+              ],
               style: theme.textTheme.bodySmall
                   ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
             ),

@@ -600,13 +600,13 @@ class _CustomerScreenState extends State<CustomerScreen> {
             ListTile(
               key: Key('sale-${sale['id']}'),
               title: Text(Money.format(sale['total_amount'], currency: currency)),
-              subtitle: Text([
+              subtitle: Facts([
                 '${sale['number']}',
                 Money.dateTime(DateTime.tryParse('${sale['sold_at']}')),
                 if ((Money.parse(sale['balance_due']) ?? 0) > 0)
                   tr('{amount} still owing',
                       {'amount': Money.amount(sale['balance_due'])}),
-              ].join(' · ')),
+              ]),
               trailing: const Icon(Icons.chevron_right),
               onTap: () => Navigator.of(context).push<void>(MaterialPageRoute(
                 builder: (_) => SaleDetailScreen(saleId: sale['id'] as String),

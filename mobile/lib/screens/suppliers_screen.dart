@@ -549,14 +549,14 @@ class _SupplierScreenState extends State<SupplierScreen> {
               title: Text(
                 Money.format(delivery['total_amount'], currency: currency),
               ),
-              subtitle: Text([
+              subtitle: Facts([
                 _goods(delivery),
                 '${delivery['number']}',
                 Money.dateTime(DateTime.tryParse('${delivery['received_at']}')),
                 if ((Money.parse(delivery['balance_due']) ?? 0) > 0)
                   tr('{amount} still owed',
                       {'amount': Money.amount(delivery['balance_due'])}),
-              ].where((part) => part.isNotEmpty).join(' · ')),
+              ]),
             ),
           if (_deliveries.length > shown.length)
             Center(

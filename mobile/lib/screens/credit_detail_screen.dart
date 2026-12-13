@@ -574,17 +574,15 @@ class _CreditDetailScreenState extends State<CreditDetailScreen> {
                         : null,
                   ),
                 ),
-                subtitle: Text(
-                  [
-                    _methodLabel(payment['method'] as String?),
-                    Money.dateTime(DateTime.tryParse('${payment['paid_at']}')),
-                    if (payment['reference'] != null) '${payment['reference']}',
-                    if (payment['is_reversed'] as bool? ?? false)
-                      tr('undone — {reason}', {
-                        'reason': payment['reversal_reason'] ?? tr('no reason given'),
-                      }),
-                  ].join(' · '),
-                ),
+                subtitle: Facts([
+                  _methodLabel(payment['method'] as String?),
+                  Money.dateTime(DateTime.tryParse('${payment['paid_at']}')),
+                  if (payment['reference'] != null) '${payment['reference']}',
+                  if (payment['is_reversed'] as bool? ?? false)
+                    tr('undone — {reason}', {
+                      'reason': payment['reversal_reason'] ?? tr('no reason given'),
+                    }),
+                ]),
                 // Undoing is the same permission as taking: whoever may
                 // write a payment down may correct one.  What a return took
                 // off was never paid in, so there is nothing to undo.
