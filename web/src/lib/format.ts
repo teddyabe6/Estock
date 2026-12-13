@@ -100,33 +100,41 @@ export function datesIn(text: string): string {
 }
 
 /**
- * A time zone as people say it. The server keeps Africa/Addis_Ababa; in
- * Amharic that is simply ኢትዮጵያ. Any other zone is shown as it is kept.
+ * A time zone as people say it. The server keeps Africa/Addis_Ababa; that
+ * is "Addis Ababa" to somebody reading English and simply ኢትዮጵያ in Amharic.
+ * Any other zone is named by its city, the part people recognise.
  */
 export function timezoneName(zone: string): string {
-  return zone === "Africa/Addis_Ababa" ? tr("Africa/Addis_Ababa|timezone") : zone;
+  if (zone === "Africa/Addis_Ababa") return tr("Addis Ababa|timezone");
+  return (zone.split("/").pop() ?? zone).replace(/_/g, " ");
 }
 
 /**
- * A sentence the server writes in English to say how a figure was worked
- * out, in the web's language when it is one the web knows. Anything else is
- * shown as the server sent it.
+ * A sentence the server writes to say how a figure was worked out, in the
+ * web's language and in a shopkeeper's words when it is one the web knows.
+ * The server's own wording is an accountant's ("minus sale-time cost
+ * snapshots"); it is the key here, not what is shown. Anything the web does
+ * not know is shown as the server sent it.
  */
 export function serverNote(text: string | null | undefined): string {
   if (!text) return "";
   switch (text) {
     case "net sales after returns, excluding tax, minus sale-time cost snapshots":
-      return tr("net sales after returns, excluding tax, minus sale-time cost snapshots");
+      return tr("after returns, without tax, less what the goods cost");
     case "average landed cost where known, otherwise entered purchase cost":
       return tr("average landed cost where known, otherwise entered purchase cost");
     case "Balance is the transaction amount minus payments received. A balance with no due date is outstanding but never overdue.":
       return tr(
-        "Balance is the transaction amount minus payments received. A balance with no due date is outstanding but never overdue.",
+        "A balance is what was owed less what has been paid. A debt with no due date is unpaid, but never late.",
       );
+    case "Ranked by revenue for the stated period. This is a data view, not a rating.":
+      return tr("The one that brought in the most is first. These are figures, not a rating.");
+    case "Only branches you have access to are shown.":
+      return tr("Only the branches you are allowed to see are shown.");
   }
   const sales = /^Completed sales only; voided sales are excluded\. Days follow the business timezone \((.+)\)\.$/.exec(text);
   if (sales) {
-    return tr("Completed sales only; voided sales are excluded. Days follow the business timezone ({timezone}).", {
+    return tr("Completed sales only; voided sales are left out. Days are counted in {timezone} time.", {
       timezone: timezoneName(sales[1]),
     });
   }

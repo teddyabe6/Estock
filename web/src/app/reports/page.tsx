@@ -95,8 +95,8 @@ function PeriodLine({ period, currency, extra }: { period: { start: string; end:
     <p className="muted" style={{ fontSize: "0.85rem" }}>
       {tr("{start} to {end}", { start: shortDate(period.start), end: shortDate(period.end) })} ·{" "}
       {currencySymbol(currency)}
-      {period.timezone ? ` · ${tr("days in {timezone}", { timezone: timezoneName(period.timezone) })}` : ""}
-      {extra ? ` · ${datesIn(extra)}` : ""}
+      {period.timezone ? ` · ${tr("days counted in {timezone} time", { timezone: timezoneName(period.timezone) })}` : ""}
+      {extra ? ` · ${datesIn(serverNote(extra))}` : ""}
     </p>
   );
 }
@@ -158,7 +158,10 @@ function Sales({ period }: { period: ReportPeriod }) {
                   <tbody>
                     {report.by_day.map((row) => (
                       <tr key={row.date}>
-                        <td>{row.date}</td>
+                        {/* The day as it is read everywhere else, in the
+                            calendar the reader counts in: "2026-11-22" is
+                            how a database writes a day. */}
+                        <td className="nowrap">{shortDate(row.date)}</td>
                         <td className="num">{row.sale_count}</td>
                         <td className="num">{money(row.total, currency)}</td>
                         <td>
@@ -398,12 +401,12 @@ function Credit() {
             <Stat label={tr("Overdue")} value={money(report.summary.overdue, currency)} tone={Number(report.summary.overdue) > 0 ? "danger" : "muted"} />
           </div>
           <div className="card">
-            <div className="card-title">{tr("Aging")}</div>
+            <div className="card-title">{tr("How late")}</div>
             <div className="table-wrap">
               <table>
                 <thead>
                   <tr>
-                    <th>{tr("Bucket")}</th>
+                    <th>{tr("Due")}</th>
                     <th className="num">{tr("Amount ({currency})", { currency: currencySymbol(currency) })}</th>
                   </tr>
                 </thead>
