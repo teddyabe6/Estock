@@ -3,10 +3,26 @@
 /** Small presentational pieces shared across screens. */
 
 import Link from "next/link";
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from "react";
 
 import { shortDate, statusLabel, statusTone } from "@/lib/format";
 import { tr, useLanguage } from "@/lib/i18n";
+
+/**
+ * How many characters a figure is written with: "1,135,600.00 ETB" is 16.
+ *
+ * A card half a phone wide holds a sum up to about a hundred thousand birr.
+ * A longer one used to leave its "ETB" or "ብር" alone on a second line.  The
+ * card is told how long its figure is, and draws a long one a little smaller
+ * so that it stays whole (`.grid > .stat` in globals.css).  Only a number is
+ * counted, with the short word after it if it has one.  A date or a sentence
+ * is left to wrap as words do.
+ */
+function figureLength(value: ReactNode): number | undefined {
+  if (typeof value === "number") return String(value).length;
+  if (typeof value !== "string") return undefined;
+  return /^[-−+]?\d[\d,.\s]*(\s\S{1,4})?$/.test(value) ? value.length : undefined;
+}
 
 /**
  * One figure, and where it came from.
@@ -31,10 +47,13 @@ export function Stat({
 }) {
   const cls =
     tone === "danger" ? "stat is-danger" : tone === "warn" ? "stat is-warn" : "stat";
+  const chars = figureLength(value);
   const inside = (
     <>
       <div className="label">{label}</div>
-      <div className="value">{value}</div>
+      <div className="value" style={chars ? ({ "--chars": chars } as CSSProperties) : undefined}>
+        {value}
+      </div>
       {note ? <div className="note">{note}</div> : null}
     </>
   );

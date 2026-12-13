@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { AppShell } from "@/components/AppShell";
-import { Alert, Empty, Field, PageHead, Pick, PickList } from "@/components/ui";
+import { Alert, Empty, Field, PageHead, Pick, PickList, Stat } from "@/components/ui";
 import { api, type Customer, type Pack, type Product, type Variant } from "@/lib/api";
 import { customerName, money, quantity, unitLabel } from "@/lib/format";
 import { describeError, useSession } from "@/lib/session";
@@ -584,25 +584,23 @@ function NewSale() {
               )}
 
               <div className="grid" style={{ marginTop: 6 }}>
-                <div className="stat">
-                  <div className="label">{tr("Total")}</div>
-                  <div className="value">{money(total, currency)}</div>
-                  {tax > 0 && (
-                    <div className="note">
-                      {tr("Tax")}: {money(tax, currency)}
-                    </div>
-                  )}
-                </div>
-                <div className={balance > 0 ? "stat is-warn" : "stat"}>
-                  <div className="label">{balance > 0 ? tr("On credit") : tr("Change due")}</div>
-                  <div className="value">{money(balance > 0 ? balance : paid - total, currency)}</div>
-                  {balance > 0 && !duePreset && (
-                    <div className="note">{tr("No due date: stays outstanding, never marked overdue.")}</div>
-                  )}
-                  {balance > 0 && duePreset && (
-                    <div className="note">{tr("A reminder is scheduled for staff. Nothing is sent to the customer.")}</div>
-                  )}
-                </div>
+                <Stat
+                  label={tr("Total")}
+                  value={money(total, currency)}
+                  note={tax > 0 ? `${tr("Tax")}: ${money(tax, currency)}` : undefined}
+                />
+                <Stat
+                  label={balance > 0 ? tr("On credit") : tr("Change due")}
+                  value={money(balance > 0 ? balance : paid - total, currency)}
+                  tone={balance > 0 ? "warn" : "muted"}
+                  note={
+                    balance <= 0
+                      ? undefined
+                      : duePreset
+                        ? tr("A reminder is scheduled for staff. Nothing is sent to the customer.")
+                        : tr("No due date: stays outstanding, never marked overdue.")
+                  }
+                />
               </div>
 
               <button type="submit" disabled={busy} style={{ marginTop: 10 }}>

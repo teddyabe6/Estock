@@ -13,7 +13,7 @@ import Link from "next/link";
 import { use, useCallback, useEffect, useState } from "react";
 
 import { AppShell } from "@/components/AppShell";
-import { Alert, Badge, Field, PageHead } from "@/components/ui";
+import { Alert, Badge, Field, PageHead, Stat } from "@/components/ui";
 import { api, type Receipt, type ReturnableLine, type Sale } from "@/lib/api";
 import { amount, customerName, dateTime, money, paymentMethodLabel, quantity, unitLabel } from "@/lib/format";
 import { isMeasured, packLabel, saidQuantity } from "@/lib/units";
@@ -253,20 +253,20 @@ function SaleDetail({ id }: { id: string }) {
         <div className="card no-print">
           <div className="card-title">{tr("For the books")}</div>
           <div className="grid">
-            <div className="stat">
-              <div className="label">{tr("Cost of goods")}</div>
-              <div className="value">{money(costKept, currency)}</div>
-              {returnedCost > 0 && (
-                <div className="note">
-                  {tr("{amount} of it came back", { amount: money(returnedCost, currency) })}
-                </div>
-              )}
-            </div>
-            <div className="stat">
-              <div className="label">{tr("Gross profit")}</div>
-              <div className="value">{money(sale.gross_profit, currency)}</div>
-              <div className="note">{tr("Sale-time cost snapshots, excluding tax")}</div>
-            </div>
+            <Stat
+              label={tr("Cost of goods")}
+              value={money(costKept, currency)}
+              note={
+                returnedCost > 0
+                  ? tr("{amount} of it came back", { amount: money(returnedCost, currency) })
+                  : undefined
+              }
+            />
+            <Stat
+              label={tr("Gross profit")}
+              value={money(sale.gross_profit, currency)}
+              note={tr("Sale-time cost snapshots, excluding tax")}
+            />
           </div>
         </div>
       )}

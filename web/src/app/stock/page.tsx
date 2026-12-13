@@ -26,6 +26,7 @@ import {
   Picker,
   PickList,
   SortableHead,
+  Stat,
   Tabs,
   type Ordering,
 } from "@/components/ui";
@@ -1364,18 +1365,13 @@ function Receive({ onDone }: { onDone: () => void }) {
             </label>
           )}
           <div className="grid" style={{ marginTop: 6 }}>
-            <div className="stat">
-              <div className="label">{tr("Goods")}</div>
-              <div className="value">{money(goodsTotal, currency)}</div>
-            </div>
-            <div className="stat">
-              <div className="label">{tr("Total landed")}</div>
-              <div className="value">{money(total, currency)}</div>
-            </div>
-            <div className={balance > 0 ? "stat is-warn" : "stat"}>
-              <div className="label">{tr("Owed to supplier")}</div>
-              <div className="value">{money(balance, currency)}</div>
-            </div>
+            <Stat label={tr("Goods")} value={money(goodsTotal, currency)} />
+            <Stat label={tr("Total landed")} value={money(total, currency)} />
+            <Stat
+              label={tr("Owed to supplier")}
+              value={money(balance, currency)}
+              tone={balance > 0 ? "warn" : "muted"}
+            />
           </div>
           <button type="submit" disabled={busy} style={{ marginTop: 10 }}>
             {busy ? tr("Receiving…") : tr("Receive stock")}

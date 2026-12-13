@@ -430,7 +430,11 @@ main {
 }
 
 .stat .value {
-  font-size: 1.45rem;
+  /* The size a figure is drawn at where it has the room.  A row of figures
+     sets it, below, and a card too narrow for its figure goes under it. */
+  --value-size: 1.45rem;
+
+  font-size: var(--value-size);
   font-weight: 650;
   margin-top: 4px;
   font-variant-numeric: tabular-nums;
@@ -510,7 +514,8 @@ a.stat.is-link:focus-visible .label::after {
   }
 
   .grid:has(> .stat) .value {
-    font-size: 1.1rem;
+    --value-size: 1.1rem;
+
     margin-top: 2px;
   }
 
@@ -532,21 +537,50 @@ a.stat.is-link:focus-visible .label::after {
    the usual laptop; where exactly four fit, the fifth takes the whole of
    its row, as the odd one out does on a phone. */
 @media (min-width: 561px) {
+  /* The row is asked for by name: each card in it is measured too, further
+     down, and a question with no name would be answered by the card. */
   .grid:has(> .stat:nth-child(5):last-child) {
-    container-type: inline-size;
+    container: figures / inline-size;
     grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
   }
 
-  @container (max-width: 1049.98px) {
+  @container figures (max-width: 1049.98px) {
     .grid:has(> .stat:nth-child(5):last-child) > .stat .value {
-      font-size: 1.2rem;
+      --value-size: 1.2rem;
     }
   }
 
-  @container (min-width: 716px) and (max-width: 897.98px) {
+  @container figures (min-width: 716px) and (max-width: 897.98px) {
     .grid:has(> .stat:nth-child(5):last-child) > .stat:last-child {
       grid-column: 1 / -1;
     }
+  }
+}
+
+/* A sum stays beside its currency.  Half a phone's width holds
+   "35,600.00 ETB" and not "135,600.00 ETB": the number filled the line and
+   "ETB" stood alone under it, and the row of cards grew by a line.  A shop
+   that sells in hundreds of thousands saw that on every sum it looked at.
+
+   The card says how many characters its figure has (`--chars`, from Stat).
+   A character of a sum is at most 0.565 of the type's size wide, measured
+   in this typeface with its figures all one width, so the size that fits
+   is the card's width over 0.57 for each character.  The figure is drawn
+   at that or at its usual size, whichever is smaller: a million birr is a
+   size down, and what fitted before is as it was.  Under 0.85rem it stops
+   shrinking and breaks as it used to; that is a sum in the hundreds of
+   millions.
+
+   Only for a card whose width its row decides, since a card measured this
+   way no longer has a width of its own.  A browser that cannot measure a
+   card keeps the usual size and the second line. */
+@supports (width: 1cqi) {
+  .grid > .stat {
+    container-type: inline-size;
+  }
+
+  .grid > .stat .value {
+    font-size: clamp(0.85rem, calc(100cqi / (var(--chars, 1) * 0.57)), var(--value-size));
   }
 }
 
