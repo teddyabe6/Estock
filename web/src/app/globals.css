@@ -3377,6 +3377,52 @@ th .sort:hover .arrow,
   .store-actions .lang-switch button {
     padding: 6px 10px;
   }
+
+  /* The shop's name shared its line with the two buttons, and its tagline
+     was squeezed under the name into what they left: three words to a line,
+     then cut off ("Wholesale grains, spices and buildin…"), although it is
+     most of what tells a stranger what the shop sells.  The name and the
+     buttons keep the first line; the tagline has the whole of the second.
+     `contents` lets the name and the tagline be placed in the bar one by
+     one without changing the order they are read in. */
+  .storefront .topbar {
+    flex-wrap: wrap;
+    row-gap: 2px;
+  }
+
+  .storefront .topbar .store-brand {
+    display: contents;
+  }
+
+  .storefront .topbar .store-brand > :first-child {
+    order: 1;
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  .storefront .topbar .store-actions {
+    order: 2;
+  }
+
+  .storefront .topbar .who {
+    order: 3;
+    flex: 0 0 100%;
+  }
+
+  /* The search box and "Ask a question" were a line each.  Side by side
+     they give the first products a line more of the screen; the box keeps
+     enough width to read what is typed in it. */
+  .search-row:has(> button) {
+    flex-wrap: nowrap;
+  }
+
+  .search-row:has(> button) > input {
+    flex: 1 1 0;
+  }
+
+  .search-row:has(> button) > button {
+    flex: none;
+  }
 }
 
 

@@ -268,8 +268,16 @@ export function ProductCard({
           ) : inBasket > 0 ? (
             <Stepper value={inBasket} onChange={onChange} />
           ) : (
-            <button type="button" onClick={onAdd} disabled={!defaultVariant(product)}>
-              {tr("Add to basket")}
+            // One word, as on the marketplace's cards: two cards share a
+            // phone's width, and "Add to basket" broke over two lines in
+            // each.  A screen reader is still told where it is added to.
+            <button
+              type="button"
+              onClick={onAdd}
+              disabled={!defaultVariant(product)}
+              aria-label={tr("Add to basket")}
+            >
+              {tr("Add")}
             </button>
           )}
         </div>
