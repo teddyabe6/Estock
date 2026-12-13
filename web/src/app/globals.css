@@ -778,9 +778,14 @@ tfoot th {
   }
 
   /* A second line under the name — its other name, a note, what is in the
-     box — is not the name, and is not read as loudly. */
-  table[data-stacked][data-fold-rows] > tbody > tr > td[data-fold="title"] > div {
+     box — is not the name, and is not read as loudly.  The same for a line
+     under the amount: "120.00 of it came back". */
+  table[data-stacked][data-fold-rows] > tbody > tr > td:is([data-fold="title"], [data-fold="amount"]) > div {
     font-weight: 400;
+  }
+
+  table[data-stacked][data-fold-rows] > tbody > tr > td[data-fold="amount"] > div {
+    font-size: calc(0.84rem * var(--small-text));
   }
 
   /* Pushed to the right by its margin, so it sits there even in a row that
@@ -2707,6 +2712,18 @@ th .sort:hover .arrow,
 
 .arrow.on {
   color: var(--brand);
+}
+
+/* The bar beside a day's total in a report: most of the row on a desk,
+   a sliver on a phone, where the figures need the room. */
+.bar-col {
+  width: 40%;
+}
+
+@media (max-width: 560px) {
+  .bar-col {
+    width: 18%;
+  }
 }
 
 /* The rows under one heading, ruled off from the ones under the last. */
