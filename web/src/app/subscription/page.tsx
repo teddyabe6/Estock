@@ -82,7 +82,8 @@ function Subscribe() {
 
       {waiting && slip && <UnderReview slip={slip} />}
       {slip?.status === "rejected" && <TurnedDown slip={slip} />}
-      {!waiting && slip?.status === "approved" && paidUntil && !state.read_only && (
+      {/* What it has paid for stands, whatever became of a later slip. */}
+      {paidUntil && state.tenant_status === "active" && !state.read_only && (
         <Alert kind="ok">{tr("Your plan is paid until {date}.", { date: shortDate(paidUntil) })}</Alert>
       )}
 
