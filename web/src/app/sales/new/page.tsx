@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { AppShell } from "@/components/AppShell";
 import { Alert, Empty, Field, PageHead, Pick, PickList, Stat } from "@/components/ui";
@@ -24,7 +24,10 @@ type CartLine = {
   unit: string;
   /** Sold by this pack, so the line counts cartons; null for the product's own unit. */
   pack: Pack | null;
-  /** What was last known to be on hand, in the product's own unit. */
+  /** Its stock is counted, and the reader may see the count. */
+  tracked: boolean;
+  /** What was last known to be on the shelf of the branch selling, in the
+   *  product's own unit; null where that is not known. */
   available: number | null;
   /** The product's own tax, as a share; null to take the shop's. */
   taxRate: number | null;
@@ -35,6 +38,23 @@ type CartLine = {
 /** Weighed or measured, and so asked as an amount rather than counted. */
 function weighed(line: CartLine): boolean {
   return line.pack === null && isMeasured(line.unit);
+}
+
+/** The branch this person last sold from in this browser, if any. */
+function rememberedBranch(key: string): string | null {
+  try {
+    return window.localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+function rememberBranch(key: string, branchId: string): void {
+  try {
+    window.localStorage.setItem(key, branchId);
+  } catch {
+    // Private mode or a full store: the choice lasts until the page closes.
+  }
 }
 
 const PAYMENT_METHODS = [
@@ -66,7 +86,30 @@ export default function NewSalePage() {
 function NewSale() {
   const { session, can, canWrite } = useSession();
   const currency = session?.currency ?? "ETB";
-  const branches = useMemo(() => session?.branches ?? [], [session]);
+
+  // The branches this till may sell from: the open ones among the reader's
+  // own.  A salesperson of one branch has one and is offered no other; the
+  // server refuses any other all the same.
+  const tillBranches = useMemo(
+    () => (session?.branches ?? []).filter((branch) => branch.is_active),
+    [session],
+  );
+  // The choice is kept in this browser for this person in this business
+  // only: whoever signs in next starts from their own.
+  const memoryKey = session ? `estock.till.branch.v1.${session.tenant_id}.${session.user.id}` : null;
+  const [chosenBranch, setChosenBranch] = useState<string | null>(null);
+  useEffect(() => {
+    setChosenBranch(memoryKey ? rememberedBranch(memoryKey) : null);
+  }, [memoryKey]);
+  // Where the goods come off the shelf: the branch chosen while it is still
+  // one of theirs and open; otherwise the main branch, where it is one of
+  // theirs; otherwise their first.  Empty with no open branch, and then the
+  // server picks this person's own.
+  const branchId = (
+    tillBranches.find((branch) => branch.id === chosenBranch) ??
+    tillBranches.find((branch) => branch.is_default) ??
+    tillBranches[0]
+  )?.id ?? "";
 
   const [search, setSearch] = useState("");
   const [results, setResults] = useState<Product[]>([]);
@@ -74,7 +117,6 @@ function NewSale() {
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [customerId, setCustomerId] = useState("");
   const [addingCustomer, setAddingCustomer] = useState(false);
-  const [branchId, setBranchId] = useState("");
   const [method, setMethod] = useState("cash");
   const [amountPaid, setAmountPaid] = useState("");
   const [duePreset, setDuePreset] = useState("");
@@ -94,7 +136,8 @@ function NewSale() {
     let stale = false;
     const timer = setTimeout(() => {
       api
-        .products({ q: search, limit: 20 })
+        // What is on hand is what is on the shelf of the branch selling.
+        .products({ q: search, limit: 20, branch_id: branchId || undefined })
         .then((page) => {
           if (!stale) setResults(page.items);
         })
@@ -104,7 +147,7 @@ function NewSale() {
       stale = true;
       clearTimeout(timer);
     };
-  }, [search]);
+  }, [search, branchId]);
 
   const loadCustomers = useCallback(
     () =>
@@ -118,12 +161,6 @@ function NewSale() {
   useEffect(() => {
     void loadCustomers();
   }, [loadCustomers]);
-
-  useEffect(() => {
-    if (!branchId && branches.length > 0) {
-      setBranchId((branches.find((b) => b.is_default) ?? branches[0]).id);
-    }
-  }, [branches, branchId]);
 
   // The shop's tax, for a product with no rate of its own.
   const shopTax = Number(session?.default_tax_rate ?? 0) || 0;
@@ -211,6 +248,7 @@ function NewSale() {
             quantity: 1,
             unit,
             pack,
+            tracked: trackStock && variant.quantity_on_hand !== null,
             available:
               trackStock && variant.quantity_on_hand !== null
                 ? Number(variant.quantity_on_hand)
@@ -240,7 +278,7 @@ function NewSale() {
   async function scanBarcode(code: string) {
     try {
       // A carton's own code finds the carton, not a single bar.
-      const variant = await api.lookupBarcode(code);
+      const variant = await api.lookupBarcode(code, branchId || undefined);
       addVariant(
         variant,
         variant.product_id ?? variant.id,
@@ -254,6 +292,47 @@ function NewSale() {
     } catch (cause) {
       setError(describeError(cause, tr("Barcode not found")));
     }
+  }
+
+  // Only the answer to the latest choice of branch counts the cart again.
+  const recount = useRef(0);
+
+  /** Sell from another of the reader's branches, from now on in this
+   *  browser.  What is already in the cart is counted again, on that
+   *  branch's shelf. */
+  function chooseBranch(id: string) {
+    setChosenBranch(id);
+    if (memoryKey) rememberBranch(memoryKey, id);
+    const asked = ++recount.current;
+    const productIds = [...new Set(cart.filter((line) => line.tracked).map((line) => line.productId))];
+    if (productIds.length === 0) return;
+    void Promise.all(productIds.map((productId) => api.productStock(productId).catch(() => null))).then(
+      (answers) => {
+        if (asked !== recount.current) return;
+        const counted = new Set<string>();
+        const onShelf = new Map<string, number>();
+        answers.forEach((rows, index) => {
+          if (!rows) return;
+          counted.add(productIds[index]);
+          for (const row of rows) {
+            if (row.branch_id !== id) continue;
+            onShelf.set(row.variant_id, (onShelf.get(row.variant_id) ?? 0) + Number(row.quantity));
+          }
+        });
+        // A line added since was counted on the new shelf already.
+        setCart((lines) =>
+          lines.map((line) =>
+            line.tracked && productIds.includes(line.productId)
+              ? {
+                  ...line,
+                  // Not known rather than wrong, where the count did not come back.
+                  available: counted.has(line.productId) ? (onShelf.get(line.variantId) ?? 0) : null,
+                }
+              : line,
+          ),
+        );
+      },
+    );
   }
 
   /** The customer every new shop starts with: the "nobody chosen" choice. */
@@ -335,6 +414,19 @@ function NewSale() {
           money on the right, so neither scrolls the other out of sight. */}
       <div className="pos">
         <div className="card pos-find">
+          {/* Said before anything is found, for somebody who may sell from
+              more than one branch: the stock shown is that branch's. */}
+          {tillBranches.length > 1 && (
+            <Field label={tr("Selling from")} hint={tr("the goods come off its shelf")}>
+              <select value={branchId} onChange={(e) => chooseBranch(e.target.value)}>
+                {tillBranches.map((branch) => (
+                  <option key={branch.id} value={branch.id}>
+                    {branch.is_default ? tr("{branch} · main branch", { branch: branch.name }) : branch.name}
+                  </option>
+                ))}
+              </select>
+            </Field>
+          )}
           <Field label={tr("Find a product")} hint={tr("name, or scan a barcode")}>
             <input
               value={search}
@@ -502,17 +594,6 @@ function NewSale() {
             <div className="card">
               <div className="card-title">{tr("Payment")}</div>
               <div className="grid">
-                {branches.length > 1 && (
-                  <Field label={tr("Branch")}>
-                    <select value={branchId} onChange={(e) => setBranchId(e.target.value)}>
-                      {branches.map((branch) => (
-                        <option key={branch.id} value={branch.id}>
-                          {branch.name}
-                        </option>
-                      ))}
-                    </select>
-                  </Field>
-                )}
                 <Field label={tr("Method")}>
                   <select value={method} onChange={(e) => setMethod(e.target.value)}>
                     {PAYMENT_METHODS.map((option) => (

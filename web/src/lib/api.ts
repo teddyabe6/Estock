@@ -1185,9 +1185,16 @@ export const api = {
       direction?: "asc" | "desc";
       limit?: number;
       offset?: number;
+      /** Count only this branch's shelf, as a till selling from it does. */
+      branch_id?: string;
     } = {},
   ) => request<Page<Product>>(`/products${toQuery(params)}`),
   product: (id: string) => request<Product>(`/products/${id}`),
+  /** What each of the reader's branches has of a product, variant by variant. */
+  productStock: (id: string) =>
+    request<Array<{ branch_id: string; variant_id: string; quantity: string }>>(
+      `/products/${id}/stock`,
+    ),
   createProduct: (body: Record<string, unknown>) =>
     request<Product>("/products", { method: "POST", body }),
   updateProduct: (id: string, body: Record<string, unknown>) =>
@@ -1215,8 +1222,11 @@ export const api = {
     return upload<Product>(`/products/${id}/image`, form);
   },
   deleteProductImage: (id: string) => request<Product>(`/products/${id}/image`, { method: "DELETE" }),
-  lookupBarcode: (barcode: string) =>
-    request<Variant>(`/products/lookup/barcode/${encodeURIComponent(barcode)}`),
+  /** With a branch, the stock it gives is that branch's shelf. */
+  lookupBarcode: (barcode: string, branchId?: string) =>
+    request<Variant>(
+      `/products/lookup/barcode/${encodeURIComponent(barcode)}${toQuery({ branch_id: branchId })}`,
+    ),
   categories: () => request<Category[]>("/categories"),
   createCategory: (name: string) =>
     request<Category>("/categories", { method: "POST", body: { name } }),
