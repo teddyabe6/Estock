@@ -46,6 +46,7 @@ class UserSession {
     required this.branches,
     this.readOnly = false,
     this.subscriptionMessage,
+    this.paymentUnderReview = false,
     this.defaultTaxRate,
   });
 
@@ -62,6 +63,9 @@ class UserSession {
   final List<Branch> branches;
   final bool readOnly;
   final String? subscriptionMessage;
+
+  /// A slip the owner sent for the plan that Suqe has not checked yet.
+  final bool paymentUnderReview;
 
   /// The tax a sale adds when a product has no rate of its own, as a share
   /// (0.15 is 15%); null when the shop charges none.  The till needs it to
@@ -90,6 +94,7 @@ class UserSession {
           .toList(),
       readOnly: subscription['read_only'] as bool? ?? false,
       subscriptionMessage: subscription['message'] as String?,
+      paymentUnderReview: subscription['payment_under_review'] as bool? ?? false,
       defaultTaxRate: double.tryParse('${json['default_tax_rate']}'),
     );
   }
@@ -105,6 +110,7 @@ class UserSession {
         'subscription': {
           'read_only': readOnly,
           'message': subscriptionMessage,
+          'payment_under_review': paymentUnderReview,
         },
         'default_tax_rate': defaultTaxRate,
       };

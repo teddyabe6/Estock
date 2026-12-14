@@ -226,21 +226,12 @@ class _ShellScreenState extends State<ShellScreen>
         child: Column(
           children: [
             const OfflineBanner(),
-            if (readOnly)
-              Material(
-                color: Theme.of(context).colorScheme.errorContainer,
-                child: Padding(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-                  child: Text(
-                    session?.subscriptionMessage ??
-                        tr('This account is read-only. Your data is safe — subscribe to record new transactions.'),
-                    style: TextStyle(
-                      color: Theme.of(context).colorScheme.onErrorContainer,
-                      fontSize: EstockTheme.sized(12),
-                    ),
-                  ),
-                ),
+            if (readOnly || session?.subscriptionMessage != null)
+              _PlanBanner(
+                readOnly: readOnly,
+                underReview: session?.paymentUnderReview ?? false,
+                message: session?.subscriptionMessage ??
+                    tr('This account is read-only. Your data is safe — subscribe to record new transactions.'),
               ),
             Expanded(
               child: IndexedStack(
@@ -267,4 +258,62 @@ class _ShellScreenState extends State<ShellScreen>
     );
   }
 
+}
+
+/// What has happened to the shop's plan, on every screen, and the way to it:
+/// read-only, a slip being checked, or a trial in its last week.  A tap
+/// opens the plan screen, where the owner chooses a plan and sends the slip.
+class _PlanBanner extends StatelessWidget {
+  const _PlanBanner({
+    required this.readOnly,
+    required this.underReview,
+    required this.message,
+  });
+
+  final bool readOnly;
+  final bool underReview;
+  final String message;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final background =
+        readOnly ? scheme.errorContainer : context.palette.brandTint;
+    final ink = readOnly ? scheme.onErrorContainer : context.palette.brandStrong;
+    final action = underReview
+        ? tr('See your plan')
+        : readOnly
+            ? tr('Choose a plan')
+            : tr('See the plans');
+    return Material(
+      color: background,
+      child: InkWell(
+        key: const Key('planBanner'),
+        onTap: () => Navigator.of(context).pushNamed('/subscription'),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 10, 12, 10),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  message,
+                  style: TextStyle(color: ink, fontSize: EstockTheme.sized(12)),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Text(
+                action,
+                style: TextStyle(
+                  color: ink,
+                  fontSize: EstockTheme.sized(12),
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              Icon(Icons.chevron_right, size: 18, color: ink),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }

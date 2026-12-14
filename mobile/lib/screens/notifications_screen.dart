@@ -45,6 +45,16 @@ Future<bool> openNotice(BuildContext context, String? link) async {
         return true;
       }
       return false;
+    case '/subscription':
+      await navigator.pushNamed('/subscription');
+      return true;
+    case '/settings':
+      // Older trial notices point at the web's settings, at its plan part.
+      if (uri.fragment == 'subscription') {
+        await navigator.pushNamed('/subscription');
+        return true;
+      }
+      return false;
     case '/credit':
       if (open != null) {
         await navigator.push<void>(MaterialPageRoute(
@@ -294,6 +304,8 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       case 'trial_expiry':
       case 'subscription_expiry':
         return Icons.schedule;
+      case 'subscription_payment':
+        return Icons.payments_outlined;
       case 'import_complete':
         return Icons.file_download_done_outlined;
       default:

@@ -172,9 +172,15 @@ class ApiClient {
     return _answer(response);
   }
 
-  /// Send one file as a form's `file` field — a shop's logo, say.  The
-  /// server works out what kind of file it is from the file itself.
-  Future<dynamic> upload(String path, {required List<int> bytes, required String filename}) async {
+  /// Send one file as a form's `file` field — a shop's logo, say — with
+  /// any [fields] beside it, such as the plan a slip pays for.  The server
+  /// works out what kind of file it is from the file itself.
+  Future<dynamic> upload(
+    String path, {
+    required List<int> bytes,
+    required String filename,
+    Map<String, String> fields = const {},
+  }) async {
     final request = http.MultipartRequest('POST', Uri.parse('$baseUrl$path'))
       ..headers.addAll({
         ..._version,
@@ -182,6 +188,7 @@ class ApiClient {
         'Accept-Language': _language,
         if (token != null) 'Authorization': 'Bearer $token',
       })
+      ..fields.addAll(fields)
       ..files.add(http.MultipartFile.fromBytes('file', bytes, filename: filename));
 
     late http.Response response;

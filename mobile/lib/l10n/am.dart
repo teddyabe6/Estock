@@ -2623,4 +2623,77 @@ const amharic = <String, String>{
       'ዕቃው ከዚያ ቅርንጫፍ መደርደሪያ ይወጣል።',
   'Main branch':
       'ዋና ቅርንጫፍ',
+  // ------------------------------------------------------------------ //
+  // Choosing a plan and paying for it: subscription_screen.dart, shell_screen.dart
+  // ------------------------------------------------------------------ //
+  'See your plan':
+      'ጥቅልዎን ይዩ',
+  'See the plans':
+      'ጥቅሎቹን ይዩ',
+  'Choose a plan':
+      'ጥቅል ይምረጡ',
+  'Choose this plan':
+      'ይህን ጥቅል ይምረጡ',
+  'Chosen':
+      'ተመርጧል',
+  'Most chosen':
+      'ብዙዎች የመረጡት',
+  'Your plan':
+      'የእርስዎ ጥቅል',
+  '/ month':
+      '/ በወር',
+  'Up to 1 branch':
+      'እስከ 1 ቅርንጫፍ',
+  'Up to {count} branches':
+      'እስከ {count} ቅርንጫፍ',
+  'Up to 1 staff account':
+      'እስከ 1 ሠራተኛ',
+  'Up to {count} staff accounts':
+      'እስከ {count} ሠራተኛ',
+  'Up to 1 product':
+      'እስከ 1 ዕቃ',
+  'Up to {count} products':
+      'እስከ {count} ዕቃ',
+  'You have more than this plan allows. You keep everything, but cannot add more.':
+      'ይህ ጥቅል ከሚፈቅደው በላይ አለዎት። ሁሉም ይቆያል፤ ግን መጨመር አይችሉም።',
+  "Only the shop's owner can pay for the plan.":
+      'ለጥቅሉ መክፈል የሚችለው የሱቁ ባለቤት ብቻ ነው።',
+  'Suqe will add them soon. Ask Suqe support meanwhile.':
+      'ሱቄ በቅርቡ ያስገባቸዋል። እስከዚያ የሱቄን እገዛ ይጠይቁ።',
+  'Pay {amount} for {plan}':
+      'ለ{plan} {amount} ይክፈሉ',
+  'Send the money to one of these':
+      'ገንዘቡን ከእነዚህ ወደ አንዱ ይላኩ',
+  'Suqe has not said where to pay yet. Ask Suqe support.':
+      'ሱቄ የሚከፈልበትን ገና አላስገባም። የሱቄን እገዛ ይጠይቁ።',
+  'Copy':
+      'ይቅዱ',
+  'Copied':
+      'ተቀድቷል',
+  'Send us the slip':
+      'ደረሰኙን ይላኩልን',
+  'A photo of the bank slip, or a screenshot from telebirr or the bank app.':
+      'የባንክ ደረሰኝ ፎቶ፤ ወይም የቴሌብር ወይም የባንክ መተግበሪያ የስክሪን ፎቶ።',
+  'Take a photo':
+      'ፎቶ ያንሱ',
+  'From your photos':
+      'ከፎቶዎችዎ',
+  'Transaction number':
+      'የግብይት ቁጥር',
+  'optional, from the slip':
+      'ግዴታ አይደለም፤ ከደረሰኙ ላይ',
+  'Send the slip':
+      'ደረሰኙን ይላኩ',
+  'Payment under review':
+      'ክፍያዎ እየታየ ነው',
+  'We are checking your slip for {plan}: {amount}.':
+      'ለ{plan} የላኩትን ደረሰኝ እያየን ነው፦ {amount}።',
+  'It usually takes less than a day. We will tell you when it is done.':
+      'ብዙ ጊዜ ከአንድ ቀን አይበልጥም። ሲያልቅ እንነግርዎታለን።',
+  'Sent {date}':
+      '{date} ተልኳል',
+  'We could not confirm your payment.':
+      'ክፍያዎን ማረጋገጥ አልቻልንም።',
+  'Choose your plan below and send the slip again.':
+      'ከታች ጥቅልዎን ይምረጡ፤ ደረሰኙን እንደገና ይላኩ።',
 };

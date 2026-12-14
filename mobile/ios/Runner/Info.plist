@@ -6,8 +6,10 @@
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
 	<string>Suqe</string>
+	<key>NSCameraUsageDescription</key>
+	<string>Suqe uses the camera to take a photo of the slip when you pay for your plan.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>Suqe opens your photos so you can choose your shop's logo for your proformas.</string>
+	<string>Suqe opens your photos so you can choose your shop's logo, or the slip when you pay for your plan.</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>

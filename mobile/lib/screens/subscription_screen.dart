@@ -1,18 +1,42 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:image_picker/image_picker.dart';
 
 import '../core/api_client.dart';
 import '../core/app_state.dart';
 import '../core/money.dart';
+import '../core/theme.dart';
 import '../l10n/strings.dart';
 import '../widgets/common.dart';
+import 'business_screen.dart' show PickedPicture;
 
-/// What the shop pays Suqe, and what its plan allows (PRD 17).
+/// What the shop pays Suqe, and choosing a plan and paying for it (PRD 17).
 ///
-/// Read-only: Suqe raises the bills and records what was paid, so the
-/// shop sees its status, what it owes, its bills and how close it is to
-/// its plan's limits — before a new branch is refused, not after.
+/// When a trial or a paid month ends the shop goes view-only, and the banner
+/// on every screen opens this one.  The owner chooses one of the plans Suqe
+/// offers, pays into one of Suqe's accounts, and sends a photo of the slip.
+/// The screen then says the payment is being checked; once Suqe finds the
+/// money the shop can sell again, and if it cannot, the reason is shown here
+/// with the plans, to send again.  Below that: what the plan allows, and the
+/// bills.
 class SubscriptionScreen extends StatefulWidget {
   const SubscriptionScreen({super.key});
+
+  /// Where a slip's photo comes from: the camera, or the phone's photos —
+  /// kept large enough that the numbers on it can still be read.  Tests put
+  /// a picture here instead.
+  static Future<PickedPicture?> Function(ImageSource source) pickSlip = _pick;
+
+  static Future<PickedPicture?> _pick(ImageSource source) async {
+    final picked = await ImagePicker().pickImage(
+      source: source,
+      maxWidth: 1600,
+      maxHeight: 1600,
+      imageQuality: 85,
+    );
+    if (picked == null) return null;
+    return PickedPicture(await picked.readAsBytes(), picked.name);
+  }
 
   @override
   State<SubscriptionScreen> createState() => _SubscriptionScreenState();
@@ -45,10 +69,23 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
   bool _offline = false;
   String? _error;
 
+  /// The plan the owner tapped, waiting for the slip.
+  String? _chosen;
+  PickedPicture? _slip;
+  final _reference = TextEditingController();
+  bool _sending = false;
+  String? _sendError;
+
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) => _load());
+  }
+
+  @override
+  void dispose() {
+    _reference.dispose();
+    super.dispose();
   }
 
   Future<void> _load() async {
@@ -72,10 +109,53 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
     }
   }
 
+  Future<void> _pickSlip(ImageSource source) async {
+    final picked = await SubscriptionScreen.pickSlip(source);
+    if (picked == null || !mounted) return;
+    setState(() {
+      _slip = picked;
+      _sendError = null;
+    });
+  }
+
+  Future<void> _send(Map<String, dynamic> plan) async {
+    final slip = _slip;
+    if (slip == null) return;
+    final state = AppScope.of(context);
+    setState(() {
+      _sending = true;
+      _sendError = null;
+    });
+    try {
+      await state.api.upload(
+        '/subscription/slips',
+        bytes: slip.bytes,
+        filename: slip.name,
+        fields: {
+          'plan_id': plan['id'] as String,
+          if (_reference.text.trim().isNotEmpty) 'reference': _reference.text.trim(),
+        },
+      );
+      if (!mounted) return;
+      setState(() {
+        _chosen = null;
+        _slip = null;
+        _reference.clear();
+      });
+      // The banner on every screen says it is being checked from now on.
+      await Future.wait([_load(), state.refresh()]);
+    } on ApiException catch (exception) {
+      if (!mounted) return;
+      setState(() => _sendError = exception.message);
+    } finally {
+      if (mounted) setState(() => _sending = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text(tr('Subscription'))),
+      appBar: AppBar(title: Text(tr('Your Suqe plan'))),
       body: SafeArea(
         child: _loading
             ? const Center(child: CircularProgressIndicator())
@@ -106,6 +186,16 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
     final limits = (data['limits'] as List<dynamic>? ?? const [])
         .map((row) => Map<String, dynamic>.from(row as Map))
         .toList();
+    final plans = (data['plans'] as List<dynamic>? ?? const [])
+        .map((row) => Map<String, dynamic>.from(row as Map))
+        .toList();
+    final payment = data['payment'] == null
+        ? null
+        : Map<String, dynamic>.from(data['payment'] as Map);
+    final waiting = payment?['status'] == 'submitted';
+    final turnedDown = payment?['status'] == 'rejected';
+    final canPay = data['can_pay'] == true;
+    final chosen = plans.where((plan) => plan['id'] == _chosen).firstOrNull;
 
     return ListView(
       padding: const EdgeInsets.only(bottom: 32),
@@ -116,7 +206,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
             child: Text(_error!, style: TextStyle(color: theme.colorScheme.error)),
           ),
         Padding(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+          padding: const EdgeInsets.fromLTRB(0, 12, 0, 0),
           child: Card(
             child: Padding(
               padding: const EdgeInsets.all(16),
@@ -135,7 +225,8 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
                       ),
                     ],
                   ),
-                  if (data['message'] != null) ...[
+                  // Said once: the cards below say it for a slip.
+                  if (data['message'] != null && !waiting && !turnedDown) ...[
                     const SizedBox(height: 10),
                     Text(data['message'] as String),
                   ],
@@ -146,7 +237,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
                       Text(countOf(days, 'day left', 'days left'),
                           style: theme.textTheme.bodySmall),
                   ],
-                  if (billing['paid_until'] != null) ...[
+                  if (billing['paid_until'] != null && data['tenant_status'] != 'trial') ...[
                     const SizedBox(height: 10),
                     Text(tr('Paid until {date}', {'date': Money.date(billing['paid_until'])})),
                   ],
@@ -164,6 +255,34 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
             ),
           ),
         ),
+        if (waiting && payment != null) _UnderReview(payment: payment),
+        if (turnedDown && payment != null) _TurnedDown(payment: payment),
+        if (!waiting) ...[
+          SectionTitle(tr('Choose a plan')),
+          if (plans.isEmpty)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              child: Text(tr('Suqe will add them soon. Ask Suqe support meanwhile.')),
+            ),
+          for (final plan in plans)
+            _PlanCard(
+              plan: plan,
+              limits: limits,
+              chosen: plan['id'] == _chosen,
+              canPay: canPay,
+              onChoose: () => setState(() {
+                _chosen = plan['id'] as String;
+                _sendError = null;
+              }),
+            ),
+          if (!canPay && plans.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 6, 20, 0),
+              child: Text(tr("Only the shop's owner can pay for the plan."),
+                  style: theme.textTheme.bodySmall),
+            ),
+          if (chosen != null && canPay) _payCard(context, chosen, data),
+        ],
         if (limits.isNotEmpty) ...[
           SectionTitle(tr('What your plan allows')),
           TileGroup(children: [
@@ -196,6 +315,407 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
           ]),
         ],
       ],
+    );
+  }
+
+  /// Where to send the money, then the slip.
+  Widget _payCard(BuildContext context, Map<String, dynamic> plan, Map<String, dynamic> data) {
+    final theme = Theme.of(context);
+    final payTo = Map<String, dynamic>.from((data['pay_to'] as Map?) ?? const {});
+    final accounts = (payTo['accounts'] as List<dynamic>? ?? const [])
+        .map((row) => Map<String, dynamic>.from(row as Map))
+        .toList();
+    final amount = Money.format(plan['price'], currency: plan['currency'] as String? ?? 'ETB');
+    return Card(
+      key: const Key('payCard'),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              tr('Pay {amount} for {plan}', {'amount': amount, 'plan': plan['name']}),
+              style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+            ),
+            const SizedBox(height: 12),
+            _Step(
+              number: 1,
+              title: tr('Send the money to one of these'),
+              child: accounts.isEmpty
+                  ? Text(tr('Suqe has not said where to pay yet. Ask Suqe support.'))
+                  : Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        for (final account in accounts) _Account(account: account),
+                        if (payTo['note'] != null)
+                          Text(payTo['note'] as String, style: theme.textTheme.bodySmall),
+                      ],
+                    ),
+            ),
+            const SizedBox(height: 14),
+            _Step(
+              number: 2,
+              title: tr('Send us the slip'),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(tr('A photo of the bank slip, or a screenshot from telebirr or the bank app.'),
+                      style: theme.textTheme.bodySmall),
+                  const SizedBox(height: 8),
+                  if (_slip != null) ...[
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(10),
+                      child: Image.memory(
+                        Uint8List.fromList(_slip!.bytes),
+                        key: const Key('slipPreview'),
+                        height: 160,
+                        fit: BoxFit.cover,
+                        errorBuilder: (_, __, ___) => Text(_slip!.name),
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                  ],
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      OutlinedButton.icon(
+                        key: const Key('slipCamera'),
+                        onPressed: _sending ? null : () => _pickSlip(ImageSource.camera),
+                        icon: const Icon(Icons.photo_camera_outlined),
+                        label: Text(tr('Take a photo')),
+                      ),
+                      OutlinedButton.icon(
+                        key: const Key('slipPhotos'),
+                        onPressed: _sending ? null : () => _pickSlip(ImageSource.gallery),
+                        icon: const Icon(Icons.photo_library_outlined),
+                        label: Text(tr('From your photos')),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    key: const Key('slipReference'),
+                    controller: _reference,
+                    textInputAction: TextInputAction.done,
+                    decoration: InputDecoration(
+                      labelText: tr('Transaction number'),
+                      helperText: tr('optional, from the slip'),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            if (_sendError != null) ...[
+              const SizedBox(height: 10),
+              Text(_sendError!, style: TextStyle(color: theme.colorScheme.error)),
+            ],
+            const SizedBox(height: 14),
+            FilledButton(
+              key: const Key('sendSlip'),
+              onPressed: _slip == null || _sending ? null : () => _send(plan),
+              child: Text(_sending ? tr('Sending…') : tr('Send the slip')),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Sent, and waiting for Suqe to find the money.
+class _UnderReview extends StatelessWidget {
+  const _UnderReview({required this.payment});
+
+  final Map<String, dynamic> payment;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final amount = Money.format(payment['amount'], currency: payment['currency'] as String? ?? 'ETB');
+    return Card(
+      key: const Key('paymentUnderReview'),
+      color: context.palette.brandTint,
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(Icons.hourglass_top_rounded, color: context.palette.brandStrong),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(tr('Payment under review'),
+                      style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+                  const SizedBox(height: 4),
+                  Text(tr('We are checking your slip for {plan}: {amount}.',
+                      {'plan': payment['plan_name'] ?? '', 'amount': amount})),
+                  const SizedBox(height: 4),
+                  Text(tr('It usually takes less than a day. We will tell you when it is done.'),
+                      style: theme.textTheme.bodySmall),
+                  if (payment['submitted_at'] != null) ...[
+                    const SizedBox(height: 4),
+                    Text(
+                      [
+                        tr('Sent {date}', {'date': Money.date(payment['submitted_at'])}),
+                        if (payment['reference'] != null) payment['reference'] as String,
+                      ].join(' · '),
+                      style: theme.textTheme.bodySmall,
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Suqe could not find the money: why, in its words, and what to do.
+class _TurnedDown extends StatelessWidget {
+  const _TurnedDown({required this.payment});
+
+  final Map<String, dynamic> payment;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Card(
+      key: const Key('paymentRejected'),
+      color: theme.colorScheme.errorContainer,
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(tr('We could not confirm your payment.'),
+                style: theme.textTheme.titleSmall?.copyWith(
+                    fontWeight: FontWeight.w700, color: theme.colorScheme.onErrorContainer)),
+            if (payment['review_note'] != null) ...[
+              const SizedBox(height: 4),
+              Text(payment['review_note'] as String,
+                  style: TextStyle(color: theme.colorScheme.onErrorContainer)),
+            ],
+            const SizedBox(height: 4),
+            Text(tr('Choose your plan below and send the slip again.'),
+                style: TextStyle(color: theme.colorScheme.onErrorContainer)),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// One plan as a card: its price, what it includes, and the button.
+class _PlanCard extends StatelessWidget {
+  const _PlanCard({
+    required this.plan,
+    required this.limits,
+    required this.chosen,
+    required this.canPay,
+    required this.onChoose,
+  });
+
+  final Map<String, dynamic> plan;
+  final List<Map<String, dynamic>> limits;
+  final bool chosen;
+  final bool canPay;
+  final VoidCallback onChoose;
+
+  int? _most(String key) => (plan[key] as num?)?.toInt();
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final featured = plan['is_featured'] == true;
+    final branches = _most('max_branches');
+    final users = _most('max_users');
+    final products = _most('max_products');
+    // What this shop already has beyond the plan: it keeps it, but should know.
+    final over = {'branches': branches, 'users': users, 'products': products}.entries.any((entry) {
+      final used = (limits.where((limit) => limit['name'] == entry.key).firstOrNull?['used'] as num?) ?? 0;
+      return entry.value != null && used > entry.value!;
+    });
+    String upTo(int most, String one, String many) =>
+        most == 1 ? tr(one) : tr(many, {'count': '$most'});
+    final points = [
+      ...(plan['features'] as List<dynamic>? ?? const []).map((point) => '$point'),
+      if (branches != null) upTo(branches, 'Up to 1 branch', 'Up to {count} branches'),
+      if (users != null) upTo(users, 'Up to 1 staff account', 'Up to {count} staff accounts'),
+      if (products != null) upTo(products, 'Up to 1 product', 'Up to {count} products'),
+    ];
+    return Card(
+      key: Key('plan-${plan['code']}'),
+      color: chosen ? context.palette.brandTint : null,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(18),
+        side: featured
+            ? BorderSide(color: theme.colorScheme.primary, width: 1.5)
+            : BorderSide.none,
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (featured || plan['is_current'] == true)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 6),
+                child: Wrap(spacing: 6, runSpacing: 6, children: [
+                  if (featured) StatusChip(status: 'ok', label: tr('Most chosen')),
+                  if (plan['is_current'] == true) StatusChip(status: 'neutral', label: tr('Your plan')),
+                ]),
+              ),
+            Text('${plan['name']}',
+                style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700)),
+            const SizedBox(height: 2),
+            Text.rich(
+              TextSpan(children: [
+                TextSpan(
+                  text: Money.format(plan['price'], currency: plan['currency'] as String? ?? 'ETB'),
+                  style: theme.textTheme.titleLarge?.copyWith(
+                      color: context.palette.brandStrong, fontWeight: FontWeight.w800),
+                ),
+                TextSpan(text: ' ${tr('/ month')}', style: theme.textTheme.bodySmall),
+              ]),
+            ),
+            if (plan['description'] != null) ...[
+              const SizedBox(height: 4),
+              Text('${plan['description']}', style: theme.textTheme.bodySmall),
+            ],
+            if (points.isNotEmpty) ...[
+              const SizedBox(height: 8),
+              for (final point in points)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 2),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Icon(Icons.check_circle_outline, size: 18, color: context.palette.good),
+                      const SizedBox(width: 8),
+                      Expanded(child: Text(point)),
+                    ],
+                  ),
+                ),
+            ],
+            if (over) ...[
+              const SizedBox(height: 8),
+              Text(
+                tr('You have more than this plan allows. You keep everything, but cannot add more.'),
+                style: theme.textTheme.bodySmall?.copyWith(color: context.palette.warn),
+              ),
+            ],
+            if (canPay) ...[
+              const SizedBox(height: 12),
+              SizedBox(
+                width: double.infinity,
+                child: chosen
+                    ? FilledButton.icon(
+                        onPressed: null,
+                        icon: const Icon(Icons.check),
+                        label: Text(tr('Chosen')),
+                      )
+                    : OutlinedButton(
+                        key: Key('choose-${plan['code']}'),
+                        onPressed: onChoose,
+                        child: Text(tr('Choose this plan')),
+                      ),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// A numbered step of paying.
+class _Step extends StatelessWidget {
+  const _Step({required this.number, required this.title, required this.child});
+
+  final int number;
+  final String title;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        CircleAvatar(
+          radius: 13,
+          backgroundColor: theme.colorScheme.primary,
+          child: Text('$number',
+              style: TextStyle(color: theme.colorScheme.onPrimary, fontWeight: FontWeight.w700)),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(title, style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
+              const SizedBox(height: 6),
+              child,
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// One account to pay into, its number large enough to read into a bank app.
+class _Account extends StatelessWidget {
+  const _Account({required this.account});
+
+  final Map<String, dynamic> account;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final number = '${account['account_number'] ?? ''}';
+    return Container(
+      margin: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.fromLTRB(12, 10, 4, 10),
+      decoration: BoxDecoration(
+        color: context.palette.canvas,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: context.palette.line),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('${account['bank'] ?? ''}',
+                    style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
+                if ('${account['account_name'] ?? ''}'.isNotEmpty)
+                  Text('${account['account_name']}', style: theme.textTheme.bodySmall),
+                Text(number,
+                    style: theme.textTheme.titleMedium?.copyWith(
+                        fontFeatures: const [FontFeature.tabularFigures()], letterSpacing: 0.5)),
+              ],
+            ),
+          ),
+          if (number.isNotEmpty)
+            TextButton(
+              onPressed: () async {
+                await Clipboard.setData(ClipboardData(text: number));
+                if (!context.mounted) return;
+                ScaffoldMessenger.of(context)
+                  ..hideCurrentSnackBar()
+                  ..showSnackBar(SnackBar(content: Text(tr('Copied'))));
+              },
+              child: Text(tr('Copy')),
+            ),
+        ],
+      ),
     );
   }
 }
