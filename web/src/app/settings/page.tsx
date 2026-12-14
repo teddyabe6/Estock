@@ -809,6 +809,9 @@ function SubscriptionSection() {
           : tr("When a trial ends, nothing is deleted. The account becomes read-only.")}
       </p>
       {!subscription.trial_ends_on && <Empty title={tr("No subscription record")} />}
+      <p style={{ marginBottom: 0 }}>
+        <Link href="/subscription">{tr("See the plans and pay →")}</Link>
+      </p>
     </section>
   );
 }

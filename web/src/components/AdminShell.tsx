@@ -10,13 +10,15 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 
+import { adminApi } from "@/lib/admin";
 import { useAdmin } from "@/lib/adminSession";
 
 const NAV = [
   { href: "/admin", label: "Overview" },
   { href: "/admin/shops", label: "Shops" },
+  { href: "/admin/payments", label: "Payments" },
   { href: "/admin/billing", label: "Billing" },
   { href: "/admin/plans", label: "Plans" },
   { href: "/admin/settings", label: "Settings" },
@@ -27,10 +29,21 @@ export function AdminShell({ children }: { children: ReactNode }) {
   const { admin, loading, signOut } = useAdmin();
   const router = useRouter();
   const pathname = usePathname();
+  // Slips waiting to be checked, counted on every page: a shop that has paid
+  // is waiting to sell again, and should not wait for somebody to look.
+  const [waiting, setWaiting] = useState(0);
 
   useEffect(() => {
     if (!loading && !admin) router.replace("/admin/sign-in");
   }, [loading, admin, router]);
+
+  useEffect(() => {
+    if (!admin) return;
+    adminApi
+      .slips({ status: "submitted", limit: 1 })
+      .then((page) => setWaiting(page.waiting))
+      .catch(() => undefined);
+  }, [admin, pathname]);
 
   if (loading) {
     return (
@@ -75,6 +88,11 @@ export function AdminShell({ children }: { children: ReactNode }) {
             aria-current={isCurrent(item.href) ? "page" : undefined}
           >
             {item.label}
+            {item.href === "/admin/payments" && waiting > 0 && (
+              <span className="badge warn" style={{ marginLeft: 6 }}>
+                {waiting}
+              </span>
+            )}
           </Link>
         ))}
       </nav>

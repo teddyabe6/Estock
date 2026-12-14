@@ -70,12 +70,54 @@ export type Plan = {
   id: string;
   code: string;
   name: string;
+  description: string | null;
   monthly_price: string;
   currency: string;
   max_branches: number | null;
   max_users: number | null;
   max_products: number | null;
   is_active: boolean;
+  /** One point per line, as shown on the plan's card. */
+  features: string | null;
+  sort_order: number;
+  is_featured: boolean;
+};
+
+export type PayAccount = { bank: string; account_name: string; account_number: string };
+
+export type BillingSettings = {
+  accounts: PayAccount[];
+  note: string | null;
+  updated_at: string | null;
+};
+
+export type SlipRow = {
+  id: string;
+  status: "submitted" | "approved" | "rejected";
+  plan_id: string | null;
+  plan_name: string | null;
+  amount: string;
+  currency: string;
+  reference: string | null;
+  paid_on: string | null;
+  note: string | null;
+  submitted_at: string | null;
+  reviewed_at: string | null;
+  review_note: string | null;
+  tenant_id: string;
+  tenant_name: string;
+  tenant_status: string;
+  file_asset_id: string;
+  invoice_id: string | null;
+};
+
+export type SlipPage = {
+  items: SlipRow[];
+  total: number;
+  /** Slips still waiting to be checked, across every shop. */
+  waiting: number;
+  limit: number;
+  offset: number;
 };
 
 export type PlanLimitRow = {
@@ -251,6 +293,37 @@ export const adminApi = {
 
   createPlan: (body: Record<string, unknown>) =>
     call<{ id: string; code: string }>("/platform/plans", { method: "POST", body }),
+
+  /** Only the fields sent change; null clears a limit, the points or the words. */
+  updatePlan: (id: string, body: Record<string, unknown>) =>
+    call<Plan>(`/platform/plans/${id}`, { method: "PATCH", body }),
+
+  // -- how shops pay, and their slips -------------------------------------- //
+
+  billingSettings: () => call<BillingSettings>("/platform/billing-settings"),
+
+  saveBillingSettings: (body: { accounts: PayAccount[]; note: string | null; reason?: string }) =>
+    call<BillingSettings>("/platform/billing-settings", { method: "PUT", body }),
+
+  slips: (params: { status?: string; limit?: number; offset?: number } = {}) => {
+    const query = new URLSearchParams();
+    for (const [key, value] of Object.entries(params)) {
+      if (value !== undefined && value !== "") query.set(key, String(value));
+    }
+    const text = query.toString();
+    return call<SlipPage>(`/platform/subscription-slips${text ? `?${text}` : ""}`);
+  },
+
+  slipFilePath: (id: string) => `/platform/subscription-slips/${id}/file`,
+
+  approveSlip: (id: string, body: { method?: string; note?: string }) =>
+    call<{ slip: SlipRow; invoice_number: string; renewed: boolean; tenant_status: string; warnings: string[] }>(
+      `/platform/subscription-slips/${id}/approve`,
+      { method: "POST", body },
+    ),
+
+  rejectSlip: (id: string, reason: string) =>
+    call<SlipRow>(`/platform/subscription-slips/${id}/reject`, { method: "POST", body: { reason } }),
 
   // -- billing ------------------------------------------------------------ //
 

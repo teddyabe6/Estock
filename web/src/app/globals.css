@@ -3680,3 +3680,166 @@ span.file-pick {
   font-size: calc(0.88rem * var(--small-text));
   overflow-wrap: anywhere;
 }
+
+/* -------------------------------------------------------------------------- */
+/* Choosing a plan and paying for it                                           */
+/* -------------------------------------------------------------------------- */
+
+.section-title {
+  font-size: 1.05rem;
+  margin: 22px 0 10px;
+}
+
+/* Side by side where they fit, one under another on a phone. */
+.plan-cards {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  align-items: stretch;
+}
+
+.plan-cards > .card + .card {
+  margin-top: 0;
+}
+
+.plan-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.plan-card.is-featured {
+  border-color: var(--brand);
+  box-shadow: 0 0 0 1px var(--brand), var(--shadow);
+}
+
+.plan-card.is-chosen {
+  background: var(--brand-tint);
+}
+
+.plan-card-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-height: 22px;
+}
+
+.plan-card-name {
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+
+.plan-card-price {
+  color: var(--brand-strong);
+  font-size: 1.45rem;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.plan-card-price .muted {
+  font-size: 0.9rem;
+  font-weight: 400;
+}
+
+.plan-card-points {
+  flex: 1;
+  margin: 4px 0 12px;
+  padding-left: 18px;
+}
+
+.plan-card-points li {
+  margin: 3px 0;
+}
+
+.plan-card-over {
+  color: var(--warn);
+  font-size: calc(0.88rem * var(--small-text));
+  margin: 0 0 8px;
+}
+
+.plan-card button {
+  margin-top: auto;
+}
+
+/* Sent and waiting: the one thing the page says until Suqe has looked. */
+.review-card {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  border-color: var(--warn);
+  background: var(--warn-tint);
+}
+
+.review-mark {
+  font-size: 1.6rem;
+  line-height: 1;
+}
+
+.pay-card {
+  margin-top: 16px;
+}
+
+.pay-step {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  margin: 12px 0;
+}
+
+.pay-step-number {
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--brand);
+  color: var(--on-brand);
+  font-weight: 700;
+}
+
+.pay-accounts {
+  display: grid;
+  gap: 8px;
+  list-style: none;
+  margin: 8px 0;
+  padding: 0;
+}
+
+.pay-accounts li {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface-muted);
+  padding: 10px 12px;
+}
+
+.pay-account-bank {
+  font-weight: 600;
+}
+
+/* Large and steady, to be read off the screen into a bank app. */
+.pay-account-number {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: baseline;
+  font-size: 1.15rem;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+  overflow-wrap: anywhere;
+}
+
+/* The plan banner: what has happened, and the way to the plan page. */
+.plan-banner {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.plan-banner-link {
+  font-weight: 600;
+  white-space: nowrap;
+}

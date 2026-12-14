@@ -167,6 +167,26 @@ export async function upload<T>(path: string, form: FormData): Promise<T> {
   return (await response.json()) as T;
 }
 
+/**
+ * Fetch a file the API serves behind a token, to show it on the page — a slip
+ * to check, say. `token` as in every call: undefined for the shop's session,
+ * or the operator's for the platform console.
+ */
+export async function fetchFile(
+  path: string,
+  token?: string | null,
+): Promise<{ url: string; type: string }> {
+  let response: Response;
+  try {
+    response = await fetch(`${resolveBaseUrl()}${path}`, { headers: authHeaders(false, token) });
+  } catch (cause) {
+    throw new ApiError(0, "network_error", networkMessage(), cause);
+  }
+  if (!response.ok) throw await toError(response);
+  const blob = await response.blob();
+  return { url: URL.createObjectURL(blob), type: blob.type };
+}
+
 /** Fetch a file the API serves with the session token, and save it. */
 export async function download(path: string, fallbackName: string): Promise<void> {
   let response: Response;
@@ -239,6 +259,7 @@ export type Session = {
     trial_ends_on: string | null;
     read_only: boolean;
     days_remaining: number | null;
+    payment_under_review?: boolean;
     message: string | null;
   };
 };
@@ -999,7 +1020,57 @@ export type Subscription = {
   trial_ends_on: string | null;
   days_remaining: number | null;
   read_only: boolean;
+  /** A slip the shop sent that Suqe has not checked yet. */
+  payment_under_review?: boolean;
   message: string | null;
+  billing?: {
+    paid_until: string | null;
+    balance_due: string;
+    unpaid_count: number;
+    currency: string;
+  };
+  /** The plans a shop may choose, in the order Suqe set. */
+  plans?: OfferedPlan[];
+  /** Where to send the money once a plan is chosen. */
+  pay_to?: { accounts: PayAccount[]; note: string | null };
+  /** The last slip the shop sent, and what became of it. */
+  payment?: SubscriptionSlip | null;
+  /** Only the owner sends a slip. */
+  can_pay?: boolean;
+};
+
+export type OfferedPlan = {
+  id: string;
+  code: string;
+  name: string;
+  description: string | null;
+  features: string[];
+  /** What one month costs. */
+  price: string;
+  currency: string;
+  max_branches: number | null;
+  max_users: number | null;
+  max_products: number | null;
+  is_featured: boolean;
+  is_current: boolean;
+};
+
+export type PayAccount = { bank: string; account_name: string; account_number: string };
+
+export type SubscriptionSlip = {
+  id: string;
+  status: "submitted" | "approved" | "rejected";
+  plan_id: string | null;
+  plan_name: string | null;
+  amount: string;
+  currency: string;
+  reference: string | null;
+  paid_on: string | null;
+  note: string | null;
+  submitted_at: string | null;
+  reviewed_at: string | null;
+  /** Why it was rejected, in Suqe's words. */
+  review_note: string | null;
 };
 
 export type Notification = {
@@ -1495,6 +1566,8 @@ export const api = {
     request<Membership>(`/team/${id}`, { method: "PATCH", body }),
   roles: () => request<Role[]>("/roles"),
   subscription: () => request<Subscription>("/subscription"),
+  /** The slip for a plan, for Suqe to check: a photo or a PDF. */
+  sendSubscriptionSlip: (form: FormData) => upload<SubscriptionSlip>("/subscription/slips", form),
 
   // Notifications
   notifications: (params: { unread_only?: boolean; limit?: number } = {}) =>

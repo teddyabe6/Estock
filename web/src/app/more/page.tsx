@@ -56,6 +56,12 @@ function More() {
       show: true,
     },
     {
+      href: "/subscription",
+      label: tr("Your Suqe plan"),
+      sub: tr("Choose a plan, pay, and see what you paid"),
+      show: can("business:view"),
+    },
+    {
       href: "/settings",
       label: tr("Settings"),
       sub: tr("Business details, branches, team, pricing and subscription"),

@@ -1,6 +1,9 @@
 "use client";
 
-/** The plans shops can be put on: what each costs and what it allows. */
+/**
+ * The plans shops can choose: what each costs, what it allows, and how it is
+ * shown on the card a shop picks from when its trial or paid time ends.
+ */
 
 import { useCallback, useEffect, useState } from "react";
 
@@ -19,6 +22,7 @@ export default function AdminPlansPage() {
   const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [adding, setAdding] = useState(false);
+  const [editing, setEditing] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     try {
@@ -33,13 +37,39 @@ export default function AdminPlansPage() {
     if (admin) void load();
   }, [admin, load]);
 
+  async function save(run: () => Promise<unknown>, done: string, failed: string) {
+    setBusy(true);
+    setError(null);
+    setNotice(null);
+    try {
+      await run();
+      setNotice(done);
+      setAdding(false);
+      setEditing(null);
+      await load();
+    } catch (cause) {
+      setError(describe(cause, failed));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const offered = plans.filter((plan) => plan.is_active);
+
   return (
     <AdminShell>
       <PageHead
         title="Plans"
-        subtitle="What a shop pays, and what it is allowed"
+        subtitle="What a shop pays, what it is allowed, and how its card reads"
         actions={
-          <button type="button" className="secondary" onClick={() => setAdding(!adding)}>
+          <button
+            type="button"
+            className="secondary"
+            onClick={() => {
+              setAdding(!adding);
+              setEditing(null);
+            }}
+          >
             {adding ? "Cancel" : "New plan"}
           </button>
         }
@@ -49,123 +79,201 @@ export default function AdminPlansPage() {
       {notice && <Alert kind="ok">{notice}</Alert>}
 
       {adding && (
-        <NewPlan
+        <PlanForm
           busy={busy}
-          onCreate={async (body) => {
-            setBusy(true);
-            setError(null);
-            try {
-              const created = await adminApi.createPlan(body);
-              setNotice(`Created ${created.code}.`);
-              setAdding(false);
-              await load();
-            } catch (cause) {
-              setError(describe(cause, "Could not create the plan"));
-            } finally {
-              setBusy(false);
-            }
-          }}
+          onCancel={() => setAdding(false)}
+          onSave={(body) =>
+            void save(() => adminApi.createPlan(body), `Created ${String(body.code)}.`, "Could not create the plan")
+          }
         />
       )}
 
       <p className="muted">
-        A blank ceiling means unlimited. A shop already over a ceiling keeps everything
-        it has — only its next addition is refused, so moving someone to a smaller plan
-        never takes their data away.
+        Shops whose trial or paid time has ended choose from the plans marked offered, in
+        the order shown — {offered.length === 3 ? "three cards side by side" : `${offered.length} card(s)`}.
+        A blank limit means unlimited. A shop already over a limit keeps everything it has;
+        only its next addition is refused. A new price applies to the next slip and the
+        next invoice, never to one already raised.
       </p>
 
       {plans.length === 0 ? (
         <Empty title="No plans yet">
-          Create one, then put shops on it so they have a price to be billed.
+          Create one: shops need a plan to choose before they can pay.
         </Empty>
       ) : (
-        <table>
-          <thead>
-            <tr>
-              <th>Plan</th>
-              <th>Code</th>
-              <th className="num">Per month</th>
-              <th className="num">Branches</th>
-              <th className="num">Users</th>
-              <th className="num">Products</th>
-              <th>Offered</th>
-            </tr>
-          </thead>
-          <tbody>
-            {plans.map((plan) => (
-              <tr key={plan.id}>
-                <td>{plan.name}</td>
-                <td className="muted">{plan.code}</td>
-                <td className="num">{money(plan.monthly_price, plan.currency)}</td>
-                <td className="num">{plan.max_branches ?? "any"}</td>
-                <td className="num">{plan.max_users ?? "any"}</td>
-                <td className="num">{plan.max_products ?? "any"}</td>
-                <td>
-                  <span className={plan.is_active ? "badge ok" : "badge muted"}>
-                    {plan.is_active ? "yes" : "no"}
-                  </span>
-                </td>
+        <div className="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th className="num">Order</th>
+                <th>Plan</th>
+                <th className="num">Per month</th>
+                <th className="num">Branches</th>
+                <th className="num">Users</th>
+                <th className="num">Products</th>
+                <th>Offered</th>
+                <th />
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {plans.map((plan) => (
+                <PlanRow
+                  key={plan.id}
+                  plan={plan}
+                  open={editing === plan.id}
+                  busy={busy}
+                  onEdit={() => {
+                    setEditing(editing === plan.id ? null : plan.id);
+                    setAdding(false);
+                  }}
+                  onSave={(body) =>
+                    void save(
+                      () => adminApi.updatePlan(plan.id, body),
+                      `Saved ${plan.name}.`,
+                      "Could not save the plan",
+                    )
+                  }
+                />
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
     </AdminShell>
   );
 }
 
-function NewPlan({
+function PlanRow({
+  plan,
+  open,
   busy,
-  onCreate,
+  onEdit,
+  onSave,
 }: {
+  plan: Plan;
+  open: boolean;
   busy: boolean;
-  onCreate: (body: Record<string, unknown>) => void;
+  onEdit: () => void;
+  onSave: (body: Record<string, unknown>) => void;
+}) {
+  return (
+    <>
+      <tr>
+        <td className="num">{plan.sort_order}</td>
+        <td>
+          {plan.name}{" "}
+          {plan.is_featured && <span className="badge ok">most chosen</span>}
+          <div className="muted">{plan.code}</div>
+        </td>
+        <td className="num">{money(plan.monthly_price, plan.currency)}</td>
+        <td className="num">{plan.max_branches ?? "any"}</td>
+        <td className="num">{plan.max_users ?? "any"}</td>
+        <td className="num">{plan.max_products ?? "any"}</td>
+        <td>
+          <span className={plan.is_active ? "badge ok" : "badge muted"}>
+            {plan.is_active ? "yes" : "no"}
+          </span>
+        </td>
+        <td className="num">
+          <button type="button" className="link" onClick={onEdit}>
+            {open ? "Close" : "Edit"}
+          </button>
+        </td>
+      </tr>
+      {open && (
+        <tr>
+          <td colSpan={8}>
+            <PlanForm plan={plan} busy={busy} onCancel={onEdit} onSave={onSave} />
+          </td>
+        </tr>
+      )}
+    </>
+  );
+}
+
+/** One form for a new plan and for changing one; the code never changes. */
+function PlanForm({
+  plan,
+  busy,
+  onSave,
+  onCancel,
+}: {
+  plan?: Plan;
+  busy: boolean;
+  onSave: (body: Record<string, unknown>) => void;
+  onCancel: () => void;
 }) {
   const [form, setForm] = useState({
-    code: "",
-    name: "",
-    description: "",
-    monthly_price: "0",
-    max_branches: "",
-    max_users: "",
-    max_products: "",
+    code: plan?.code ?? "",
+    name: plan?.name ?? "",
+    description: plan?.description ?? "",
+    features: plan?.features ?? "",
+    monthly_price: plan ? String(Number(plan.monthly_price)) : "0",
+    currency: plan?.currency ?? "ETB",
+    max_branches: plan?.max_branches?.toString() ?? "",
+    max_users: plan?.max_users?.toString() ?? "",
+    max_products: plan?.max_products?.toString() ?? "",
+    sort_order: String(plan?.sort_order ?? 0),
+    is_featured: plan?.is_featured ?? false,
+    is_active: plan?.is_active ?? true,
   });
 
-  const set = (key: keyof typeof form) => (event: React.ChangeEvent<HTMLInputElement>) =>
-    setForm({ ...form, [key]: event.target.value });
+  const set =
+    (key: keyof typeof form) =>
+    (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
+      setForm({ ...form, [key]: event.target.value });
+  const tick = (key: "is_featured" | "is_active") => (event: React.ChangeEvent<HTMLInputElement>) =>
+    setForm({ ...form, [key]: event.target.checked });
 
-  const ceiling = (value: string) => (value.trim() === "" ? null : Number(value));
+  const limit = (value: string) => (value.trim() === "" ? null : Number(value));
 
   return (
     <form
       className="card"
       onSubmit={(event) => {
         event.preventDefault();
-        onCreate({
-          code: form.code.trim(),
+        const body: Record<string, unknown> = {
           name: form.name.trim(),
-          description: form.description || undefined,
+          description: form.description.trim() || null,
+          features: form.features.trim() || null,
           monthly_price: Number(form.monthly_price),
-          max_branches: ceiling(form.max_branches),
-          max_users: ceiling(form.max_users),
-          max_products: ceiling(form.max_products),
-        });
+          currency: form.currency.trim().toUpperCase() || "ETB",
+          max_branches: limit(form.max_branches),
+          max_users: limit(form.max_users),
+          max_products: limit(form.max_products),
+          sort_order: Number(form.sort_order) || 0,
+          is_featured: form.is_featured,
+        };
+        if (plan) body.is_active = form.is_active;
+        else body.code = form.code.trim();
+        onSave(body);
       }}
     >
-      <div className="card-title">New plan</div>
+      <div className="card-title">{plan ? `Change ${plan.name}` : "New plan"}</div>
       <div className="grid">
-        <Field label="Name">
+        <Field label="Name" hint="what shops read on the card">
           <input value={form.name} onChange={set("name")} required minLength={2} />
         </Field>
-        <Field label="Code" hint="short, lowercase, never changes">
-          <input value={form.code} onChange={set("code")} required minLength={2} />
+        <Field label="Code" hint={plan ? "never changes" : "short, lowercase, never changes"}>
+          <input value={form.code} onChange={set("code")} required minLength={2} disabled={!!plan} />
         </Field>
         <Field label="Price per month">
           <input value={form.monthly_price} onChange={set("monthly_price")} inputMode="decimal" required />
         </Field>
+        <Field label="Currency">
+          <input value={form.currency} onChange={set("currency")} maxLength={3} />
+        </Field>
       </div>
-      <Field label="Description">
-        <input value={form.description} onChange={set("description")} />
+      <Field label="One line under the name" hint="optional">
+        <input value={form.description} onChange={set("description")} placeholder="For a shop with one counter" />
+      </Field>
+      <Field label="What it includes" hint="one point per line, shown as a list on the card">
+        <textarea
+          value={form.features}
+          onChange={set("features")}
+          rows={4}
+          placeholder={"Sales, stock and credit\nOnline shop\nPhone support"}
+        />
       </Field>
       <div className="grid">
         <Field label="Max branches" hint="blank for unlimited">
@@ -177,10 +285,30 @@ function NewPlan({
         <Field label="Max products" hint="blank for unlimited">
           <input value={form.max_products} onChange={set("max_products")} inputMode="numeric" />
         </Field>
+        <Field label="Order" hint="lowest shows first">
+          <input value={form.sort_order} onChange={set("sort_order")} inputMode="numeric" />
+        </Field>
       </div>
-      <button type="submit" disabled={busy}>
-        {busy ? "Creating…" : "Create plan"}
-      </button>
+      <label className="toggle">
+        <input type="checkbox" checked={form.is_featured} onChange={tick("is_featured")} />
+        <span>Mark as the one most shops choose</span>
+      </label>
+      {plan && (
+        <label className="toggle">
+          <input type="checkbox" checked={form.is_active} onChange={tick("is_active")} />
+          <span>
+            Offered to shops <span className="hint">— untick to retire it; shops already on it keep it</span>
+          </span>
+        </label>
+      )}
+      <div className="row" style={{ marginTop: 10 }}>
+        <button type="submit" disabled={busy}>
+          {busy ? "Saving…" : plan ? "Save changes" : "Create plan"}
+        </button>
+        <button type="button" className="secondary" onClick={onCancel}>
+          Cancel
+        </button>
+      </div>
     </form>
   );
 }

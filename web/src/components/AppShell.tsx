@@ -37,7 +37,7 @@ const NAV = [
 ] as const;
 
 /** Routes reached from More, so the More tab stays highlighted while on them. */
-const MORE_ROUTES = ["/more", "/credit", "/contacts", "/notifications", "/settings"];
+const MORE_ROUTES = ["/more", "/credit", "/contacts", "/notifications", "/settings", "/subscription"];
 
 /**
  * A desktop has the room the tabs do not: its sidebar lists every section,
@@ -222,14 +222,29 @@ export function AppShell({ children }: { children: ReactNode }) {
           </div>
         )}
 
-        {session.subscription.read_only && (
-          <div style={{ padding: "0 var(--gutter)", marginTop: 12 }}>
-            <div className="alert warn" role="status">
-              {session.subscription.message ??
-                tr("This account is read-only. Your data is safe — subscribe to record new transactions.")}
+        {(session.subscription.read_only || session.subscription.message) &&
+          !pathname.startsWith("/subscription") && (
+            <div style={{ padding: "0 var(--gutter)", marginTop: 12 }}>
+              {/* Read-only, a slip being checked, or a trial in its last week:
+                  each says so on every page, with the way to the plan page. */}
+              <div
+                className={`alert ${session.subscription.read_only ? "warn" : "ok"} plan-banner`}
+                role="status"
+              >
+                <span>
+                  {session.subscription.message ??
+                    tr("This account is read-only. Your data is safe — subscribe to record new transactions.")}
+                </span>
+                <Link href="/subscription" className="plan-banner-link">
+                  {session.subscription.payment_under_review
+                    ? tr("See your plan")
+                    : session.subscription.read_only
+                      ? tr("Choose a plan")
+                      : tr("See the plans")}
+                </Link>
+              </div>
             </div>
-          </div>
-        )}
+          )}
 
         <main>{children}</main>
       </div>
