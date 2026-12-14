@@ -81,6 +81,10 @@ export type Plan = {
   features: string | null;
   sort_order: number;
   is_featured: boolean;
+  /** What paying for longer at once costs; null where it is not offered. */
+  price_3_months: string | null;
+  price_6_months: string | null;
+  price_12_months: string | null;
 };
 
 export type PayAccount = { bank: string; account_name: string; account_number: string };
@@ -96,6 +100,7 @@ export type SlipRow = {
   status: "submitted" | "approved" | "rejected";
   plan_id: string | null;
   plan_name: string | null;
+  months: number;
   amount: string;
   currency: string;
   reference: string | null;
@@ -254,6 +259,10 @@ function qs(params: Record<string, string | number | undefined>): string {
     .map(([key, value]) => `${key}=${encodeURIComponent(String(value))}`);
   return pairs.length ? `?${pairs.join("&")}` : "";
 }
+
+/** Sent by the Payments page with how many slips still wait, so the badge
+ * in the console's menu follows a decision without the page changing. */
+export const SLIPS_WAITING_EVENT = "suqe:slips-waiting";
 
 // --------------------------------------------------------------------------- //
 // Calls

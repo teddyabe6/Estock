@@ -3843,3 +3843,36 @@ span.file-pick {
   font-weight: 600;
   white-space: nowrap;
 }
+
+/* How long to pay for: one row of buttons above the plan cards. */
+.length-pick {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 0 0 12px;
+  padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+}
+
+.length-pick button {
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text);
+  padding: 7px 14px;
+  min-height: 0;
+  font-weight: 600;
+}
+
+.length-pick button.is-on {
+  background: var(--brand);
+  color: var(--on-brand);
+}
+
+.plan-card-saving {
+  color: var(--ok);
+  font-weight: 600;
+  font-size: calc(0.9rem * var(--small-text));
+}

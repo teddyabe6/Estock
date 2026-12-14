@@ -108,6 +108,7 @@ export default function AdminPlansPage() {
                 <th className="num">Order</th>
                 <th>Plan</th>
                 <th className="num">Per month</th>
+                <th>Longer</th>
                 <th className="num">Branches</th>
                 <th className="num">Users</th>
                 <th className="num">Products</th>
@@ -166,6 +167,15 @@ function PlanRow({
           <div className="muted">{plan.code}</div>
         </td>
         <td className="num">{money(plan.monthly_price, plan.currency)}</td>
+        <td className="muted">
+          {[
+            plan.price_3_months && `3 mo ${money(plan.price_3_months, plan.currency)}`,
+            plan.price_6_months && `6 mo ${money(plan.price_6_months, plan.currency)}`,
+            plan.price_12_months && `year ${money(plan.price_12_months, plan.currency)}`,
+          ]
+            .filter(Boolean)
+            .join(" · ") || "monthly only"}
+        </td>
         <td className="num">{plan.max_branches ?? "any"}</td>
         <td className="num">{plan.max_users ?? "any"}</td>
         <td className="num">{plan.max_products ?? "any"}</td>
@@ -182,7 +192,7 @@ function PlanRow({
       </tr>
       {open && (
         <tr>
-          <td colSpan={8}>
+          <td colSpan={9}>
             <PlanForm plan={plan} busy={busy} onCancel={onEdit} onSave={onSave} />
           </td>
         </tr>
@@ -215,6 +225,9 @@ function PlanForm({
     max_products: plan?.max_products?.toString() ?? "",
     sort_order: String(plan?.sort_order ?? 0),
     is_featured: plan?.is_featured ?? false,
+    price_3_months: plan?.price_3_months ? String(Number(plan.price_3_months)) : "",
+    price_6_months: plan?.price_6_months ? String(Number(plan.price_6_months)) : "",
+    price_12_months: plan?.price_12_months ? String(Number(plan.price_12_months)) : "",
     is_active: plan?.is_active ?? true,
   });
 
@@ -226,6 +239,11 @@ function PlanForm({
     setForm({ ...form, [key]: event.target.checked });
 
   const limit = (value: string) => (value.trim() === "" ? null : Number(value));
+  const price = (value: string) => (value.trim() === "" ? null : Number(value));
+  // What a length would cost at the monthly price, to set a discount against.
+  const monthly = Number(form.monthly_price) || 0;
+  const atMonthly = (months: number) =>
+    monthly > 0 ? `${money(monthly * months, form.currency || "ETB")} at the monthly price` : "blank: not offered";
 
   return (
     <form
@@ -242,6 +260,10 @@ function PlanForm({
           max_users: limit(form.max_users),
           max_products: limit(form.max_products),
           sort_order: Number(form.sort_order) || 0,
+          // Blank: not offered for that long.
+          price_3_months: price(form.price_3_months),
+          price_6_months: price(form.price_6_months),
+          price_12_months: price(form.price_12_months),
           is_featured: form.is_featured,
         };
         if (plan) body.is_active = form.is_active;
@@ -264,6 +286,20 @@ function PlanForm({
           <input value={form.currency} onChange={set("currency")} maxLength={3} />
         </Field>
       </div>
+      <div className="grid">
+        <Field label="Price for 3 months" hint={atMonthly(3)}>
+          <input value={form.price_3_months} onChange={set("price_3_months")} inputMode="decimal" placeholder="not offered" />
+        </Field>
+        <Field label="Price for 6 months" hint={atMonthly(6)}>
+          <input value={form.price_6_months} onChange={set("price_6_months")} inputMode="decimal" placeholder="not offered" />
+        </Field>
+        <Field label="Price for a year" hint={atMonthly(12)}>
+          <input value={form.price_12_months} onChange={set("price_12_months")} inputMode="decimal" placeholder="not offered" />
+        </Field>
+      </div>
+      <p className="muted" style={{ marginTop: 0 }}>
+        Leave a length blank to sell this plan by the month only. A year runs to the same date next year.
+      </p>
       <Field label="One line under the name" hint="optional">
         <input value={form.description} onChange={set("description")} placeholder="For a shop with one counter" />
       </Field>

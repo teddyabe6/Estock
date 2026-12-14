@@ -1025,6 +1025,8 @@ export type Subscription = {
   message: string | null;
   billing?: {
     paid_until: string | null;
+    /** How many months the shop last paid for at once. */
+    period_months?: number;
     balance_due: string;
     unpaid_count: number;
     currency: string;
@@ -1053,6 +1055,16 @@ export type OfferedPlan = {
   max_products: number | null;
   is_featured: boolean;
   is_current: boolean;
+  /** Each length it can be paid for at once: a month always.  Absent from a
+   *  server older than lengths. */
+  lengths?: PlanLength[];
+};
+
+export type PlanLength = {
+  months: number;
+  price: string;
+  /** Against paying month by month; null when it saves nothing. */
+  saving: string | null;
 };
 
 export type PayAccount = { bank: string; account_name: string; account_number: string };
@@ -1062,6 +1074,8 @@ export type SubscriptionSlip = {
   status: "submitted" | "approved" | "rejected";
   plan_id: string | null;
   plan_name: string | null;
+  /** How many months it pays for: 1, 3, 6 or 12. */
+  months: number;
   amount: string;
   currency: string;
   reference: string | null;

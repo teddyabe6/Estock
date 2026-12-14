@@ -12,7 +12,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 
-import { adminApi } from "@/lib/admin";
+import { adminApi, SLIPS_WAITING_EVENT } from "@/lib/admin";
 import { useAdmin } from "@/lib/adminSession";
 
 const NAV = [
@@ -44,6 +44,14 @@ export function AdminShell({ children }: { children: ReactNode }) {
       .then((page) => setWaiting(page.waiting))
       .catch(() => undefined);
   }, [admin, pathname]);
+
+  // A slip approved or rejected on the Payments page leaves the address as
+  // it was, so that page says how many still wait.
+  useEffect(() => {
+    const heard = (event: Event) => setWaiting((event as CustomEvent<number>).detail);
+    window.addEventListener(SLIPS_WAITING_EVENT, heard);
+    return () => window.removeEventListener(SLIPS_WAITING_EVENT, heard);
+  }, []);
 
   if (loading) {
     return (

@@ -15,7 +15,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import { AppShell } from "@/components/AppShell";
 import { Alert, Empty, Field, FilePick, PageHead } from "@/components/ui";
-import { api, type OfferedPlan, type Subscription, type SubscriptionSlip } from "@/lib/api";
+import { api, type OfferedPlan, type PlanLength, type Subscription, type SubscriptionSlip } from "@/lib/api";
 import { money, shortDate } from "@/lib/format";
 import { countOf, tr } from "@/lib/i18n";
 import { describeError, useSession } from "@/lib/session";
@@ -30,10 +30,37 @@ export default function SubscriptionPage() {
 
 type Limit = { name: string; used: number; allowed: number | null };
 
+/** "1 year", "6 months": how long one payment lasts. */
+function lengthName(months: number): string {
+  if (months === 1) return tr("1 month");
+  if (months === 12) return tr("1 year");
+  return tr("{count} months", { count: months });
+}
+
+/** "/ month", "/ year": what a price pays for, after it. */
+function perLength(months: number): string {
+  if (months === 1) return tr("/ month");
+  if (months === 12) return tr("/ year");
+  return tr("/ {count} months", { count: months });
+}
+
+/** Each length a plan can be paid for; by the month at its price from a
+ *  server that does not list them yet. */
+function lengthsOf(plan: OfferedPlan): PlanLength[] {
+  return plan.lengths?.length ? plan.lengths : [{ months: 1, price: plan.price, saving: null }];
+}
+
+/** The plan as a slip names it: with its length when longer than a month. */
+function planAndLength(name: string, months: number): string {
+  return months > 1 ? `${name}, ${lengthName(months)}` : name;
+}
+
 function Subscribe() {
   const { refresh } = useSession();
   const [state, setState] = useState<(Subscription & { limits?: Limit[] }) | null>(null);
   const [chosen, setChosen] = useState<string | null>(null);
+  // How long to pay for: what the shop paid for last time, to begin with.
+  const [months, setMonths] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
   const payBox = useRef<HTMLDivElement>(null);
 
@@ -66,8 +93,15 @@ function Subscribe() {
   const plans = state.plans ?? [];
   const slip = state.payment ?? null;
   const waiting = slip?.status === "submitted";
-  const plan = plans.find((each) => each.id === chosen) ?? null;
   const paidUntil = state.billing?.paid_until ?? null;
+  // Every length some plan is offered for; a month always.
+  const lengths = [...new Set(plans.flatMap((each) => lengthsOf(each).map((length) => length.months)))].sort(
+    (a, b) => a - b,
+  );
+  const lastPaid = state.billing?.period_months ?? 1;
+  const length = months ?? (lengths.includes(lastPaid) ? lastPaid : 1);
+  const plan = plans.find((each) => each.id === chosen) ?? null;
+  const planLength = plan ? (lengthsOf(plan).find((each) => each.months === length) ?? null) : null;
 
   return (
     <>
@@ -90,6 +124,25 @@ function Subscribe() {
       {!waiting && (
         <>
           <h2 className="section-title">{tr("Choose a plan")}</h2>
+          {lengths.length > 1 && (
+            <div className="length-pick" role="radiogroup" aria-label={tr("How long to pay for")}>
+              {lengths.map((each) => (
+                <button
+                  key={each}
+                  type="button"
+                  role="radio"
+                  aria-checked={length === each}
+                  className={length === each ? "is-on" : undefined}
+                  onClick={() => {
+                    setMonths(each);
+                    setChosen(null);
+                  }}
+                >
+                  {lengthName(each)}
+                </button>
+              ))}
+            </div>
+          )}
           {plans.length === 0 ? (
             <Empty title={tr("No plans to choose yet")}>
               <p>{tr("Suqe will add them soon. Ask Suqe support meanwhile.")}</p>
@@ -100,6 +153,7 @@ function Subscribe() {
                 <PlanCard
                   key={each.id}
                   plan={each}
+                  months={length}
                   limits={state.limits ?? []}
                   chosen={each.id === chosen}
                   canPay={!!state.can_pay}
@@ -114,10 +168,11 @@ function Subscribe() {
         </>
       )}
 
-      {!waiting && plan && state.can_pay && (
+      {!waiting && plan && planLength && state.can_pay && (
         <div ref={payBox}>
           <Pay
             plan={plan}
+            length={planLength}
             payTo={state.pay_to ?? { accounts: [], note: null }}
             onSent={async () => {
               setChosen(null);
@@ -142,7 +197,7 @@ function UnderReview({ slip }: { slip: SubscriptionSlip }) {
         <div className="card-title">{tr("Payment under review")}</div>
         <p style={{ margin: "4px 0" }}>
           {tr("We are checking your slip for {plan}: {amount}.", {
-            plan: slip.plan_name ?? "",
+            plan: planAndLength(slip.plan_name ?? "", slip.months ?? 1),
             amount: money(slip.amount, slip.currency),
           })}
         </p>
@@ -173,12 +228,14 @@ function TurnedDown({ slip }: { slip: SubscriptionSlip }) {
 
 function PlanCard({
   plan,
+  months,
   limits,
   chosen,
   canPay,
   onChoose,
 }: {
   plan: OfferedPlan;
+  months: number;
   limits: Limit[];
   chosen: boolean;
   canPay: boolean;
@@ -194,6 +251,8 @@ function PlanCard({
     const used = limits.find((limit) => limit.name === name)?.used ?? 0;
     return most !== null && used > most;
   });
+  // The price for the length chosen above the cards, where it is offered.
+  const length = lengthsOf(plan).find((each) => each.months === months) ?? null;
 
   return (
     <div className={`card plan-card${plan.is_featured ? " is-featured" : ""}${chosen ? " is-chosen" : ""}`}>
@@ -202,10 +261,27 @@ function PlanCard({
         {plan.is_current && <span className="badge">{tr("Your plan")}</span>}
       </div>
       <div className="plan-card-name">{plan.name}</div>
-      <div className="plan-card-price">
-        {money(plan.price, plan.currency)}
-        <span className="muted"> {tr("/ month")}</span>
-      </div>
+      {length ? (
+        <>
+          <div className="plan-card-price">
+            {money(length.price, plan.currency)}
+            <span className="muted"> {perLength(months)}</span>
+          </div>
+          {length.saving && (
+            <div className="plan-card-saving">
+              {tr("You save {amount}", { amount: money(length.saving, plan.currency) })}
+            </div>
+          )}
+        </>
+      ) : (
+        <>
+          <div className="plan-card-price">
+            {money(plan.price, plan.currency)}
+            <span className="muted"> {tr("/ month")}</span>
+          </div>
+          <div className="plan-card-saving muted">{tr("Paid by the month only")}</div>
+        </>
+      )}
       {plan.description && <p className="muted" style={{ margin: "4px 0 8px" }}>{plan.description}</p>}
       <ul className="plan-card-points">
         {plan.features.map((point) => (
@@ -226,7 +302,7 @@ function PlanCard({
           {tr("You have more than this plan allows. You keep everything, but cannot add more.")}
         </p>
       )}
-      {canPay && (
+      {canPay && length && (
         <button type="button" className={chosen ? undefined : "secondary"} onClick={onChoose}>
           {chosen ? tr("Chosen") : tr("Choose this plan")}
         </button>
@@ -238,10 +314,12 @@ function PlanCard({
 /** Where to send the money, then the slip. */
 function Pay({
   plan,
+  length,
   payTo,
   onSent,
 }: {
   plan: OfferedPlan;
+  length: PlanLength;
   payTo: { accounts: { bank: string; account_name: string; account_number: string }[]; note: string | null };
   onSent: () => Promise<void>;
 }) {
@@ -259,6 +337,7 @@ function Pay({
     try {
       const form = new FormData();
       form.append("plan_id", plan.id);
+      form.append("months", String(length.months));
       if (reference.trim()) form.append("reference", reference.trim());
       form.append("file", file);
       await api.sendSubscriptionSlip(form);
@@ -275,7 +354,10 @@ function Pay({
   return (
     <form className="card pay-card" onSubmit={send}>
       <div className="card-title">
-        {tr("Pay {amount} for {plan}", { amount: money(plan.price, plan.currency), plan: plan.name })}
+        {tr("Pay {amount} for {plan}", {
+          amount: money(length.price, plan.currency),
+          plan: planAndLength(plan.name, length.months),
+        })}
       </div>
 
       <div className="pay-step">

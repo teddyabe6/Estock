@@ -13,7 +13,13 @@ import { useCallback, useEffect, useState } from "react";
 
 import { AdminShell, ShopStatus } from "@/components/AdminShell";
 import { Alert, Empty, Field, PageHead } from "@/components/ui";
-import { adminApi, getAdminToken, type PayAccount, type SlipRow } from "@/lib/admin";
+import {
+  adminApi,
+  getAdminToken,
+  SLIPS_WAITING_EVENT,
+  type PayAccount,
+  type SlipRow,
+} from "@/lib/admin";
 import { useAdmin, useAdminCall } from "@/lib/adminSession";
 import { fetchFile } from "@/lib/api";
 import { money } from "@/lib/format";
@@ -57,6 +63,7 @@ export default function AdminPaymentsPage() {
       const page = await adminApi.slips({ status: tab, limit: 100 });
       setSlips(page.items);
       setWaiting(page.waiting);
+      window.dispatchEvent(new CustomEvent(SLIPS_WAITING_EVENT, { detail: page.waiting }));
       setError(null);
     } catch (cause) {
       setError(describe(cause, "Could not load the slips"));
@@ -165,7 +172,10 @@ function SlipLine({
             <ShopStatus status={slip.tenant_status} />
           </div>
         </td>
-        <td>{slip.plan_name ?? "—"}</td>
+        <td>
+          {slip.plan_name ?? "—"}
+          {slip.months > 1 && <div className="muted">{slip.months === 12 ? "a year" : `${slip.months} months`}</div>}
+        </td>
         <td className="num">{money(slip.amount, slip.currency)}</td>
         <td>
           {slip.reference ?? <span className="muted">none given</span>}
@@ -228,11 +238,10 @@ function Review({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [slip.id]);
 
-  async function decide(run: () => Promise<unknown>, done: string, failed: string) {
+  async function decide<T>(run: () => Promise<T>, done: (result: T) => string, failed: string) {
     setBusy(true);
     try {
-      await run();
-      await onDone(done);
+      await onDone(done(await run()));
     } catch (cause) {
       onError(cause, failed);
     } finally {
@@ -271,14 +280,21 @@ function Review({
               event.preventDefault();
               void decide(
                 () => adminApi.approveSlip(slip.id, { method, note: note.trim() || undefined }),
-                `Approved: ${slip.tenant_name} is on ${slip.plan_name ?? "its plan"} and can record again.`,
+                // Followed by anything the platform owner should know, such
+                // as an unpaid invoice the slip replaced.
+                (result) =>
+                  [
+                    `Approved: ${slip.tenant_name} is on ${slip.plan_name ?? "its plan"} and can record again.`,
+                    ...result.warnings,
+                  ].join(" "),
                 "Could not approve the slip",
               );
             }}
           >
             <div className="card-title">The money is in the account</div>
             <p className="muted" style={{ marginTop: 0 }}>
-              Puts {slip.tenant_name} on {slip.plan_name ?? "the plan it chose"}, records{" "}
+              Puts {slip.tenant_name} on {slip.plan_name ?? "the plan it chose"}
+              {slip.months > 1 ? ` for ${slip.months === 12 ? "a year" : `${slip.months} months`}` : ""}, records{" "}
               {money(slip.amount, slip.currency)} against its invoice and lets it record again.
             </p>
             <Field label="Paid by">
@@ -305,7 +321,7 @@ function Review({
               event.preventDefault();
               void decide(
                 () => adminApi.rejectSlip(slip.id, reason.trim()),
-                `Rejected. ${slip.tenant_name} has been told why.`,
+                () => `Rejected. ${slip.tenant_name} has been told why.`,
                 "Could not reject the slip",
               );
             }}
