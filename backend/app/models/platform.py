@@ -137,6 +137,31 @@ class SubscriptionPlan(UUIDPrimaryKey, Timestamped, Base):
     is_featured: Mapped[bool] = mapped_column(
         Boolean, default=False, server_default=false(), nullable=False
     )
+    #: What paying for longer costs, when the plan is offered for that long.
+    #: Empty: not offered for that length.  Set by the platform owner rather
+    #: than worked out from a discount, so a year can cost ten months.
+    price_3_months: Mapped[Decimal | None] = mapped_column(Money)
+    price_6_months: Mapped[Decimal | None] = mapped_column(Money)
+    price_12_months: Mapped[Decimal | None] = mapped_column(Money)
+
+    def price_for(self, months: int) -> Decimal | None:
+        """What paying for [months] costs, or None where it is not offered."""
+        if months == 1:
+            return Decimal(self.monthly_price)
+        price = {
+            3: self.price_3_months,
+            6: self.price_6_months,
+            12: self.price_12_months,
+        }.get(months)
+        return Decimal(price) if price is not None else None
+
+    def lengths(self) -> list[int]:
+        """The lengths, in months, this plan can be paid for: a month always."""
+        return [months for months in PLAN_LENGTHS if self.price_for(months) is not None]
+
+
+#: How long a shop can pay for at once, in months.
+PLAN_LENGTHS = (1, 3, 6, 12)
 
 
 class BillingSettings(UUIDPrimaryKey, Timestamped, Base):
@@ -172,6 +197,11 @@ class Subscription(UUIDPrimaryKey, Timestamped, Base):
     trial_started_on: Mapped[date | None] = mapped_column(Date)
     trial_ends_on: Mapped[date | None] = mapped_column(Date)
     current_period_ends_on: Mapped[date | None] = mapped_column(Date)
+    #: How many months the shop last paid for at once: what the next invoice
+    #: asks for again, so a shop paying by the year is billed by the year.
+    period_months: Mapped[int] = mapped_column(
+        Integer, default=1, server_default="1", nullable=False
+    )
     cancelled_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
     notes: Mapped[str | None] = mapped_column(Text)
 
@@ -442,6 +472,8 @@ class SubscriptionSlip(UUIDPrimaryKey, Timestamped, Base):
     )
     plan_code: Mapped[str | None] = mapped_column(CodeText)
     plan_name: Mapped[str | None] = mapped_column(ShortText)
+    #: How many months it pays for: 1, 3, 6 or 12.
+    months: Mapped[int] = mapped_column(Integer, default=1, server_default="1", nullable=False)
     amount: Mapped[Decimal] = mapped_column(Money, nullable=False)
     currency: Mapped[str] = mapped_column(String(3), default="ETB", nullable=False)
 

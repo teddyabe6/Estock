@@ -485,6 +485,8 @@ def get_subscription(ctx: Ctx, db: DbSession, language: Language) -> dict:
             if subscription and subscription.current_period_ends_on
             else None
         ),
+        # How long it last paid for at once, which the plan page offers first.
+        "period_months": subscription.period_months if subscription else 1,
         "balance_due": str(sum(owing, ZERO_MONEY)),
         "unpaid_count": len(owing),
         "currency": ctx.tenant.currency,
@@ -509,6 +511,7 @@ async def send_subscription_slip(
     ctx: Ctx,
     db: DbSession,
     plan_id: uuid.UUID = Form(...),
+    months: int = Form(1),
     reference: str | None = Form(None),
     paid_on: date | None = Form(None),
     note: str | None = Form(None),
@@ -525,6 +528,7 @@ async def send_subscription_slip(
         ctx,
         slips.SlipInput(
             plan_id=plan_id,
+            months=months,
             filename=file.filename or "slip",
             content_type=file.content_type or "application/octet-stream",
             content=content,

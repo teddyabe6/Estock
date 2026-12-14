@@ -24,6 +24,7 @@ Three rules shape it, and each one is a decision rather than an accident:
 
 from __future__ import annotations
 
+import calendar
 import uuid
 from dataclasses import dataclass, field
 from datetime import date, timedelta
@@ -220,6 +221,31 @@ def next_period(
     paid_until = subscription.current_period_ends_on if subscription else None
     start = max(paid_until + timedelta(days=1), today) if paid_until else today
     return InvoicePeriod(start=start, end=start + timedelta(days=days - 1))
+
+
+def add_months(day: date, months: int) -> date:
+    """The same day [months] later; the month's last day where it is shorter."""
+    index = day.month - 1 + months
+    year, month = day.year + index // 12, index % 12 + 1
+    return date(year, month, min(day.day, calendar.monthrange(year, month)[1]))
+
+
+def period_for(
+    subscription: Subscription | None, *, today: date, months: int = 1
+) -> InvoicePeriod:
+    """The next period for a shop paying [months] at once.
+
+    A month is the thirty days it has always been.  Three, six or twelve
+    months are calendar months, so a year paid on 14 December runs to 13
+    December: thirty-day months would end a year five days early, and a shop
+    paying for a year notices.
+    """
+    period = next_period(subscription, today=today)
+    if months <= 1:
+        return period
+    return InvoicePeriod(
+        start=period.start, end=add_months(period.start, months) - timedelta(days=1)
+    )
 
 
 def raise_invoice(
@@ -991,7 +1017,15 @@ def run_billing_cycle(
         if runs_out is not None and (runs_out - shop_today).days > ahead_days:
             continue
 
-        period = next_period(subscription, today=shop_today)
+        # A shop that paid for a year is asked for a year again, at the
+        # plan's price for a year; a length no longer offered falls back to
+        # a month.
+        months = subscription.period_months or 1
+        plan = _plan_for(db, subscription)
+        price = plan.price_for(months) if plan is not None else None
+        if price is None:
+            months = 1
+        period = period_for(subscription, today=shop_today, months=months)
         if _has_invoice_covering(db, tenant.id, period):
             already += 1
             continue
@@ -1001,6 +1035,7 @@ def run_billing_cycle(
             tenant.id,
             period_start=period.start,
             period_end=period.end,
+            amount=price if months > 1 else None,
             actor_label="system",
             today=shop_today,
         )
@@ -1088,14 +1123,19 @@ def _slip_to_review(db: Session, slip_id: uuid.UUID) -> SubscriptionSlip:
 
 def _invoice_for_slip(
     db: Session, slip: SubscriptionSlip, tenant: Tenant, *, today: date
-) -> SubscriptionInvoice | None:
-    """An unpaid invoice this slip pays, if the shop was already billed for it.
+) -> tuple[SubscriptionInvoice | None, list[SubscriptionInvoice]]:
+    """The unpaid invoice this slip pays, or the unpaid ones it replaces.
 
-    Only one still running or still to come, and only for the same amount: an
-    invoice for a period already over would renew the shop into the past, and
-    one for another amount is a different bill.  None means a new one is
-    raised.  Anything else unpaid that the new period would overlap is for the
-    platform owner to settle on the billing page first, not to guess at.
+    The invoice paid is one already raised for this plan and this amount,
+    still running or still to come: an invoice for a period already over would
+    renew the shop into the past, and one for another plan or amount is a
+    different bill, even when the money happens to match.
+
+    Otherwise a new invoice is raised, and an unpaid one over the same days is
+    replaced, so long as nothing was paid against it: typically the month the
+    billing run asked for when the shop chose a year, or another plan.  One
+    already part paid holds money that is not this slip's to move, so it is
+    left for the platform owner to settle on the billing page first.
     """
     # With their payments loaded: the invoice found here is the one paid next,
     # and the shop-wide listing loads invoices that refuse to show payments.
@@ -1114,27 +1154,30 @@ def _invoice_for_slip(
         (
             invoice
             for invoice in unpaid
-            if invoice.period_end >= today and balance_due(invoice) == amount
+            if invoice.period_end >= today
+            and balance_due(invoice) == amount
+            and (invoice.plan_id is None or invoice.plan_id == slip.plan_id)
         ),
         key=lambda invoice: invoice.period_start,
     )
     if matching:
-        return matching[0]
-    period = next_period(_subscription_for(db, tenant.id), today=today)
+        return matching[0], []
+    period = period_for(_subscription_for(db, tenant.id), today=today, months=slip.months)
     clashing = [
         invoice
         for invoice in unpaid
         if invoice.period_start <= period.end and invoice.period_end >= period.start
     ]
-    if clashing:
-        numbers = ", ".join(invoice.number for invoice in clashing)
+    part_paid = [invoice for invoice in clashing if amount_paid(invoice) > ZERO]
+    if part_paid:
+        numbers = ", ".join(invoice.number for invoice in part_paid)
         raise ConflictError(
-            f"{tenant.name} has an unpaid invoice ({numbers}) for another amount "
-            "over the same days. Void it, or record this payment against it, on "
-            "the billing page.",
-            details={"invoices": [str(invoice.id) for invoice in clashing]},
+            f"{tenant.name} has part paid {numbers} for the same days, and this "
+            "slip is for another bill. Settle it on the billing page first: "
+            "record the rest, or reverse what was paid and void it.",
+            details={"invoices": [str(invoice.id) for invoice in part_paid]},
         )
-    return None
+    return None, clashing
 
 
 def approve_slip(
@@ -1179,17 +1222,46 @@ def approve_slip(
         )
         db.flush()
 
-    invoice = _invoice_for_slip(db, slip, tenant, today=today)
+    invoice, replaced = _invoice_for_slip(db, slip, tenant, today=today)
+    replaced_words: list[str] = []
     if invoice is None:
+        # What the shop chose instead, voided first so the new invoice may
+        # cover the same days.  Nothing was paid against it, so no money moves.
+        length = f"{slip.months} months" if slip.months > 1 else "a month"
+        for old in replaced:
+            void_invoice(
+                db,
+                old.id,
+                reason=f"Replaced by the slip for {slip.plan_name or 'a plan'}, {length}",
+                admin_id=admin_id,
+                actor_label=actor_label,
+            )
+            replaced_words.append(
+                f"Invoice {old.number} for {old.amount} {old.currency} was not "
+                "paid, so it was voided: this slip replaces it."
+            )
+        # For as long as the slip pays for: three months, six, or a year.
+        period = period_for(subscription, today=today, months=slip.months)
+        reference = f" {slip.reference}" if slip.reference else ""
+        invoice_note = (
+            f"{slip.months} months, paid by slip{reference}"
+            if slip.months > 1
+            else f"Paid by slip{reference}"
+        )
         invoice = raise_invoice(
             db,
             tenant.id,
+            period_start=period.start,
+            period_end=period.end,
             amount=Decimal(slip.amount),
-            note=f"Paid by slip{' ' + slip.reference if slip.reference else ''}",
+            note=invoice_note,
             admin_id=admin_id,
             actor_label=actor_label,
             today=today,
         )
+    # What the next invoice asks for again: a shop paying by the year is
+    # billed by the year.
+    subscription.period_months = slip.months
     paid_on = slip.paid_on if slip.paid_on and slip.paid_on <= today else today
     result = record_payment(
         db,
@@ -1204,6 +1276,7 @@ def approve_slip(
         actor_label=actor_label,
         today=today,
     )
+    result.warnings = replaced_words + result.warnings
 
     slip.status = SubscriptionSlipStatus.APPROVED
     slip.reviewed_at = utcnow()

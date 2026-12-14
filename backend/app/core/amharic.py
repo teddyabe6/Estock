@@ -468,6 +468,9 @@ MESSAGES: dict[str, str] = {
     "This business is stopped. Contact Suqe before paying.": (
         "ይህ ሱቅ ቆሟል። ከመክፈልዎ በፊት ሱቄን ያነጋግሩ።"
     ),
+    "That plan is not offered for that long. Choose another length.": (
+        "ይህ ጥቅል ለዚያ ያህል ጊዜ አይሰጥም። ሌላ ጊዜ ይምረጡ።"
+    ),
     "That plan is no longer offered. Choose another.": (
         "ይህ ጥቅል አሁን አይሰጥም። ሌላ ይምረጡ።"
     ),

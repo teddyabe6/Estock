@@ -439,7 +439,8 @@ def test_a_slip_is_decided_once(client, business, plans, admin_headers):  # noqa
 def test_an_invoice_already_raised_for_the_same_amount_is_the_one_paid(
     client, business, plans, admin_headers  # noqa: F811
 ):
-    business.put_on_plan(monthly_price="500", name="Basic")
+    _subscription(business).plan_id = plans["basic"].id
+    business.db.flush()
     raised = billing.raise_invoice(business.db, business.tenant.id)
     slip_id = _send(client, business, plans["basic"]).json()["id"]
 
@@ -455,11 +456,33 @@ def test_an_invoice_already_raised_for_the_same_amount_is_the_one_paid(
     assert len(invoices) == 1
 
 
-def test_an_unpaid_invoice_for_another_amount_is_left_to_the_platform_owner(
+def test_an_unpaid_invoice_for_another_plan_is_replaced_by_the_slip(
     client, business, plans, admin_headers  # noqa: F811
 ):
     business.put_on_plan(monthly_price="800", name="Standard")
     raised = billing.raise_invoice(business.db, business.tenant.id)
+    slip_id = _send(client, business, plans["growth"]).json()["id"]
+
+    approved = _approve(client, slip_id, admin_headers)
+
+    assert raised.voided_at is not None
+    assert raised.void_reason == "Replaced by the slip for Growth, a month"
+    assert approved["invoice_number"] != raised.number
+    assert raised.number in approved["warnings"][0]
+    paid = business.db.get(SubscriptionInvoice, _slips(business)[0].invoice_id)
+    assert paid.amount == Decimal("1500.00")
+    assert paid.period_start == raised.period_start
+    assert _subscription(business).current_period_ends_on == paid.period_end
+
+
+def test_a_part_paid_invoice_for_the_same_days_is_left_to_the_platform_owner(
+    client, business, plans, admin_headers  # noqa: F811
+):
+    business.put_on_plan(monthly_price="800", name="Standard")
+    raised = billing.raise_invoice(business.db, business.tenant.id)
+    billing.record_payment(
+        business.db, raised.id, amount=Decimal("300"), method=PaymentMethod.CASH
+    )
     slip_id = _send(client, business, plans["growth"]).json()["id"]
 
     approved = client.post(
@@ -468,7 +491,28 @@ def test_an_unpaid_invoice_for_another_amount_is_left_to_the_platform_owner(
 
     assert approved.status_code == 409
     assert raised.number in approved.json()["message"]
+    assert raised.voided_at is None
     assert _slips(business)[0].status == SubscriptionSlipStatus.SUBMITTED
+
+
+def test_the_platform_owners_note_is_kept_with_the_payment(
+    client, business, plans, admin_headers  # noqa: F811
+):
+    _trial_over(business)
+    slip_id = _send(client, business, plans["growth"], reference="FT7").json()["id"]
+
+    approved = client.post(
+        f"/api/v1/platform/subscription-slips/{slip_id}/approve",
+        json={"note": "Seen in the CBE statement"},
+        headers=admin_headers,
+    )
+
+    assert approved.status_code == 200, approved.text
+    slip = _slips(business)[0]
+    assert slip.review_note == "Seen in the CBE statement"
+    invoice = business.db.get(SubscriptionInvoice, slip.invoice_id)
+    assert invoice.note == "Paid by slip FT7"
+    assert invoice.payments[0].note == "Seen in the CBE statement"
 
 
 def test_a_shop_that_paid_before_is_told_its_subscription_ended(
@@ -534,3 +578,218 @@ def test_only_the_platform_owner_changes_plans_and_accounts(client, business, pl
 
     assert plan.status_code in (401, 403)
     assert accounts.status_code in (401, 403)
+
+
+# --------------------------------------------------------------------------- #
+# Paying for longer at once: three months, six, or a year
+# --------------------------------------------------------------------------- #
+
+
+def _longer(plans):
+    """Growth for 3 and 6 months and a year; Pro by the month only."""
+    growth = plans["growth"]
+    growth.price_3_months = Decimal("4200.00")
+    growth.price_6_months = Decimal("8000.00")
+    growth.price_12_months = Decimal("15000.00")
+    return growth
+
+
+def _approve(client, slip_id, admin_headers):  # noqa: F811
+    response = client.post(
+        f"/api/v1/platform/subscription-slips/{slip_id}/approve", json={}, headers=admin_headers
+    )
+    assert response.status_code == 200, response.text
+    return response.json()
+
+
+def test_a_plan_says_each_length_it_is_offered_for_and_what_it_saves(client, business, plans):
+    _longer(plans)
+    business.db.flush()
+
+    offered = {plan["code"]: plan for plan in _status(client, business)["plans"]}
+
+    assert offered["growth"]["lengths"] == [
+        {"months": 1, "price": "1500.00", "saving": None},
+        {"months": 3, "price": "4200.00", "saving": "300.00"},
+        {"months": 6, "price": "8000.00", "saving": "1000.00"},
+        {"months": 12, "price": "15000.00", "saving": "3000.00"},
+    ]
+    assert [length["months"] for length in offered["pro"]["lengths"]] == [1]
+
+
+def test_a_year_costs_the_years_price_and_runs_to_the_same_date_next_year(
+    client, business, plans, admin_headers  # noqa: F811
+):
+    _longer(plans)
+    _trial_over(business)
+
+    sent = _send(client, business, plans["growth"], months="12")
+
+    assert sent.status_code == 201, sent.text
+    assert sent.json()["months"] == 12
+    assert sent.json()["amount"] == "15000.00"
+    _approve(client, sent.json()["id"], admin_headers)
+    today = local_today(business.tenant.timezone)
+    year_on = billing.add_months(today, 12) - timedelta(days=1)
+    subscription = _subscription(business)
+    assert subscription.current_period_ends_on == year_on
+    assert subscription.period_months == 12
+    assert _status(client, business)["billing"]["period_months"] == 12
+    invoice = business.db.get(SubscriptionInvoice, _slips(business)[0].invoice_id)
+    assert (invoice.period_start, invoice.period_end) == (today, year_on)
+    assert invoice.amount == Decimal("15000.00")
+    assert invoice.note.startswith("12 months, paid by slip")
+
+
+def test_three_months_run_three_calendar_months(client, business, plans, admin_headers):  # noqa: F811
+    _longer(plans)
+    _trial_over(business)
+    slip_id = _send(client, business, plans["growth"], months="3").json()["id"]
+
+    _approve(client, slip_id, admin_headers)
+
+    today = local_today(business.tenant.timezone)
+    assert _subscription(business).current_period_ends_on == (
+        billing.add_months(today, 3) - timedelta(days=1)
+    )
+
+
+def test_a_length_the_plan_is_not_offered_for_is_refused(client, business, plans):
+    _longer(plans)
+
+    yearly_pro = _send(client, business, plans["pro"], months="12")
+    five = _send(client, business, plans["growth"], months="5")
+
+    assert yearly_pro.status_code == 422
+    assert "not offered for that long" in yearly_pro.json()["message"]
+    assert five.status_code == 422
+    assert _slips(business) == []
+
+
+def test_a_month_is_still_thirty_days(client, business, plans, admin_headers):  # noqa: F811
+    _trial_over(business)
+    slip_id = _send(client, business, plans["growth"]).json()["id"]
+
+    _approve(client, slip_id, admin_headers)
+
+    today = local_today(business.tenant.timezone)
+    assert _subscription(business).current_period_ends_on == today + timedelta(days=29)
+    assert _subscription(business).period_months == 1
+
+
+def test_a_shop_paying_by_the_year_is_billed_by_the_year(
+    client, business, plans, admin_headers  # noqa: F811
+):
+    _longer(plans)
+    _trial_over(business)
+    _approve(client, _send(client, business, plans["growth"], months="12").json()["id"], admin_headers)
+    paid_until = _subscription(business).current_period_ends_on
+
+    run = billing.run_billing_cycle(business.db, today=paid_until - timedelta(days=3))
+
+    assert len(run.raised) == 1
+    nxt = business.db.get(SubscriptionInvoice, run.raised[0])
+    assert nxt.amount == Decimal("15000.00")
+    assert nxt.period_start == paid_until + timedelta(days=1)
+    assert nxt.period_end == billing.add_months(nxt.period_start, 12) - timedelta(days=1)
+
+
+def test_a_length_no_longer_offered_is_billed_by_the_month(
+    client, business, plans, admin_headers  # noqa: F811
+):
+    growth = _longer(plans)
+    _trial_over(business)
+    _approve(client, _send(client, business, growth, months="12").json()["id"], admin_headers)
+    paid_until = _subscription(business).current_period_ends_on
+    cleared = client.patch(
+        f"/api/v1/platform/plans/{growth.id}", json={"price_12_months": None}, headers=admin_headers
+    )
+    assert cleared.status_code == 200, cleared.text
+    assert cleared.json()["price_12_months"] is None
+
+    run = billing.run_billing_cycle(business.db, today=paid_until - timedelta(days=3))
+
+    nxt = business.db.get(SubscriptionInvoice, run.raised[0])
+    assert nxt.amount == Decimal("1500.00")
+    assert (nxt.period_end - nxt.period_start).days == 29
+
+
+def test_a_shop_billed_for_a_month_may_pay_for_a_year_instead(
+    client, business, plans, admin_headers  # noqa: F811
+):
+    growth = _longer(plans)
+    _trial_over(business)
+    _approve(client, _send(client, business, growth).json()["id"], admin_headers)
+    paid_until = _subscription(business).current_period_ends_on
+    run = billing.run_billing_cycle(business.db, today=paid_until - timedelta(days=3))
+    month = business.db.get(SubscriptionInvoice, run.raised[0])
+
+    approved = _approve(
+        client, _send(client, business, growth, months="12").json()["id"], admin_headers
+    )
+
+    assert month.voided_at is not None
+    assert month.void_reason == "Replaced by the slip for Growth, 12 months"
+    assert month.number in approved["warnings"][0]
+    year = business.db.execute(
+        select(SubscriptionInvoice).where(
+            SubscriptionInvoice.tenant_id == business.tenant.id,
+            SubscriptionInvoice.number == approved["invoice_number"],
+        )
+    ).scalar_one()
+    assert year.amount == Decimal("15000.00")
+    assert year.period_start == paid_until + timedelta(days=1)
+    year_on = billing.add_months(year.period_start, 12) - timedelta(days=1)
+    assert _subscription(business).current_period_ends_on == year_on
+    assert _subscription(business).period_months == 12
+
+
+def test_money_that_matches_another_plans_bill_does_not_pay_it(
+    client, business, plans, admin_headers  # noqa: F811
+):
+    """Basic for 3 months costs what Growth costs for one: still not that bill."""
+    plans["basic"].price_3_months = Decimal("1500.00")
+    _subscription(business).plan_id = plans["growth"].id
+    business.db.flush()
+    growth_month = billing.raise_invoice(business.db, business.tenant.id)
+
+    approved = _approve(
+        client, _send(client, business, plans["basic"], months="3").json()["id"], admin_headers
+    )
+
+    assert approved["invoice_number"] != growth_month.number
+    assert growth_month.voided_at is not None
+    start = growth_month.period_start
+    assert _subscription(business).current_period_ends_on == (
+        billing.add_months(start, 3) - timedelta(days=1)
+    )
+
+
+def test_the_platform_owner_sets_the_prices_for_longer(
+    client, business, plans, admin_headers  # noqa: F811
+):
+    response = client.patch(
+        f"/api/v1/platform/plans/{plans['pro'].id}",
+        json={"price_6_months": 16500, "price_12_months": 30000.5},
+        headers=admin_headers,
+    )
+
+    assert response.status_code == 200, response.text
+    assert response.json()["price_6_months"] == "16500.00"
+    assert response.json()["price_12_months"] == "30000.50"
+    pro = next(p for p in _status(client, business)["plans"] if p["code"] == "pro")
+    assert [length["months"] for length in pro["lengths"]] == [1, 6, 12]
+    created = client.post(
+        "/api/v1/platform/plans",
+        json={"code": "yearly", "name": "Yearly", "monthly_price": 900, "price_12_months": 9000},
+        headers=admin_headers,
+    )
+    assert created.status_code == 201, created.text
+
+
+def test_months_follow_the_calendar():
+    from datetime import date
+
+    assert billing.add_months(date(2026, 12, 14), 12) == date(2027, 12, 14)
+    assert billing.add_months(date(2026, 1, 31), 1) == date(2026, 2, 28)
+    assert billing.add_months(date(2027, 11, 30), 3) == date(2028, 2, 29)

@@ -208,6 +208,10 @@ class PlanIn(BaseModel):
     features: str | None = None
     sort_order: int = 0
     is_featured: bool = False
+    #: What paying for longer at once costs; empty, not offered for that long.
+    price_3_months: float | None = Field(None, ge=0)
+    price_6_months: float | None = Field(None, ge=0)
+    price_12_months: float | None = Field(None, ge=0)
 
 
 class PlanPatch(BaseModel):
@@ -229,7 +233,19 @@ class PlanPatch(BaseModel):
     sort_order: int | None = None
     is_featured: bool | None = None
     is_active: bool | None = None
+    #: Sent empty to stop offering the plan for that long.
+    price_3_months: float | None = Field(None, ge=0)
+    price_6_months: float | None = Field(None, ge=0)
+    price_12_months: float | None = Field(None, ge=0)
     reason: str | None = None
+
+
+#: The prices a plan may be given, rounded to the cent when they are.
+_PLAN_PRICES = {"monthly_price", "price_3_months", "price_6_months", "price_12_months"}
+
+
+def _money(value: float | None) -> Decimal | None:
+    return None if value is None else quantize_money(Decimal(str(value)))
 
 
 def _plan_out(plan: SubscriptionPlan) -> dict:
@@ -247,6 +263,11 @@ def _plan_out(plan: SubscriptionPlan) -> dict:
         "features": plan.features,
         "sort_order": plan.sort_order,
         "is_featured": plan.is_featured,
+        "price_3_months": str(plan.price_3_months) if plan.price_3_months is not None else None,
+        "price_6_months": str(plan.price_6_months) if plan.price_6_months is not None else None,
+        "price_12_months": (
+            str(plan.price_12_months) if plan.price_12_months is not None else None
+        ),
     }
 
 
@@ -262,14 +283,26 @@ def list_plans(admin: PlatformAdminUser, db: DbSession) -> list[dict]:
 
 @router.post("/plans", status_code=status.HTTP_201_CREATED)
 def create_plan(payload: PlanIn, admin: PlatformAdminUser, db: DbSession) -> dict:
-    plan = SubscriptionPlan(**payload.model_dump())
+    data = payload.model_dump()
+    for field in _PLAN_PRICES:
+        data[field] = _money(data[field])
+    plan = SubscriptionPlan(**data)
     db.add(plan)
     db.flush()
     return {"id": str(plan.id), "code": plan.code}
 
 
 #: The fields a plan's edit may leave empty: no limit, no points, no words.
-_PLAN_NULLABLE = {"description", "max_branches", "max_users", "max_products", "features"}
+_PLAN_NULLABLE = {
+    "description",
+    "max_branches",
+    "max_users",
+    "max_products",
+    "features",
+    "price_3_months",
+    "price_6_months",
+    "price_12_months",
+}
 
 
 @router.patch("/plans/{plan_id}")
@@ -294,8 +327,8 @@ def edit_plan(
             value = value.strip() or None
             if value is None and field not in _PLAN_NULLABLE:
                 continue
-        if field == "monthly_price":
-            value = quantize_money(Decimal(str(value)))
+        if field in _PLAN_PRICES:
+            value = _money(value)
         setattr(plan, field, value)
     db.flush()
     after = _plan_out(plan)

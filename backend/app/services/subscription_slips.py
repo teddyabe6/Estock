@@ -93,6 +93,20 @@ def plan_as_dict(plan: SubscriptionPlan, *, current_plan_id: uuid.UUID | None = 
         "max_products": plan.max_products,
         "is_featured": plan.is_featured,
         "is_current": current_plan_id is not None and plan.id == current_plan_id,
+        # Each length it can be paid for at once, what that costs, and what
+        # it saves against paying month by month.
+        "lengths": [length_as_dict(plan, months) for months in plan.lengths()],
+    }
+
+
+def length_as_dict(plan: SubscriptionPlan, months: int) -> dict:
+    price = quantize_money(plan.price_for(months))
+    monthly = quantize_money(Decimal(plan.monthly_price) * months)
+    saving = monthly - price
+    return {
+        "months": months,
+        "price": str(price),
+        "saving": str(saving) if saving > 0 else None,
     }
 
 
@@ -170,6 +184,7 @@ def slip_as_dict(slip: SubscriptionSlip) -> dict:
         "status": str(slip.status),
         "plan_id": str(slip.plan_id) if slip.plan_id else None,
         "plan_name": slip.plan_name,
+        "months": slip.months,
         "amount": str(slip.amount),
         "currency": slip.currency,
         "reference": slip.reference,
@@ -190,6 +205,8 @@ class SlipInput:
     reference: str | None = None
     paid_on: date | None = None
     note: str | None = None
+    #: How many months it pays for at once: 1, 3, 6 or 12.
+    months: int = 1
 
 
 def may_pay(ctx: AuthContext) -> bool:
@@ -214,6 +231,9 @@ def submit_slip(db: Session, ctx: AuthContext, slip: SlipInput) -> SubscriptionS
     plan = db.get(SubscriptionPlan, slip.plan_id)
     if plan is None or not plan.is_active:
         raise NotFoundError("That plan is no longer offered. Choose another.")
+    price = plan.price_for(slip.months)
+    if price is None:
+        raise ValidationError("That plan is not offered for that long. Choose another length.")
     if slip_waiting(db, tenant.id) is not None:
         raise ConflictError(
             "Your last slip is still being checked. We will tell you when it is done."
@@ -252,7 +272,8 @@ def submit_slip(db: Session, ctx: AuthContext, slip: SlipInput) -> SubscriptionS
         plan_id=plan.id,
         plan_code=plan.code,
         plan_name=plan.name,
-        amount=quantize_money(Decimal(plan.monthly_price)),
+        months=slip.months,
+        amount=quantize_money(price),
         currency=plan.currency or tenant.currency or "ETB",
         file_asset_id=asset.id,
         reference=(slip.reference or "").strip()[:120] or None,
@@ -269,7 +290,11 @@ def submit_slip(db: Session, ctx: AuthContext, slip: SlipInput) -> SubscriptionS
         actor_user_id=ctx.user_id,
         entity_type="subscription_slip",
         entity_id=record.id,
-        summary=f"Slip sent for {plan.name}: {record.amount} {record.currency}",
+        summary=(
+            f"Slip sent for {plan.name}"
+            + (f", {slip.months} months" if slip.months > 1 else "")
+            + f": {record.amount} {record.currency}"
+        ),
         payload={"reference": record.reference, "plan": plan.code},
     )
     db.flush()
