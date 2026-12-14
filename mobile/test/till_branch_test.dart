@@ -71,6 +71,26 @@ void main() {
       expect(sale['branch_id'], 'b2');
     });
 
+    testWidgets('sells with no connection, and the queued sale keeps its branch',
+        (tester) async {
+      final (state, posted) = await signedIn(
+          branches: const [mainBranch, bole], offline: true);
+      await openTill(tester, state);
+      await chooseBranch(tester, bole);
+
+      await addCoffee(tester);
+      await received(tester, '720');
+      await tester.tap(find.byKey(const Key('completeSale')));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+
+      // It never reached the server; it waits on the phone, still saying
+      // which shelf the goods came off.
+      expect(posted, isEmpty);
+      final queued = await state.outbox.pending();
+      expect(queued.single.body['branch_id'], 'b2');
+    });
+
     testWidgets('is only offered their own open branches', (tester) async {
       const closed = Branch(id: 'b4', name: 'Kazanchis', isActive: false);
       final (state, _) =

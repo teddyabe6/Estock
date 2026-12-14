@@ -70,19 +70,21 @@ final _catalogue = [
 /// A till on a signed-in phone, recording what it posts.
 ///
 /// [refuse] makes the server answer the way it really does when the books
-/// would not balance.
+/// would not balance; [offline] makes a sale never reach it.
 Future<(AppState, List<Map<String, dynamic>>)> signedIn({
   String? refuse,
   double? tax,
   List<Branch> branches = const [
     Branch(id: 'b1', name: 'Merkato Main', isDefault: true),
   ],
+  bool offline = false,
 }) async {
   final prefs = await SharedPreferences.getInstance();
   final posted = <Map<String, dynamic>>[];
   final client = MockClient((request) async {
     final path = request.url.path;
     if (request.method == 'POST' && path.endsWith('/sales')) {
+      if (offline) throw http.ClientException('no connection');
       final body = Map<String, dynamic>.from(
         jsonDecode(request.body) as Map,
       );
