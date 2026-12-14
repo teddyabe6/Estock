@@ -63,6 +63,37 @@ const _limitNames = {
   'products': 'Products',
 };
 
+/// "1 year", "6 months": how long one payment lasts.
+String _lengthName(int months) => months == 1
+    ? tr('1 month')
+    : months == 12
+        ? tr('1 year')
+        : tr('{count} months', {'count': '$months'});
+
+/// "/ month", "/ year": what a price pays for, after it.
+String _perLength(int months) => months == 1
+    ? tr('/ month')
+    : months == 12
+        ? tr('/ year')
+        : tr('/ {count} months', {'count': '$months'});
+
+/// The plan as a slip names it: with its length when longer than a month.
+String _planAndLength(Object? name, int months) =>
+    months > 1 ? '${name ?? ''}, ${_lengthName(months)}' : '${name ?? ''}';
+
+/// Each length a plan can be paid for, as the server lists them; by the
+/// month at its price from a server that does not list them yet.
+List<Map<String, dynamic>> _lengthsOf(Map<String, dynamic> plan) {
+  final listed = (plan['lengths'] as List<dynamic>? ?? const [])
+      .map((row) => Map<String, dynamic>.from(row as Map))
+      .toList();
+  return listed.isNotEmpty
+      ? listed
+      : [
+          {'months': 1, 'price': plan['price'], 'saving': null},
+        ];
+}
+
 class _SubscriptionScreenState extends State<SubscriptionScreen> {
   Map<String, dynamic>? _data;
   bool _loading = true;
@@ -71,6 +102,9 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
 
   /// The plan the owner tapped, waiting for the slip.
   String? _chosen;
+
+  /// How long to pay for; null for what the shop paid for last time.
+  int? _months;
   PickedPicture? _slip;
   final _reference = TextEditingController();
   bool _sending = false;
@@ -118,7 +152,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
     });
   }
 
-  Future<void> _send(Map<String, dynamic> plan) async {
+  Future<void> _send(Map<String, dynamic> plan, int months) async {
     final slip = _slip;
     if (slip == null) return;
     final state = AppScope.of(context);
@@ -133,6 +167,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
         filename: slip.name,
         fields: {
           'plan_id': plan['id'] as String,
+          'months': '$months',
           if (_reference.text.trim().isNotEmpty) 'reference': _reference.text.trim(),
         },
       );
@@ -196,6 +231,14 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
     final turnedDown = payment?['status'] == 'rejected';
     final canPay = data['can_pay'] == true;
     final chosen = plans.where((plan) => plan['id'] == _chosen).firstOrNull;
+    // Every length some plan is offered for; a month always.
+    final lengths = {
+      for (final plan in plans)
+        for (final length in _lengthsOf(plan)) (length['months'] as num).toInt(),
+    }.toList()
+      ..sort();
+    final lastPaid = (billing['period_months'] as num?)?.toInt() ?? 1;
+    final months = _months ?? (lengths.contains(lastPaid) ? lastPaid : 1);
 
     return ListView(
       padding: const EdgeInsets.only(bottom: 32),
@@ -259,6 +302,26 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
         if (turnedDown && payment != null) _TurnedDown(payment: payment),
         if (!waiting) ...[
           SectionTitle(tr('Choose a plan')),
+          if (lengths.length > 1)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 6),
+              child: Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final each in lengths)
+                    ChoiceChip(
+                      key: Key('length-$each'),
+                      label: Text(_lengthName(each)),
+                      selected: each == months,
+                      onSelected: (_) => setState(() {
+                        _months = each;
+                        _chosen = null;
+                      }),
+                    ),
+                ],
+              ),
+            ),
           if (plans.isEmpty)
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 20),
@@ -267,6 +330,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
           for (final plan in plans)
             _PlanCard(
               plan: plan,
+              months: months,
               limits: limits,
               chosen: plan['id'] == _chosen,
               canPay: canPay,
@@ -281,7 +345,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
               child: Text(tr("Only the shop's owner can pay for the plan."),
                   style: theme.textTheme.bodySmall),
             ),
-          if (chosen != null && canPay) _payCard(context, chosen, data),
+          if (chosen != null && canPay) _payCard(context, chosen, months, data),
         ],
         if (limits.isNotEmpty) ...[
           SectionTitle(tr('What your plan allows')),
@@ -319,13 +383,16 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
   }
 
   /// Where to send the money, then the slip.
-  Widget _payCard(BuildContext context, Map<String, dynamic> plan, Map<String, dynamic> data) {
+  Widget _payCard(
+      BuildContext context, Map<String, dynamic> plan, int months, Map<String, dynamic> data) {
     final theme = Theme.of(context);
     final payTo = Map<String, dynamic>.from((data['pay_to'] as Map?) ?? const {});
     final accounts = (payTo['accounts'] as List<dynamic>? ?? const [])
         .map((row) => Map<String, dynamic>.from(row as Map))
         .toList();
-    final amount = Money.format(plan['price'], currency: plan['currency'] as String? ?? 'ETB');
+    final length = _lengthsOf(plan).where((each) => each['months'] == months).firstOrNull;
+    final amount = Money.format(length?['price'] ?? plan['price'],
+        currency: plan['currency'] as String? ?? 'ETB');
     return Card(
       key: const Key('payCard'),
       child: Padding(
@@ -334,7 +401,8 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(
-              tr('Pay {amount} for {plan}', {'amount': amount, 'plan': plan['name']}),
+              tr('Pay {amount} for {plan}',
+                  {'amount': amount, 'plan': _planAndLength(plan['name'], months)}),
               style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
             ),
             const SizedBox(height: 12),
@@ -413,7 +481,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
             const SizedBox(height: 14),
             FilledButton(
               key: const Key('sendSlip'),
-              onPressed: _slip == null || _sending ? null : () => _send(plan),
+              onPressed: _slip == null || _sending ? null : () => _send(plan, months),
               child: Text(_sending ? tr('Sending…') : tr('Send the slip')),
             ),
           ],
@@ -450,8 +518,11 @@ class _UnderReview extends StatelessWidget {
                   Text(tr('Payment under review'),
                       style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
                   const SizedBox(height: 4),
-                  Text(tr('We are checking your slip for {plan}: {amount}.',
-                      {'plan': payment['plan_name'] ?? '', 'amount': amount})),
+                  Text(tr('We are checking your slip for {plan}: {amount}.', {
+                    'plan': _planAndLength(
+                        payment['plan_name'], (payment['months'] as num?)?.toInt() ?? 1),
+                    'amount': amount,
+                  })),
                   const SizedBox(height: 4),
                   Text(tr('It usually takes less than a day. We will tell you when it is done.'),
                       style: theme.textTheme.bodySmall),
@@ -514,6 +585,7 @@ class _TurnedDown extends StatelessWidget {
 class _PlanCard extends StatelessWidget {
   const _PlanCard({
     required this.plan,
+    required this.months,
     required this.limits,
     required this.chosen,
     required this.canPay,
@@ -521,6 +593,9 @@ class _PlanCard extends StatelessWidget {
   });
 
   final Map<String, dynamic> plan;
+
+  /// The length chosen above the cards: the price shown is for that long.
+  final int months;
   final List<Map<String, dynamic>> limits;
   final bool chosen;
   final bool canPay;
@@ -532,6 +607,9 @@ class _PlanCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final featured = plan['is_featured'] == true;
+    final currency = plan['currency'] as String? ?? 'ETB';
+    // The price for the length chosen above the cards, where it is offered.
+    final length = _lengthsOf(plan).where((each) => each['months'] == months).firstOrNull;
     final branches = _most('max_branches');
     final users = _most('max_users');
     final products = _most('max_products');
@@ -576,13 +654,24 @@ class _PlanCard extends StatelessWidget {
             Text.rich(
               TextSpan(children: [
                 TextSpan(
-                  text: Money.format(plan['price'], currency: plan['currency'] as String? ?? 'ETB'),
+                  text: Money.format(length?['price'] ?? plan['price'], currency: currency),
                   style: theme.textTheme.titleLarge?.copyWith(
                       color: context.palette.brandStrong, fontWeight: FontWeight.w800),
                 ),
-                TextSpan(text: ' ${tr('/ month')}', style: theme.textTheme.bodySmall),
+                TextSpan(
+                    text: ' ${length != null ? _perLength(months) : tr('/ month')}',
+                    style: theme.textTheme.bodySmall),
               ]),
             ),
+            if (length == null)
+              Text(tr('Paid by the month only'), style: theme.textTheme.bodySmall)
+            else if (length['saving'] != null)
+              Text(
+                tr('You save {amount}', {'amount': Money.format(length['saving'], currency: currency)}),
+                key: Key('saving-${plan['code']}'),
+                style: theme.textTheme.bodyMedium
+                    ?.copyWith(color: context.palette.good, fontWeight: FontWeight.w700),
+              ),
             if (plan['description'] != null) ...[
               const SizedBox(height: 4),
               Text('${plan['description']}', style: theme.textTheme.bodySmall),
@@ -609,7 +698,7 @@ class _PlanCard extends StatelessWidget {
                 style: theme.textTheme.bodySmall?.copyWith(color: context.palette.warn),
               ),
             ],
-            if (canPay) ...[
+            if (canPay && length != null) ...[
               const SizedBox(height: 12),
               SizedBox(
                 width: double.infinity,

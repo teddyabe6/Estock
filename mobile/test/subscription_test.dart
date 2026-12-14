@@ -22,7 +22,10 @@ final _png = base64Decode(
     'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==');
 
 Map<String, dynamic> _plan(String code, String name, String price,
-        {bool featured = false, List<String> features = const [], int? branches}) =>
+        {bool featured = false,
+        List<String> features = const [],
+        int? branches,
+        List<Map<String, dynamic>>? longer}) =>
     {
       'id': 'p-$code',
       'code': code,
@@ -36,6 +39,10 @@ Map<String, dynamic> _plan(String code, String name, String price,
       'max_products': null,
       'is_featured': featured,
       'is_current': false,
+      'lengths': [
+        {'months': 1, 'price': price, 'saving': null},
+        ...?longer,
+      ],
     };
 
 /// What a shop whose trial has ended is told, with [payment] the last slip.
@@ -61,7 +68,10 @@ Map<String, dynamic> _ended({Map<String, dynamic>? payment, bool canPay = true})
       },
       'plans': [
         _plan('basic', 'Basic', '500.00', features: ['Sales and stock'], branches: 1),
-        _plan('growth', 'Growth', '1500.00', featured: true, features: ['Online shop']),
+        _plan('growth', 'Growth', '1500.00', featured: true, features: ['Online shop'], longer: [
+          {'months': 3, 'price': '4200.00', 'saving': '300.00'},
+          {'months': 12, 'price': '15000.00', 'saving': '3000.00'},
+        ]),
         _plan('pro', 'Pro', '3000.00'),
       ],
       'pay_to': {
@@ -204,6 +214,43 @@ void main() {
     expect(find.text('Payment under review'), findsOneWidget);
     expect(find.text('We are checking your slip for Growth: 1,500.00 ETB.'), findsOneWidget);
     expect(find.byKey(const Key('plan-growth')), findsNothing);
+  });
+
+  testWidgets('a shop chooses to pay for a year, at the price for a year', (tester) async {
+    final server = FakeServer({
+      'GET /subscription': (_) => _ended(),
+      'POST /subscription/slips': (_) => json(_slip('submitted'), 201),
+    });
+    await _open(tester, await _signedIn(server));
+
+    expect(find.byKey(const Key('length-6')), findsNothing, reason: 'no plan is offered for 6');
+    await _tap(tester, find.byKey(const Key('length-12')));
+
+    expect(find.text('15,000.00 ETB / year'), findsOneWidget);
+    expect(find.text('You save 3,000.00 ETB'), findsOneWidget);
+    expect(find.text('Paid by the month only'), findsNWidgets(2), reason: 'Basic and Pro');
+    expect(find.byKey(const Key('choose-basic')), findsNothing);
+
+    await _tap(tester, find.byKey(const Key('choose-growth')));
+    expect(find.text('Pay 15,000.00 ETB for Growth, 1 year'), findsOneWidget);
+    await _tap(tester, find.byKey(const Key('slipPhotos')));
+    await _tap(tester, find.byKey(const Key('sendSlip')));
+
+    final body = latin1.decode(server.last('POST', '/subscription/slips').bodyBytes);
+    expect(body, contains('name="months"'));
+    expect(RegExp(r'name="months"\r\n\r\n12').hasMatch(body), isTrue);
+  });
+
+  testWidgets('a plan from a server that lists no lengths is paid by the month', (tester) async {
+    final answer = _ended();
+    for (final plan in answer['plans'] as List) {
+      (plan as Map).remove('lengths');
+    }
+    final server = FakeServer({'GET /subscription': (_) => answer});
+    await _open(tester, await _signedIn(server));
+
+    expect(find.byKey(const Key('choose-growth')), findsOneWidget);
+    expect(find.byKey(const Key('length-12')), findsNothing);
   });
 
   testWidgets('a rejected slip says why, and the plans are back to send again',

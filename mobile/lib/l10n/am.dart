@@ -2632,6 +2632,20 @@ const amharic = <String, String>{
       'ጥቅሎቹን ይዩ',
   'Choose a plan':
       'ጥቅል ይምረጡ',
+  '1 month':
+      '1 ወር',
+  '1 year':
+      '1 ዓመት',
+  '{count} months':
+      '{count} ወር',
+  '/ year':
+      '/ በዓመት',
+  '/ {count} months':
+      '/ በ{count} ወር',
+  'You save {amount}':
+      '{amount} ይቆጥባሉ',
+  'Paid by the month only':
+      'በወር ብቻ ይከፈላል',
   'Choose this plan':
       'ይህን ጥቅል ይምረጡ',
   'Chosen':
