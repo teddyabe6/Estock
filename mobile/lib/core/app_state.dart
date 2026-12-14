@@ -72,6 +72,7 @@ class AppState extends ChangeNotifier {
   static const _calendarKey = 'estock.calendar.v1';
   static const _guideHiddenKey = 'estock.guide.hidden.v1';
   static const _guideSkippedKey = 'estock.guide.skipped.v1';
+  static const _tillBranchKey = 'estock.till.branch.v1';
 
   /// The language the app speaks. The app is rebuilt from the top when it
   /// changes, so it listens to this rather than to every change of state.
@@ -240,6 +241,50 @@ class AppState extends ChangeNotifier {
   /// branch-shaped on the phone stays out of the way until it does.
   bool get hasManyBranches => branches.length > 1;
 
+  /// The branch chosen on this phone for the till, and whose choice it is:
+  /// one person's choice is not the next person's.
+  String? _chosenTillBranch;
+  String? _tillBranchScope;
+
+  String get _tillScope => '${session?.tenantId}.${session?.userId}';
+
+  /// The branches the till may sell from: the open ones among those this
+  /// person is assigned to.  A salesperson of one branch has one, and is
+  /// never offered another; the server refuses any other all the same.
+  List<Branch> get tillBranches =>
+      branches.where((branch) => branch.isActive).toList();
+
+  /// Where a sale on this phone comes out of: the branch chosen here while
+  /// it is still one of this person's; otherwise the main branch, where it
+  /// is one of theirs; otherwise their first.  Null with no open branch,
+  /// and then the server picks this person's own.
+  Branch? get tillBranch {
+    final open = tillBranches;
+    if (open.isEmpty) return null;
+    return open.where((branch) => branch.id == _chosenTillBranch).firstOrNull ??
+        open.where((branch) => branch.isDefault).firstOrNull ??
+        open.first;
+  }
+
+  /// Sell from [branch] on this phone from now on, until changed.
+  Future<void> chooseTillBranch(Branch branch) async {
+    _chosenTillBranch = branch.id;
+    _tillBranchScope = _tillScope;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('$_tillBranchKey.$_tillScope', branch.id);
+    notifyListeners();
+  }
+
+  /// What this person chose on this phone before, once per person: read at
+  /// start and with every fresh session.
+  Future<void> loadTillBranch() async {
+    final scope = _tillScope;
+    if (session == null || scope == _tillBranchScope) return;
+    final prefs = await SharedPreferences.getInstance();
+    _chosenTillBranch = prefs.getString('$_tillBranchKey.$scope');
+    _tillBranchScope = scope;
+  }
+
   Future<void> start() async {
     final prefs = await SharedPreferences.getInstance();
     // What was chosen here before; otherwise the phone's own language, so a
@@ -273,6 +318,7 @@ class AppState extends ChangeNotifier {
     customers = await catalogue.loadCustomers();
     groups = await catalogue.loadGroups();
     await _loadGuide();
+    await loadTillBranch();
     branchStock = await catalogue.loadStock();
     catalogueFetchedAt = await catalogue.fetchedAt();
     loading = false;
@@ -395,6 +441,10 @@ class AppState extends ChangeNotifier {
     guideHidden = false;
     guideSkipped = const {};
     branchStock = const StockByBranch.empty();
+    // The choice stays saved for this person's next sign-in; it is simply
+    // not theirs to the next person.
+    _chosenTillBranch = null;
+    _tillBranchScope = null;
     branchesToCount = const [];
     transfersNeedingMe = 0;
     _shopNeedsYou = 0;
@@ -415,6 +465,7 @@ class AppState extends ChangeNotifier {
       session = UserSession.fromJson(Map<String, dynamic>.from(sessionJson as Map));
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString(_sessionKey, jsonEncode(session!.toJson()));
+      await loadTillBranch();
 
       if (session!.can('product:view')) {
         final dynamic page = await api.get('/products', query: {'limit': '200'});

@@ -74,6 +74,9 @@ final _catalogue = [
 Future<(AppState, List<Map<String, dynamic>>)> signedIn({
   String? refuse,
   double? tax,
+  List<Branch> branches = const [
+    Branch(id: 'b1', name: 'Merkato Main', isDefault: true),
+  ],
 }) async {
   final prefs = await SharedPreferences.getInstance();
   final posted = <Map<String, dynamic>>[];
@@ -120,7 +123,7 @@ Future<(AppState, List<Map<String, dynamic>>)> signedIn({
     currency: 'ETB',
     role: 'owner',
     permissions: const ['sale:view', 'sale:create'],
-    branches: const [Branch(id: 'b1', name: 'Merkato Main', isDefault: true)],
+    branches: branches,
     defaultTaxRate: tax,
   );
   state.products = _catalogue

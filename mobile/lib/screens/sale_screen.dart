@@ -11,6 +11,7 @@ import '../core/offline/outbox.dart';
 import '../core/units.dart';
 import '../models/customer.dart';
 import '../models/product.dart';
+import '../models/session.dart';
 import '../widgets/common.dart';
 import 'sale_detail_screen.dart';
 import 'sales_history_screen.dart';
@@ -18,16 +19,18 @@ import '../l10n/strings.dart';
 
 class _CartLine {
   _CartLine({
+    required this.productId,
     required this.variantId,
     required this.name,
     required this.unitPrice,
     required this.unit,
     this.pack,
-    this.available,
     this.taxRate,
     this.quantity = 1,
   });
 
+  /// The product, for what the branch selling it has on its shelf.
+  final String productId;
   final String variantId;
   final String name;
 
@@ -41,10 +44,6 @@ class _CartLine {
   /// own unit.
   final Pack? pack;
   double quantity;
-
-  /// What the device last knew about stock, in the product's own unit.
-  /// Advisory only — the server decides.
-  final double? available;
 
   /// The product's own tax, as a share; null to take the shop's.
   final double? taxRate;
@@ -209,6 +208,7 @@ class _SaleScreenState extends State<SaleScreen> {
         existing.quantity = roundQuantity(existing.quantity + quantity);
       } else {
         _lines.add(_CartLine(
+          productId: product.id,
           variantId: variant.id,
           name: product.shownName,
           unitPrice:
@@ -217,9 +217,6 @@ class _SaleScreenState extends State<SaleScreen> {
           unit: product.unitOfMeasure,
           pack: pack,
           quantity: roundQuantity(quantity),
-          available: product.trackStock
-              ? Money.parse(product.quantityOnHand) ?? 0
-              : null,
           taxRate: Money.parse(variant.taxRate),
         ));
       }
@@ -296,6 +293,9 @@ class _SaleScreenState extends State<SaleScreen> {
             : <Map<String, dynamic>>[],
         if (customer != null) 'customer_id': customer.id,
         if (_balance > 0 && _duePreset != null) 'due_date_preset': _duePreset,
+        // Where the goods come off the shelf.  Without it the server takes
+        // the main branch for anybody with more than one.
+        if (state.tillBranch != null) 'branch_id': state.tillBranch!.id,
         'idempotency_key': _idempotencyKey,
       };
 
@@ -405,6 +405,7 @@ class _SaleScreenState extends State<SaleScreen> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                if (state.tillBranches.length > 1) _branchBar(context, state),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
                   child: TextField(
@@ -512,6 +513,121 @@ class _SaleScreenState extends State<SaleScreen> {
     );
   }
 
+  /// Where this sale comes out of, for somebody who may sell from more than
+  /// one branch: said every time, and changed in two taps.  Selling in Bole
+  /// with the phone set to the main branch takes the main branch's stock
+  /// while the goods leave Bole's shelf.
+  Widget _branchBar(BuildContext context, AppState state) {
+    final theme = Theme.of(context);
+    final branch = state.tillBranch!;
+    return Material(
+      color: context.palette.brandTint,
+      child: InkWell(
+        key: const Key('tillBranch'),
+        onTap: () => _chooseBranch(state),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 10, 12, 10),
+          child: Row(
+            children: [
+              Icon(Icons.storefront_outlined,
+                  size: 20, color: context.palette.brandStrong),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  tr('Selling from {branch}', {'branch': branch.name}),
+                  style: theme.textTheme.bodyMedium
+                      ?.copyWith(fontWeight: FontWeight.w600),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Text(
+                tr('Change'),
+                style: theme.textTheme.labelLarge
+                    ?.copyWith(color: theme.colorScheme.primary),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// Which of this person's branches the till sells from.
+  Future<void> _chooseBranch(AppState state) async {
+    final current = state.tillBranch;
+    final chosen = await showModalBottomSheet<Branch>(
+      context: context,
+      showDragHandle: true,
+      isScrollControlled: true,
+      builder: (sheet) {
+        final theme = Theme.of(sheet);
+        return SafeArea(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 4),
+                  child: Text(tr('Which branch are you selling from?'),
+                      style: theme.textTheme.titleMedium),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+                  child: Text(
+                    tr('The goods come off that branch\'s shelf.'),
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant),
+                  ),
+                ),
+                for (final branch in state.tillBranches)
+                  ListTile(
+                    key: Key('tillBranch-${branch.id}'),
+                    leading: Icon(
+                      branch.id == current?.id
+                          ? Icons.radio_button_checked
+                          : Icons.radio_button_unchecked,
+                      color: branch.id == current?.id
+                          ? theme.colorScheme.primary
+                          : null,
+                    ),
+                    title: Text(branch.name),
+                    subtitle: branch.isDefault ? Text(tr('Main branch')) : null,
+                    onTap: () => Navigator.of(sheet).pop(branch),
+                  ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+    if (chosen == null || !mounted) return;
+    await state.chooseTillBranch(chosen);
+    if (mounted) setState(() {});
+  }
+
+  /// What the device last knew is on the shelf of the branch this till
+  /// sells from, in the product's own unit.  Advisory only — the server
+  /// decides.  Null for what is not counted.
+  double? _onHand(AppState state, Product product) {
+    if (!product.trackStock) return null;
+    final spread = state.branchStock.forProduct(product.id);
+    final branch = state.tillBranch;
+    // With one branch the catalogue's figure is that branch's; with more,
+    // the branch picture says what is at the one selling.
+    if (spread != null && branch != null && state.hasManyBranches) {
+      return spread.at(branch.id);
+    }
+    return Money.parse(product.quantityOnHand) ?? 0;
+  }
+
+  double? _onHandOf(AppState state, String productId) {
+    final product =
+        state.products.where((each) => each.id == productId).firstOrNull;
+    return product == null ? null : _onHand(state, product);
+  }
+
   /// A product found by the search.  A tap sells one of the product's own
   /// unit — or asks how much, for what is weighed — and each pack it comes
   /// in is a button of its own, so a whole carton is one tap too.
@@ -519,13 +635,12 @@ class _SaleScreenState extends State<SaleScreen> {
     final variant = product.defaultVariant;
     final packs = variant?.packs ?? const <Pack>[];
     final unit = product.unitOfMeasure;
+    final onHand = _onHand(AppScope.of(context), product);
     final about = Text([
       if (product.otherName != null) product.otherName!,
-      product.trackStock
+      onHand != null
           ? tr('{quantity} on hand', {
-              'quantity':
-                  '${Money.quantity(product.quantityOnHand)} ${unitLabel(unit)}'
-                      .trim(),
+              'quantity': '${Money.quantity(onHand)} ${unitLabel(unit)}'.trim(),
             })
           : tr('Not stocked'),
     ].join(' · '));
@@ -584,8 +699,8 @@ class _SaleScreenState extends State<SaleScreen> {
   /// did not.
   Widget _basketLine(BuildContext context, int index, String currency) {
     final line = _lines[index];
-    final short =
-        line.available != null && _inBasket(line.variantId) > line.available!;
+    final available = _onHandOf(AppScope.of(context), line.productId);
+    final short = available != null && _inBasket(line.variantId) > available;
     final many = line.quantity != 1 || line.pack != null || line.measured;
 
     final sum = many
@@ -614,7 +729,7 @@ class _SaleScreenState extends State<SaleScreen> {
                   status: 'warning',
                   label: tr('only {quantity} known', {
                     'quantity':
-                        '${Money.quantity(line.available)} ${unitLabel(line.unit)}'
+                        '${Money.quantity(available)} ${unitLabel(line.unit)}'
                             .trim(),
                   }),
                 ),

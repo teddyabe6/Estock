@@ -3,6 +3,7 @@ import 'package:estock_mobile/core/theme.dart';
 import 'package:estock_mobile/l10n/strings.dart';
 import 'package:estock_mobile/main.dart';
 import 'package:estock_mobile/models/customer.dart';
+import 'package:estock_mobile/models/session.dart';
 import 'package:estock_mobile/screens/sale_detail_screen.dart';
 import 'package:estock_mobile/screens/sale_screen.dart';
 import 'package:estock_mobile/widgets/common.dart';
@@ -103,6 +104,35 @@ void main() {
         expect(typingInto(tester, const Key('amountPaid')), isTrue);
       });
     }
+
+    testWidgets('a till with branches to choose from fits with the keyboard up: ${language.name}',
+        (tester) async {
+      await initializeDateFormatting('am');
+      final (state, _) = await signedIn(branches: const [
+        Branch(id: 'b1', name: 'Merkato Main', isDefault: true),
+        Branch(id: 'b2', name: 'Bole Medhanialem'),
+      ]);
+      await state.setLanguage(language);
+      phone(tester, height: 640, textScale: 1.3);
+      await tester.pumpWidget(EstockApp(state: state));
+      await settle(tester);
+      await tester.tap(find.byIcon(Icons.receipt_long_outlined).first);
+      await settle(tester);
+      expect(find.byKey(const Key('tillBranch')), findsOneWidget);
+      await tester.enterText(find.byKey(const Key('productSearch')), 'coffee');
+      await tester.pump();
+      await tester.tap(find.text('Coffee beans 1kg').last);
+      await tester.pump();
+
+      await tester.enterText(find.byKey(const Key('amountPaid')), '1000');
+      phone(tester, height: 640, keyboard: 280, textScale: 1.3);
+      await settle(tester);
+
+      expect(drawingError(tester), isNull);
+      expect(tester.getRect(find.byKey(const Key('completeSale'))).bottom,
+          lessThanOrEqualTo(640 - 280));
+      expect(typingInto(tester, const Key('amountPaid')), isTrue);
+    });
 
     testWidgets('searching the till with a full basket fits: ${language.name}',
         (tester) async {

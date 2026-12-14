@@ -1,18 +1,32 @@
 class Branch {
-  const Branch({required this.id, required this.name, this.isDefault = false});
+  const Branch({
+    required this.id,
+    required this.name,
+    this.isDefault = false,
+    this.isActive = true,
+  });
 
   final String id;
   final String name;
   final bool isDefault;
 
+  /// Open for business.  A closed branch is still one somebody may look
+  /// at, but nobody sells there until it opens again.
+  final bool isActive;
+
   factory Branch.fromJson(Map<String, dynamic> json) => Branch(
         id: json['id'] as String,
         name: json['name'] as String,
         isDefault: json['is_default'] as bool? ?? false,
+        isActive: json['is_active'] as bool? ?? true,
       );
 
-  Map<String, dynamic> toJson() =>
-      {'id': id, 'name': name, 'is_default': isDefault};
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'name': name,
+        'is_default': isDefault,
+        'is_active': isActive,
+      };
 }
 
 /// Who is signed in, for which business, and what they are allowed to see.

@@ -2615,4 +2615,12 @@ const amharic = <String, String>{
       'አዲስ ኮድ እየመጣ ነው።',
   'Checking the code needs a connection.':
       'ኮዱን ለማረጋገጥ ኢንተርኔት ያስፈልጋል።',
+  'Selling from {branch}':
+      'ከ{branch} እየሸጡ ነው',
+  'Which branch are you selling from?':
+      'ከየትኛው ቅርንጫፍ ነው የሚሸጡት?',
+  "The goods come off that branch's shelf.":
+      'ዕቃው ከዚያ ቅርንጫፍ መደርደሪያ ይወጣል።',
+  'Main branch':
+      'ዋና ቅርንጫፍ',
 };
