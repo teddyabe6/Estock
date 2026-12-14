@@ -22,7 +22,9 @@ from app.models.catalogue import Product
 from app.models.organisation import Branch
 from app.models.platform import (
     Subscription,
+    SubscriptionPayment,
     SubscriptionPlan,
+    SubscriptionSlipStatus,
     SubscriptionStatus,
     Tenant,
     TenantStatus,
@@ -41,6 +43,8 @@ class SubscriptionState:
     days_remaining: int | None
     is_read_only: bool
     message: str | None = None
+    #: A slip the shop sent and the platform has not checked yet.
+    payment_under_review: bool = False
 
     def as_dict(self, language: str = "en") -> dict:
         from app.core.language import say
@@ -53,11 +57,14 @@ class SubscriptionState:
             "trial_ends_on": self.trial_ends_on.isoformat() if self.trial_ends_on else None,
             "days_remaining": self.days_remaining,
             "read_only": self.is_read_only,
+            "payment_under_review": self.payment_under_review,
             "message": say(self.message, language),
         }
 
 
 def describe(db: Session, tenant: Tenant, *, today: date | None = None) -> SubscriptionState:
+    from app.services.subscription_slips import latest_slip
+
     today = today or local_today(tenant.timezone)
     subscription = db.execute(
         select(Subscription).where(Subscription.tenant_id == tenant.id)
@@ -65,10 +72,34 @@ def describe(db: Session, tenant: Tenant, *, today: date | None = None) -> Subsc
 
     ends_on = subscription.trial_ends_on if subscription else None
     days = (ends_on - today).days if ends_on else None
+    # What the shop last sent decides what it is told first: a slip being
+    # checked, or one that was not accepted and has to be sent again.
+    slip = latest_slip(db, tenant.id)
+    waiting = slip is not None and slip.status == SubscriptionSlipStatus.SUBMITTED
+    turned_down = slip is not None and slip.status == SubscriptionSlipStatus.REJECTED
+
     message = None
-    if tenant.status == TenantStatus.RESTRICTED:
+    if waiting:
         message = (
-            "Your trial has ended. Your data is safe and still visible; "
+            "We are checking your payment slip. You can record sales again "
+            "as soon as it is confirmed."
+            if tenant.is_read_only
+            else "We are checking your payment slip. We will tell you when it is confirmed."
+        )
+    elif tenant.status == TenantStatus.RESTRICTED and turned_down:
+        message = (
+            "We could not confirm your payment. Open your plan to see why, "
+            "and send the slip again."
+        )
+    elif tenant.status == TenantStatus.RESTRICTED:
+        # A shop that has paid before has had its paid time end, not its
+        # trial.  Its dates cannot say which: a new shop's paid-until date is
+        # set to the end of its trial at sign-up.
+        message = (
+            "Your subscription has ended. Your data is safe and still visible; "
+            "pay to record new sales and stock again."
+            if _has_paid(db, tenant.id)
+            else "Your trial has ended. Your data is safe and still visible; "
             "subscribe to record new sales and stock again."
         )
     elif tenant.status == TenantStatus.TRIAL and days is not None and 0 <= days <= 7:
@@ -83,6 +114,22 @@ def describe(db: Session, tenant: Tenant, *, today: date | None = None) -> Subsc
         days_remaining=days,
         is_read_only=tenant.is_read_only,
         message=message,
+        payment_under_review=waiting,
+    )
+
+
+def _has_paid(db: Session, tenant_id: uuid.UUID) -> bool:
+    """Whether the platform has ever recorded money from this shop."""
+    return (
+        db.execute(
+            select(SubscriptionPayment.id)
+            .where(
+                SubscriptionPayment.tenant_id == tenant_id,
+                SubscriptionPayment.is_reversed.is_(False),
+            )
+            .limit(1)
+        ).first()
+        is not None
     )
 
 

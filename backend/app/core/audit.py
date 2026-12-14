@@ -68,6 +68,10 @@ class AuditAction:
     SUBSCRIPTION_PAYMENT_REVERSED = "subscription.payment_reversed"
     SUBSCRIPTION_RENEWED = "subscription.renewed"
     SUBSCRIPTION_LAPSED = "subscription.lapsed"
+    SUBSCRIPTION_SLIP_SUBMITTED = "subscription.slip_submitted"
+    SUBSCRIPTION_SLIP_APPROVED = "subscription.slip_approved"
+    SUBSCRIPTION_SLIP_REJECTED = "subscription.slip_rejected"
+    SUBSCRIPTION_PLAN_EDITED = "subscription.plan_edited"
     PLATFORM_SUPPORT_ACCESS = "platform.support_access"
     PLATFORM_SETTING_CHANGED = "platform.setting_changed"
 

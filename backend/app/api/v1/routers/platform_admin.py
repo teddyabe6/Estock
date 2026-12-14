@@ -7,11 +7,12 @@ audited.
 
 from __future__ import annotations
 
+import json
 import uuid
 from datetime import date, timedelta
 from decimal import Decimal
 
-from fastapi import APIRouter, Query, Request, status
+from fastapi import APIRouter, Query, Request, Response, status
 from pydantic import BaseModel, EmailStr, Field
 from sqlalchemy import func, select
 
@@ -27,20 +28,27 @@ from app.models.catalogue import Product
 from app.models.platform import (
     AppVersionPolicy,
     AuditEvent,
+    BillingSettings,
     FeatureFlag,
     PlatformAdmin,
     Subscription,
     SubscriptionInvoice,
     SubscriptionInvoiceStatus,
     SubscriptionPlan,
+    SubscriptionSlip,
+    SubscriptionSlipStatus,
     Tenant,
     TenantStatus,
 )
 from app.models.sales import PaymentMethod, Sale
+from app.models.system import FileAsset
 from app.schemas.common import Page
 from app.services import billing, platform_settings
 from app.services import subscription as subscription_service
+from app.services import subscription_slips as slips
 from app.services.onboarding import support_reset_code
+from app.services.pricing import quantize_money
+from app.services.storage import get_storage
 
 router = APIRouter(prefix="/platform", tags=["platform admin"])
 
@@ -193,28 +201,63 @@ class PlanIn(BaseModel):
     description: str | None = None
     monthly_price: float = Field(0, ge=0)
     currency: str = "ETB"
-    max_branches: int | None = None
-    max_users: int | None = None
-    max_products: int | None = None
+    max_branches: int | None = Field(None, ge=0)
+    max_users: int | None = Field(None, ge=0)
+    max_products: int | None = Field(None, ge=0)
+    #: One point per line, shown on the plan's card.
+    features: str | None = None
+    sort_order: int = 0
+    is_featured: bool = False
+
+
+class PlanPatch(BaseModel):
+    """What may change about a plan.  A field left out stays as it is.
+
+    The code does not change: it is what invoices and the audit trail name
+    the plan by.  Retire a plan with ``is_active`` false rather than deleting
+    it, so the shops on it and their invoices keep making sense.
+    """
+
+    name: str | None = Field(None, min_length=2, max_length=120)
+    description: str | None = None
+    monthly_price: float | None = Field(None, ge=0)
+    currency: str | None = Field(None, min_length=3, max_length=3)
+    max_branches: int | None = Field(None, ge=0)
+    max_users: int | None = Field(None, ge=0)
+    max_products: int | None = Field(None, ge=0)
+    features: str | None = None
+    sort_order: int | None = None
+    is_featured: bool | None = None
+    is_active: bool | None = None
+    reason: str | None = None
+
+
+def _plan_out(plan: SubscriptionPlan) -> dict:
+    return {
+        "id": str(plan.id),
+        "code": plan.code,
+        "name": plan.name,
+        "description": plan.description,
+        "monthly_price": str(plan.monthly_price),
+        "currency": plan.currency,
+        "max_branches": plan.max_branches,
+        "max_users": plan.max_users,
+        "max_products": plan.max_products,
+        "is_active": plan.is_active,
+        "features": plan.features,
+        "sort_order": plan.sort_order,
+        "is_featured": plan.is_featured,
+    }
 
 
 @router.get("/plans")
 def list_plans(admin: PlatformAdminUser, db: DbSession) -> list[dict]:
-    rows = db.execute(select(SubscriptionPlan).order_by(SubscriptionPlan.monthly_price)).scalars()
-    return [
-        {
-            "id": str(plan.id),
-            "code": plan.code,
-            "name": plan.name,
-            "monthly_price": str(plan.monthly_price),
-            "currency": plan.currency,
-            "max_branches": plan.max_branches,
-            "max_users": plan.max_users,
-            "max_products": plan.max_products,
-            "is_active": plan.is_active,
-        }
-        for plan in rows
-    ]
+    rows = db.execute(
+        select(SubscriptionPlan).order_by(
+            SubscriptionPlan.sort_order, SubscriptionPlan.monthly_price, SubscriptionPlan.name
+        )
+    ).scalars()
+    return [_plan_out(plan) for plan in rows]
 
 
 @router.post("/plans", status_code=status.HTTP_201_CREATED)
@@ -223,6 +266,206 @@ def create_plan(payload: PlanIn, admin: PlatformAdminUser, db: DbSession) -> dic
     db.add(plan)
     db.flush()
     return {"id": str(plan.id), "code": plan.code}
+
+
+#: The fields a plan's edit may leave empty: no limit, no points, no words.
+_PLAN_NULLABLE = {"description", "max_branches", "max_users", "max_products", "features"}
+
+
+@router.patch("/plans/{plan_id}")
+def edit_plan(
+    plan_id: uuid.UUID, payload: PlanPatch, admin: PlatformAdminUser, db: DbSession
+) -> dict:
+    """Change what a plan costs, allows or says, or stop offering it.
+
+    A new price is what the next slip and the next invoice ask for; invoices
+    already raised keep the price they were raised at.  A smaller limit takes
+    nothing away from a shop already over it.
+    """
+    plan = db.get(SubscriptionPlan, plan_id)
+    if plan is None:
+        raise NotFoundError("Plan not found")
+    before = _plan_out(plan)
+    for field in payload.model_fields_set - {"reason"}:
+        value = getattr(payload, field)
+        if value is None and field not in _PLAN_NULLABLE:
+            continue
+        if isinstance(value, str):
+            value = value.strip() or None
+            if value is None and field not in _PLAN_NULLABLE:
+                continue
+        if field == "monthly_price":
+            value = quantize_money(Decimal(str(value)))
+        setattr(plan, field, value)
+    db.flush()
+    after = _plan_out(plan)
+    changed = sorted(key for key in after if before[key] != after[key])
+    record_audit(
+        db,
+        action=AuditAction.SUBSCRIPTION_PLAN_EDITED,
+        tenant_id=None,
+        actor_platform_admin_id=admin.id,
+        actor_label=admin.email,
+        entity_type="subscription_plan",
+        entity_id=plan.id,
+        summary=f"Plan {plan.code}: " + (", ".join(changed) if changed else "saved unchanged"),
+        payload={
+            "reason": payload.reason,
+            "before": {key: before[key] for key in changed},
+            "after": {key: after[key] for key in changed},
+        },
+    )
+    db.flush()
+    return after
+
+
+# --------------------------------------------------------------------------- #
+# How shops pay, and the slips they send
+# --------------------------------------------------------------------------- #
+
+
+class PayAccountIn(BaseModel):
+    bank: str = Field("", max_length=120)
+    account_name: str = Field("", max_length=120)
+    account_number: str = Field("", max_length=64)
+
+
+class BillingSettingsIn(BaseModel):
+    accounts: list[PayAccountIn] = Field(default_factory=list, max_length=10)
+    note: str | None = Field(None, max_length=500)
+    reason: str | None = None
+
+
+def _billing_settings_out(row: BillingSettings | None) -> dict:
+    return {
+        "accounts": slips.payment_accounts(row),
+        "note": (row.payment_note or None) if row else None,
+        "updated_at": row.updated_at.isoformat() if row and row.updated_at else None,
+    }
+
+
+@router.get("/billing-settings")
+def get_billing_settings(admin: PlatformAdminUser, db: DbSession) -> dict:
+    """Where shops send the money: shown to every shop choosing a plan."""
+    return _billing_settings_out(slips.billing_settings(db))
+
+
+@router.put("/billing-settings")
+def set_billing_settings(
+    payload: BillingSettingsIn, admin: PlatformAdminUser, db: DbSession
+) -> dict:
+    row = slips.billing_settings(db)
+    before = _billing_settings_out(row)
+    if row is None:
+        row = BillingSettings()
+        db.add(row)
+    accounts = slips.clean_accounts([account.model_dump() for account in payload.accounts])
+    row.payment_accounts = json.dumps(accounts, ensure_ascii=False) if accounts else None
+    row.payment_note = (payload.note or "").strip() or None
+    row.updated_by_admin_id = admin.id
+    db.flush()
+    after = _billing_settings_out(row)
+    record_audit(
+        db,
+        action=AuditAction.PLATFORM_SETTING_CHANGED,
+        tenant_id=None,
+        actor_platform_admin_id=admin.id,
+        actor_label=admin.email,
+        entity_type="billing_settings",
+        entity_id=row.id,
+        summary=f"How shops pay: {len(accounts)} account(s)",
+        payload={"reason": payload.reason, "before": before, "after": after},
+    )
+    db.flush()
+    return after
+
+
+@router.get("/subscription-slips")
+def subscription_slips(
+    admin: PlatformAdminUser,
+    db: DbSession,
+    status_is: SubscriptionSlipStatus | None = Query(None, alias="status"),
+    limit: int = Query(50, ge=1, le=200),
+    offset: int = Query(0, ge=0),
+) -> dict:
+    """Slips shops sent for their plans; ``status=submitted`` is the queue."""
+    rows, total = billing.list_slips(db, status=status_is, limit=limit, offset=offset)
+    waiting = db.execute(
+        select(func.count())
+        .select_from(SubscriptionSlip)
+        .where(SubscriptionSlip.status == SubscriptionSlipStatus.SUBMITTED)
+    ).scalar_one()
+    return {
+        "items": [billing.slip_as_admin_dict(slip, tenant) for slip, tenant in rows],
+        "total": total,
+        "waiting": int(waiting),
+        "limit": limit,
+        "offset": offset,
+    }
+
+
+@router.get("/subscription-slips/{slip_id}/file")
+def subscription_slip_file(slip_id: uuid.UUID, admin: PlatformAdminUser, db: DbSession) -> Response:
+    """The slip itself, for the platform owner checking the account."""
+    slip = db.get(SubscriptionSlip, slip_id)
+    if slip is None:
+        raise NotFoundError("Slip not found")
+    asset = db.get(FileAsset, slip.file_asset_id)
+    if asset is None or asset.tenant_id != slip.tenant_id:
+        raise NotFoundError("File not found")
+    return Response(
+        content=get_storage().load(asset.storage_key),
+        media_type=asset.content_type,
+        headers={
+            "Content-Disposition": f'inline; filename="{asset.filename}"',
+            "X-Content-Type-Options": "nosniff",
+            "Cache-Control": "private, no-store",
+        },
+    )
+
+
+class ApproveSlipIn(BaseModel):
+    method: PaymentMethod = PaymentMethod.BANK_TRANSFER
+    note: str | None = Field(None, max_length=500)
+
+
+@router.post("/subscription-slips/{slip_id}/approve")
+def approve_subscription_slip(
+    slip_id: uuid.UUID, payload: ApproveSlipIn, admin: PlatformAdminUser, db: DbSession
+) -> dict:
+    """The money is in: the shop goes on the plan it chose and is renewed."""
+    result = billing.approve_slip(
+        db,
+        slip_id,
+        method=payload.method,
+        note=payload.note,
+        admin_id=admin.id,
+        actor_label=admin.email,
+    )
+    slip = db.get(SubscriptionSlip, slip_id)
+    tenant = db.get(Tenant, slip.tenant_id)
+    return {
+        "slip": billing.slip_as_admin_dict(slip, tenant),
+        "invoice_number": result.invoice.number,
+        "renewed": result.renewed,
+        "tenant_status": str(tenant.status),
+        "warnings": result.warnings,
+    }
+
+
+class RejectSlipIn(BaseModel):
+    reason: str = Field(min_length=3, max_length=500)
+
+
+@router.post("/subscription-slips/{slip_id}/reject")
+def reject_subscription_slip(
+    slip_id: uuid.UUID, payload: RejectSlipIn, admin: PlatformAdminUser, db: DbSession
+) -> dict:
+    """The money was not found: the shop is told why and can send again."""
+    slip = billing.reject_slip(
+        db, slip_id, reason=payload.reason, admin_id=admin.id, actor_label=admin.email
+    )
+    return billing.slip_as_admin_dict(slip, db.get(Tenant, slip.tenant_id))
 
 
 class TenantPlanIn(BaseModel):

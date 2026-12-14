@@ -42,6 +42,8 @@ from app.models.platform import (
     SubscriptionInvoiceStatus,
     SubscriptionPayment,
     SubscriptionPlan,
+    SubscriptionSlip,
+    SubscriptionSlipStatus,
     SubscriptionStatus,
     Tenant,
     TenantStatus,
@@ -1027,6 +1029,246 @@ def _has_invoice_covering(db: Session, tenant_id: uuid.UUID, period: InvoicePeri
         ).first()
         is not None
     )
+
+
+# --------------------------------------------------------------------------- #
+# Slips shops sent: checked here, because approving one records the money
+# --------------------------------------------------------------------------- #
+
+
+def list_slips(
+    db: Session,
+    *,
+    status: SubscriptionSlipStatus | None = None,
+    limit: int = 50,
+    offset: int = 0,
+) -> tuple[list[tuple[SubscriptionSlip, Tenant]], int]:
+    """Slips across every shop, oldest waiting first when only those are asked."""
+    query = select(SubscriptionSlip, Tenant).join(
+        Tenant, Tenant.id == SubscriptionSlip.tenant_id
+    )
+    counted = select(func.count()).select_from(SubscriptionSlip)
+    if status is not None:
+        query = query.where(SubscriptionSlip.status == status)
+        counted = counted.where(SubscriptionSlip.status == status)
+    # The queue is worked from the front: the slip that has waited longest.
+    order = (
+        SubscriptionSlip.created_at.asc()
+        if status == SubscriptionSlipStatus.SUBMITTED
+        else SubscriptionSlip.created_at.desc()
+    )
+    rows = db.execute(query.order_by(order).limit(limit).offset(offset)).all()
+    return [tuple(row) for row in rows], int(db.execute(counted).scalar_one())
+
+
+def slip_as_admin_dict(slip: SubscriptionSlip, tenant: Tenant) -> dict:
+    from app.services.subscription_slips import slip_as_dict
+
+    payload = slip_as_dict(slip)
+    payload.update(
+        {
+            "tenant_id": str(tenant.id),
+            "tenant_name": tenant.name,
+            "tenant_status": str(tenant.status),
+            "file_asset_id": str(slip.file_asset_id),
+            "invoice_id": str(slip.invoice_id) if slip.invoice_id else None,
+        }
+    )
+    return payload
+
+
+def _slip_to_review(db: Session, slip_id: uuid.UUID) -> SubscriptionSlip:
+    slip = db.get(SubscriptionSlip, slip_id)
+    if slip is None:
+        raise NotFoundError("Slip not found")
+    if slip.status != SubscriptionSlipStatus.SUBMITTED:
+        raise ConflictError(f"This slip was already {slip.status}")
+    return slip
+
+
+def _invoice_for_slip(
+    db: Session, slip: SubscriptionSlip, tenant: Tenant, *, today: date
+) -> SubscriptionInvoice | None:
+    """An unpaid invoice this slip pays, if the shop was already billed for it.
+
+    Only one still running or still to come, and only for the same amount: an
+    invoice for a period already over would renew the shop into the past, and
+    one for another amount is a different bill.  None means a new one is
+    raised.  Anything else unpaid that the new period would overlap is for the
+    platform owner to settle on the billing page first, not to guess at.
+    """
+    # With their payments loaded: the invoice found here is the one paid next,
+    # and the shop-wide listing loads invoices that refuse to show payments.
+    issued = db.execute(
+        select(SubscriptionInvoice)
+        .options(selectinload(SubscriptionInvoice.payments))
+        .where(
+            SubscriptionInvoice.tenant_id == tenant.id,
+            SubscriptionInvoice.issued_at.is_not(None),
+            SubscriptionInvoice.voided_at.is_(None),
+        )
+    ).scalars()
+    unpaid = [invoice for invoice in issued if balance_due(invoice) > ZERO]
+    amount = quantize_money(Decimal(slip.amount))
+    matching = sorted(
+        (
+            invoice
+            for invoice in unpaid
+            if invoice.period_end >= today and balance_due(invoice) == amount
+        ),
+        key=lambda invoice: invoice.period_start,
+    )
+    if matching:
+        return matching[0]
+    period = next_period(_subscription_for(db, tenant.id), today=today)
+    clashing = [
+        invoice
+        for invoice in unpaid
+        if invoice.period_start <= period.end and invoice.period_end >= period.start
+    ]
+    if clashing:
+        numbers = ", ".join(invoice.number for invoice in clashing)
+        raise ConflictError(
+            f"{tenant.name} has an unpaid invoice ({numbers}) for another amount "
+            "over the same days. Void it, or record this payment against it, on "
+            "the billing page.",
+            details={"invoices": [str(invoice.id) for invoice in clashing]},
+        )
+    return None
+
+
+def approve_slip(
+    db: Session,
+    slip_id: uuid.UUID,
+    *,
+    method: PaymentMethod = PaymentMethod.BANK_TRANSFER,
+    note: str | None = None,
+    admin_id: uuid.UUID | None = None,
+    actor_label: str | None = None,
+    today: date | None = None,
+) -> PaymentResult:
+    """The money is in the account: put the shop on the plan and renew it.
+
+    Approving is what records a payment, through the same invoice and payment
+    a platform owner would write by hand, so renewal, the paid-until date and
+    lifting read-only follow from the one place they already do.
+    """
+    slip = _slip_to_review(db, slip_id)
+    tenant = db.get(Tenant, slip.tenant_id)
+    if tenant is None:
+        raise NotFoundError("Business not found")
+    today = today or local_today(tenant.timezone)
+
+    subscription = _subscription_for(db, tenant.id)
+    if subscription is None:
+        subscription = Subscription(tenant_id=tenant.id)
+        db.add(subscription)
+        db.flush()
+    plan = db.get(SubscriptionPlan, slip.plan_id) if slip.plan_id else None
+    if plan is not None and subscription.plan_id != plan.id:
+        subscription.plan_id = plan.id
+        record_audit(
+            db,
+            action=AuditAction.SUBSCRIPTION_CHANGED,
+            tenant_id=tenant.id,
+            actor_platform_admin_id=admin_id,
+            actor_label=actor_label or "platform_admin",
+            entity_type="subscription",
+            entity_id=subscription.id,
+            summary=f"Plan set to {plan.code}, as chosen with the slip",
+        )
+        db.flush()
+
+    invoice = _invoice_for_slip(db, slip, tenant, today=today)
+    if invoice is None:
+        invoice = raise_invoice(
+            db,
+            tenant.id,
+            amount=Decimal(slip.amount),
+            note=f"Paid by slip{' ' + slip.reference if slip.reference else ''}",
+            admin_id=admin_id,
+            actor_label=actor_label,
+            today=today,
+        )
+    paid_on = slip.paid_on if slip.paid_on and slip.paid_on <= today else today
+    result = record_payment(
+        db,
+        invoice.id,
+        amount=Decimal(slip.amount),
+        method=method,
+        paid_on=paid_on,
+        reference=slip.reference,
+        note=note,
+        idempotency_key=f"slip:{slip.id}",
+        admin_id=admin_id,
+        actor_label=actor_label,
+        today=today,
+    )
+
+    slip.status = SubscriptionSlipStatus.APPROVED
+    slip.reviewed_at = utcnow()
+    slip.reviewed_by_admin_id = admin_id
+    slip.review_note = (note or "").strip() or None
+    slip.invoice_id = invoice.id
+    record_audit(
+        db,
+        action=AuditAction.SUBSCRIPTION_SLIP_APPROVED,
+        tenant_id=tenant.id,
+        actor_platform_admin_id=admin_id,
+        actor_label=actor_label or "platform_admin",
+        entity_type="subscription_slip",
+        entity_id=slip.id,
+        summary=(
+            f"Slip for {slip.plan_name or 'a plan'} approved: {slip.amount} "
+            f"{slip.currency}, invoice {invoice.number}"
+        ),
+    )
+
+    from app.services.subscription_slips import tell_approved
+
+    tell_approved(db, tenant, paid_until=subscription.current_period_ends_on)
+    db.flush()
+    return result
+
+
+def reject_slip(
+    db: Session,
+    slip_id: uuid.UUID,
+    *,
+    reason: str,
+    admin_id: uuid.UUID | None = None,
+    actor_label: str | None = None,
+) -> SubscriptionSlip:
+    """The money was not found, or not all of it.  The shop is told why."""
+    reason = (reason or "").strip()
+    if len(reason) < 3:
+        raise ValidationError("Say why, so the shop knows what to do next")
+    slip = _slip_to_review(db, slip_id)
+    tenant = db.get(Tenant, slip.tenant_id)
+    if tenant is None:
+        raise NotFoundError("Business not found")
+
+    slip.status = SubscriptionSlipStatus.REJECTED
+    slip.reviewed_at = utcnow()
+    slip.reviewed_by_admin_id = admin_id
+    slip.review_note = reason
+    record_audit(
+        db,
+        action=AuditAction.SUBSCRIPTION_SLIP_REJECTED,
+        tenant_id=tenant.id,
+        actor_platform_admin_id=admin_id,
+        actor_label=actor_label or "platform_admin",
+        entity_type="subscription_slip",
+        entity_id=slip.id,
+        summary=f"Slip for {slip.plan_name or 'a plan'} rejected",
+        payload={"reason": reason},
+    )
+
+    from app.services.subscription_slips import tell_rejected
+
+    tell_rejected(db, tenant, reason=reason)
+    db.flush()
+    return slip
 
 
 # --------------------------------------------------------------------------- #

@@ -450,6 +450,36 @@ MESSAGES: dict[str, str] = {
     ),
     "Your trial ends in {day}.": "የሙከራ ጊዜዎ በ{day} ውስጥ ያልቃል።",
     "Your subscription has ended": "የደንበኝነት ክፍያዎ ጊዜ አልቋል",
+    "Your subscription has ended. Your data is safe and still visible; "
+    "pay to record new sales and stock again.": (
+        "የከፈሉበት ጊዜ አልቋል። መረጃዎ ደህና ነው። እንደገና ለመሸጥ ይክፈሉ።"
+    ),
+    "We are checking your payment slip. You can record sales again "
+    "as soon as it is confirmed.": (
+        "የክፍያ ደረሰኝዎን እያየን ነው። እንዳረጋገጥን እንደገና መሸጥ ይችላሉ።"
+    ),
+    "We are checking your payment slip. We will tell you when it is confirmed.": (
+        "የክፍያ ደረሰኝዎን እያየን ነው። ስናረጋግጥ እንነግርዎታለን።"
+    ),
+    "We could not confirm your payment. Open your plan to see why, "
+    "and send the slip again.": (
+        "ክፍያዎን ማረጋገጥ አልቻልንም። ምክንያቱን ለማየት ጥቅልዎን ይክፈቱ። ደረሰኙን እንደገና ይላኩ።"
+    ),
+    "This business is stopped. Contact Suqe before paying.": (
+        "ይህ ሱቅ ቆሟል። ከመክፈልዎ በፊት ሱቄን ያነጋግሩ።"
+    ),
+    "That plan is no longer offered. Choose another.": (
+        "ይህ ጥቅል አሁን አይሰጥም። ሌላ ይምረጡ።"
+    ),
+    "Your last slip is still being checked. We will tell you when it is done.": (
+        "የላኩት ደረሰኝ ገና እየታየ ነው። ሲያልቅ እንነግርዎታለን።"
+    ),
+    "The day you paid cannot be in the future": "የከፈሉበት ቀን ወደፊት ሊሆን አይችልም።",
+    "Your payment is confirmed": "ክፍያዎ ተረጋግጧል",
+    "Thank you. Your plan is paid until {date}.": "እናመሰግናለን። ጥቅልዎ እስከ {date} ተከፍሏል።",
+    "Thank you. Your plan is paid.": "እናመሰግናለን። ጥቅልዎ ተከፍሏል።",
+    "We could not confirm your payment": "ክፍያዎን ማረጋገጥ አልቻልንም",
+    "Send the slip again from your plan page.": "ደረሰኙን ከጥቅል ገጽዎ እንደገና ይላኩ።",
     "Subscribe to keep recording sales, stock and credit without interruption.": (
         "ሽያጭ፣ ክምችትና ዱቤ ሳይቋረጥ መመዝገብ ለመቀጠል ይክፈሉ።"
     ),

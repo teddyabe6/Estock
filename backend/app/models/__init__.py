@@ -58,6 +58,7 @@ from app.models.organisation import Branch, StockLocation  # noqa: F401
 from app.models.platform import (  # noqa: F401
     AppVersionPolicy,
     AuditEvent,
+    BillingSettings,
     FeatureFlag,
     PlatformAdmin,
     Subscription,
@@ -65,6 +66,8 @@ from app.models.platform import (  # noqa: F401
     SubscriptionInvoiceStatus,
     SubscriptionPayment,
     SubscriptionPlan,
+    SubscriptionSlip,
+    SubscriptionSlipStatus,
     SubscriptionStatus,
     Tenant,
     TenantStatus,

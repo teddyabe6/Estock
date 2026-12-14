@@ -3,9 +3,10 @@
 from __future__ import annotations
 
 import uuid
+from datetime import date
 from decimal import Decimal
 
-from fastapi import APIRouter, File, UploadFile, status
+from fastapi import APIRouter, File, Form, UploadFile, status
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 
@@ -21,6 +22,7 @@ from app.models.platform import AuditEvent, Subscription
 from app.schemas.auth import BranchOut, InviteRequest, MembershipOut, UserOut, normalise_et_phone
 from app.services import billing
 from app.services import subscription as subscription_service
+from app.services import subscription_slips as slips
 from app.services.branding import MAX_LOGO_BYTES, logo_url, remove_logo, set_logo
 from app.services.onboarding import (
     invitation_link,
@@ -29,6 +31,7 @@ from app.services.onboarding import (
     live_access_code,
     setup_progress,
 )
+from app.services.storage import read_upload
 
 router = APIRouter(tags=["business"])
 
@@ -487,7 +490,50 @@ def get_subscription(ctx: Ctx, db: DbSession, language: Language) -> dict:
         "currency": ctx.tenant.currency,
         "invoices": [row.as_dict(include_payments=True) for row in rows],
     }
+    # Choosing a plan and paying for it: what is offered, where to send the
+    # money, and what became of the last slip the shop sent.
+    current_plan = subscription.plan_id if subscription else None
+    payload["plans"] = [
+        slips.plan_as_dict(plan, current_plan_id=current_plan)
+        for plan in slips.offered_plans(db)
+    ]
+    payload["pay_to"] = slips.pay_to(db)
+    last = slips.latest_slip(db, ctx.tenant_id)
+    payload["payment"] = slips.slip_as_dict(last) if last else None
+    payload["can_pay"] = slips.may_pay(ctx)
     return payload
+
+
+@router.post("/subscription/slips", status_code=status.HTTP_201_CREATED)
+async def send_subscription_slip(
+    ctx: Ctx,
+    db: DbSession,
+    plan_id: uuid.UUID = Form(...),
+    reference: str | None = Form(None),
+    paid_on: date | None = Form(None),
+    note: str | None = Form(None),
+    file: UploadFile = File(...),
+) -> dict:
+    """Send the slip for the plan chosen, for Suqe to check.
+
+    Open to a read-only account on purpose — that is when a shop pays — so it
+    takes ``Ctx``, not ``WritableCtx``.  Only the owner may send one.
+    """
+    content = await read_upload(file)
+    slip = slips.submit_slip(
+        db,
+        ctx,
+        slips.SlipInput(
+            plan_id=plan_id,
+            filename=file.filename or "slip",
+            content_type=file.content_type or "application/octet-stream",
+            content=content,
+            reference=reference,
+            paid_on=paid_on,
+            note=note,
+        ),
+    )
+    return slips.slip_as_dict(slip)
 
 
 @router.get("/audit-events")

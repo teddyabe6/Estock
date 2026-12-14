@@ -43,6 +43,9 @@ class NotificationKind(StrEnum):
     #: A paid subscription period ran out.  Distinct from TRIAL_EXPIRY so
     #: the two notices cannot suppress each other in the daily de-duplication.
     SUBSCRIPTION_EXPIRY = "subscription_expiry"
+    #: The platform approved or rejected the slip a shop sent for its plan.
+    #: Every decision is said, not once a day: a shop may send twice.
+    SUBSCRIPTION_PAYMENT = "subscription_payment"
     IMPORT_COMPLETE = "import_complete"
     GENERAL = "general"
 

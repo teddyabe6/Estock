@@ -22,6 +22,7 @@ from sqlalchemy import (
     String,
     Text,
     UniqueConstraint,
+    false,
     text,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
@@ -122,7 +123,38 @@ class SubscriptionPlan(UUIDPrimaryKey, Timestamped, Base):
     max_branches: Mapped[int | None] = mapped_column(Integer)
     max_users: Mapped[int | None] = mapped_column(Integer)
     max_products: Mapped[int | None] = mapped_column(Integer)
+    #: Offered to shops choosing a plan.  A retired plan stays on the shops
+    #: already on it, and on their invoices; it is only not offered again.
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    #: What a shop gets, one point per line, shown on the plan's card under
+    #: what its limits already say.
+    features: Mapped[str | None] = mapped_column(Text)
+    #: Where it stands among the plans a shop is offered: lowest first.
+    sort_order: Mapped[int] = mapped_column(
+        Integer, default=0, server_default="0", nullable=False
+    )
+    #: Marked as the one most shops choose, to help a shop decide.
+    is_featured: Mapped[bool] = mapped_column(
+        Boolean, default=False, server_default=false(), nullable=False
+    )
+
+
+class BillingSettings(UUIDPrimaryKey, Timestamped, Base):
+    """How shops pay the platform (one row): where to send the money.
+
+    Shown to a shop that has chosen a plan, above the box for its slip.  Kept
+    here rather than in code so the platform owner can change a bank, add
+    telebirr or reword the note without a release.
+    """
+
+    __tablename__ = "billing_settings"
+
+    #: A JSON list of ``{"bank", "account_name", "account_number"}``: a bank
+    #: account, or a telebirr or CBE Birr number, in the order shown.
+    payment_accounts: Mapped[str | None] = mapped_column(Text)
+    #: Said under the accounts: "Write your shop's name as the reason", say.
+    payment_note: Mapped[str | None] = mapped_column(Text)
+    updated_by_admin_id: Mapped[uuid.UUID | None] = mapped_column(GUID)
 
 
 class Subscription(UUIDPrimaryKey, Timestamped, Base):
@@ -364,3 +396,79 @@ class SubscriptionPayment(UUIDPrimaryKey, Timestamped, Base):
     reversal_reason: Mapped[str | None] = mapped_column(MediumText)
 
     invoice: Mapped[SubscriptionInvoice] = relationship(back_populates="payments")
+
+
+class SubscriptionSlipStatus(StrEnum):
+    """What the platform made of a slip a shop sent.
+
+    A judgement somebody makes after checking the bank, so it is stored, like
+    a buyer's slip to a shop.  A slip is a claim that money was sent; only
+    approving it records a payment.
+    """
+
+    #: Sent by the shop; nobody at the platform has checked it yet.
+    SUBMITTED = "submitted"
+    #: The money was found: an invoice was paid and the service renewed.
+    APPROVED = "approved"
+    #: The money was not found, or not all of it.  The shop is told why.
+    REJECTED = "rejected"
+
+
+class SubscriptionSlip(UUIDPrimaryKey, Timestamped, Base):
+    """A shop's proof that it paid the platform for a plan (PRD 17).
+
+    There is no payment gateway, on purpose, as with a buyer paying a shop: a
+    shop pays by bank transfer or telebirr and sends the slip or screenshot.
+    Sending one changes nothing about access.  The platform owner checks the
+    account and approves it, which raises and pays an invoice through the
+    ordinary billing record, so there is one way money enters it.
+
+    The plan and its price are copied on when it is sent: what the shop was
+    asked to pay is what it is checked against, even if the plan changes
+    while the slip waits.
+    """
+
+    __tablename__ = "subscription_slips"
+    __table_args__ = (
+        Index("ix_subscription_slips_tenant_status", "tenant_id", "status"),
+        Index("ix_subscription_slips_status_created", "status", "created_at"),
+    )
+
+    tenant_id: Mapped[uuid.UUID] = mapped_column(
+        GUID, ForeignKey("tenants.id", ondelete="CASCADE"), nullable=False
+    )
+    plan_id: Mapped[uuid.UUID | None] = mapped_column(
+        GUID, ForeignKey("subscription_plans.id", ondelete="SET NULL")
+    )
+    plan_code: Mapped[str | None] = mapped_column(CodeText)
+    plan_name: Mapped[str | None] = mapped_column(ShortText)
+    amount: Mapped[Decimal] = mapped_column(Money, nullable=False)
+    currency: Mapped[str] = mapped_column(String(3), default="ETB", nullable=False)
+
+    #: The photo or PDF of the slip.  Bytes live behind the storage interface.
+    file_asset_id: Mapped[uuid.UUID] = mapped_column(
+        GUID, ForeignKey("file_assets.id", ondelete="CASCADE"), nullable=False
+    )
+    #: The bank's reference or the telebirr transaction number, as typed.
+    reference: Mapped[str | None] = mapped_column(ShortText)
+    paid_on: Mapped[date | None] = mapped_column(Date)
+    note: Mapped[str | None] = mapped_column(Text)
+    submitted_by_user_id: Mapped[uuid.UUID | None] = mapped_column(
+        GUID, ForeignKey("users.id", ondelete="SET NULL")
+    )
+
+    status: Mapped[SubscriptionSlipStatus] = mapped_column(
+        enum_column(SubscriptionSlipStatus),
+        default=SubscriptionSlipStatus.SUBMITTED,
+        nullable=False,
+    )
+    reviewed_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
+    reviewed_by_admin_id: Mapped[uuid.UUID | None] = mapped_column(GUID)
+    #: Why it was rejected, said to the shop; or a word on the approval.
+    review_note: Mapped[str | None] = mapped_column(Text)
+    #: The invoice approving it paid.
+    invoice_id: Mapped[uuid.UUID | None] = mapped_column(
+        GUID, ForeignKey("subscription_invoices.id", ondelete="SET NULL")
+    )
+
+    tenant: Mapped[Tenant] = relationship()
