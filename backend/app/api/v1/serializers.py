@@ -75,12 +75,23 @@ def pack_out(pack: ProductPack, show_cost: bool) -> PackOut:
 
 
 def stock_totals(
-    db: Session, ctx: AuthContext, product_ids: list[uuid.UUID]
+    db: Session,
+    ctx: AuthContext,
+    product_ids: list[uuid.UUID],
+    branch_id: uuid.UUID | None = None,
 ) -> dict[uuid.UUID, Decimal]:
-    """On-hand per variant, limited to the branches this user may see."""
+    """On-hand per variant, limited to the branches this user may see.
+
+    With ``branch_id``, that one branch's shelf only: what a till selling
+    from it can hand over.  It has to be one of the user's own.
+    """
     if not product_ids:
         return {}
-    branch_ids = ctx.visible_branch_ids(db)
+    if branch_id is not None:
+        ctx.require_branch(branch_id)
+        branch_ids = [branch_id]
+    else:
+        branch_ids = ctx.visible_branch_ids(db)
     if not branch_ids:
         return {}
     rows = db.execute(
@@ -92,7 +103,22 @@ def stock_totals(
         )
         .group_by(StockBalance.variant_id)
     )
-    return {row[0]: Decimal(row[1] or 0) for row in rows}
+    totals = {row[0]: Decimal(row[1] or 0) for row in rows}
+    if branch_id is not None:
+        # One shelf, counted: what is counted and not on it has none there,
+        # rather than an amount nobody knows.
+        counted = db.execute(
+            select(ProductVariant.id)
+            .join(Product, Product.id == ProductVariant.product_id)
+            .where(
+                Product.tenant_id == ctx.tenant_id,
+                Product.id.in_(product_ids),
+                Product.track_stock.is_(True),
+            )
+        ).scalars()
+        for variant_id in counted:
+            totals.setdefault(variant_id, Decimal("0"))
+    return totals
 
 
 def product_out(

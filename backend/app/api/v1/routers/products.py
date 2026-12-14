@@ -73,12 +73,18 @@ def list_products(
     ),
     limit: int = Query(50, ge=1, le=200),
     offset: int = Query(0, ge=0),
+    branch_id: uuid.UUID | None = Query(
+        None,
+        description="Count the stock on this branch's shelf only, as a till selling from it does.",
+    ),
 ) -> Page[ProductOut]:
     """The catalogue, narrowed and ordered as the reader asked (PRD 8).
 
     The order is the grouping: ask for it by category and a category's
     products arrive together, so a heading can be drawn as the list is read.
     """
+    if branch_id is not None:
+        ctx.require_branch(branch_id)
     products, total = search_products(
         db,
         ctx,
@@ -92,7 +98,7 @@ def list_products(
         offset=offset,
     )
     stock = (
-        stock_totals(db, ctx, [p.id for p in products])
+        stock_totals(db, ctx, [p.id for p in products], branch_id)
         if ctx.has(Permission.STOCK_VIEW)
         else {}
     )
@@ -285,14 +291,23 @@ def delete_product_image(product_id: uuid.UUID, ctx: WritableCtx, db: DbSession)
 
 
 @router.get("/products/lookup/barcode/{barcode}", response_model=VariantOut)
-def lookup_barcode(barcode: str, ctx: Ctx, db: DbSession) -> VariantOut:
+def lookup_barcode(
+    barcode: str,
+    ctx: Ctx,
+    db: DbSession,
+    branch_id: uuid.UUID | None = Query(
+        None, description="Count the stock on this branch's shelf only."
+    ),
+) -> VariantOut:
     """Barcode scan on the sales screen (PRD 10).
 
     A pack's own barcode — the carton's — finds the product with ``pack`` set,
     so the till adds a carton rather than a single bar.
     """
+    if branch_id is not None:
+        ctx.require_branch(branch_id)
     variant, pack = find_by_barcode(db, ctx, barcode)
-    stock = stock_totals(db, ctx, [variant.product_id])
+    stock = stock_totals(db, ctx, [variant.product_id], branch_id)
     return variant_out(ctx, variant, stock.get(variant.id), pack)
 
 

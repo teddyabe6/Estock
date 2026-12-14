@@ -109,3 +109,90 @@ def test_a_worker_of_two_branches_sells_from_either(client, business):
     )
     assert _on_hand(business, product, piassa) == Decimal("3")
     assert _on_hand(business, product, bole) == Decimal("5")
+
+
+def _on_shelf(client, business, user, branch=None):
+    """What the till's search says is on hand, at [branch] or across them all."""
+    query = {"q": "Sugar"}
+    if branch is not None:
+        query["branch_id"] = str(branch.id)
+    return client.get("/api/v1/products", params=query, headers=business.headers(user))
+
+
+def test_the_till_sees_the_shelf_of_the_branch_it_sells_from(client, business):
+    product = business.add_product(
+        "Sugar 1kg", selling_price="100", opening_stock="10", barcode="6290001"
+    )
+    bole = _branch(business, product)
+    owner, _ = business.add_user(RoleName.OWNER, all_branches=True)
+
+    everywhere = _on_shelf(client, business, owner).json()["items"][0]
+    at_bole = _on_shelf(client, business, owner, bole).json()["items"][0]
+    at_main = _on_shelf(client, business, owner, business.branch).json()["items"][0]
+    scanned = client.get(
+        "/api/v1/products/lookup/barcode/6290001",
+        params={"branch_id": str(bole.id)},
+        headers=business.headers(owner),
+    )
+
+    assert Decimal(everywhere["quantity_on_hand"]) == Decimal("16")
+    assert Decimal(at_bole["quantity_on_hand"]) == Decimal("6")
+    assert Decimal(at_bole["variants"][0]["quantity_on_hand"]) == Decimal("6")
+    assert Decimal(at_main["quantity_on_hand"]) == Decimal("10")
+    assert scanned.status_code == 200, scanned.text
+    assert Decimal(scanned.json()["quantity_on_hand"]) == Decimal("6")
+
+
+def test_a_shelf_without_the_product_has_none_of_it(client, business):
+    """Not an unknown amount: the till can warn that there is nothing there."""
+    product = business.add_product("Sugar 1kg", selling_price="100", opening_stock="10")
+    business.add_product(
+        "Sugar 5kg", selling_price="450", opening_stock="3", barcode="6290005"
+    )
+    bole = _branch(business, product)
+    owner, _ = business.add_user(RoleName.OWNER, all_branches=True)
+
+    listed = _on_shelf(client, business, owner, bole).json()["items"]
+    big = next(item for item in listed if item["name"] == "Sugar 5kg")
+    scanned = client.get(
+        "/api/v1/products/lookup/barcode/6290005",
+        params={"branch_id": str(bole.id)},
+        headers=business.headers(owner),
+    ).json()
+    everywhere = _on_shelf(client, business, owner).json()["items"]
+
+    assert Decimal(big["quantity_on_hand"]) == Decimal("0")
+    assert Decimal(big["variants"][0]["quantity_on_hand"]) == Decimal("0")
+    assert Decimal(scanned["quantity_on_hand"]) == Decimal("0")
+    # Asked across every branch, it is counted where it is.
+    assert Decimal(next(i for i in everywhere if i["name"] == "Sugar 5kg")["quantity_on_hand"]) == 3
+
+
+def test_a_salesperson_cannot_look_at_another_branch_shelf(client, business):
+    product = business.add_product(
+        "Sugar 1kg", selling_price="100", opening_stock="10", barcode="6290001"
+    )
+    bole = _branch(business, product)
+    seller, _ = business.add_user(RoleName.SALESPERSON, branches=[bole])
+
+    listed = _on_shelf(client, business, seller, business.branch)
+    scanned = client.get(
+        "/api/v1/products/lookup/barcode/6290001",
+        params={"branch_id": str(business.branch.id)},
+        headers=business.headers(seller),
+    )
+
+    assert listed.status_code == 403
+    assert "access to this branch" in listed.json()["message"]
+    assert scanned.status_code == 403
+
+
+def test_a_salesperson_sees_their_own_shelf(client, business):
+    product = business.add_product("Sugar 1kg", selling_price="100", opening_stock="10")
+    bole = _branch(business, product)
+    seller, _ = business.add_user(RoleName.SALESPERSON, branches=[bole])
+
+    response = _on_shelf(client, business, seller, bole)
+
+    assert response.status_code == 200, response.text
+    assert Decimal(response.json()["items"][0]["quantity_on_hand"]) == Decimal("6")
