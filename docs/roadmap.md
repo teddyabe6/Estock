@@ -142,8 +142,11 @@ customer communications, marketplace and discovery, accounting integrations.
   was verified by hand against a live API (capture offline, reconnect, confirm
   the sale posted). The outbox and sync logic have unit tests; the UI path does
   not have an integration test yet.
-- **Backups** are a deployment concern and are not automated in this
-  repository. The PRD requires tested restoration before production.
+- **Backups** are made every day by the production stack in `deploy/`
+  (database and uploaded files, kept 14 days, readable by root only), and
+  `deploy/restore.sh --check` proves one restores without touching the live
+  data; both were run end to end. Copying them off the server is still the
+  operator's to set up ([deploy.md](deploy.md)).
 - **Offline sales keep neither their time nor their price.** A sale made
   offline is dated when the phone syncs, not when it was made, and priced
   at sync time: the phone does not send the price the customer saw. The
@@ -156,12 +159,12 @@ customer communications, marketplace and discovery, accounting integrations.
   `mobile/ios` (with the photo permission text), but a build needs a Mac
   with Xcode and an Apple Developer account. The "please update" screen
   has one download link, the Android APK, and Android's wording.
-- **Release APKs are signed with the debug key** of whichever machine built
-  them (`mobile/android/app/build.gradle`). Android installs an update over
-  the old app only when both carry the same key, and a phone that has to
-  delete the app first loses whatever it had not sent. One release key, kept
-  out of the repository (`android/key.properties` is already ignored), is
-  needed before builds go to more than a few phones.
+- **Release APKs are signed with the release key** named in
+  `mobile/android/key.properties`, which is kept out of the repository;
+  `make build-apk` refuses to run without it ([deploy.md](deploy.md)). Phones
+  that installed an earlier, debug-signed test build must send their waiting
+  sales, uninstall it and install the release build once. The signing setup
+  has not yet been built here: the build machine had no Android SDK.
 - **The shop's activity log has no screen.** Prices below the shop's own,
   limit changes and the rest are recorded and the API lists them
   (`GET /audit-events`), and the platform console shows them, but neither

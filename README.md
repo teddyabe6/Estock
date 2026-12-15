@@ -119,7 +119,14 @@ CLAUDE_CODE_REMOTE=true ./.claude/hooks/session-start.sh
 | `make test` | Backend (SQLite) and mobile suites |
 | `make test-backend-pg` | Backend against PostgreSQL, covering row locking |
 | `make lint` | ruff, tsc + eslint, and flutter analyze |
-| `make build-web` / `make build-apk` | Production builds |
+| `make build-web` / `make build-apk` | Production builds (`build-apk` needs the release key) |
+
+## Putting it on a server
+
+[docs/deploy.md](docs/deploy.md) takes an empty Linux server to Suqe at your
+own domain: Docker Compose with Caddy for HTTPS, the first platform admin made
+with `python -m app.manage create-admin`, daily backups with a tested restore,
+and the release-signed phone app. The files are in [`deploy/`](deploy).
 
 ## Tests
 
