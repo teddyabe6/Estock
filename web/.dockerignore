@@ -1,0 +1,9 @@
+# Kept out of the image: the local install and build (the image makes its
+# own), and any local settings.
+node_modules/
+.next/
+out/
+.env*
+!.env.example
+npm-debug.log*
+tsconfig.tsbuildinfo

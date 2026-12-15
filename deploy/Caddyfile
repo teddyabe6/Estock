@@ -1,0 +1,34 @@
+# Caddy gets and renews the HTTPS certificate for DOMAIN by itself, once the
+# domain's DNS points at this server and ports 80 and 443 are open.
+
+{
+	email {$ACME_EMAIL}
+}
+
+{$DOMAIN} {
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		X-Frame-Options "SAMEORIGIN"
+		-Server
+	}
+
+	# The API: its routes all start with /api, and the health checks.
+	@api path /api/* /health /health/*
+	handle @api {
+		# A slip, a logo or a product photo is at most 10 MB.
+		request_body {
+			max_size 15MB
+		}
+		reverse_proxy api:8000
+	}
+
+	# Everything else is the web app: the shop's screens, the console at
+	# /admin, the online shops and the marketplace.
+	handle {
+		reverse_proxy web:3000
+	}
+}

@@ -1,0 +1,19 @@
+# Kept out of the image: secrets, local data, and what only development uses.
+# The image is built from this folder, so without this a local .env (with its
+# SECRET_KEY) and every file uploaded while testing would be copied into it.
+.env
+.env.*
+!.env.example
+var/
+*.db
+*.sqlite
+*.sqlite3
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+.venv/
+venv/
+tests/

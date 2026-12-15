@@ -1,0 +1,155 @@
+# Suqe on one server: Docker Compose, with Caddy in front for HTTPS.
+#
+#   cd deploy
+#   cp .env.example .env        then fill it in (see docs/deploy.md)
+#   docker compose up -d --build
+#
+# One domain serves everything: /api/* and /health go to the API, the rest to
+# the web app. Only Caddy is reachable from outside; the database, the API and
+# the web app listen on the stack's own network. Settings and secrets come from
+# deploy/.env, which is never committed.
+
+name: suqe
+
+x-logging: &logging
+  # Docker keeps every line a container writes unless told otherwise; this
+  # keeps about 50 MB per service.
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "5"
+
+x-server-env: &server-env
+  ENVIRONMENT: production
+  SECRET_KEY: ${SECRET_KEY:?Set SECRET_KEY in deploy/.env}
+  DATABASE_URL: postgresql+psycopg://suqe:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in deploy/.env}@db:5432/suqe
+  PUBLIC_BASE_URL: https://${DOMAIN:?Set DOMAIN in deploy/.env}
+  API_BASE_URL: https://${DOMAIN}/api/v1
+  CORS_ORIGINS: https://${DOMAIN}
+  # Caddy is the one proxy in front; it replaces X-Forwarded-For with the
+  # caller's own address. Behind another proxy too (Cloudflare), see the guide.
+  TRUSTED_PROXY_HOPS: ${TRUSTED_PROXY_HOPS:-1}
+  STORAGE_LOCAL_ROOT: /app/var/uploads
+  DEFAULT_TRIAL_DAYS: ${DEFAULT_TRIAL_DAYS:-14}
+  SMS_PROVIDER: ${SMS_PROVIDER:-log}
+  AFROMESSAGE_TOKEN: ${AFROMESSAGE_TOKEN:-}
+  AFROMESSAGE_IDENTIFIER_ID: ${AFROMESSAGE_IDENTIFIER_ID:-}
+  AFROMESSAGE_SENDER_NAME: ${AFROMESSAGE_SENDER_NAME:-}
+
+services:
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      DOMAIN: ${DOMAIN}
+      ACME_EMAIL: ${ACME_EMAIL:?Set ACME_EMAIL in deploy/.env}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - api
+      - web
+    logging: *logging
+
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: suqe
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: suqe
+    volumes:
+      - db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U suqe -d suqe"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    logging: *logging
+
+  api:
+    build: ../backend
+    image: suqe-api:latest
+    restart: unless-stopped
+    # Applies any new migrations, then starts the API. One process on purpose:
+    # sign-in and sign-up rate limits are counted in its memory.
+    entrypoint: ["/app/entrypoint.sh"]
+    command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
+    environment: *server-env
+    volumes:
+      - uploads:/app/var/uploads
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      # Ready means the database answers too.
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health/ready', timeout=4)"]
+      interval: 30s
+      timeout: 5s
+      start_period: 30s
+      retries: 3
+    logging: *logging
+
+  worker:
+    # Reminders, low-stock alerts, trials and paid time running out, and the
+    # next invoices: once an hour, each shop in its own time zone.
+    build: ../backend
+    image: suqe-api:latest
+    restart: unless-stopped
+    command: ["python", "-m", "app.workers.scheduler", "--loop", "--interval", "3600"]
+    # The image's check asks the API, which this container does not run. A
+    # worker that stops is restarted; its passes are in its log.
+    healthcheck:
+      disable: true
+    environment: *server-env
+    volumes:
+      - uploads:/app/var/uploads
+    depends_on:
+      api:
+        condition: service_healthy
+    logging: *logging
+
+  web:
+    build:
+      context: ../web
+      target: production
+      args:
+        NEXT_PUBLIC_API_BASE_URL: https://${DOMAIN}/api/v1
+    image: suqe-web:latest
+    restart: unless-stopped
+    depends_on:
+      - api
+    logging: *logging
+
+  backup:
+    # The database and the uploaded files, every day, into deploy/backups/.
+    # Copy that folder off this server too: see docs/deploy.md.
+    image: postgres:16-alpine
+    restart: unless-stopped
+    entrypoint: ["/bin/sh", "/backup.sh", "--loop"]
+    environment:
+      PGHOST: db
+      PGUSER: suqe
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      PGDATABASE: suqe
+      BACKUP_KEEP_DAYS: ${BACKUP_KEEP_DAYS:-14}
+      BACKUP_EVERY_SECONDS: ${BACKUP_EVERY_SECONDS:-86400}
+    volumes:
+      - ./backup.sh:/backup.sh:ro
+      - uploads:/uploads:ro
+      - ./backups:/backups
+    depends_on:
+      db:
+        condition: service_healthy
+    logging: *logging
+
+volumes:
+  db_data:
+  uploads:
+  caddy_data:
+  caddy_config:

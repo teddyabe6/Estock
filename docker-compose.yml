@@ -1,4 +1,5 @@
-# Local development stack (PRD 18).
+# Local development stack (PRD 18). For a live server, see deploy/ and
+# docs/deploy.md instead.
 #
 #   docker compose up --build        start everything
 #   docker compose exec api pytest   run the tests against PostgreSQL
@@ -80,7 +81,10 @@ services:
         condition: service_started
 
   web:
-    build: ./web
+    build:
+      context: ./web
+      # The development stage; the image's default is the production build.
+      target: dev
     command: ["npm", "run", "dev", "--", "-H", "0.0.0.0"]
     environment:
       # The browser calls the API directly, so this is the host-visible URL.
