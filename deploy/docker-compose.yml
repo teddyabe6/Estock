@@ -30,7 +30,8 @@ x-server-env: &server-env
   # caller's own address. Behind another proxy too (Cloudflare), see the guide.
   TRUSTED_PROXY_HOPS: ${TRUSTED_PROXY_HOPS:-1}
   STORAGE_LOCAL_ROOT: /app/var/uploads
-  DEFAULT_TRIAL_DAYS: ${DEFAULT_TRIAL_DAYS:-14}
+  # Three months free for every new shop unless deploy/.env says otherwise.
+  DEFAULT_TRIAL_DAYS: ${DEFAULT_TRIAL_DAYS:-90}
   SMS_PROVIDER: ${SMS_PROVIDER:-log}
   AFROMESSAGE_TOKEN: ${AFROMESSAGE_TOKEN:-}
   AFROMESSAGE_IDENTIFIER_ID: ${AFROMESSAGE_IDENTIFIER_ID:-}

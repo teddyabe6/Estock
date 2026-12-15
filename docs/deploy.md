@@ -95,7 +95,13 @@ In the console at `/admin`:
 - **Payments every day.** A shop that paid is waiting for you to approve its
   slip, and is told it usually takes under a day.
 
-The trial is 14 days unless `DEFAULT_TRIAL_DAYS` in `.env` says otherwise.
+**Three months free.** Every new shop is free for 90 days, from
+`DEFAULT_TRIAL_DAYS=90` in `.env`, and the sign-up page on the web and in the
+app says "Free for 3 months". In its last week the shop is reminded, and
+when it ends the shop can still see everything but not record until it
+pays. To end the offer, set a smaller number and run `docker compose up -d`:
+only shops that sign up after that get the new length. To give one shop more
+time, open it in the console and change its *Trial*.
 
 ## Text messages
 
@@ -287,6 +293,7 @@ anything:
 - [ ] `https://YOUR-DOMAIN/health` says `"environment":"production"`
 - [ ] Your platform administrator made with `python -m app.manage`, and signed in at `/admin`
 - [ ] Plans added, with their prices; how shops pay filled in
+- [ ] `DEFAULT_TRIAL_DAYS` is the free time you mean to give (90 = three months)
 - [ ] A test shop signed up, sold something, sent a slip, and you approved it (keep it as yours, or suspend it in the console)
 - [ ] Release key made and kept in two places; `make build-apk` with your `https://` address; the APK's certificate checked
 - [ ] Test phones: waiting sales sent, old app uninstalled, release APK installed
