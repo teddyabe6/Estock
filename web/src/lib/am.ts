@@ -1442,6 +1442,8 @@ export const amharic: Record<string, string> = {
   "/ year": "/ በዓመት",
   "/ {count} months": "/ በ{count} ወር",
   "How long to pay for": "ለምን ያህል ጊዜ እንደሚከፍሉ",
+  "Free for {count} months.": "ለ{count} ወር በነጻ ይጠቀሙ።",
+  "Free for {count} days.": "ለ{count} ቀናት በነጻ ይጠቀሙ።",
   "You save {amount}": "{amount} ይቆጥባሉ",
   "Paid by the month only": "በወር ብቻ ይከፈላል",
   "Could not send the slip": "ደረሰኙን መላክ አልተቻለም",

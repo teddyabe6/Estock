@@ -1962,8 +1962,11 @@ const amharic = <String, String>{
       'ሱቁን ይክፈቱ',
   'Opening a shop needs a connection.':
       'ሱቅ ለመክፈት ኢንተርኔት ያስፈልጋል።',
-  'It takes a minute. Try it free for 14 days.':
-      'አንድ ደቂቃ ብቻ ይወስዳል። ለ14 ቀናት በነጻ ይሞክሩት።',
+  'It takes a minute.': 'አንድ ደቂቃ ብቻ ይወስዳል።',
+  'It takes a minute. Try it free for {count} months.':
+      'አንድ ደቂቃ ብቻ ይወስዳል። ለ{count} ወር በነጻ ይሞክሩት።',
+  'It takes a minute. Try it free for {count} days.':
+      'አንድ ደቂቃ ብቻ ይወስዳል። ለ{count} ቀናት በነጻ ይሞክሩት።',
   'Name of the shop':
       'የሱቁ ስም',
   'Abebe General Store, say':

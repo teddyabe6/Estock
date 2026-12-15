@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
-import { ApiError, api, setToken, type PhoneCodeSent } from "@/lib/api";
+import { ApiError, api, setToken, type PhoneCodeSent, type SignUpNeeds } from "@/lib/api";
 import { useSession } from "@/lib/session";
 import { Alert, Field } from "@/components/ui";
 import { tr, trRich } from "@/lib/i18n";
@@ -32,7 +32,7 @@ export default function RegisterPage() {
     password: "",
     phone: "",
   });
-  const [needs, setNeeds] = useState<{ open: boolean; verify_phone: boolean } | null>(null);
+  const [needs, setNeeds] = useState<SignUpNeeds | null>(null);
   const [sent, setSent] = useState<Sent | null>(null);
   const [code, setCode] = useState("");
   // The proof that a number was confirmed, kept so that fixing something
@@ -59,6 +59,15 @@ export default function RegisterPage() {
 
   const needsMobile = needs?.verify_phone ?? false;
   const closed = needs?.open === false;
+  // How long the shop is free, from the server: in months when it is whole
+  // months, and nothing at all when the server has not said.
+  const trialDays = needs?.trial_days ?? 0;
+  const freeFor =
+    trialDays >= 60 && trialDays % 30 === 0
+      ? tr("Free for {count} months.", { count: trialDays / 30 })
+      : trialDays > 0
+        ? tr("Free for {count} days.", { count: trialDays })
+        : null;
   const waitSeconds = Math.max(0, Math.ceil((resendAt - now) / 1000));
 
   function update(key: keyof typeof form) {
@@ -227,6 +236,11 @@ export default function RegisterPage() {
         <p className="sub">
           {tr("Takes a minute. Your first branch is set up for you — you can rename it and add more later.")}
         </p>
+        {freeFor && !closed && (
+          <p className="sub">
+            <strong>{freeFor}</strong>
+          </p>
+        )}
 
         {closed && (
           <Alert>

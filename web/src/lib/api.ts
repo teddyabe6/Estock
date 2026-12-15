@@ -861,6 +861,14 @@ export type PaymentSlipRow = {
   file_asset_id?: string;
 };
 
+/** What the sign-up form must ask for, and how long a new shop is free. */
+export type SignUpNeeds = {
+  open: boolean;
+  verify_phone: boolean;
+  /** Absent from a server older than the field. */
+  trial_days?: number;
+};
+
 export type Store = {
   id: string;
   slug: string;
@@ -1204,7 +1212,7 @@ export const api = {
     ),
   /** What the sign-up form must ask for, before anybody fills it in. */
   signUpNeeds: () =>
-    request<{ open: boolean; verify_phone: boolean }>("/auth/register", { anonymous: true }),
+    request<SignUpNeeds>("/auth/register", { anonymous: true }),
   /** A code by SMS to the number a new shop signs up with, when it is asked for. */
   sendPhoneCode: (phone: string) =>
     request<PhoneCodeSent>("/auth/phone-code", {

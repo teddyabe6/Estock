@@ -202,6 +202,52 @@ void main() {
           reason: 'the new shop opens straight away');
     });
 
+    testWidgets('says how long the shop is free, as the server says',
+        (tester) async {
+      final server = FakeServer({
+        ...signsIn('POST /auth/register'),
+        'GET /auth/register': (_) =>
+            {'open': true, 'verify_phone': false, 'trial_days': 90},
+      });
+      final state = await stateFor(server);
+      await openApp(tester, state);
+      await press(tester, 'newShop');
+
+      expect(find.text('It takes a minute. Try it free for 3 months.'),
+          findsOneWidget);
+
+      await tester.pageBack();
+      await settle(tester);
+      await state.setLanguage(AppLanguage.am);
+      await settle(tester);
+      await press(tester, 'newShop');
+      expect(find.text('አንድ ደቂቃ ብቻ ይወስዳል። ለ3 ወር በነጻ ይሞክሩት።'), findsOneWidget);
+    });
+
+    testWidgets('a free time that is not whole months is said in days',
+        (tester) async {
+      final server = FakeServer({
+        ...signsIn('POST /auth/register'),
+        'GET /auth/register': (_) =>
+            {'open': true, 'verify_phone': false, 'trial_days': 14},
+      });
+      await openApp(tester, await stateFor(server));
+      await press(tester, 'newShop');
+
+      expect(find.text('It takes a minute. Try it free for 14 days.'),
+          findsOneWidget);
+    });
+
+    testWidgets('offline, it promises no free time it cannot vouch for',
+        (tester) async {
+      final server = FakeServer(signsIn('POST /auth/register'));
+      await openApp(tester, await stateFor(server));
+      await press(tester, 'newShop');
+
+      expect(find.text('It takes a minute.'), findsOneWidget);
+      expect(find.textContaining('free for'), findsNothing);
+    });
+
     testWidgets('checks what is typed before sending it', (tester) async {
       final server = FakeServer(signsIn('POST /auth/register'));
       final state = await stateFor(server);

@@ -37,6 +37,46 @@ class _RegisterScreenState extends State<RegisterScreen> {
   /// fixing something else on the form does not cost another SMS.
   (String, String)? _confirmed;
 
+  /// How many days a new shop is free, as the server says; null until it
+  /// has said, and when it cannot be reached.
+  int? _trialDays;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _askTrial());
+  }
+
+  Future<void> _askTrial() async {
+    if (!mounted) return;
+    final api = AppScope.of(context).api;
+    try {
+      final dynamic needs = await api.get('/auth/register', anonymous: true);
+      final days = needs is Map ? needs['trial_days'] : null;
+      if (mounted && days is int) setState(() => _trialDays = days);
+    } catch (_) {
+      // Offline, or a server from before: say nothing about a free time
+      // rather than a length that may not be true.
+    }
+  }
+
+  /// The line under the title: how long the shop is free, in months when it
+  /// is a whole number of them.
+  String _intro() {
+    final days = _trialDays;
+    if (days == null || days <= 0) return tr('It takes a minute.');
+    if (days >= 60 && days % 30 == 0) {
+      return tr(
+        'It takes a minute. Try it free for {count} months.',
+        {'count': days ~/ 30},
+      );
+    }
+    return tr(
+      'It takes a minute. Try it free for {count} days.',
+      {'count': days},
+    );
+  }
+
   @override
   void dispose() {
     _business.dispose();
@@ -125,7 +165,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Text(
-                  tr('It takes a minute. Try it free for 14 days.'),
+                  _intro(),
                   style: theme.textTheme.bodyMedium?.copyWith(
                     color: theme.colorScheme.onSurfaceVariant,
                   ),
