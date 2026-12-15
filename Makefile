@@ -165,7 +165,9 @@ fix: ## Apply the fixes the backend linter can make itself
 build-web: ## Production build of the web app
 	@cd web && NEXT_PUBLIC_API_BASE_URL=$(API_URL) npm run build
 
-build-apk: ## Release APK for Android, for the server at API_URL
+build-apk: ## The APK to hand out: your release key, for the server at API_URL (https)
+	@test -f mobile/android/key.properties || { echo "No release key: make mobile/android/key.properties first (docs/deploy.md, \"The phone app\")."; exit 1; }
+	@case "$(API_URL)" in https://*) ;; *) echo "Give your server's address: make build-apk API_URL=https://your-domain/api/v1"; exit 1;; esac
 	@cd mobile && flutter build apk --release --dart-define=API_BASE_URL=$(API_URL)
 
 phone-apk: ## APK that asks for its server at sign-in, for trying on a phone
