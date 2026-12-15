@@ -161,9 +161,10 @@ customer communications, marketplace and discovery, accounting integrations.
   has one download link, the Android APK, and Android's wording.
 - **Release APKs are signed with the release key** named in
   `mobile/android/key.properties`, which is kept out of the repository;
-  `make build-apk` refuses to run without it ([deploy.md](deploy.md)). Phones
-  that installed an earlier, debug-signed test build must send their waiting
-  sales, uninstall it and install the release build once. The signing setup
+  `make build-apk` refuses to run without it ([deploy.md](deploy.md)). The
+  release app's id is `et.suqe.app`; phones that installed an earlier test
+  build (`et.estock.estock_mobile`, debug-signed) must send its waiting sales,
+  uninstall it and install the release build once. The signing setup
   has not yet been built here: the build machine had no Android SDK.
 - **The shop's activity log has no screen.** Prices below the shop's own,
   limit changes and the rest are recorded and the API lists them

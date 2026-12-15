@@ -156,10 +156,14 @@ The owner should be the name you gave `keytool`, not "Android Debug".
 Raise the version in `mobile/pubspec.yaml` for every release, and set the
 oldest version allowed in the console's *Settings*.
 
-**Phones with a test APK from before** were signed with a debug key, so the
-release app cannot update them. On each one: open the app while online and
-wait until it no longer says anything is waiting to be sent, then uninstall it
-and install the release APK.
+The app's id on Android is `et.suqe.app`; it can never change once people
+use it.
+
+**Phones with a test APK from before** have a different app: another id
+(`et.estock.estock_mobile`) and a debug key. The release app installs beside
+it rather than over it. On each one: open the old app while online and wait
+until it no longer says anything is waiting to be sent, then uninstall it, and
+install the release APK.
 
 The app has not been built for iPhone yet: that needs a Mac with Xcode and an
 Apple Developer account.
