@@ -854,12 +854,9 @@ def test_a_business_sees_what_it_owes_but_cannot_change_it(client, db, business)
     assert billing_block["invoices"][0]["number"] == invoice.number
 
     # Every invoice route is the platform's; none is reachable with a shop's
-    # own token.
-    invoice_routes = {
-        route.path
-        for route in client.app.routes
-        if "/invoices" in getattr(route, "path", "")
-    }
+    # own token.  Read from the API's own description, which lists every
+    # route however the routers are put together.
+    invoice_routes = {path for path in client.app.openapi()["paths"] if "/invoices" in path}
     assert invoice_routes
     assert all(path.startswith("/api/v1/platform/") for path in invoice_routes)
 

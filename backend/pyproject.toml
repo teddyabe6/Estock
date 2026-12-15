@@ -8,7 +8,11 @@ requires-python = ">=3.11"
 testpaths = ["tests"]
 pythonpath = ["."]
 addopts = "-q --strict-markers"
-filterwarnings = ["ignore::DeprecationWarning:starlette.*"]
+filterwarnings = [
+    "ignore::DeprecationWarning:starlette.*",
+    # Only the test client: Starlette suggests another HTTP library for it.
+    "ignore:Using `httpx` with `starlette.testclient` is deprecated:UserWarning",
+]
 
 [tool.ruff]
 line-length = 100

@@ -21,7 +21,10 @@ from app.core.tenancy import AuthContext
 from app.models.access import User
 from app.models.platform import PlatformAdmin
 
-DbSession = Annotated[Session, Depends(get_db)]
+#: Committed when the route returns and before its answer is sent, so a
+#: commit the database refuses is reported as an error rather than a success
+#: (FastAPI's default runs that step after the answer has gone).
+DbSession = Annotated[Session, Depends(get_db, scope="function")]
 
 
 def _bearer_token(authorization: str | None) -> str:
