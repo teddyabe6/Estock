@@ -273,12 +273,44 @@ def test_a_provider_that_fails_says_so(client, verifying):
 
 
 def test_the_form_learns_up_front_whether_a_mobile_number_is_needed(client, db):
-    assert client.get("/api/v1/auth/register").json() == {"open": True, "verify_phone": False}
+    needs = client.get("/api/v1/auth/register").json()
+    assert (needs["open"], needs["verify_phone"]) == (True, False)
 
     db.add(FeatureFlag(key="verify_phone_at_signup", tenant_id=None, enabled=True))
     db.flush()
 
-    assert client.get("/api/v1/auth/register").json() == {"open": True, "verify_phone": True}
+    needs = client.get("/api/v1/auth/register").json()
+    assert (needs["open"], needs["verify_phone"]) == (True, True)
+
+
+def test_the_form_says_how_long_a_new_shop_is_free_and_it_is_that_long(client, db, monkeypatch):
+    """Three months free at launch: the form and the shop's trial agree."""
+    from datetime import timedelta
+
+    from sqlalchemy import select
+
+    from app.core.clock import local_today
+    from app.core.config import settings
+    from app.models.platform import Subscription, Tenant
+
+    monkeypatch.setattr(settings, "default_trial_days", 90)
+
+    assert client.get("/api/v1/auth/register").json()["trial_days"] == 90
+    opened = client.post(
+        "/api/v1/auth/register",
+        json={
+            "business_name": "Launch Shop",
+            "full_name": "Hirut Alemu",
+            "phone": "0911556677",
+            "password": "a-good-password-1",
+        },
+    )
+    assert opened.status_code == 201, opened.text
+    tenant = db.execute(select(Tenant).where(Tenant.name == "Launch Shop")).scalar_one()
+    subscription = db.execute(
+        select(Subscription).where(Subscription.tenant_id == tenant.id)
+    ).scalar_one()
+    assert subscription.trial_ends_on == local_today(tenant.timezone) + timedelta(days=90)
 
 
 def test_with_the_switch_on_an_email_alone_does_not_open_a_shop(client, verifying):

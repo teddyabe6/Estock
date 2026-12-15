@@ -119,6 +119,9 @@ def sign_up_needs(db: DbSession) -> dict:
     return {
         "open": platform_settings.is_enabled(db, "registration_open"),
         "verify_phone": platform_settings.is_enabled(db, "verify_phone_at_signup"),
+        # How long a new shop is free (DEFAULT_TRIAL_DAYS), so the form says
+        # the real figure rather than one written into an app.
+        "trial_days": settings.default_trial_days,
     }
 
 
