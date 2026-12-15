@@ -74,6 +74,10 @@ class AuditAction:
     SUBSCRIPTION_PLAN_EDITED = "subscription.plan_edited"
     PLATFORM_SUPPORT_ACCESS = "platform.support_access"
     PLATFORM_SETTING_CHANGED = "platform.setting_changed"
+    #: Done on the server's command line (``python -m app.manage``).
+    PLATFORM_ADMIN_CREATED = "platform.admin_created"
+    PLATFORM_ADMIN_PASSWORD_SET = "platform.admin_password_set"
+    PLATFORM_ADMIN_DISABLED = "platform.admin_disabled"
 
 
 def record_audit(

@@ -39,6 +39,10 @@ class Settings(BaseSettings):
     environment: str = "development"
     debug: bool = False
     api_v1_prefix: str = "/api/v1"
+    #: Whether /docs, /redoc and the OpenAPI document are served.  Unset: in
+    #: development only.  A live server need not hand out a map of itself;
+    #: set API_DOCS=true there to look something up, and back afterwards.
+    api_docs: bool | None = None
 
     # Database
     database_url: str = "postgresql+psycopg://estock:estock@localhost:5432/estock"
@@ -112,7 +116,7 @@ class Settings(BaseSettings):
     @model_validator(mode="after")
     def _a_real_deployment_has_a_key_of_its_own(self) -> Settings:
         """Refuse to start anywhere real with a key that is public or short."""
-        if self.environment.strip().lower() in _DEVELOPMENT_ENVIRONMENTS:
+        if self.is_development:
             return self
         if (
             self.secret_key in _PUBLISHED_SECRET_KEYS
@@ -126,6 +130,15 @@ class Settings(BaseSettings):
                 "python -c 'import secrets; print(secrets.token_urlsafe(48))'"
             )
         return self
+
+    @property
+    def is_development(self) -> bool:
+        """Development, a test run or CI, rather than a server people use."""
+        return self.environment.strip().lower() in _DEVELOPMENT_ENVIRONMENTS
+
+    @property
+    def serves_api_docs(self) -> bool:
+        return self.is_development if self.api_docs is None else self.api_docs
 
     @property
     def is_sqlite(self) -> bool:

@@ -16,6 +16,7 @@ from decimal import Decimal
 from sqlalchemy import select
 
 from app.core.clock import local_today
+from app.core.config import settings
 from app.core.db import SessionLocal
 from app.core.permissions import RoleName
 from app.core.security import hash_password
@@ -103,6 +104,14 @@ OTHER_NAMES = {
 
 
 def seed() -> None:
+    if not settings.is_development:
+        # The demo owner and the demo platform admin have passwords written
+        # in this repository: on a live server they are a way in for anybody.
+        raise SystemExit(
+            f"Refusing to load demo data with ENVIRONMENT={settings.environment}: its "
+            "accounts have published passwords. Create the platform admin with "
+            "`python -m app.manage create-admin` instead."
+        )
     with SessionLocal() as db:
         if db.execute(select(User).where(User.email == DEMO_EMAIL)).scalar_one_or_none():
             named = _name_demo_products(db)

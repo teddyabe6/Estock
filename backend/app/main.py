@@ -36,13 +36,14 @@ with `POST /api/v1/auth/register` or `/auth/login`, then send
 
 
 def create_app() -> FastAPI:
+    docs = settings.serves_api_docs
     app = FastAPI(
         title="Suqe API",
         description=DESCRIPTION,
         version="0.1.0",
-        openapi_url=f"{settings.api_v1_prefix}/openapi.json",
-        docs_url="/docs",
-        redoc_url="/redoc",
+        openapi_url=f"{settings.api_v1_prefix}/openapi.json" if docs else None,
+        docs_url="/docs" if docs else None,
+        redoc_url="/redoc" if docs else None,
     )
 
     app.add_middleware(

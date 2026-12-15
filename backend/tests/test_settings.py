@@ -51,3 +51,27 @@ def test_a_real_deployment_starts_with_a_key_of_its_own():
 def test_development_still_runs_on_the_example_key(name):
     settings = _settings(environment=name, secret_key="dev-only-insecure-secret-change-me")
     assert settings.environment == name
+
+
+def _app_on(monkeypatch, environment, api_docs=None):
+    from fastapi.testclient import TestClient
+
+    from app.core.config import settings
+    from app.main import create_app
+
+    monkeypatch.setattr(settings, "environment", environment)
+    monkeypatch.setattr(settings, "api_docs", api_docs)
+    return TestClient(create_app())
+
+
+def test_a_live_server_does_not_hand_out_a_map_of_its_api(monkeypatch):
+    client = _app_on(monkeypatch, "production")
+
+    for path in ("/docs", "/redoc", "/api/v1/openapi.json"):
+        assert client.get(path).status_code == 404, path
+    assert client.get("/health").status_code == 200
+
+
+def test_the_map_can_be_turned_on_and_is_on_in_development(monkeypatch):
+    assert _app_on(monkeypatch, "production", api_docs=True).get("/docs").status_code == 200
+    assert _app_on(monkeypatch, "development").get("/api/v1/openapi.json").status_code == 200

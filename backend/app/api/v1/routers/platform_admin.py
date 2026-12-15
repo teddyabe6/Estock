@@ -22,7 +22,7 @@ from app.core.config import settings
 from app.core.db import utcnow
 from app.core.deps import DbSession, PlatformAdminUser, client_ip, login_limiter
 from app.core.errors import AuthenticationError, NotFoundError, ValidationError
-from app.core.security import create_access_token, verify_password
+from app.core.security import create_access_token, password_fingerprint, verify_password
 from app.models.access import MembershipStatus, TenantMembership
 from app.models.catalogue import Product
 from app.models.platform import (
@@ -72,7 +72,13 @@ def login(payload: AdminLogin, db: DbSession, request: Request) -> dict:
     if not admin.is_active:
         raise AuthenticationError("This administrator account is disabled")
     admin.last_login_at = utcnow()
-    token = create_access_token(subject=admin.id, tenant_id=None, is_platform_admin=True)
+    token = create_access_token(
+        subject=admin.id,
+        tenant_id=None,
+        is_platform_admin=True,
+        # A new password, set with `python -m app.manage`, ends this session.
+        extra_claims={"pwd": password_fingerprint(admin.password_hash)},
+    )
     return {
         "access_token": token,
         "token_type": "bearer",

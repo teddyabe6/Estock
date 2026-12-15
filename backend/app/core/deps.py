@@ -146,6 +146,13 @@ def get_platform_admin(
     admin = db.get(PlatformAdmin, _account_id(payload))
     if admin is None or not admin.is_active:
         raise AuthenticationError("This administrator account is no longer active")
+    # As for shop accounts: a new password ends the sessions opened with the
+    # old one, which matters most for an account that reaches every shop.
+    opened_with = payload.get("pwd")
+    if opened_with is not None and not hmac.compare_digest(
+        str(opened_with), password_fingerprint(admin.password_hash)
+    ):
+        raise AuthenticationError("Session expired, please sign in again")
     return admin
 
 
