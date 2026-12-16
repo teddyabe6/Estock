@@ -82,10 +82,16 @@ Ordered by what a first real shop would miss soonest.
 
 ## V1.5
 
-Advanced supplier management, purchase orders, expenses, customer-specific and
+Advanced supplier management, purchase orders, customer-specific and
 wholesale pricing, discount approval workflows, advanced stock counting
 (blind counts, partial counts by category), richer storefront configuration,
 and report exports.
+
+Since: expenses are built (December 2026) — written down by whoever paid,
+with the owner's totals by what the money went on and profit after expenses
+in the sales report. See "Purchases and expenses" in
+[decisions.md](decisions.md). Purchase orders sent ahead of a delivery are
+still to come; a purchase is recorded when the goods arrive.
 
 ## V2
 

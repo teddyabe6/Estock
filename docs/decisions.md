@@ -232,6 +232,21 @@ editor, whose price then carried into the sale.
 | How is the Telegram name kept? | As the bare name. "@name", "t.me/name" and a full link are all taken and saved as "name"; a name Telegram would not accept (5 to 32 letters, numbers or _, starting with a letter) is refused when saved. One saved before this check is shown cleaned, or not at all. | Buyers tap a link built from it, and a wrong name is a link to nobody. |
 | When are a marketplace shop's details fetched? | Only when the buyer taps "View contacts", one request per shop. | Most baskets never need them. |
 
+## Purchases and expenses
+
+| Question | Decision | Why |
+| --- | --- | --- |
+| What is a purchase, and what is an expense? | A **purchase** is goods bought to sell: saving one puts the stock on the shelf at once, at its landed cost. An **expense** is money spent that bought no stock: rent, wages, transport, tea. | The two answer different questions. A purchase changes what the shop holds; an expense is what running the shop cost. |
+| How is a purchase found again? | By its number, `P-2026-000014`, given when it is saved. The number is on the stock movements it made and on what is owed to the supplier. The Purchases list (web and phone) finds one by that number, by part of the supplier's name, or by the number on the supplier's own invoice. | Somebody holding a delivery note remembers the supplier or their invoice, not our number. |
+| Who sees purchases? | Whoever has `purchase:view` and `cost:view`, as before: a purchase is a cost document. Someone who may record purchases but not see costs is told so, and can still record one. | Recording a delivery does not need the history of what was paid for everything else. |
+| What can an expense be for? | A short fixed list: rent, salaries and wages, electricity and water, phone and internet, transport and loading, tea and food, taxes and fees, repairs, shop supplies, other. "Other" needs a word on what it was. | Totals only compare when every shop and every person says it the same way. A free-text category list grows a new spelling of "transport" each week. |
+| Who writes expenses down, and who sees them? | Everybody may write one down (`expense:create`: owner, manager, salesperson, stock user). The owner, and a manager for their branches, sees every expense and the totals (`expense:view`). Anyone else sees only what they wrote down. | The person who paid the porter is the one who knows. The totals are the owner's question. |
+| Can an expense be changed? | No. A mistake is **cancelled with a reason** by whoever wrote it down or by someone who sees all expenses. It stays in the list, struck through, with who cancelled it and why, and leaves every total. | Like a voided sale: the record of what was said, and who took it back, stays. |
+| Which day does it count on? | The day it was spent, in the shop's own calendar. It can be dated back up to a year, never ahead. Left unsaid, it is the server's today, so a phone with a wrong clock does not move it. | Rent paid on the 1st and written down on the 3rd belongs to the 1st. |
+| How was it paid? | Cash, Telebirr, CBE Birr, a bank transfer and so on, recorded on the expense. Never a credit note. It is not written to the payments ledger. | A credit note is the shop's promise to a customer, not money. The payments ledger is money in and out against sales and purchases; expenses are reported on their own. |
+| Where do the totals show? | On the Expenses page and screen: what was spent in a period, by what it went on, by person, by branch and by how it was paid. The sales report also shows the period's expenses and **profit after expenses** (gross profit less expenses) to whoever may see both. | "Did we make money this month?" needs both halves on one page. |
+| What about shops that already exist? | The migration gives their roles the two new permissions, as a shop registering today gets them. | Otherwise nobody in an existing shop, the owner included, could write an expense down. |
+
 ## Decisions made while building that the PRD did not raise
 
 | Decision | Reasoning |
@@ -299,7 +314,8 @@ editor, whose price then carried into the sale.
 Listed here so the boundary is explicit rather than an oversight. See
 [roadmap.md](roadmap.md).
 
-- **Purchase orders, expenses, customer-specific pricing** (PRD V1.5).
+- **Purchase orders and customer-specific pricing** (PRD V1.5). A purchase is
+  recorded when the goods arrive; there is no order sent ahead of it.
 - **Offline receiving, transfers and stock counts.** Offline *sales* are built;
   the rest each need their own conflict answer.
 - **Payment gateway integration.** Local methods are recorded, not processed —
