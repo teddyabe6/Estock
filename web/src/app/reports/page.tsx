@@ -132,6 +132,18 @@ function Sales({ period }: { period: ReportPeriod }) {
             {report.summary.gross_profit !== undefined && (
               <Stat label={tr("Gross profit")} value={money(report.summary.gross_profit, currency)} note={serverNote(report.summary.profit_basis)} />
             )}
+            {/* What running the shop cost over the same days, and what the
+                sales left after it: the owner's "did we make money?". */}
+            {report.summary.expenses !== undefined && (
+              <Stat label={tr("Expenses")} value={money(report.summary.expenses, currency)} href="/expenses" />
+            )}
+            {report.summary.profit_after_expenses !== undefined && (
+              <Stat
+                label={tr("Profit after expenses")}
+                value={money(report.summary.profit_after_expenses, currency)}
+                tone={Number(report.summary.profit_after_expenses) < 0 ? "danger" : "muted"}
+              />
+            )}
           </div>
           <PeriodLine period={report.summary.period} currency={currency} />
 

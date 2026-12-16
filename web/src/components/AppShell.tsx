@@ -37,7 +37,16 @@ const NAV = [
 ] as const;
 
 /** Routes reached from More, so the More tab stays highlighted while on them. */
-const MORE_ROUTES = ["/more", "/credit", "/contacts", "/notifications", "/settings", "/subscription"];
+const MORE_ROUTES = [
+  "/more",
+  "/credit",
+  "/contacts",
+  "/notifications",
+  "/settings",
+  "/subscription",
+  "/purchases",
+  "/expenses",
+];
 
 /**
  * A desktop has the room the tabs do not: its sidebar lists every section,
@@ -48,6 +57,8 @@ const SIDE: { href: string; label: string; icon: NavIconName; can: string[] }[] 
   { href: "/sales", label: english("Sales"), icon: "sales", can: ["sale:view"] },
   { href: "/products", label: english("Products"), icon: "products", can: ["product:view"] },
   { href: "/stock", label: english("Stock"), icon: "stock", can: ["stock:view"] },
+  { href: "/purchases", label: english("Purchases"), icon: "purchases", can: ["purchase:view", "purchase:create"] },
+  { href: "/expenses", label: english("Expenses"), icon: "expenses", can: ["expense:view", "expense:create"] },
   { href: "/shop", label: english("Online shop"), icon: "shop", can: ["shop:view"] },
   { href: "/contacts", label: english("Customers & suppliers"), icon: "customers", can: ["customer:view", "supplier:view"] },
   { href: "/credit", label: english("Credit"), icon: "credit", can: ["credit:view"] },

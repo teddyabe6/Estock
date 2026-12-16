@@ -3876,3 +3876,37 @@ span.file-pick {
   font-weight: 600;
   font-size: calc(0.9rem * var(--small-text));
 }
+
+/* Labelled facts about one record — supplier, branch, who wrote it down —
+   two or three to a line on a desk, one under another on a phone. */
+.facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 10px 18px;
+  margin: 0;
+}
+
+.facts dt {
+  color: var(--text-muted);
+  font-size: calc(0.8rem * var(--small-text));
+}
+
+.facts dd {
+  margin: 2px 0 0;
+  overflow-wrap: anywhere;
+}
+
+/* What the money went on, as a share of everything spent in the period. */
+.share-bar {
+  height: 8px;
+  border-radius: 4px;
+  background: var(--brand);
+  opacity: 0.85;
+  min-width: 2px;
+}
+
+/* A cancelled expense stays in the list, struck through. */
+tr.is-cancelled td.amount-cell {
+  text-decoration: line-through;
+  color: var(--text-muted);
+}

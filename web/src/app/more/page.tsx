@@ -38,6 +38,18 @@ function More() {
       phoneOnly: true,
     },
     {
+      href: "/purchases",
+      label: tr("Purchases"),
+      sub: tr("What you bought, each with its number. The stock goes up as you save."),
+      show: can("purchase:view") || can("purchase:create"),
+    },
+    {
+      href: "/expenses",
+      label: tr("Expenses"),
+      sub: tr("Rent, wages, transport: where the money goes."),
+      show: can("expense:view") || can("expense:create"),
+    },
+    {
       href: "/credit",
       label: tr("Credit"),
       sub: tr("Receivables, payables, payments and follow-up"),

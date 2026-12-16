@@ -781,7 +781,12 @@ export type Purchase = {
   id: string;
   number: string;
   supplier_id: string | null;
+  /** Who it came from and where it went, so a list reads without lookups. */
+  supplier_name?: string | null;
   branch_id: string;
+  branch_name?: string | null;
+  /** Who wrote it down. */
+  received_by_name?: string | null;
   status: string;
   received_at: string;
   goods_total: string;
@@ -814,6 +819,59 @@ export type PurchaseResponse = {
   purchase: Purchase;
   credit_transaction_id: string | null;
   repriced_variant_ids: string[];
+};
+
+/** What money that bought no stock went on. A fixed list, so totals compare. */
+export type ExpenseCategory =
+  | "rent"
+  | "salaries"
+  | "utilities"
+  | "phone_internet"
+  | "transport"
+  | "tea_food"
+  | "taxes_fees"
+  | "repairs"
+  | "supplies"
+  | "other";
+
+export type Expense = {
+  id: string;
+  number: string;
+  branch_id: string;
+  branch_name: string | null;
+  category: ExpenseCategory;
+  amount: string;
+  currency: string;
+  /** The shop's calendar day it was spent. */
+  spent_on: string;
+  payment_method: string;
+  paid_to: string | null;
+  note: string | null;
+  /** "voided" when cancelled: kept, and left out of every total. */
+  status: "recorded" | "voided";
+  recorded_by_id: string | null;
+  recorded_by_name: string | null;
+  recorded_at: string;
+  voided_at: string | null;
+  voided_by_name: string | null;
+  void_reason: string | null;
+};
+
+export type ExpensePage = Page<Expense> & {
+  /** What the matching expenses add up to, cancelled ones left out. */
+  total_amount: string;
+};
+
+export type ExpenseReport = {
+  period: { start: string; end: string; timezone?: string };
+  currency: string;
+  count: number;
+  total: string;
+  by_category: Array<{ category: ExpenseCategory; count: number; total: string }>;
+  by_branch: Array<{ branch_id: string; branch_name: string | null; count: number; total: string }>;
+  by_person: Array<{ user_id: string | null; name: string | null; count: number; total: string }>;
+  by_payment_method: Array<{ method: string; count: number; total: string }>;
+  basis: string;
 };
 
 export type ImportUpload = {
@@ -1124,6 +1182,10 @@ export type SalesReport = {
     cost_of_goods?: string;
     gross_profit?: string;
     profit_basis?: string;
+    /** Spent on running the shop over the same days (expense:view only). */
+    expenses?: string;
+    /** Gross profit less those expenses (with cost:view as well). */
+    profit_after_expenses?: string;
   };
   by_day: Array<{ date: string; sale_count: number; total: string }>;
   by_payment_method: Array<{ method: string; count: number; total: string }>;
@@ -1449,10 +1511,48 @@ export const api = {
   ) =>
     request<SaleReturn>(`/sales/${saleId}/returns`, { method: "POST", body }),
 
-  purchases: (params: { limit?: number } = {}) =>
-    request<Page<Purchase>>(`/purchases${toQuery(params)}`),
+  purchases: (
+    params: {
+      /** A purchase number, part of the supplier's name, or their invoice number. */
+      q?: string;
+      supplier_id?: string;
+      branch_id?: string;
+      date_from?: string;
+      date_to?: string;
+      limit?: number;
+      offset?: number;
+    } = {},
+  ) => request<Page<Purchase>>(`/purchases${toQuery(params)}`),
+  purchase: (id: string) => request<Purchase>(`/purchases/${id}`),
   receivePurchase: (body: Record<string, unknown>) =>
     request<PurchaseResponse>("/purchases", { method: "POST", body }),
+
+  // Expenses
+  expenses: (
+    params: {
+      q?: string;
+      category?: string;
+      branch_id?: string;
+      date_from?: string;
+      date_to?: string;
+      status?: "recorded" | "voided" | "all";
+      mine?: boolean;
+      limit?: number;
+      offset?: number;
+    } = {},
+  ) => request<ExpensePage>(`/expenses${toQuery(params)}`),
+  recordExpense: (body: {
+    category: ExpenseCategory;
+    amount: string;
+    spent_on?: string;
+    branch_id?: string;
+    payment_method?: string;
+    paid_to?: string;
+    note?: string;
+    idempotency_key?: string;
+  }) => request<Expense>("/expenses", { method: "POST", body }),
+  voidExpense: (id: string, reason: string) =>
+    request<Expense>(`/expenses/${id}/void`, { method: "POST", body: { reason } }),
 
   // Sales
   createSale: (body: Record<string, unknown>) =>
@@ -1605,6 +1705,8 @@ export const api = {
   productReport: (period: ReportPeriod) => request<ProductReport>(`/reports/products?period=${period}`),
   branchReport: (period: ReportPeriod) => request<BranchReport>(`/reports/branches?period=${period}`),
   inventoryReport: () => request<InventoryReport>("/reports/inventory"),
+  expenseReport: (period: ReportPeriod, branchId?: string) =>
+    request<ExpenseReport>(`/reports/expenses${toQuery({ period, branch_id: branchId })}`),
   creditReport: (kind: "receivable" | "payable") =>
     request<CreditReport>(`/reports/credit?kind=${kind}`),
 };
