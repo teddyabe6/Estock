@@ -53,6 +53,12 @@ class Permission(StrEnum):
     PURCHASE_VIEW = "purchase:view"
     PURCHASE_CREATE = "purchase:create"
 
+    # Expenses: rent, wages, transport — money out that buys no stock.
+    #: See every expense in your branches, and the totals by what it went on.
+    EXPENSE_VIEW = "expense:view"
+    #: Write down money you spent.  Without expense:view you see only your own.
+    EXPENSE_CREATE = "expense:create"
+
     # Contacts
     CUSTOMER_VIEW = "customer:view"
     CUSTOMER_MANAGE = "customer:manage"
@@ -120,6 +126,8 @@ _MANAGER_PERMISSIONS: frozenset[Permission] = frozenset(
         Permission.DISCOUNT_APPROVE,
         Permission.PURCHASE_VIEW,
         Permission.PURCHASE_CREATE,
+        Permission.EXPENSE_VIEW,
+        Permission.EXPENSE_CREATE,
         Permission.CUSTOMER_VIEW,
         Permission.CUSTOMER_MANAGE,
         Permission.SUPPLIER_VIEW,
@@ -162,6 +170,8 @@ _SALESPERSON_PERMISSIONS: frozenset[Permission] = frozenset(
         Permission.QUOTATION_VIEW,
         Permission.QUOTATION_MANAGE,
         Permission.ENQUIRY_VIEW,
+        # Whoever pays for the porter or the tea writes it down.
+        Permission.EXPENSE_CREATE,
     }
 )
 
@@ -177,6 +187,7 @@ _STOCK_USER_PERMISSIONS: frozenset[Permission] = frozenset(
         Permission.STOCK_COUNT,
         Permission.SUPPLIER_VIEW,
         Permission.REPORT_INVENTORY,
+        Permission.EXPENSE_CREATE,
     }
 )
 

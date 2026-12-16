@@ -10,6 +10,7 @@ from pydantic import BaseModel, EmailStr, Field, field_validator, model_validato
 
 from app.core.phone import telegram_username
 from app.models.credit import CreditKind, FollowUpKind
+from app.models.expenses import ExpenseCategory
 from app.models.inventory import MovementReason
 from app.models.sales import PaymentMethod
 from app.schemas.common import Schema
@@ -544,7 +545,12 @@ class PurchaseOut(Schema):
     id: uuid.UUID
     number: str
     supplier_id: uuid.UUID | None = None
+    #: Who it came from and where it went, so a list reads without lookups.
+    supplier_name: str | None = None
     branch_id: uuid.UUID
+    branch_name: str | None = None
+    #: Who wrote the delivery down.
+    received_by_name: str | None = None
     status: str
     received_at: datetime
     goods_total: Decimal
@@ -564,6 +570,59 @@ class PurchaseResponse(BaseModel):
     purchase: PurchaseOut
     credit_transaction_id: uuid.UUID | None = None
     repriced_variant_ids: list[uuid.UUID] = []
+
+
+# --------------------------------------------------------------------------- #
+# Expenses
+# --------------------------------------------------------------------------- #
+
+
+class ExpenseIn(BaseModel):
+    category: ExpenseCategory
+    amount: Decimal = Field(gt=0, le=Decimal("999999999.99"))
+    #: The shop's calendar day it was spent; today when left out.
+    spent_on: date | None = None
+    branch_id: uuid.UUID | None = None
+    payment_method: PaymentMethod = PaymentMethod.CASH
+    paid_to: str | None = Field(None, max_length=120)
+    note: str | None = Field(None, max_length=2000)
+    idempotency_key: str | None = Field(None, max_length=80)
+
+
+class ExpenseOut(BaseModel):
+    id: uuid.UUID
+    number: str
+    branch_id: uuid.UUID
+    branch_name: str | None = None
+    category: str
+    amount: Decimal
+    currency: str
+    spent_on: date
+    payment_method: str
+    paid_to: str | None = None
+    note: str | None = None
+    #: ``recorded``, or ``voided`` when cancelled: kept, and left out of totals.
+    status: str
+    recorded_by_id: uuid.UUID | None = None
+    recorded_by_name: str | None = None
+    recorded_at: datetime
+    voided_at: datetime | None = None
+    voided_by_name: str | None = None
+    void_reason: str | None = None
+
+
+class ExpensePage(BaseModel):
+    items: list[ExpenseOut]
+    total: int
+    limit: int
+    offset: int
+    #: What the expenses the filter matches add up to, cancelled ones left
+    #: out — across every page, not only this one.
+    total_amount: Decimal
+
+
+class VoidExpenseIn(BaseModel):
+    reason: str = Field(min_length=3, max_length=255)
 
 
 # --------------------------------------------------------------------------- #

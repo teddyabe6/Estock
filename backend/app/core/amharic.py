@@ -287,6 +287,19 @@ MESSAGES: dict[str, str] = {
     "This transaction is already cancelled": "ይህ ሂሳብ ቀድሞ ተሰርዟል።",
     "Unknown due-date choice '{preset}'": "'{preset}' የሚባል የመክፈያ ቀን ምርጫ የለም።",
     # ------------------------------------------------------------------ #
+    # Expenses: rent, wages, transport — money out that buys no stock
+    # ------------------------------------------------------------------ #
+    "An expense must be more than zero": "ወጪው ከዜሮ በላይ መሆን አለበት።",
+    "An expense is paid in money: cash, bank or mobile money": (
+        "ወጪ በገንዘብ ይከፈላል፦ በጥሬ ገንዘብ፣ በባንክ ወይም በሞባይል።"
+    ),
+    "An expense cannot be dated after today": "የወጪው ቀን ከዛሬ በኋላ መሆን አይችልም።",
+    "An expense can be dated at most one year back": "የወጪው ቀን ከአንድ ዓመት በፊት መሆን አይችልም።",
+    "Write what this expense was for": "ወጪው ለምን እንደሆነ ይጻፉ።",
+    "Expense not found": "ወጪው አልተገኘም።",
+    "This expense is already cancelled": "ይህ ወጪ ቀድሞ ተሰርዟል።",
+    "Write why this expense is cancelled": "ወጪው ለምን እንደተሰረዘ ይጻፉ።",
+    # ------------------------------------------------------------------ #
     # Stock: deliveries, counts, write-offs, transfers
     # ------------------------------------------------------------------ #
     "A purchase needs at least one product": "ገቢው ቢያንስ አንድ ዕቃ ያስፈልገዋል።",

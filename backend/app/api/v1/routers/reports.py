@@ -16,6 +16,7 @@ from app.core.errors import ValidationError
 from app.core.permissions import Permission
 from app.core.tenancy import AuthContext
 from app.models.credit import CreditKind
+from app.services import expenses as expense_service
 from app.services import reports as service
 from app.services.storage import escape_for_spreadsheet
 
@@ -75,13 +76,50 @@ def sales_report(
     period_range = _range(ctx, period, date_from, date_to)
     branches = [branch_id] if branch_id else None
     summary = service.sales_summary(db, ctx, period_range, branches)
+    totals = summary.as_dict(include_cost=ctx.has(Permission.COST_VIEW))
+    if ctx.has(Permission.EXPENSE_VIEW):
+        # What was spent on running the shop over the same days, and what the
+        # sales left after it: the owner's "did we make money?".
+        spent = expense_service.expense_total(
+            db, ctx, period_range.start, period_range.end, branches
+        )
+        totals["expenses"] = str(spent)
+        if summary.gross_profit is not None:
+            totals["profit_after_expenses"] = str(summary.gross_profit - spent)
     return {
-        "summary": summary.as_dict(include_cost=ctx.has(Permission.COST_VIEW)),
+        "summary": totals,
         "by_day": service.sales_by_day(db, ctx, period_range, branches),
         "by_payment_method": service.sales_by_payment_method(db, ctx, period_range, branches),
         "basis": (
             "Completed sales only; voided sales are excluded. Days follow the "
             f"business timezone ({period_range.tz_name})."
+        ),
+    }
+
+
+@router.get("/reports/expenses")
+def expenses_report(
+    ctx: Ctx,
+    db: DbSession,
+    period: str = Query("month", pattern=f"^({PERIODS})$"),
+    date_from: date | None = None,
+    date_to: date | None = None,
+    branch_id: uuid.UUID | None = None,
+) -> dict:
+    """Where the money went: spending by what it was for, by branch, by who
+    spent it and by how it was paid.  Cancelled expenses are left out."""
+    ctx.require(Permission.EXPENSE_VIEW)
+    period_range = _range(ctx, period, date_from, date_to)
+    branches = [branch_id] if branch_id else None
+    summary = expense_service.expense_summary(
+        db, ctx, period_range.start, period_range.end, branches
+    )
+    return {
+        "period": period_range.as_dict(),
+        **summary,
+        "basis": (
+            "Expenses recorded for days in the period; cancelled ones are excluded. "
+            "Goods bought to sell are purchases, not expenses."
         ),
     }
 

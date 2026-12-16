@@ -3,13 +3,16 @@
 from __future__ import annotations
 
 import uuid
+from datetime import date
 
 from fastapi import APIRouter, Query, status
-from sqlalchemy import func, select
+from sqlalchemy import func, or_, select
 
+from app.core.clock import day_end, day_start
 from app.core.deps import Ctx, DbSession, WritableCtx
 from app.core.permissions import Permission
-from app.core.tenancy import get_tenant_object, tenant_query
+from app.core.tenancy import AuthContext, get_tenant_object, tenant_query
+from app.models.contacts import Supplier
 from app.models.purchasing import Purchase
 from app.schemas.common import Page
 from app.schemas.operations import PurchaseIn, PurchaseOut, PurchaseResponse
@@ -20,6 +23,42 @@ from app.services.purchasing import (
 )
 
 router = APIRouter(prefix="/purchases", tags=["purchasing"])
+
+
+def _named(db: DbSession, ctx: AuthContext, purchases: list[Purchase]) -> list[PurchaseOut]:
+    """These purchases with their supplier, branch and receiver named.
+
+    Three small queries for the whole page rather than one per row, and
+    resolved here rather than through relationships on the model, so that
+    loading a purchase to write to it fetches nothing nobody asked for.
+    """
+    from app.services.expenses import branch_names, people_names
+
+    supplier_ids = {p.supplier_id for p in purchases if p.supplier_id is not None}
+    suppliers = (
+        {
+            row.id: row.name
+            for row in db.execute(
+                select(Supplier.id, Supplier.name).where(
+                    Supplier.tenant_id == ctx.tenant_id, Supplier.id.in_(supplier_ids)
+                )
+            )
+        }
+        if supplier_ids
+        else {}
+    )
+    branches = branch_names(db, ctx, {p.branch_id for p in purchases})
+    people = people_names(db, ctx, {p.created_by_id for p in purchases})
+    return [
+        PurchaseOut.model_validate(p).model_copy(
+            update={
+                "supplier_name": suppliers.get(p.supplier_id),
+                "branch_name": branches.get(p.branch_id),
+                "received_by_name": people.get(p.created_by_id),
+            }
+        )
+        for p in purchases
+    ]
 
 
 @router.post("", response_model=PurchaseResponse, status_code=status.HTTP_201_CREATED)
@@ -61,7 +100,7 @@ def receive(payload: PurchaseIn, ctx: WritableCtx, db: DbSession) -> PurchaseRes
         ),
     )
     return PurchaseResponse(
-        purchase=PurchaseOut.model_validate(result.purchase),
+        purchase=_named(db, ctx, [result.purchase])[0],
         credit_transaction_id=(
             result.credit_transaction.id if result.credit_transaction else None
         ),
@@ -75,6 +114,13 @@ def list_purchases(
     db: DbSession,
     supplier_id: uuid.UUID | None = None,
     branch_id: uuid.UUID | None = None,
+    q: str | None = Query(
+        None,
+        max_length=80,
+        description="A purchase number, part of the supplier's name, or their invoice number.",
+    ),
+    date_from: date | None = None,
+    date_to: date | None = None,
     limit: int = Query(50, ge=1, le=200),
     offset: int = Query(0, ge=0),
 ) -> Page[PurchaseOut]:
@@ -92,13 +138,33 @@ def list_purchases(
     stmt = tenant_query(Purchase, ctx.tenant_id).where(Purchase.branch_id.in_(allowed))
     if supplier_id is not None:
         stmt = stmt.where(Purchase.supplier_id == supplier_id)
+    if q and q.strip():
+        # What is written on the delivery: our number, who it came from, and
+        # the number on their invoice.
+        needle = f"%{q.strip().lower()}%"
+        stmt = stmt.outerjoin(Supplier, Supplier.id == Purchase.supplier_id).where(
+            or_(
+                func.lower(Purchase.number).like(needle),
+                func.lower(Supplier.name).like(needle),
+                func.lower(Purchase.supplier_invoice_ref).like(needle),
+            )
+        )
+    # Day boundaries follow the business's clock, not the server's.
+    if date_from is not None:
+        stmt = stmt.where(Purchase.received_at >= day_start(date_from, ctx.tenant.timezone))
+    if date_to is not None:
+        stmt = stmt.where(Purchase.received_at <= day_end(date_to, ctx.tenant.timezone))
 
     total = db.execute(select(func.count()).select_from(stmt.subquery())).scalar_one()
-    rows = db.execute(
-        stmt.order_by(Purchase.received_at.desc()).limit(limit).offset(offset)
-    ).scalars()
+    rows = list(
+        db.execute(
+            stmt.order_by(Purchase.received_at.desc(), Purchase.id.desc())
+            .limit(limit)
+            .offset(offset)
+        ).scalars()
+    )
     return Page(
-        items=[PurchaseOut.model_validate(p) for p in rows],
+        items=_named(db, ctx, rows),
         total=total,
         limit=limit,
         offset=offset,
@@ -110,4 +176,4 @@ def get_purchase(purchase_id: uuid.UUID, ctx: Ctx, db: DbSession) -> PurchaseOut
     ctx.require(Permission.PURCHASE_VIEW, Permission.COST_VIEW)
     purchase = get_tenant_object(db, Purchase, purchase_id, ctx.tenant_id, label="Purchase")
     ctx.require_branch(purchase.branch_id)
-    return PurchaseOut.model_validate(purchase)
+    return _named(db, ctx, [purchase])[0]

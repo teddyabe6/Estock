@@ -46,6 +46,8 @@ class AuditAction:
     #: A sale charged below the shop's own price or tax, whoever allowed it.
     SOLD_BELOW_PRICE = "sale.below_price"
     PURCHASE_RECEIVED = "purchase.received"
+    EXPENSE_RECORDED = "expense.recorded"
+    EXPENSE_VOIDED = "expense.voided"
     PAYMENT_RECORDED = "payment.recorded"
     PAYMENT_REVERSED = "payment.reversed"
     CREDIT_DUE_DATE_CHANGED = "credit.due_date_changed"
