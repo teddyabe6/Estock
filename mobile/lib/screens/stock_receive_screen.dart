@@ -451,8 +451,8 @@ class _StockReceiveScreenState extends State<StockReceiveScreen> {
     return Scaffold(
       appBar: AppBar(
         title: Text(_supplierName == null
-            ? tr('A delivery arrived')
-            : tr('A delivery from {supplier}', {'supplier': _supplierName})),
+            ? tr('New purchase')
+            : tr('Purchase from {supplier}', {'supplier': _supplierName})),
       ),
       body: SafeArea(
         child: _loading

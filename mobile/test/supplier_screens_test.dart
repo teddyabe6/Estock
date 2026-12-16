@@ -450,7 +450,7 @@ void main() {
           const StockReceiveScreen(supplierId: 'sup-1'));
 
       // Before anything is added, the title already names them.
-      expect(find.text('A delivery from Highland Grain Suppliers'),
+      expect(find.text('Purchase from Highland Grain Suppliers'),
           findsOneWidget);
 
       await addTeff(tester);

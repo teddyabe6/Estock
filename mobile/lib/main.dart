@@ -10,10 +10,12 @@ import 'screens/branches_screen.dart';
 import 'screens/business_screen.dart';
 import 'screens/credit_screen.dart';
 import 'screens/customers_screen.dart';
+import 'screens/expenses_screen.dart';
 import 'screens/notifications_screen.dart';
 import 'screens/pending_screen.dart';
 import 'screens/pricing_screen.dart';
 import 'screens/product_form_screen.dart';
+import 'screens/purchases_screen.dart';
 import 'screens/reports_screen.dart';
 import 'screens/shell_screen.dart';
 import 'screens/shop_screen.dart';
@@ -76,6 +78,8 @@ class EstockApp extends StatelessWidget {
           '/credit': (_) => const CreditScreen(),
           '/customers': (_) => const CustomersScreen(),
           '/suppliers': (_) => const SuppliersScreen(),
+          '/purchases': (_) => const PurchasesScreen(),
+          '/expenses': (_) => const ExpensesScreen(),
           '/team': (_) => const TeamScreen(),
           '/reports': (_) => const ReportsScreen(),
           '/branches': (_) => const BranchesScreen(),

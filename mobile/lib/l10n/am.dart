@@ -670,10 +670,6 @@ const amharic = <String, String>{
       'ዕቃ የለም',
   'Products appear here once they are added.':
       'ዕቃዎች ሲጨመሩ እዚህ ይታያሉ።',
-  'A delivery arrived':
-      'ዕቃ ገባ',
-  'Add what came in, and what it cost':
-      'የገባውንና ዋጋውን ይመዝግቡ',
   'Count a shelf':
       'መደርደሪያ ይቁጠሩ',
   'Write down what is really there':
@@ -1168,8 +1164,6 @@ const amharic = <String, String>{
       'አቅራቢ',
   'This supplier is no longer there.':
       'ይህ አቅራቢ ከአሁን በኋላ የለም።',
-  'A delivery from them arrived':
-      'ከእነሱ ዕቃ ገባ',
   'What you owe them':
       'ያለብዎት ዕዳ',
   'Nothing recorded yet.':
@@ -1300,8 +1294,6 @@ const amharic = <String, String>{
       '{count} ዕቃዎች ተጨምረዋል።',
   '{count} products added · {number}.':
       '{count} ዕቃዎች ተጨምረዋል · {number}።',
-  'A delivery from {supplier}':
-      'ከ{supplier} የገባ ዕቃ',
   '{amount} still to pay the supplier.':
       'ለአቅራቢው ገና {amount} ይከፈላል።',
   'Paid in full.':
@@ -2713,4 +2705,156 @@ const amharic = <String, String>{
       'ክፍያዎን ማረጋገጥ አልቻልንም።',
   'Choose your plan below and send the slip again.':
       'ከታች ጥቅልዎን ይምረጡ፤ ደረሰኙን እንደገና ይላኩ።',
+
+  // ------------------------------------------------------------------ //
+  // Purchases and expenses
+  // ------------------------------------------------------------------ //
+  'Rent':
+      'ኪራይ',
+  'Salaries and wages':
+      'ደመወዝ',
+  'Electricity and water':
+      'መብራትና ውሃ',
+  'Phone and internet':
+      'ስልክና ኢንተርኔት',
+  'Transport and loading':
+      'ትራንስፖርትና ጫኝ',
+  'Tea and food':
+      'ሻይና ምግብ',
+  'Taxes and fees':
+      'ግብርና ክፍያዎች',
+  'Repairs':
+      'ጥገና',
+  'Shop supplies (bags, cleaning)':
+      'የሱቅ ዕቃዎች (ፌስታል፣ ጽዳት)',
+  'Other|expense':
+      'ሌላ',
+  'expense':
+      'ወጪ',
+  'Expenses':
+      'ወጪዎች',
+  'Expense {number} saved: {amount} for {what}.':
+      'ወጪ {number} ተቀምጧል፦ {amount} ለ{what}።',
+  'Expenses need a connection':
+      'ወጪዎች ኢንተርኔት ያስፈልጋቸዋል',
+  'Connect to the internet, then pull down to try again.':
+      'ኢንተርኔት ያገናኙ፤ ከዚያ ወደ ታች ጎትተው እንደገና ይሞክሩ።',
+  'Every expense':
+      'ሁሉም ወጪዎች',
+  'What you wrote down':
+      'እርስዎ የመዘገቡት',
+  'Nothing spent in this period':
+      'በዚህ ጊዜ ምንም ወጪ የለም',
+  '{count} · {amount}, cancelled ones left out':
+      '{count} · {amount}፤ የተሰረዙት አልተቆጠሩም',
+  'Spent':
+      'የወጣ',
+  'Where the money went':
+      'ገንዘቡ የት ሄደ',
+  'Who spent it':
+      'ማን አወጣው',
+  'Someone who has left':
+      'ሱቁን የለቀቀ ሰው',
+  'Cancelled: {reason}':
+      'ተሰርዟል፦ {reason}',
+  'Cancelled':
+      'ተሰርዟል',
+  'Paid to {name}':
+      'ለ{name} ተከፍሏል',
+  'Written down by {name}':
+      'የመዘገበው፦ {name}',
+  'Cancelled by {name}: {reason}':
+      'በ{name} ተሰርዟል፦ {reason}',
+  'Cancel this expense':
+      'ይህን ወጪ ይሰርዙ',
+  'Why cancel {number}?':
+      '{number} ለምን ይሰረዛል?',
+  'It stays in the list, marked, and leaves the totals.':
+      'በዝርዝሩ ላይ ምልክት ተደርጎበት ይቆያል። ከድምሩ ይወጣል።',
+  'Reason':
+      'ምክንያት',
+  'Cancel it':
+      'ይሰርዙት',
+  '{number} is cancelled.':
+      '{number} ተሰርዟል።',
+  'No connection. Try again when you are online.':
+      'ኢንተርኔት የለም። ሲገናኙ እንደገና ይሞክሩ።',
+  'Mobile money':
+      'የሞባይል ገንዘብ',
+  'Card':
+      'ካርድ',
+  'Cheque':
+      'ቼክ',
+  'Other|payment':
+      'ሌላ',
+  'Add an expense':
+      'ወጪ ይመዝግቡ',
+  'Choose what the money was for':
+      'ገንዘቡ ለምን እንደወጣ ይምረጡ',
+  'Type how much was spent':
+      'ምን ያህል እንደወጣ ይጻፉ',
+  'Write what this expense was for':
+      'ወጪው ለምን እንደሆነ ይጻፉ',
+  'No connection. What you typed is still here — try again when you are online.':
+      'ኢንተርኔት የለም። የጻፉት አልጠፋም — ሲገናኙ እንደገና ይሞክሩ።',
+  'What was the money for?':
+      'ገንዘቡ ለምን ወጣ?',
+  'When?':
+      'መቼ?',
+  'Another day…':
+      'ሌላ ቀን…',
+  'Paid with':
+      'የተከፈለበት',
+  'Paid to (optional)':
+      'ለማን ተከፈለ (ግዴታ አይደለም)',
+  'the landlord, a porter…':
+      'ለአከራዩ፣ ለጫኝ…',
+  'What was it for?':
+      'ለምን ነበር?',
+  'Note (optional)':
+      'ማስታወሻ (ግዴታ አይደለም)',
+  'Save expense':
+      'ወጪውን ያስቀምጡ',
+  'Purchases':
+      'ግዢዎች',
+  'What you bought, each with its number':
+      'የገዙት ዕቃ፣ እያንዳንዱ በቁጥሩ',
+  'Rent, wages, transport: where the money goes.':
+      'ኪራይ፣ ደመወዝ፣ ትራንስፖርት፦ ገንዘቡ የት እንደሚሄድ።',
+  'New purchase':
+      'አዲስ ግዢ',
+  'What you bought, and what it cost':
+      'የገዙትንና ዋጋውን ይመዝግቡ',
+  'Purchase from {supplier}':
+      'ከ{supplier} የተገዛ',
+  'New purchase from them':
+      'ከእነሱ አዲስ ግዢ',
+  'You can record purchases, but not see their costs.':
+      'ግዢ መመዝገብ ይችላሉ፤ ዋጋቸውን ግን ማየት አይችሉም።',
+  'Ask the owner if you need to see past purchases.':
+      'ያለፉ ግዢዎችን ማየት ከፈለጉ ባለቤቱን ይጠይቁ።',
+  'Number, supplier or their invoice':
+      'ቁጥር፣ አቅራቢ ወይም የአቅራቢው ደረሰኝ',
+  'Purchases need a connection':
+      'ግዢዎች ኢንተርኔት ያስፈልጋቸዋል',
+  'No purchases yet':
+      'እስካሁን ግዢ የለም',
+  'Record what you buy from suppliers. The stock goes up as you save.':
+      'ከአቅራቢ የሚገዙትን ይመዝግቡ። ሲያስቀምጡ ክምችቱ ይጨምራል።',
+  'Try the number, or part of the supplier\'s name.':
+      'ቁጥሩን ወይም የአቅራቢውን ስም ከፊል ይሞክሩ።',
+  'The newest {count} of {total}. Search to find an older one.':
+      'ከ{total} ውስጥ አዲሶቹ {count}። የቆየውን ለማግኘት ይፈልጉ።',
+  'No supplier':
+      'አቅራቢ የለም',
+  'Their invoice: {number}':
+      'የአቅራቢው ደረሰኝ፦ {number}',
+  'Still owed':
+      'ያልተከፈለ',
+  'What you bought':
+      'የገዙት ዕቃ',
+  'Transport and other costs: {amount}, shared across the products.':
+      'ትራንስፖርትና ሌሎች ወጪዎች፦ {amount}። በዕቃዎቹ ላይ ተከፋፍሏል።',
+  'Profit after expenses':
+      'ከወጪ በኋላ ያለ ትርፍ',
 };

@@ -233,6 +233,29 @@ class _ReportsScreenState extends State<ReportsScreen> {
                 icon: Icons.trending_up,
               ),
       ),
+      // What running the shop cost over the same days, and what the sales
+      // left after it: the owner's "did we make money?".
+      if (summary['expenses'] != null)
+        _pair(
+          StatTile(
+            key: const Key('reportExpenses'),
+            label: tr('Expenses'),
+            value: _money(summary['expenses']),
+            icon: Icons.payments_outlined,
+            onTap: () => Navigator.of(context).pushNamed('/expenses'),
+          ),
+          summary['profit_after_expenses'] == null
+              ? const SizedBox.shrink()
+              : StatTile(
+                  key: const Key('reportProfitAfterExpenses'),
+                  label: tr('Profit after expenses'),
+                  value: _money(summary['profit_after_expenses']),
+                  tone: (Money.parse(summary['profit_after_expenses']) ?? 0) < 0
+                      ? Theme.of(context).colorScheme.error
+                      : null,
+                  icon: Icons.savings_outlined,
+                ),
+        ),
       // Profit is worked out after returns, so the reader is told of them.
       if (cameBack > 0)
         Padding(

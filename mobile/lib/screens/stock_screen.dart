@@ -69,8 +69,8 @@ List<_StockJob> _stockJobs(AppState state) {
     if (session.can('purchase:create') && session.can('stock:receive'))
       const _StockJob(
         Icons.inventory_outlined,
-        'A delivery arrived',
-        'Add what came in, and what it cost',
+        'New purchase',
+        'What you bought, and what it cost',
         '/stock/receive',
       ),
     if (session.can('stock:adjust'))

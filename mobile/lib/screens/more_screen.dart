@@ -70,6 +70,28 @@ class MoreScreen extends StatelessWidget {
           trailing: const Icon(Icons.chevron_right),
           onTap: () => Navigator.of(context).pushNamed('/suppliers'),
         ),
+      // What was bought, each with its number: saving one adds the stock.
+      if ((session?.can('purchase:view') ?? false) ||
+          (session?.can('purchase:create') ?? false))
+        ListTile(
+          key: const Key('morePurchases'),
+          leading: const IconBadge(Icons.local_shipping_outlined, colour: violet),
+          title: Text(tr('Purchases')),
+          subtitle: Text(tr('What you bought, each with its number')),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => Navigator.of(context).pushNamed('/purchases'),
+        ),
+      // Rent, wages, transport: written down by whoever paid.
+      if ((session?.can('expense:view') ?? false) ||
+          (session?.can('expense:create') ?? false))
+        ListTile(
+          key: const Key('moreExpenses'),
+          leading: IconBadge(Icons.payments_outlined, colour: palette.warn),
+          title: Text(tr('Expenses')),
+          subtitle: Text(tr('Rent, wages, transport: where the money goes.')),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => Navigator.of(context).pushNamed('/expenses'),
+        ),
     ];
 
     bool may(String permission) => session?.can(permission) ?? false;

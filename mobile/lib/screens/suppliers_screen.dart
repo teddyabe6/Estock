@@ -485,7 +485,7 @@ class _SupplierScreenState extends State<SupplierScreen> {
                 if (mounted) await _load();
               },
               icon: const Icon(Icons.inventory_outlined),
-              label: Text(tr('A delivery from them arrived')),
+              label: Text(tr('New purchase from them')),
             ),
           ),
         if ((supplier.address ?? '').isNotEmpty)
