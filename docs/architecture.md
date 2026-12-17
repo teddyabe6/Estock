@@ -421,12 +421,14 @@ construction:
   one whose trial has lapsed into read-only, cannot reply to a request, so
   soliciting it would waste the buyer's time.
 
-Listing is opt-in at two levels and both default to off: the shop joins
-(`OnlineStore.list_on_marketplace`) and marks the products it wants listed
-(`Product.on_marketplace`). Deliberately separate from `is_published`, which
-controls the shop's own page: running your own storefront is not the same
-decision as appearing next to competitors, and a shop may want either, both or
-neither.
+Listing is set at two levels: the shop joins
+(`OnlineStore.list_on_marketplace`) and its products are listed
+(`Product.on_marketplace`). Both are separate from `is_published`, which
+controls the shop's own page, so a shop may have either, both or neither. A
+new shop starts open, on its own page and on the marketplace, and a new
+product starts in its online shop; publishing a product lists it on the
+marketplace while the shop is there (`follow_publication`). Each can be
+switched off, and a default only ever decides new rows.
 
 ## One basket, several shops
 

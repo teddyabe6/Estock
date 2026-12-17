@@ -81,7 +81,7 @@ answer:
 | Question | Decision | Why |
 | --- | --- | --- |
 | Does the marketplace take orders and payment? | **No.** A buyer asks for prices; every deal closes at the shop. | Direct checkout needs a payment gateway, escrow, settlement, commission accounting and refunds routed across vendors. It is a different product with real money-handling risk, and Ethiopian wholesale already works by asking for a proforma. |
-| How does a product get listed? | The shop joins the marketplace, then marks the products it wants listed. Both default to off, and listing takes effect immediately. | Nobody is opted in by a migration, and a shop that publishes its own page has not thereby agreed to appear beside competitors. |
+| How does a product get listed? | A new shop is on the marketplace from sign-up, and a product it puts in its online shop is listed with it. A new product goes into the online shop unless whoever adds it switches that off. The owner can take the whole shop off the marketplace with one switch, or one product. | A shop that has to find two switches before anyone can see its goods mostly never does, and a marketplace with empty shops in it helps nobody. Keeping something back is the exception, so it is the thing that takes a tap. Shops that already exist keep what they chose: a default decides new rows only, and nobody is opted in by a migration. |
 | Is listing separate from publishing your own page? | **Yes**, two independent flags. A shop may do either, both or neither. | Running a branded shop page and appearing in a marketplace are different commercial decisions. |
 | Can the marketplace read across shops? | Yes, in exactly one module, through a projection that cannot reach a cost, a customer, a credit balance or a stock quantity. `tenant_query` names that module as its only exception. | The isolation discipline survives only if the exception is single-sited and visible from the rule. A second crossing is the signal to widen the projection, not to add one. |
 | Does the marketplace show stock? | A boolean, never a number. | A rival could otherwise watch a shop's quantities by polling. A buyer deciding whether to ask only needs to know there is some. |
@@ -231,6 +231,16 @@ editor, whose price then carried into the sale.
 | Where do the details come from? | The online shop's contact phone (it starts as the business phone) and its Telegram username: Online shop on the web, "How buyers contact you" on the phone's Shop tab. Both say why the Telegram name is worth setting. | The shop decides which number buyers call. |
 | How is the Telegram name kept? | As the bare name. "@name", "t.me/name" and a full link are all taken and saved as "name"; a name Telegram would not accept (5 to 32 letters, numbers or _, starting with a letter) is refused when saved. One saved before this check is shown cleaned, or not at all. | Buyers tap a link built from it, and a wrong name is a link to nobody. |
 | When are a marketplace shop's details fetched? | Only when the buyer taps "View contacts", one request per shop. | Most baskets never need them. |
+
+## Online from the start
+
+| Question | Decision | Why |
+| --- | --- | --- |
+| Is a new shop's online shop open? | **Yes**, from sign-up, at its own link. With no products yet it simply has nothing to show. The owner can close it in one tap (Online shop on the web, the Shop tab on the phone). | A shop that has to find a switch before anyone can see it online mostly never does. |
+| Is a new product in the online shop? | **Yes**, unless whoever adds it switches that off: on the web, a ticked "Show it in your online shop" box; on the phone, the same switch under More details, on to start with. A product added by someone who does not run the online shop, or brought in from a spreadsheet, goes online too. | What a shop sells is what it wants seen. Keeping something back, like the shop's own carrier bags, is the exception. |
+| And on the marketplace? | While the shop is on the marketplace (on for a new shop), a product in its online shop is listed there too, as before. | One decision a seller thinks they are making: "put this up for sale online". |
+| What about a product with no price, or none in stock? | Shown, as "ask for price" or as out of stock; the shop's own setting can hide all prices. Never a cost or a stock quantity. | The storefront already showed these honestly; nothing new is exposed. |
+| What about shops and products that already exist? | Unchanged. A default decides new rows only. | Nobody's choice is rewritten by an update. |
 
 ## Purchases and expenses
 

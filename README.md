@@ -23,7 +23,7 @@ business can see another's data.
 | Customers and suppliers with transaction history | Done |
 | Credit receivables and payables, partial payments, due dates, reminders, follow-up | Done |
 | Online shop: catalogue by category, product pages with photos, basket, proforma requests, secure share links | Done; a request arrives priced from the catalogue for the seller to confirm, and the customer's link tracks it through to the sale |
-| Central marketplace: every opted-in shop's products in one catalogue, searchable across vendors | Done; listing is opt-in per shop and per product, and a suspended or lapsed shop never appears |
+| Central marketplace: every listed shop's products in one catalogue, searchable across vendors | Done; a new shop starts open online and on the marketplace, and a new product starts in its online shop, each switchable off; a suspended or lapsed shop never appears |
 | One basket spanning shops, and one request each shop answers separately | Done; each vendor sees only its own part, the buyer tracks them all on one link and accepts them one by one |
 | Dashboards and reports for sales, profit, stock, branches and credit | Done, with CSV export |
 | Trial and subscription state, platform-admin surface, audit trail | Done; support access is read-only and audited |
