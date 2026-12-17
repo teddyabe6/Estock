@@ -231,7 +231,9 @@ def register_business(
             display_name=tenant.name,
             contact_phone=phone,
             contact_email=email,
-            is_published=False,
+            # Open from the start: customers can find the shop online as soon
+            # as it has something to show, with no switch to find first.
+            is_published=True,
         )
     )
 

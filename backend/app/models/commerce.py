@@ -77,7 +77,10 @@ class OnlineStore(UUIDPrimaryKey, Timestamped, TenantScoped, Base):
     contact_email: Mapped[str | None] = mapped_column(MediumText)
     telegram_username: Mapped[str | None] = mapped_column(ShortText)
     address: Mapped[str | None] = mapped_column(MediumText)
-    is_published: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    #: Open to the public at /shop/<slug>.  Open from the day the shop signs
+    #: up: a shop that has to find a switch before anyone can see it online
+    #: mostly never does.  The owner can close it in one tap.
+    is_published: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
     #: Whether this shop's products appear on the central marketplace.  A shop
     #: can be on the marketplace without publishing its own page, or publish
     #: its own page without joining the marketplace; this row is its public

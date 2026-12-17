@@ -147,7 +147,9 @@ def test_a_new_customer_record_is_created_from_the_request(client, business):
 
 def test_only_published_products_can_be_requested(client, business):
     store = publish(business)
-    hidden = business.add_product("Hidden", selling_price="100", opening_stock="5")
+    hidden = business.add_product(
+        "Hidden", selling_price="100", opening_stock="5", is_published=False
+    )
     response = basket_request(
         client, store, [{"variant_id": str(hidden.default_variant.id), "quantity": "1"}]
     )
@@ -486,7 +488,9 @@ def test_the_shop_lists_its_categories_and_filters_by_them(client, business):
     business.add_product("Coffee", selling_price="850", opening_stock="5", is_published=True, category_name="Drinks")
     business.add_product("Tea", selling_price="120", opening_stock="5", is_published=True, category_name="Drinks")
     business.add_product("Cement", selling_price="900", opening_stock="5", is_published=True, category_name="Building")
-    business.add_product("Secret", selling_price="1", opening_stock="5", category_name="Hidden")
+    business.add_product(
+        "Secret", selling_price="1", opening_stock="5", category_name="Hidden", is_published=False
+    )
 
     shop = client.get(f"/api/v1/public/shops/{store.slug}").json()
     assert shop["categories"] == ["Building", "Drinks"]
@@ -502,7 +506,7 @@ def test_a_product_has_its_own_public_page(client, business, other_business):
         "Coffee", selling_price="850", opening_stock="5", is_published=True,
         online_description="Washed Yirgacheffe, medium roast",
     )
-    hidden = business.add_product("Hidden", selling_price="1", opening_stock="5")
+    hidden = business.add_product("Hidden", selling_price="1", opening_stock="5", is_published=False)
 
     page = client.get(f"/api/v1/public/shops/{store.slug}/products/{product.id}")
     assert page.status_code == 200

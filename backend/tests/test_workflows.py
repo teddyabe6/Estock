@@ -62,7 +62,8 @@ def test_registration_creates_a_ready_to_use_business(db):
     assert subscription.trial_ends_on == date.today() + timedelta(days=14)
 
     store = db.query(OnlineStore).filter_by(tenant_id=result.tenant.id).one()
-    assert store.is_published is False  # publishing is a deliberate choice
+    # Open online from the start; closing it is the choice that takes a tap.
+    assert store.is_published is True
 
 
 def test_a_product_needs_only_a_name(business):
@@ -454,8 +455,10 @@ def published_store(business):
 
 
 def test_the_storefront_uses_the_same_catalogue_and_stock(business, published_store):
-    business.add_product("Published", selling_price="250", opening_stock="5", is_published=True)
-    business.add_product("Not published", selling_price="99", opening_stock="5")
+    business.add_product("Published", selling_price="250", opening_stock="5")
+    business.add_product(
+        "Not published", selling_price="99", opening_stock="5", is_published=False
+    )
 
     store, tenant = get_public_store(business.db, published_store.slug)
     products, total = list_public_products(business.db, store, tenant)
@@ -519,9 +522,14 @@ def test_an_enquiry_notifies_authorised_staff(business, published_store):
 
 def test_an_unpublished_store_is_not_reachable(business):
     from app.core.errors import NotFoundError
+    from app.models.commerce import OnlineStore
+
+    store = business.db.query(OnlineStore).filter_by(tenant_id=business.tenant.id).one()
+    store.is_published = False  # the owner closed it
+    business.db.flush()
 
     with pytest.raises(NotFoundError):
-        get_public_store(business.db, business.tenant.slug)
+        get_public_store(business.db, store.slug)
 
 
 def test_a_proforma_is_not_a_sale_until_it_is_converted(business):

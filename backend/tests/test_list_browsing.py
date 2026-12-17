@@ -351,10 +351,9 @@ def test_products_can_be_narrowed_to_one_category(client, business):
 def test_products_can_be_narrowed_to_what_is_on_the_shop_and_what_is_not(
     client, business, db
 ):
-    listed = business.add_product("Listed")
-    business.add_product("Unlisted")
-    listed.is_published = True
-    db.flush()
+    # Online is where a new product starts; this one was kept back.
+    business.add_product("Listed")
+    business.add_product("Unlisted", is_published=False)
 
     on = client.get("/api/v1/products?published=true", headers=business.headers()).json()
     off = client.get(

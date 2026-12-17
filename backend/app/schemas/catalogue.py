@@ -97,7 +97,9 @@ class ProductIn(BaseModel):
     category_name: str | None = Field(None, max_length=120)
     preferred_supplier_id: uuid.UUID | None = None
     track_stock: bool = True
-    is_published: bool = False
+    #: Shown online unless sent as false: in the shop's own online shop, and
+    #: on the marketplace while the shop is on it.
+    is_published: bool = True
     online_description: str | None = None
 
     purchase_price: Decimal | None = Field(None, ge=0)

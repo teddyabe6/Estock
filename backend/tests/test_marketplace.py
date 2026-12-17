@@ -124,7 +124,9 @@ def test_a_product_is_listed_only_when_its_shop_opted_in(db, business, other_bus
 
 def test_a_product_is_listed_only_when_the_shop_marked_it(db, business):
     _join_marketplace(business, slug="in", name="In")
-    business.add_product("Kept back", selling_price="10")  # on_marketplace defaults false
+    # Kept out of the online shop, so not listed either: a new product goes
+    # online unless whoever adds it says otherwise, and this one said so.
+    business.add_product("Kept back", selling_price="10", is_published=False)
 
     _products, total = marketplace.marketplace_products(db)
     assert total == 0
@@ -634,8 +636,8 @@ def test_a_new_shop_joins_the_marketplace(business):
     """The default a seller should not have to go looking for."""
     store = _store_of(business)
     assert store.list_on_marketplace is True
-    # Its own page is a separate decision and stays offline until they make it.
-    assert store.is_published is False
+    # Its own page opens too: a shop is online from the day it signs up.
+    assert store.is_published is True
 
 
 def test_a_shop_that_stayed_out_is_left_out(business):
@@ -656,7 +658,7 @@ def test_a_product_created_published_is_listed_too(business):
 
 
 def test_editing_a_product_into_publication_lists_it(business):
-    product = business.add_product("Teff 25kg")
+    product = business.add_product("Teff 25kg", is_published=False)
 
     update_product(business.db, business.ctx, product.id, {"is_published": True})
 
@@ -664,7 +666,7 @@ def test_editing_a_product_into_publication_lists_it(business):
 
 
 def test_publishing_a_product_lists_it_where_the_shop_has_joined(business):
-    product = business.add_product("Teff 25kg")
+    product = business.add_product("Teff 25kg", is_published=False)
     assert product.on_marketplace is False, "nothing is listed until it is published"
 
     set_published(business.db, business.ctx, product.id, True)
@@ -702,7 +704,7 @@ def test_joining_brings_the_published_catalogue_with_it(business):
 
     on_sale = business.add_product("Teff 25kg")
     set_published(business.db, business.ctx, on_sale.id, True)
-    held_back = business.add_product("Damaged sacks")
+    held_back = business.add_product("Damaged sacks", is_published=False)
 
     store.list_on_marketplace = True
     moved = list_published_on_marketplace(business.db, business.ctx)
@@ -836,9 +838,9 @@ def test_a_shop_already_listed_can_bring_its_catalogue_in_later(client, business
     store = _store_of(business)
     store.list_on_marketplace = True
     business.db.flush()
-    stranded = business.add_product("Teff 25kg")
+    stranded = business.add_product("Teff 25kg", is_published=False)
     stranded.is_published = True  # published without going through set_published
-    held_back = business.add_product("Damaged sacks")
+    held_back = business.add_product("Damaged sacks", is_published=False)
     business.db.flush()
 
     response = client.post(

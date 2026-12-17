@@ -87,8 +87,10 @@ class Product(UUIDPrimaryKey, Timestamped, TenantScoped, Base):
     )
 
     # Online publication (PRD 13) — a simple availability toggle.
-    #: On this shop's own storefront at /shop/<slug>.
-    is_published: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False, index=True)
+    #: On this shop's own storefront at /shop/<slug>.  On for a new product,
+    #: unless whoever adds it says otherwise: what a shop sells is what it
+    #: wants seen, and keeping something back is the exception.
+    is_published: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False, index=True)
     #: On the central marketplace, alongside every other shop's.  Deliberately
     #: separate from ``is_published``: running your own shop page is not the
     #: same decision as appearing next to competitors, and a shop may want

@@ -87,7 +87,9 @@ class ProductInput:
     category_name: str | None = None
     preferred_supplier_id: uuid.UUID | None = None
     track_stock: bool = True
-    is_published: bool = False
+    #: In the shop's online shop — and on the marketplace while the shop is
+    #: on it — unless whoever adds it says otherwise.
+    is_published: bool = True
     online_description: str | None = None
     variants: list[VariantInput] = field(default_factory=list)
     # Convenience fields for the "add a product quickly" flow (PRD A1).
