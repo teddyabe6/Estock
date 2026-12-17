@@ -306,6 +306,50 @@ void main() {
           findsOneWidget);
     });
 
+    testWidgets('an owner\'s new product starts in the online shop',
+        (tester) async {
+      final server = CatalogueServer();
+      await open(
+        tester,
+        await signedIn(server, permissions: [..._manager, 'shop:manage']),
+        const ProductFormScreen(name: 'Teff flour 25kg'),
+      );
+      await tall(tester);
+      await tester.tap(find.byKey(const Key('productMore')));
+      await tester.pump();
+      // On before anybody touches it, as the shop's own default is.
+      expect(
+        tester.widget<SwitchListTile>(find.byKey(const Key('productPublished'))).value,
+        isTrue,
+      );
+
+      await tester.tap(find.byKey(const Key('productSave')));
+      await settle(tester);
+      await tester.pumpAndSettle();
+      expect((server.done.single.$3! as Map)['is_published'], isTrue);
+    });
+
+    testWidgets('switched off, a new product says so rather than going online',
+        (tester) async {
+      final server = CatalogueServer();
+      await open(
+        tester,
+        await signedIn(server, permissions: [..._manager, 'shop:manage']),
+        const ProductFormScreen(name: 'Shop bags'),
+      );
+      await tall(tester);
+      await tester.tap(find.byKey(const Key('productMore')));
+      await tester.pump();
+      await tester.tap(find.byKey(const Key('productPublished')));
+      await tester.pump();
+
+      await tester.tap(find.byKey(const Key('productSave')));
+      await settle(tester);
+      await tester.pumpAndSettle();
+      // Said in so many words: left out, the server would put it online.
+      expect((server.done.single.$3! as Map)['is_published'], isFalse);
+    });
+
     testWidgets('a carton can come with it: name, size and its own price',
         (tester) async {
       final server = CatalogueServer();

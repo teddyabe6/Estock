@@ -203,7 +203,9 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
   ];
   bool _otherUnitChosen = false;
   late String? _category = _product?.categoryName;
-  late bool _published = _product?.isPublished ?? false;
+  /// In the online shop: a new product starts there, as the shop's own
+  /// default does, and whoever may run the shop can switch it off.
+  late bool _published = _product?.isPublished ?? true;
   String? _branchId;
   late bool _more = _editing &&
       ((_variant?.barcode ?? '').isNotEmpty ||
@@ -433,7 +435,8 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
           'reorder_level': _warnAt.text.trim(),
         if (_barcode.text.trim().isNotEmpty) 'barcode': _barcode.text.trim(),
         if (_sku.text.trim().isNotEmpty) 'sku': _sku.text.trim(),
-        if (mayPublish && _published) 'is_published': true,
+        // Said either way: left out, the server puts it online.
+        if (mayPublish) 'is_published': _published,
         if (_packsTyped.isNotEmpty) 'packs': _packsTyped,
       });
       final product =
