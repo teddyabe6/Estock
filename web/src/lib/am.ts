@@ -413,6 +413,8 @@ export const amharic: Record<string, string> = {
   "{count} open balances": "{count} ያልተከፈሉ ሂሳቦች",
 
   // app/products/page.tsx
+  "Show it in your online shop": "በኦንላይን ሱቅዎ ላይ ያሳዩት",
+  "untick to keep it off the internet": "ከኢንተርኔት ለማራቅ ምልክቱን ያንሱ",
   "Name A–Z": "ስም ሀ–ፐ",
   "Name Z–A": "ስም ፐ–ሀ",
   "Dearest first": "ውዱ መጀመሪያ",

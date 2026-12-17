@@ -585,6 +585,11 @@ function AddProduct({ onDone }: { onDone: () => void }) {
     unit_of_measure: "pcs",
   });
   const [more, setMore] = useState(false);
+  // Online unless the shop keeps it back: what a shop sells is what it wants
+  // seen. Only someone who runs the online shop is asked; for anyone else the
+  // product goes online as the shop's default says.
+  const [online, setOnline] = useState(true);
+  const mayPublish = can("shop:manage");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -609,6 +614,7 @@ function AddProduct({ onDone }: { onDone: () => void }) {
         sku: form.sku || undefined,
         unit_of_measure: form.unit_of_measure || "pcs",
         ...(packsToSend(packs).length > 0 ? { packs: packsToSend(packs) } : {}),
+        ...(mayPublish ? { is_published: online } : {}),
       });
       onDone();
     } catch (cause) {
@@ -675,6 +681,15 @@ function AddProduct({ onDone }: { onDone: () => void }) {
               {tr("More details (barcode, code, packs)")}
             </button>
           </p>
+        )}
+        {mayPublish && (
+          <label className="toggle">
+            <input type="checkbox" checked={online} onChange={(e) => setOnline(e.target.checked)} />
+            <span>
+              {tr("Show it in your online shop")}
+              <em className="hint"> — {tr("untick to keep it off the internet")}</em>
+            </span>
+          </label>
         )}
         <button type="submit" disabled={busy || !form.name.trim() || packProblem(packs) !== null}>
           {busy ? tr("Saving…") : tr("Save product")}
