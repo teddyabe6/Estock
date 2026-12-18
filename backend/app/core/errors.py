@@ -74,3 +74,14 @@ class RegistrationClosed(DomainError):
 
     status_code = 403
     code = "registration_closed"
+
+
+class UnavailableError(DomainError):
+    """Something this server is not set up to do yet, such as send an SMS.
+
+    503: the request is fine and the person did nothing wrong; another way,
+    or the operator's support, is the answer until it is set up.
+    """
+
+    status_code = 503
+    code = "unavailable"

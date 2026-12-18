@@ -8,6 +8,7 @@ audited.
 from __future__ import annotations
 
 import json
+import re
 import uuid
 from datetime import date, timedelta
 from decimal import Decimal
@@ -22,6 +23,7 @@ from app.core.config import settings
 from app.core.db import utcnow
 from app.core.deps import DbSession, PlatformAdminUser, client_ip, login_limiter
 from app.core.errors import AuthenticationError, NotFoundError, ValidationError
+from app.core.phone import normalise_et_phone, telegram_username
 from app.core.security import create_access_token, password_fingerprint, verify_password
 from app.models.access import MembershipStatus, TenantMembership
 from app.models.catalogue import Product
@@ -31,6 +33,7 @@ from app.models.platform import (
     BillingSettings,
     FeatureFlag,
     PlatformAdmin,
+    PlatformProfile,
     Subscription,
     SubscriptionInvoice,
     SubscriptionInvoiceStatus,
@@ -44,8 +47,10 @@ from app.models.sales import PaymentMethod, Sale
 from app.models.system import FileAsset
 from app.schemas.common import Page
 from app.services import billing, platform_settings
+from app.services import platform_profile as profile_service
 from app.services import subscription as subscription_service
 from app.services import subscription_slips as slips
+from app.services.account_deletion import erase_due_shops
 from app.services.onboarding import support_reset_code
 from app.services.pricing import quantize_money
 from app.services.storage import get_storage
@@ -119,6 +124,10 @@ def list_tenants(
                 "slug": tenant.slug,
                 "status": str(tenant.status),
                 "created_at": tenant.created_at.isoformat(),
+                # The owner deleted their account: the shop is erased that day.
+                "deletion_due_on": (
+                    tenant.deletion_due_on.isoformat() if tenant.deletion_due_on else None
+                ),
                 "trial_ends_on": (
                     subscription.trial_ends_on.isoformat()
                     if subscription and subscription.trial_ends_on
@@ -684,6 +693,89 @@ def _app_version_row(db) -> AppVersionPolicy | None:
     ).scalar_one_or_none()
 
 
+# --------------------------------------------------------------------------- #
+# Who runs Suqe, and how people reach them
+# --------------------------------------------------------------------------- #
+
+
+class PlatformProfileIn(BaseModel):
+    operator_name: str | None = Field(None, max_length=120)
+    support_phone: str | None = Field(None, max_length=32)
+    support_telegram: str | None = Field(None, max_length=120)
+    support_email: str | None = Field(None, max_length=255)
+    show_tax_notice: bool = True
+    reason: str | None = None
+
+
+_EMAIL = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+
+
+def _profile_out(row: PlatformProfile | None) -> dict:
+    return {
+        "operator_name": row.operator_name if row else None,
+        "support_phone": row.support_phone if row else None,
+        "support_telegram": row.support_telegram if row else None,
+        "support_email": row.support_email if row else None,
+        "show_tax_notice": bool(row.show_tax_notice) if row else True,
+        "updated_at": row.updated_at.isoformat() if row and row.updated_at else None,
+    }
+
+
+@router.get("/profile")
+def get_platform_profile(admin: PlatformAdminUser, db: DbSession) -> dict:
+    """Who runs Suqe and how people reach support: shown to everybody."""
+    return _profile_out(profile_service.profile(db))
+
+
+@router.put("/profile")
+def set_platform_profile(
+    payload: PlatformProfileIn, admin: PlatformAdminUser, db: DbSession
+) -> dict:
+    """Set the operator's name, the support contact and the receipt notice.
+
+    Everything here is public, and the support number is what a person
+    locked out of their account is told to call, so each part is checked
+    before it is shown to anyone.
+    """
+    phone = normalise_et_phone((payload.support_phone or "").strip())
+    if phone is not None and not re.fullmatch(r"\+?\d{7,15}", phone):
+        raise ValidationError("The support phone is not a phone number")
+    try:
+        telegram = telegram_username(payload.support_telegram)
+    except ValueError as error:
+        raise ValidationError(str(error)) from error
+    email = (payload.support_email or "").strip() or None
+    if email is not None and not _EMAIL.match(email):
+        raise ValidationError("The support email is not an email address")
+
+    row = profile_service.profile(db)
+    before = _profile_out(row)
+    if row is None:
+        row = PlatformProfile()
+        db.add(row)
+    row.operator_name = (payload.operator_name or "").strip() or None
+    row.support_phone = phone
+    row.support_telegram = telegram
+    row.support_email = email
+    row.show_tax_notice = payload.show_tax_notice
+    row.updated_by_admin_id = admin.id
+    db.flush()
+    after = _profile_out(row)
+    record_audit(
+        db,
+        action=AuditAction.PLATFORM_SETTING_CHANGED,
+        tenant_id=None,
+        actor_platform_admin_id=admin.id,
+        actor_label=admin.email,
+        entity_type="platform_profile",
+        entity_id=row.id,
+        summary="Support contact and receipt notice",
+        payload={"reason": payload.reason, "before": before, "after": after},
+    )
+    db.flush()
+    return after
+
+
 @router.get("/app-versions")
 def app_versions(admin: PlatformAdminUser, db: DbSession) -> dict:
     """Which versions of the phone app may still be used."""
@@ -924,6 +1016,8 @@ def run_daily_jobs(admin: PlatformAdminUser, db: DbSession) -> dict:
     # still has service rather than after it is cut off.
     raised = billing.run_billing_cycle(db)
     lapsed = billing.expire_lapsed_subscriptions(db)
+    db.commit()
+    erased = erase_due_shops(db)
     return {
         "reminders": {
             "considered": reminders.considered,
@@ -936,6 +1030,7 @@ def run_daily_jobs(admin: PlatformAdminUser, db: DbSession) -> dict:
         "trials_warned": warned,
         "invoices_raised": len(raised.raised),
         "subscriptions_lapsed": len(lapsed),
+        "shops_erased": erased,
     }
 
 

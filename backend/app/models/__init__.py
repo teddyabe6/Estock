@@ -62,6 +62,7 @@ from app.models.platform import (  # noqa: F401
     BillingSettings,
     FeatureFlag,
     PlatformAdmin,
+    PlatformProfile,
     Subscription,
     SubscriptionInvoice,
     SubscriptionInvoiceStatus,

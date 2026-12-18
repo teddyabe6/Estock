@@ -88,6 +88,16 @@ MESSAGES: dict[str, str] = {
         "ያ ኢሜይል መለያ ካለው የይለፍ ቃል መቀየሪያ ሊንክ ይላካል።"
     ),
     "Your password has been changed. Sign in with the new one.": "የይለፍ ቃልዎ ተቀይሯል። በአዲሱ ይግቡ።",
+    "Codes cannot be sent by SMS yet. Call support to reset your password.": (
+        "ኮድ በኤስኤምኤስ መላክ ገና አይቻልም። የይለፍ ቃልዎን ለመቀየር ለድጋፍ ይደውሉ።"
+    ),
+    "Reset links cannot be sent by email yet. Use your phone number, or call support.": (
+        "በኢሜይል ሊንክ መላክ ገና አይቻልም። በስልክ ቁጥርዎ ይቀይሩ፣ ወይም ለድጋፍ ይደውሉ።"
+    ),
+    "This phone number has no account to reset": "በዚህ ስልክ ቁጥር የተከፈተ መለያ የለም።",
+    # Deleting an account.
+    "That password is not right": "የይለፍ ቃሉ ትክክል አይደለም።",
+    "Only the owner can keep the shop": "ሱቁን ማስቀረት የሚችለው ባለቤቱ ብቻ ነው።",
     "You have not finished joining yet. Use the code your shop owner gave you.": (
         "ገና መቀላቀልዎን አልጨረሱም። የሱቁ ባለቤት የሰጠዎትን ኮድ ይጠቀሙ።"
     ),

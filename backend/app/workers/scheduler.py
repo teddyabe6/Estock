@@ -21,6 +21,7 @@ from dataclasses import asdict, dataclass
 from datetime import date
 
 from app.core.db import SessionLocal
+from app.services.account_deletion import erase_due_shops
 from app.services.billing import expire_lapsed_subscriptions, run_billing_cycle
 from app.services.notifications import (
     run_due_reminders,
@@ -49,6 +50,7 @@ class DailyRunResult:
     trials_warned: int = 0
     subscriptions_lapsed: int = 0
     invoices_raised: int = 0
+    shops_erased: int = 0
 
 
 def run_daily_jobs(*, on: date | None = None) -> DailyRunResult:
@@ -77,6 +79,10 @@ def run_daily_jobs(*, on: date | None = None) -> DailyRunResult:
             )
 
             db.commit()
+
+            # Last, each in its own transaction: shops whose only owner
+            # deleted their account, once the wait is over.
+            result.shops_erased = erase_due_shops(db, today=on)
         except Exception:
             db.rollback()
             logger.exception("daily_jobs_failed run_date=%s", result.run_date)

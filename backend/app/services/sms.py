@@ -95,3 +95,13 @@ def provider_configured() -> bool:
     if settings.sms_provider == "afromessage":
         return bool(settings.afromessage_token)
     return False
+
+
+def codes_reach_people() -> bool:
+    """Whether a code sent by SMS reaches anybody.
+
+    A real provider sends it; on a developer's machine the log sender
+    writes it where the developer can read it.  On a live server without a
+    provider it would reach nobody, so nothing should offer to send one.
+    """
+    return provider_configured() or settings.is_development

@@ -998,6 +998,8 @@ def run_billing_cycle(
                 [SubscriptionStatus.ACTIVE, SubscriptionStatus.TRIALING]
             ),
             Tenant.status.in_([TenantStatus.ACTIVE, TenantStatus.TRIAL]),
+            # A shop its owner is closing is not asked for another period.
+            Tenant.deletion_due_on.is_(None),
         )
     ).all()
 

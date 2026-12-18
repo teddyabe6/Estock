@@ -24,6 +24,7 @@ from sqlalchemy import (
     UniqueConstraint,
     false,
     text,
+    true,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -97,6 +98,13 @@ class Tenant(UUIDPrimaryKey, Timestamped, Base):
     max_discount_percent: Mapped[Decimal | None] = mapped_column(Percent, nullable=True)
 
     onboarding_completed_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
+
+    #: Set when the shop's only owner deletes their account: the shop and all
+    #: it keeps are erased on ``deletion_due_on`` unless the owner changes
+    #: their mind first (``services/account_deletion``).
+    deletion_requested_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
+    deletion_due_on: Mapped[date | None] = mapped_column(Date, index=True)
+    deletion_requested_by_id: Mapped[uuid.UUID | None] = mapped_column(GUID)
 
     subscription: Mapped[Subscription | None] = relationship(
         back_populates="tenant", uselist=False, cascade="all, delete-orphan"
@@ -179,6 +187,32 @@ class BillingSettings(UUIDPrimaryKey, Timestamped, Base):
     payment_accounts: Mapped[str | None] = mapped_column(Text)
     #: Said under the accounts: "Write your shop's name as the reason", say.
     payment_note: Mapped[str | None] = mapped_column(Text)
+    updated_by_admin_id: Mapped[uuid.UUID | None] = mapped_column(GUID)
+
+
+class PlatformProfile(UUIDPrimaryKey, Timestamped, Base):
+    """Who runs Suqe, and how people reach them (one row).
+
+    Shown to everybody: in the apps' help, on the sign-in and password pages,
+    and in the privacy policy and terms.  Kept here rather than in code so the
+    platform owner can change a number without a release.
+    """
+
+    __tablename__ = "platform_profile"
+
+    #: The person or company that runs Suqe, named in the privacy policy and
+    #: the terms as the one responsible for the data.
+    operator_name: Mapped[str | None] = mapped_column(ShortText)
+    support_phone: Mapped[str | None] = mapped_column(String(32))
+    #: The bare Telegram name, ``suqe_support``, as a link is built from it.
+    support_telegram: Mapped[str | None] = mapped_column(ShortText)
+    support_email: Mapped[str | None] = mapped_column(MediumText)
+    #: "This is not a tax receipt" on receipts and proformas.  On until an
+    #: accountant confirms what an Ethiopian receipt has to carry; then it can
+    #: be turned off without a release.
+    show_tax_notice: Mapped[bool] = mapped_column(
+        Boolean, default=True, server_default=true(), nullable=False
+    )
     updated_by_admin_id: Mapped[uuid.UUID | None] = mapped_column(GUID)
 
 

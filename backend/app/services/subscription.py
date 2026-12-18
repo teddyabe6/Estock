@@ -187,6 +187,7 @@ def warn_expiring_trials(db: Session, *, today: date | None = None) -> int:
         .where(
             Subscription.status == SubscriptionStatus.TRIALING,
             Subscription.trial_ends_on.is_not(None),
+            Tenant.deletion_due_on.is_(None),
         )
     ).all()
 

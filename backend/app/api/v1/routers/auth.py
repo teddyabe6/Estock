@@ -16,12 +16,20 @@ from app.core.deps import (
     CurrentUser,
     DbSession,
     Language,
+    OwnUser,
     client_ip,
     login_limiter,
     phone_code_limiter,
     signup_limiter,
 )
-from app.core.errors import AuthenticationError, ConflictError, RegistrationClosed, ValidationError
+from app.core.errors import (
+    AuthenticationError,
+    ConflictError,
+    PermissionDenied,
+    RegistrationClosed,
+    UnavailableError,
+    ValidationError,
+)
 from app.core.phone import NOT_A_MOBILE, ethiopian_mobile
 from app.core.security import create_access_token, password_fingerprint, verify_password
 from app.core.tenancy import tenant_query
@@ -40,26 +48,31 @@ from app.schemas.auth import (
     UserOut,
 )
 from app.schemas.common import Message
-from app.services import platform_settings
+from app.services import account_deletion, platform_settings
 from app.services import subscription as subscription_service
+from app.services.notifications import emails_reach_people
 from app.services.onboarding import (
     WrongAccessCode,
     accept_invitation,
+    can_reset_by_phone,
     invited_account_id,
     live_access_code,
     redeem_access_code,
     register_business,
     request_password_reset,
     reset_password,
+    reset_password_by_phone,
 )
 from app.services.phone_codes import (
     REFUSALS,
     Checked,
+    Sent,
     check_code,
     issue_token,
     phone_from_token,
     send_code,
 )
+from app.services.sms import codes_reach_people
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -100,6 +113,20 @@ class PhoneCodeCheck(BaseModel):
     @classmethod
     def _mobile(cls, value: str) -> str:
         return required_mobile(value)
+
+
+class ResetCodeRequest(BaseModel):
+    phone: str = Field(max_length=32)
+
+    @field_validator("phone")
+    @classmethod
+    def _mobile(cls, value: str) -> str:
+        return required_mobile(value)
+
+
+class PhoneResetRequest(ResetCodeRequest):
+    code: str = Field(min_length=4, max_length=10)
+    password: str = Field(min_length=8, max_length=72)
 
 
 CLOSED_TO_NEW_SHOPS = (
@@ -303,7 +330,16 @@ def redeem_code(payload: RedeemCodeRequest, db: DbSession, request: Request) -> 
 def password_reset_request(
     payload: PasswordResetRequest, db: DbSession, request: Request
 ) -> Message:
-    """Start account recovery.  The reply never says whether the address exists."""
+    """Start account recovery.  The reply never says whether the address exists.
+
+    Refused outright where email is not set up (SMTP_HOST): saying a link is
+    on its way when none can be sent leaves somebody waiting for nothing.
+    """
+    if not emails_reach_people():
+        raise UnavailableError(
+            "Reset links cannot be sent by email yet. Use your phone number, or call support.",
+            code="email_unavailable",
+        )
     login_limiter.check(client_ip(request), "reset", payload.email.strip().lower())
     request_password_reset(db, email=payload.email)
     return Message(
@@ -316,6 +352,70 @@ def password_reset_request(
 def password_reset_confirm(payload: PasswordResetConfirm, db: DbSession, request: Request) -> Message:
     login_limiter.check(client_ip(request), "reset-confirm")
     reset_password(db, token=payload.token, password=payload.password)
+    return Message(message="Your password has been changed. Sign in with the new one.")
+
+
+@router.get("/password-reset")
+def password_reset_ways() -> dict:
+    """Which ways of choosing a new password work here, so a form offers only those.
+
+    SMS needs a provider (SMS_PROVIDER) and email an SMTP server
+    (SMTP_HOST); on a developer's machine both go to the server log.
+    """
+    return {"sms": codes_reach_people(), "email": emails_reach_people()}
+
+
+@router.post("/password-reset/phone-code")
+def password_reset_phone_code(
+    payload: ResetCodeRequest, request: Request, db: DbSession, language: Language
+) -> dict:
+    """Send a code by SMS to choose a new password with.
+
+    The reply is the same whether or not the number has an account, and a
+    code goes only to an account somebody can sign in to.  Somebody invited
+    who has not joined yet is told to use the owner's code, as sign-in
+    already tells them.
+    """
+    if not codes_reach_people():
+        raise UnavailableError(
+            "Codes cannot be sent by SMS yet. Call support to reset your password.",
+            code="sms_unavailable",
+        )
+    # Its own count, so people resetting never use up sign-up's codes.
+    phone_code_limiter.check(client_ip(request), "reset-send")
+    user = db.execute(select(User).where(User.phone == payload.phone)).scalar_one_or_none()
+    if (
+        user is not None
+        and user.password_hash is None
+        and any(live_access_code(m) for m in user.memberships)
+    ):
+        raise ValidationError(
+            "You have not finished joining yet. Use the code your shop owner gave you.",
+            code="join_with_code",
+        )
+    if can_reset_by_phone(user):
+        send_code(
+            db,
+            phone=payload.phone,
+            purpose="reset",
+            language=language,
+            ip=client_ip(request),
+        )
+    return Sent(payload.phone).as_dict()
+
+
+@router.post("/password-reset/phone", response_model=Message)
+def password_reset_by_phone(
+    payload: PhoneResetRequest, request: Request, db: DbSession
+) -> Message:
+    """Choose a new password with the code sent by SMS, then sign in with it."""
+    phone_code_limiter.check(client_ip(request), "reset-verify")
+    answer = check_code(db, phone=payload.phone, purpose="reset", code=payload.code)
+    if answer != Checked.OK:
+        # Keep the wrong try counted, whatever the refusal does to the rest.
+        db.commit()
+        raise ValidationError(REFUSALS[answer], code=f"phone_code_{answer}")
+    reset_password_by_phone(db, phone=payload.phone, password=payload.password)
     return Message(message="Your password has been changed. Sign in with the new one.")
 
 
@@ -342,6 +442,7 @@ def current_session(ctx: Ctx, db: DbSession, language: Language) -> SessionOut:
         timezone=ctx.tenant.timezone,
         default_tax_rate=ctx.tenant.default_tax_rate,
         is_support=ctx.is_support,
+        deletion_due_on=ctx.tenant.deletion_due_on,
     )
 
 
@@ -362,3 +463,52 @@ def my_businesses(user: CurrentUser, db: DbSession) -> list[dict]:
         }
         for m in memberships
     ]
+
+
+# --------------------------------------------------------------------------- #
+# Deleting an account (Google Play; Proclamation 1321/2024)
+# --------------------------------------------------------------------------- #
+
+
+class DeleteAccountRequest(BaseModel):
+    password: str = Field(min_length=1, max_length=72)
+
+
+@router.get("/account/deletion")
+def account_deletion_preview(user: OwnUser, db: DbSession) -> dict:
+    """What deleting this account would take with it, for the form to say first."""
+    return {
+        "grace_days": account_deletion.GRACE_DAYS,
+        "shops": [shop.as_dict() for shop in account_deletion.shops_erased_with(db, user)],
+    }
+
+
+@router.post("/account/delete")
+def delete_account(
+    payload: DeleteAccountRequest, user: OwnUser, db: DbSession, request: Request
+) -> dict:
+    """Delete the signed-in account, with the password as proof it is theirs.
+
+    Somebody who works in a shop is erased at once and signed out.  A shop's
+    only owner has the shop erased after the wait, and keeps their account
+    until then so they can change their mind.
+    """
+    login_limiter.check(client_ip(request), "delete-account", str(user.id))
+    outcome = account_deletion.request_account_deletion(
+        db, user, password=payload.password, ip=client_ip(request)
+    )
+    return outcome.as_dict()
+
+
+@router.post("/account/deletion/cancel", response_model=Message)
+def keep_shop(ctx: Ctx, db: DbSession) -> Message:
+    """Keep a shop its owner had asked to delete."""
+    if ctx.is_support:
+        raise PermissionDenied("Support access is read-only")
+    account_deletion.cancel_shop_deletion(
+        db, tenant=ctx.tenant, user=ctx.user, is_owner=ctx.membership.role.is_owner_role
+    )
+    return Message(
+        message="The shop will not be deleted.",
+        detail="Its online shop is closed. Open it again from Online shop.",
+    )

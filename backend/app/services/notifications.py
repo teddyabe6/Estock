@@ -8,14 +8,18 @@ contacted.
 from __future__ import annotations
 
 import logging
+import smtplib
+import ssl
 import uuid
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
+from email.message import EmailMessage
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.clock import day_start, local_today
+from app.core.config import settings
 from app.core.db import utcnow
 from app.core.permissions import Permission
 from app.core.wording import count_of, need
@@ -37,27 +41,76 @@ logger = logging.getLogger(__name__)
 class EmailSender:
     """Email transport seam.
 
-    The default implementation logs instead of sending, so development and CI
-    never depend on a provider.  Configure a real transport in deployment
-    (PRD open decision 25).
+    This one logs instead of sending, so development and CI never depend on
+    a provider.  A deployment sets SMTP_HOST and :class:`SmtpEmailSender`
+    sends for real (PRD open decision 25).
     """
 
     def send(self, *, to: str, subject: str, body: str) -> bool:
-        logger.info("email.not_configured to=%s subject=%s", to, subject)
+        if settings.is_development:
+            # A developer needs the link in a reset email; a live server's log
+            # must never hold one.
+            logger.info("email.not_sent to=%s subject=%s body=%s", to, subject, body)
+        else:
+            logger.warning("email.not_sent (SMTP_HOST is not set) to=%s subject=%s", to, subject)
         return False
 
 
-_email_sender = EmailSender()
+class SmtpEmailSender(EmailSender):
+    """Sends through the SMTP server in the settings."""
+
+    def send(self, *, to: str, subject: str, body: str) -> bool:
+        message = EmailMessage()
+        message["From"] = settings.smtp_from or settings.smtp_username or "no-reply@localhost"
+        message["To"] = to
+        message["Subject"] = subject
+        message.set_content(body)
+        host, port = settings.smtp_host or "", settings.smtp_port
+        try:
+            if settings.smtp_ssl:
+                server = smtplib.SMTP_SSL(host, port, timeout=20, context=ssl.create_default_context())
+            else:
+                server = smtplib.SMTP(host, port, timeout=20)
+            with server:
+                if settings.smtp_starttls and not settings.smtp_ssl:
+                    server.starttls(context=ssl.create_default_context())
+                if settings.smtp_username:
+                    server.login(settings.smtp_username, settings.smtp_password or "")
+                server.send_message(message)
+        except (OSError, smtplib.SMTPException) as exc:
+            logger.error("email to %s failed: %s", to, exc)
+            return False
+        return True
 
 
-def set_email_sender(sender: EmailSender) -> None:
-    global _email_sender
-    _email_sender = sender
+def email_configured() -> bool:
+    """Whether email actually leaves the server."""
+    return bool(settings.smtp_host)
+
+
+def emails_reach_people() -> bool:
+    """Whether an email reaches anybody: sent for real, or a developer's log."""
+    return email_configured() or settings.is_development
+
+
+_override: EmailSender | None = None
+
+
+def set_email_sender(sender: EmailSender | None) -> None:
+    """Use ``sender`` from now on, or the configured one again with None (tests)."""
+    global _override
+    _override = sender
+
+
+def get_email_sender() -> EmailSender:
+    if _override is not None:
+        return _override
+    return SmtpEmailSender() if email_configured() else EmailSender()
 
 
 def send_email(*, to: str, subject: str, body: str) -> bool:
     """Send through whichever transport is configured."""
-    return _email_sender.send(to=to, subject=subject, body=body)
+    return get_email_sender().send(to=to, subject=subject, body=body)
 
 
 def recipients_for(
@@ -225,7 +278,7 @@ def run_due_reminders(db: Session, *, on: date | None = None) -> ReminderRunResu
                     entity_id=transaction.id,
                 )
             elif reminder.channel == ReminderChannel.EMAIL and membership.user.email:
-                _email_sender.send(to=membership.user.email, subject=title, body=body)
+                send_email(to=membership.user.email, subject=title, body=body)
 
         reminder.status = ReminderStatus.SENT
         reminder.sent_at = utcnow()

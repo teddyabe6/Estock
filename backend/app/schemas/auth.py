@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import uuid
-from datetime import datetime
+from datetime import date, datetime
 from decimal import Decimal
 
 from pydantic import BaseModel, EmailStr, Field, field_validator, model_validator
@@ -137,6 +137,9 @@ class SessionOut(BaseModel):
     default_tax_rate: Decimal | None = None
     #: A read-only platform-support session (PRD 5.2).
     is_support: bool = False
+    #: The day this shop is erased because its only owner deleted their
+    #: account, or null.  Every screen says so until then.
+    deletion_due_on: date | None = None
 
 
 class InviteRequest(BaseModel):

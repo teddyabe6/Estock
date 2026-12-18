@@ -52,6 +52,7 @@ from app.services.commerce import (
     store_for_tenant,
     submit_enquiry,
 )
+from app.services.platform_profile import tax_notice
 from app.services.storage import get_storage, read_upload
 
 router = APIRouter(prefix="/public", tags=["public storefront"])
@@ -309,6 +310,9 @@ def view_quotation(token: str, db: DbSession, language: Language) -> dict:
         and payment["state"] != "paid",
         "payment": {"state": payment["state"], "items": payment["items"]},
         "amounts_visible": amounts_visible,
+        # "This is not a tax invoice", until the platform owner has confirmed
+        # what an Ethiopian invoice must carry.
+        "tax_notice": tax_notice(db),
         "issued_on": quotation.issued_on.isoformat(),
         "valid_until": quotation.valid_until.isoformat() if quotation.valid_until else None,
         "seller": {

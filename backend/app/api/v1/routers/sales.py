@@ -30,6 +30,7 @@ from app.schemas.operations import (
     VoidSaleIn,
 )
 from app.services.branding import logo_url
+from app.services.platform_profile import tax_notice
 from app.services.sales import (
     PaymentInput,
     ReturnLineInput,
@@ -351,6 +352,9 @@ def receipt(sale_id: uuid.UUID, ctx: Ctx, db: DbSession) -> dict:
             "logo_url": logo_url(ctx.tenant),
         },
         "branch": {"name": branch.name if branch else None},
+        # "This is not a tax receipt": printed until the platform owner has
+        # confirmed what an Ethiopian receipt must carry (platform console).
+        "tax_notice": tax_notice(db),
         "sale": {
             "number": sale.number,
             "sold_at": sale.sold_at.isoformat(),

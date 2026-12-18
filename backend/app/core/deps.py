@@ -71,6 +71,18 @@ def get_current_user(
 CurrentUser = Annotated[User, Depends(get_current_user)]
 
 
+def get_own_user(
+    user: CurrentUser, authorization: Annotated[str | None, Header()] = None
+) -> User:
+    """The signed-in person acting for themselves, never support looking in."""
+    if decode_access_token(_bearer_token(authorization)).get("support"):
+        raise PermissionDenied("Support access is read-only")
+    return user
+
+
+OwnUser = Annotated[User, Depends(get_own_user)]
+
+
 def get_auth_context(
     db: DbSession,
     user: CurrentUser,

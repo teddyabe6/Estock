@@ -19,9 +19,16 @@ from app.models.platform import AuditEvent
 class AuditAction:
     TENANT_REGISTERED = "tenant.registered"
     TENANT_STATUS_CHANGED = "tenant.status_changed"
+    #: The shop's only owner deleted their account: the shop goes after a wait.
+    TENANT_DELETION_REQUESTED = "tenant.deletion_requested"
+    TENANT_DELETION_CANCELLED = "tenant.deletion_cancelled"
+    #: Kept by the platform after the shop and its own trail are gone.
+    TENANT_ERASED = "tenant.erased"
     USER_INVITED = "user.invited"
     USER_ROLE_CHANGED = "user.role_changed"
     USER_DISABLED = "user.disabled"
+    #: Somebody deleted their own account and left the shop.
+    USER_ACCOUNT_DELETED = "user.account_deleted"
     #: A code handed over in person, to join or to choose a new password.
     ACCESS_CODE_ISSUED = "user.access_code_issued"
     BRANCH_CREATED = "branch.created"

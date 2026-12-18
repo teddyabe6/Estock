@@ -67,7 +67,8 @@ class PhoneVerification(UUIDPrimaryKey, Timestamped, Base):
     __tablename__ = "phone_verifications"
 
     phone: Mapped[str] = mapped_column(String(32), nullable=False, index=True)
-    #: What the number is being confirmed for: "register".
+    #: What the number is being confirmed for: "register", or "reset" to
+    #: choose a new password.
     purpose: Mapped[str] = mapped_column(String(24), nullable=False)
     code_hash: Mapped[str] = mapped_column(String(64), nullable=False)
     expires_at: Mapped[datetime] = mapped_column(UTCDateTime, nullable=False)

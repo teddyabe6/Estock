@@ -848,3 +848,33 @@ def reset_password(db: Session, *, token: str, password: str) -> User:
     db.flush()
     logger.info("password_reset user_id=%s", user.id)
     return user
+
+
+def can_reset_by_phone(user: User | None) -> bool:
+    """Whether a code sent to this account's phone may choose its new password.
+
+    Only an account somebody can sign in to: active, with a password.
+    Somebody invited who has not joined yet joins with the owner's code.
+    """
+    return user is not None and user.is_active and bool(user.password_hash)
+
+
+def reset_password_by_phone(db: Session, *, phone: str, password: str) -> User:
+    """Set a new password for the account on ``phone``, its SMS code checked.
+
+    Every session the account had ends with the old password, since each
+    carries a fingerprint of it (``api.v1.routers.auth.session_token``).
+    """
+    user = db.execute(select(User).where(User.phone == phone)).scalar_one_or_none()
+    if user is not None and not user.is_active:
+        raise ValidationError("This account has been disabled")
+    if not can_reset_by_phone(user):
+        raise ValidationError("This phone number has no account to reset")
+    user.password_hash = hash_password(password)
+    user.password_reset_token = None
+    user.password_reset_expires_at = None
+    # Typing the code back proved the phone is in their hand.
+    user.phone_verified_at = user.phone_verified_at or utcnow()
+    db.flush()
+    logger.info("password_reset_by_sms user_id=%s", user.id)
+    return user

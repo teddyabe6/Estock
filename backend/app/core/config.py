@@ -95,6 +95,19 @@ class Settings(BaseSettings):
     afromessage_sender_name: str | None = None
     afromessage_url: str = "https://api.afromessage.com/api/send"
 
+    #: Email goes out through this SMTP server.  Unset, nothing is sent: an
+    #: email is only written to the log, and the sign-in pages do not offer to
+    #: reset a password by email, since the link would reach nobody.
+    smtp_host: str | None = None
+    #: 587 with STARTTLS is the usual one; 465 with SMTP_SSL=true also works.
+    smtp_port: int = 587
+    smtp_username: str | None = None
+    smtp_password: str | None = None
+    #: The sender people see, e.g. "Suqe <no-reply@suqe.et>".
+    smtp_from: str | None = None
+    smtp_starttls: bool = True
+    smtp_ssl: bool = False
+
     # Localisation
     default_currency: str = "ETB"
     default_locale: str = "en"

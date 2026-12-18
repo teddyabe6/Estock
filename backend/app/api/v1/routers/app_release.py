@@ -6,6 +6,7 @@ from fastapi import APIRouter, Request
 
 from app.core.app_version import VERSION_HEADER, current_policy
 from app.core.deps import DbSession
+from app.services.platform_profile import public_profile
 
 router = APIRouter(prefix="/app", tags=["app"])
 
@@ -27,3 +28,15 @@ def app_version(request: Request, db: DbSession) -> dict:
         "update_required": policy.refuses(sent),
         "update_available": policy.behind(sent),
     }
+
+
+@router.get("/about")
+def about(db: DbSession) -> dict:
+    """Who runs Suqe and how to reach them, and whether receipts carry the
+    tax notice.
+
+    Here, with the version, because it has to answer every version of the
+    app and nobody signed in: a person locked out of their account is the
+    one who most needs the support number.
+    """
+    return public_profile(db)
