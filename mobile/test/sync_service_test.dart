@@ -489,4 +489,169 @@ void main() {
       expect(second.synced, 1);
     });
   });
+
+  group('a phone shared at the counter', () {
+    const abebe = OutboxMaker(
+      userId: 'u-abebe',
+      name: 'Abebe',
+      tenantId: 't-merkato',
+      tenantName: 'Merkato Wholesale',
+    );
+    const tigist = OutboxMaker(
+      userId: 'u-tigist',
+      name: 'Tigist',
+      tenantId: 't-merkato',
+      tenantName: 'Merkato Wholesale',
+    );
+    const selam = OutboxMaker(
+      userId: 'u-selam',
+      name: 'Selam',
+      tenantId: 't-bole',
+      tenantName: 'Bole Mini Market',
+    );
+
+    SyncService signedInAs(OutboxMaker? who, MockClient client) {
+      final api = ApiClient(baseUrl: 'http://test/api/v1', httpClient: client);
+      api.token = 'test-token';
+      return SyncService(
+        api: api,
+        outbox: outbox,
+        connectivity: _StaticConnectivity(),
+        signedIn: () => who,
+      );
+    }
+
+    Future<OutboxEntry> madeBy(OutboxMaker who, {String summary = 'Sale'}) =>
+        outbox.add(
+          path: '/sales',
+          body: {'salesperson_id': who.userId},
+          summary: summary,
+          maker: who,
+        );
+
+    test('what is queued remembers who made it, and in which shop', () async {
+      final service = signedInAs(
+          abebe, MockClient((request) async => throw http.ClientException('offline')));
+
+      await service.submit(path: '/sales', body: {}, summary: 'Sale');
+
+      final entry = (await outbox.all()).single;
+      expect(entry.madeBy, 'u-abebe');
+      expect(entry.madeByName, 'Abebe');
+      expect(entry.madeIn, 't-merkato');
+      expect(entry.madeInName, 'Merkato Wholesale');
+      // And it survives the phone being turned off and on.
+      final reread = OutboxEntry.fromJson(entry.toJson());
+      expect(
+        [reread.madeBy, reread.madeByName, reread.madeIn, reread.madeInName],
+        ['u-abebe', 'Abebe', 't-merkato', 'Merkato Wholesale'],
+      );
+    });
+
+    test("a colleague's sale goes out under its maker's name", () async {
+      final sent = <Map<String, dynamic>>[];
+      final service = signedInAs(tigist, MockClient((request) async {
+        sent.add(jsonDecode(request.body) as Map<String, dynamic>);
+        return http.Response(jsonEncode({'sale': {'number': 'S-7'}}), 201);
+      }));
+
+      await madeBy(abebe);
+      final result = await service.sync();
+
+      expect(result.synced, 1);
+      expect(sent.single['salesperson_id'], 'u-abebe');
+      // The phone's clock as it sent, for the server to correct by.
+      expect(DateTime.tryParse(sent.single['sent_at'] as String), isNotNull);
+    });
+
+    test("another shop's sale never goes to this one", () async {
+      final sent = <String>[];
+      final service = signedInAs(tigist, MockClient((request) async {
+        sent.add((jsonDecode(request.body) as Map)['salesperson_id'] as String);
+        return http.Response(jsonEncode({'sale': {'number': 'S-8'}}), 201);
+      }));
+
+      await madeBy(selam, summary: 'Bole sale');
+      await madeBy(abebe, summary: 'Merkato sale');
+      final result = await service.sync();
+
+      // Merkato's went; Bole's waits, and did not hold Merkato's up.
+      expect(sent, ['u-abebe']);
+      expect(result.synced, 1);
+      final waiting = await outbox.pending();
+      expect(waiting.single.summary, 'Bole sale');
+      expect(waiting.single.status, OutboxStatus.pending);
+    });
+
+    test("and goes once somebody from that shop signs in", () async {
+      final client = MockClient((request) async =>
+          http.Response(jsonEncode({'sale': {'number': 'B-1'}}), 201));
+      await madeBy(selam);
+
+      await signedInAs(tigist, client).sync();
+      expect((await outbox.pending()).length, 1);
+
+      await signedInAs(selam, client).sync();
+      expect(await outbox.pending(), isEmpty);
+    });
+
+    test('a sale the signed-in person may not send waits for its maker', () async {
+      // A stock keeper signed in after the salesperson: the server says no
+      // to them, not to the sale.
+      var answer = 403;
+      final service = signedInAs(tigist, MockClient((request) async {
+        if (answer == 403) {
+          return http.Response(
+            jsonEncode({
+              'code': 'permission_denied',
+              'message': 'You do not have permission to perform this action',
+            }),
+            403,
+          );
+        }
+        return http.Response(jsonEncode({'sale': {'number': 'S-9'}}), 201);
+      }));
+
+      await madeBy(abebe, summary: "Abebe's sale");
+      await madeBy(tigist, summary: "Tigist's sale");
+      final first = await service.sync();
+
+      // Only her own sale counts as refused; Abebe's is not thrown out
+      // for who happens to be signed in.
+      expect(first.rejected, 1);
+      final held = (await outbox.all()).firstWhere((e) => e.summary == "Abebe's sale");
+      expect(held.status, OutboxStatus.pending);
+      expect(held.heldFor, 'u-tigist');
+      expect(held.lastError, contains('Abebe'));
+
+      // Tigist's own sale was still tried after it, not stuck behind it.
+      final own = (await outbox.all()).firstWhere((e) => e.summary == "Tigist's sale");
+      expect(own.status, OutboxStatus.rejected,
+          reason: "her own sale refused is a refusal like any other");
+
+      // While Tigist is signed in, it is not tried again.
+      answer = 201;
+      final again = await service.sync();
+      expect(again.synced, 0);
+
+      // Abebe signs in: it goes.
+      final abebes = signedInAs(abebe, MockClient((request) async =>
+          http.Response(jsonEncode({'sale': {'number': 'S-10'}}), 201)));
+      final last = await abebes.sync();
+      expect(last.synced, 1);
+      final sent = (await outbox.all()).firstWhere((e) => e.summary == "Abebe's sale");
+      expect(sent.status, OutboxStatus.synced);
+      expect(sent.heldFor, isNull);
+    });
+
+    test('work queued before this was kept goes out as it always did', () async {
+      final service = signedInAs(tigist, MockClient((request) async =>
+          http.Response(jsonEncode({'sale': {'number': 'S-11'}}), 201)));
+
+      await outbox.add(path: '/sales', body: {}, summary: 'Old sale');
+      final result = await service.sync();
+
+      expect(result.synced, 1);
+    });
+  });
 }

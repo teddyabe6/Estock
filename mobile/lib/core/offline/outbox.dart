@@ -16,6 +16,25 @@ enum OutboxStatus {
   rejected,
 }
 
+/// Who made a queued operation, and in which shop.
+///
+/// A phone at the counter is often shared: one person sells with no
+/// connection, signs out, and the next signs in.  What the first made is
+/// still theirs when it is finally sent, and it belongs to their shop.
+class OutboxMaker {
+  const OutboxMaker({
+    required this.userId,
+    required this.name,
+    required this.tenantId,
+    required this.tenantName,
+  });
+
+  final String userId;
+  final String name;
+  final String tenantId;
+  final String tenantName;
+}
+
 /// One operation captured on the device, to be replayed against the API.
 ///
 /// Every entry carries an [idempotencyKey] generated when the operation was
@@ -35,6 +54,11 @@ class OutboxEntry {
     this.lastError,
     this.lastTriedAt,
     this.serverReference,
+    this.madeBy,
+    this.madeByName,
+    this.madeIn,
+    this.madeInName,
+    this.heldFor,
   });
 
   final String id;
@@ -60,6 +84,25 @@ class OutboxEntry {
   /// Document number the server assigned once accepted.
   String? serverReference;
 
+  /// Who made it and in which shop; empty for work queued by an app from
+  /// before this was kept, which goes out under whoever is signed in.
+  final String? madeBy;
+  final String? madeByName;
+  final String? madeIn;
+  final String? madeInName;
+
+  /// The person signed in when the server said they may not send this one,
+  /// though its maker may.  It waits for somebody else, at best its maker.
+  String? heldFor;
+
+  /// Whether [userId] of [tenantId], signed in now, may send this: work of
+  /// another shop never goes to this one, and work held for this person
+  /// waits for another.
+  bool sendableBy(String? userId, String? tenantId) {
+    if (madeIn != null && madeIn != tenantId) return false;
+    return heldFor == null || heldFor != userId;
+  }
+
   Map<String, dynamic> toJson() => {
         'id': id,
         'path': path,
@@ -73,6 +116,11 @@ class OutboxEntry {
         'last_error': lastError,
         'last_tried_at': lastTriedAt?.toIso8601String(),
         'server_reference': serverReference,
+        'made_by': madeBy,
+        'made_by_name': madeByName,
+        'made_in': madeIn,
+        'made_in_name': madeInName,
+        'held_for': heldFor,
       };
 
   /// Reads an entry back.  What must be there is what it takes to send it:
@@ -106,6 +154,11 @@ class OutboxEntry {
             ? null
             : DateTime.tryParse(json['last_tried_at'] as String),
         serverReference: json['server_reference'] as String?,
+        madeBy: json['made_by'] as String?,
+        madeByName: json['made_by_name'] as String?,
+        madeIn: json['made_in'] as String?,
+        madeInName: json['made_in_name'] as String?,
+        heldFor: json['held_for'] as String?,
       );
   }
 }
@@ -183,6 +236,7 @@ class Outbox {
     required String path,
     required Map<String, dynamic> body,
     required String summary,
+    OutboxMaker? maker,
   }) async {
     await all();
     final entry = OutboxEntry(
@@ -194,6 +248,10 @@ class Outbox {
       idempotencyKey: body['idempotency_key'] as String? ?? newId(),
       createdAt: DateTime.now(),
       summary: summary,
+      madeBy: maker?.userId,
+      madeByName: maker?.name,
+      madeIn: maker?.tenantId,
+      madeInName: maker?.tenantName,
     );
     entry.body['idempotency_key'] = entry.idempotencyKey;
     _cache!.add(entry);

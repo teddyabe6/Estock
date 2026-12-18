@@ -28,7 +28,7 @@ class AppState extends ChangeNotifier {
       : asksForServer = api.baseUrl.isEmpty,
         outbox = outbox ?? Outbox(),
         catalogue = catalogue ?? CatalogueCache() {
-    sync = SyncService(api: api, outbox: this.outbox);
+    sync = SyncService(api: api, outbox: this.outbox, signedIn: _signedIn);
     sync.addListener(notifyListeners);
     api.onUpdateRequired = (_) => _mustUpdate();
   }
@@ -456,6 +456,18 @@ class AppState extends ChangeNotifier {
     await refresh();
     // Work captured before signing in replays now that there is a session.
     unawaited(sync.sync());
+  }
+
+  /// Who is signed in, as the outbox records the maker of what is queued.
+  OutboxMaker? _signedIn() {
+    final current = session;
+    if (current == null) return null;
+    return OutboxMaker(
+      userId: current.userId,
+      name: current.fullName,
+      tenantId: current.tenantId,
+      tenantName: current.tenantName,
+    );
   }
 
   Future<void> signOut() async {

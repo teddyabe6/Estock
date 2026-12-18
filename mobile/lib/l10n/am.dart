@@ -2948,4 +2948,13 @@ const amharic = <String, String>{
       'ክፍያውን ይከፋፍሉ',
   'Change can only be given from cash. Lower the other amounts.':
       'መልስ የሚሰጠው ከጥሬ ገንዘብ ብቻ ነው። ሌሎቹን መጠኖች ይቀንሱ።',
+
+  // A shared phone: whose queued sale it is, and where it belongs
+  'Waiting for {name} to sign in on this phone.':
+      '{name} በዚህ ስልክ እስኪገቡ ይጠብቃል።',
+  'Made by {name}':
+      'የመዘገቡት፦ {name}',
+  'Made in {shop}. It is sent when someone from that shop signs in.':
+      'የተመዘገበው በ{shop} ነው። ከዚያ ሱቅ ሰው ሲገባ ይላካል።',
+
 };

@@ -89,27 +89,32 @@ class _PendingScreenState extends State<PendingScreen> {
                     ],
                     if (pending.isNotEmpty) ...[
                       SectionTitle(tr('Waiting for a connection')),
-                      ...pending.map((entry) => ListTile(
-                            leading: const Icon(Icons.schedule),
-                            title: Text(entry.summary),
-                            // Why it is still waiting, when the app
-                            // knows: sign in again, get the new app, or
-                            // the server could not take it just now.
-                            isThreeLine: entry.lastError != null,
-                            subtitle: Text(
+                      ...pending.map((entry) {
+                        final whose = _whose(state, entry);
+                        return ListTile(
+                          leading: const Icon(Icons.schedule),
+                          title: Text(entry.summary),
+                          // Why it is still waiting, when the app knows:
+                          // sign in again, get the new app, the server
+                          // could not take it just now, or it is somebody
+                          // else's to send.
+                          isThreeLine: entry.lastError != null || whose.isNotEmpty,
+                          subtitle: Text(
+                            [
                               [
-                                [
-                                  tr('Captured {time}',
-                                      {'time': Money.dateTime(entry.createdAt)}),
-                                  if (entry.attempts > 0)
-                                    tr('tried {times}', {
-                                      'times': countOf(entry.attempts, 'time'),
-                                    }),
-                                ].join(' · '),
-                                if (entry.lastError != null) entry.lastError!,
-                              ].join('\n'),
-                            ),
-                          )),
+                                tr('Captured {time}',
+                                    {'time': Money.dateTime(entry.createdAt)}),
+                                if (entry.attempts > 0)
+                                  tr('tried {times}', {
+                                    'times': countOf(entry.attempts, 'time'),
+                                  }),
+                              ].join(' · '),
+                              ...whose,
+                              if (entry.lastError != null) entry.lastError!,
+                            ].join('\n'),
+                          ),
+                        );
+                      }),
                     ],
                     if (synced.isNotEmpty) ...[
                       SectionTitle(tr('Recently synced')),
@@ -126,6 +131,23 @@ class _PendingScreenState extends State<PendingScreen> {
                   ],
                 ),
     );
+  }
+
+  /// Whose it is, when not the person signed in: on a shared phone each
+  /// sale stays its maker's, and another shop's waits for that shop.
+  List<String> _whose(AppState state, OutboxEntry entry) {
+    final session = state.session;
+    if (entry.madeIn != null && entry.madeIn != session?.tenantId) {
+      return [
+        tr('Made in {shop}. It is sent when someone from that shop signs in.', {
+          'shop': entry.madeInName ?? '',
+        }),
+      ];
+    }
+    if (entry.madeBy != null && entry.madeBy != session?.userId) {
+      return [tr('Made by {name}', {'name': entry.madeByName ?? ''})];
+    }
+    return const [];
   }
 
   Widget _rejectedTile(BuildContext context, OutboxEntry entry) {
@@ -153,7 +175,10 @@ class _PendingScreenState extends State<PendingScreen> {
             Text(entry.lastError ?? tr('The server refused this.')),
             const SizedBox(height: 4),
             Text(
-              tr('Captured {time}', {'time': Money.dateTime(entry.createdAt)}),
+              [
+                tr('Captured {time}', {'time': Money.dateTime(entry.createdAt)}),
+                ..._whose(state, entry),
+              ].join('\n'),
               style: Theme.of(context).textTheme.bodySmall?.copyWith(
                     color: Theme.of(context).colorScheme.onSurfaceVariant,
                   ),

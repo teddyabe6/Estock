@@ -367,8 +367,19 @@ class _SaleScreenState extends State<SaleScreen> {
                   'variant_id': line.variantId,
                   if (line.pack != null) 'pack_id': line.pack!.id,
                   'quantity': roundQuantity(line.quantity).toString(),
+                  // What the customer was charged.  The server takes it as
+                  // the shop's price when it was one between the price list
+                  // coming in and the sale, not only today's.
+                  'unit_price': line.unitPrice.toStringAsFixed(2),
                 })
             .toList(),
+        // A sale may reach the server much later, under somebody else
+        // signed in, after a price changed: who made it, when, and from
+        // which price list go with it.
+        if (state.session != null) 'salesperson_id': state.session!.userId,
+        'sold_at': DateTime.now().toUtc().toIso8601String(),
+        if (state.catalogueFetchedAt != null)
+          'prices_from': state.catalogueFetchedAt!.toUtc().toIso8601String(),
         'payments': _paymentsBody,
         if (customer != null) 'customer_id': customer.id,
         if (_balance > 0 && _duePreset != null) 'due_date_preset': _duePreset,

@@ -379,6 +379,31 @@ void main() {
     });
   });
 
+  group('a sale that may reach the server late', () {
+    testWidgets('says who made it, when, and from which price list',
+        (tester) async {
+      // Sent at once, or hours later under whoever is signed in by then,
+      // after a price may have changed: these let the server tell.
+      final (state, posted) = await signedIn();
+      final fetched = DateTime(2026, 12, 18, 6, 30);
+      state.catalogueFetchedAt = fetched;
+      await openTill(tester, state);
+      await addCoffee(tester);
+
+      final before = DateTime.now().toUtc();
+      await tester.tap(find.byKey(const Key('completeSale')));
+      await tester.pumpAndSettle();
+
+      final body = posted.single;
+      expect(body['salesperson_id'], 'u1');
+      expect(body['prices_from'], fetched.toUtc().toIso8601String());
+      final made = DateTime.parse(body['sold_at'] as String);
+      expect(made.isUtc, isTrue);
+      expect(made.difference(before).inSeconds.abs(), lessThan(60));
+      expect((body['lines'] as List).single['unit_price'], '720.00');
+    });
+  });
+
   group('paying two ways', () {
     Future<void> split(WidgetTester tester) async {
       await tester.ensureVisible(find.byKey(const Key('splitPayment')));
@@ -588,7 +613,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect((posted.single['lines'] as List).single,
-          {'variant_id': 'v-coffee', 'quantity': '12.0'});
+          {'variant_id': 'v-coffee', 'quantity': '12.0', 'unit_price': '720.00'});
     });
   });
 
@@ -620,8 +645,13 @@ void main() {
       await tester.tap(find.byKey(const Key('completeSale')));
       await tester.pumpAndSettle();
       expect(posted.single['lines'], [
-        {'variant_id': 'v-soap', 'pack_id': 'pk-carton', 'quantity': '1.0'},
-        {'variant_id': 'v-soap', 'quantity': '1.0'},
+        {
+          'variant_id': 'v-soap',
+          'pack_id': 'pk-carton',
+          'quantity': '1.0',
+          'unit_price': '550.00',
+        },
+        {'variant_id': 'v-soap', 'quantity': '1.0', 'unit_price': '25.00'},
       ]);
       expect(posted.single['payments'], [
         {'method': 'cash', 'amount': '575.00'},
@@ -673,7 +703,7 @@ void main() {
       await tester.tap(find.byKey(const Key('completeSale')));
       await tester.pumpAndSettle();
       expect((posted.single['lines'] as List).single,
-          {'variant_id': 'v-sugar', 'quantity': '1.5'});
+          {'variant_id': 'v-sugar', 'quantity': '1.5', 'unit_price': '45.00'});
     });
 
     testWidgets('or for so much money: 50 birr of sugar', (tester) async {
@@ -700,7 +730,7 @@ void main() {
       await tester.tap(find.byKey(const Key('completeSale')));
       await tester.pumpAndSettle();
       expect((posted.single['lines'] as List).single,
-          {'variant_id': 'v-sugar', 'quantity': '1.111'});
+          {'variant_id': 'v-sugar', 'quantity': '1.111', 'unit_price': '45.00'});
       expect(posted.single['payments'], [
         {'method': 'cash', 'amount': '50.00'},
       ]);

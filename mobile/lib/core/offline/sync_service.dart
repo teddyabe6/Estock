@@ -88,13 +88,19 @@ class SyncService extends ChangeNotifier {
     required ApiClient api,
     required Outbox outbox,
     Connectivity? connectivity,
+    OutboxMaker? Function()? signedIn,
   })  : _api = api,
         _outbox = outbox,
-        _connectivity = connectivity ?? Connectivity();
+        _connectivity = connectivity ?? Connectivity(),
+        _signedIn = signedIn ?? (() => null);
 
   final ApiClient _api;
   final Outbox _outbox;
   final Connectivity _connectivity;
+
+  /// Who is signed in now, and in which shop: whoever makes work queued
+  /// now, and whose session sends what is waiting.
+  final OutboxMaker? Function() _signedIn;
 
   StreamSubscription<List<ConnectivityResult>>? _subscription;
   Timer? _retryTimer;
@@ -158,7 +164,12 @@ class SyncService extends ChangeNotifier {
     required Map<String, dynamic> body,
     required String summary,
   }) async {
-    final entry = await _outbox.add(path: path, body: body, summary: summary);
+    final entry = await _outbox.add(
+      path: path,
+      body: body,
+      summary: summary,
+      maker: _signedIn(),
+    );
     await refreshCounts();
 
     if (!_online) {
@@ -206,13 +217,20 @@ class SyncService extends ChangeNotifier {
 
       // Oldest first: replay in the order the shop actually did the work.
       queued.sort((a, b) => a.createdAt.compareTo(b.createdAt));
+      final who = _signedIn();
       for (final entry in queued) {
+        // Another shop's work never goes to this one, and work this person
+        // may not send waits for somebody who may.  Neither holds up the
+        // rest of the queue.
+        if (!entry.sendableBy(who?.userId, who?.tenantId)) continue;
         final before = entry.status;
         await _attempt(entry);
         if (entry.status == OutboxStatus.synced && before != OutboxStatus.synced) {
           synced++;
         } else if (entry.status == OutboxStatus.rejected) {
           rejected++;
+        } else if (who != null && entry.heldFor == who.userId) {
+          continue;
         } else {
           // Still offline — stop rather than hammering every queued entry.
           break;
@@ -251,6 +269,11 @@ class SyncService extends ChangeNotifier {
   Future<Map<String, dynamic>?> _send(OutboxEntry entry) async {
     entry.attempts++;
     entry.lastTriedAt = DateTime.now();
+    // The phone's clock as it sends: set against the server's, it corrects
+    // the times the sale was made by, whatever this clock is off by.
+    if (entry.path == '/sales') {
+      entry.body['sent_at'] = DateTime.now().toUtc().toIso8601String();
+    }
     try {
       final dynamic response = await _api.post(entry.path, body: entry.body);
       if (!_isTheServersYes(entry, response)) {
@@ -263,6 +286,7 @@ class SyncService extends ChangeNotifier {
       }
       entry.status = OutboxStatus.synced;
       entry.lastError = null;
+      entry.heldFor = null;
       entry.serverReference = _referenceFrom(response);
       _online = true;
       await _outbox.update(entry);
@@ -297,6 +321,21 @@ class SyncService extends ChangeNotifier {
         // would turn one bad minute into every waiting sale marked "could
         // not be saved", each needing somebody to send it again by hand.
         entry.lastError = tr('Suqe could not take this just now. It will be sent again.');
+        await _outbox.update(entry);
+        return null;
+      }
+      final who = _signedIn();
+      if (error.statusCode == 403 &&
+          who != null &&
+          entry.madeBy != null &&
+          entry.madeBy != who.userId) {
+        // Not this person's to send — a stock keeper signed in after the
+        // salesperson, say — though it may well be its maker's.  It waits
+        // for somebody else rather than being thrown out.
+        entry.heldFor = who.userId;
+        entry.lastError = tr('Waiting for {name} to sign in on this phone.', {
+          'name': entry.madeByName ?? '',
+        });
         await _outbox.update(entry);
         return null;
       }
