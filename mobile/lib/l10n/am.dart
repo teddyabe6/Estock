@@ -2957,4 +2957,19 @@ const amharic = <String, String>{
   'Made in {shop}. It is sent when someone from that shop signs in.':
       'የተመዘገበው በ{shop} ነው። ከዚያ ሱቅ ሰው ሲገባ ይላካል።',
 
+  // A product's photo, taken on the phone
+  'No photo yet':
+      'ገና ፎቶ የለም',
+  'Photo':
+      'ፎቶ',
+  'Photo saved. Buyers see it in your online shop.':
+      'ፎቶው ተቀምጧል። ገዢዎች በኦንላይን ሱቅዎ ያዩታል።',
+  'Adding a photo needs a connection.':
+      'ፎቶ ለማከል ኢንተርኔት ያስፈልጋል።',
+  'Removing a photo needs a connection.':
+      'ፎቶ ለማስወገድ ኢንተርኔት ያስፈልጋል።',
+  'Remove the photo?':
+      'ፎቶው ይወገድ?',
+  'Buyers will no longer see it in your online shop.':
+      'ገዢዎች በኦንላይን ሱቅዎ ከእንግዲህ አያዩትም።',
 };

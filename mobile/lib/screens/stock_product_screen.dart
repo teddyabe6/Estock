@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 
 import '../core/api_client.dart';
 import '../core/app_state.dart';
@@ -7,6 +8,7 @@ import '../core/theme.dart';
 import '../models/product.dart';
 import '../models/stock.dart';
 import '../widgets/common.dart';
+import 'business_screen.dart' show PickedPicture;
 import 'product_form_screen.dart';
 import 'stock_adjust_screen.dart';
 import 'stock_receive_screen.dart';
@@ -44,6 +46,21 @@ class StockProductScreen extends StatefulWidget {
   /// The branch in view when this was opened; null for all of them.
   final String? branchId;
 
+  /// Where a product's photo comes from: the camera, or the phone's photos,
+  /// made small enough to send on a phone's data.  Tests put a picture here.
+  static Future<PickedPicture?> Function(ImageSource source) pickPhoto = _pick;
+
+  static Future<PickedPicture?> _pick(ImageSource source) async {
+    final picked = await ImagePicker().pickImage(
+      source: source,
+      maxWidth: 1200,
+      maxHeight: 1200,
+      imageQuality: 80,
+    );
+    if (picked == null) return null;
+    return PickedPicture(await picked.readAsBytes(), picked.name);
+  }
+
   @override
   State<StockProductScreen> createState() => _StockProductScreenState();
 }
@@ -56,6 +73,7 @@ class _StockProductScreenState extends State<StockProductScreen> {
   bool _loading = true;
   bool _loadingMore = false;
   bool _offline = false;
+  bool _sendingPhoto = false;
 
   @override
   void initState() {
@@ -132,6 +150,164 @@ class _StockProductScreenState extends State<StockProductScreen> {
     }
     if (!mounted) return;
     await changePrice(context, product, variant);
+  }
+
+  /// A photo taken at the shelf, or one already on the phone, becomes the
+  /// product's: in the online shop, and here.
+  Future<void> _addPhoto(Product product, ImageSource source) async {
+    final picked = await StockProductScreen.pickPhoto(source);
+    if (picked == null || !mounted) return;
+    final state = AppScope.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    setState(() => _sendingPhoto = true);
+    try {
+      final dynamic fresh = await state.api.upload(
+        '/products/${product.id}/image',
+        bytes: picked.bytes,
+        filename: picked.name,
+      );
+      await state.putProduct(
+        Product.fromJson(Map<String, dynamic>.from(fresh as Map)),
+      );
+      messenger.showSnackBar(SnackBar(
+        content: Text(tr('Photo saved. Buyers see it in your online shop.')),
+      ));
+    } on ApiException catch (error) {
+      messenger.showSnackBar(SnackBar(
+        content: Text(error.isNetworkError
+            ? tr('Adding a photo needs a connection.')
+            : error.message),
+      ));
+    } finally {
+      if (mounted) setState(() => _sendingPhoto = false);
+    }
+  }
+
+  Future<void> _removePhoto(Product product) async {
+    final sure = await showDialog<bool>(
+      context: context,
+      builder: (dialog) => AlertDialog(
+        title: Text(tr('Remove the photo?')),
+        content: Text(tr('Buyers will no longer see it in your online shop.')),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialog).pop(false),
+            child: Text(tr('Cancel')),
+          ),
+          TextButton(
+            key: const Key('confirmRemovePhoto'),
+            onPressed: () => Navigator.of(dialog).pop(true),
+            child: Text(tr('Remove')),
+          ),
+        ],
+      ),
+    );
+    if (sure != true || !mounted) return;
+    final state = AppScope.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    setState(() => _sendingPhoto = true);
+    try {
+      final dynamic fresh = await state.api.delete('/products/${product.id}/image');
+      await state.putProduct(
+        Product.fromJson(Map<String, dynamic>.from(fresh as Map)),
+      );
+    } on ApiException catch (error) {
+      messenger.showSnackBar(SnackBar(
+        content: Text(error.isNetworkError
+            ? tr('Removing a photo needs a connection.')
+            : error.message),
+      ));
+    } finally {
+      if (mounted) setState(() => _sendingPhoto = false);
+    }
+  }
+
+  /// The product's photo, and for whoever looks after products, the way to
+  /// take one: owners live on their phones, and a listing with no photo
+  /// sells less online.
+  Widget _photo(BuildContext context, Product product, bool mayManage) {
+    final theme = Theme.of(context);
+    final url = product.imageUrl;
+    if (url == null && !mayManage) return const SizedBox.shrink();
+    final placeholder = Icon(
+      Icons.image_outlined,
+      size: 32,
+      color: theme.colorScheme.onSurfaceVariant,
+    );
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
+      child: Row(
+        children: [
+          Container(
+            key: const Key('productPhoto'),
+            width: 72,
+            height: 72,
+            clipBehavior: Clip.antiAlias,
+            decoration: BoxDecoration(
+              color: theme.colorScheme.surfaceContainerHighest,
+              borderRadius: BorderRadius.circular(12),
+            ),
+            alignment: Alignment.center,
+            child: _sendingPhoto
+                ? const SizedBox(
+                    width: 24,
+                    height: 24,
+                    child: CircularProgressIndicator(strokeWidth: 2.5),
+                  )
+                : url == null
+                    ? placeholder
+                    : Image.network(
+                        url,
+                        width: 72,
+                        height: 72,
+                        fit: BoxFit.cover,
+                        errorBuilder: (_, __, ___) => placeholder,
+                      ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  url == null ? tr('No photo yet') : tr('Photo'),
+                  style: theme.textTheme.titleSmall,
+                ),
+                if (mayManage)
+                  Wrap(
+                    spacing: 4,
+                    children: [
+                      TextButton.icon(
+                        key: const Key('takePhoto'),
+                        onPressed: _sendingPhoto
+                            ? null
+                            : () => _addPhoto(product, ImageSource.camera),
+                        icon: const Icon(Icons.photo_camera_outlined, size: 18),
+                        label: Text(tr('Take a photo')),
+                      ),
+                      TextButton.icon(
+                        key: const Key('choosePhoto'),
+                        onPressed: _sendingPhoto
+                            ? null
+                            : () => _addPhoto(product, ImageSource.gallery),
+                        icon: const Icon(Icons.photo_library_outlined, size: 18),
+                        label: Text(tr('From your photos')),
+                      ),
+                      if (url != null)
+                        TextButton.icon(
+                          key: const Key('removePhoto'),
+                          onPressed: _sendingPhoto ? null : () => _removePhoto(product),
+                          icon: const Icon(Icons.delete_outline, size: 18),
+                          label: Text(tr('Remove')),
+                        ),
+                    ],
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
   }
 
   /// Open one of the things that change stock, and catch up afterwards.
@@ -221,6 +397,7 @@ class _StockProductScreenState extends State<StockProductScreen> {
     return ListView(
       padding: const EdgeInsets.only(bottom: 32),
       children: [
+        _photo(context, product, session?.can('product:manage') ?? false),
         Padding(
           padding: const EdgeInsets.fromLTRB(20, 16, 20, 4),
           child: Column(

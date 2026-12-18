@@ -136,10 +136,14 @@ class Product {
     this.isPublished = false,
     this.quantityOnHand,
     this.stockStatus,
+    this.imageUrl,
   });
 
   final String id;
   final String name;
+
+  /// Its photo, shown in the online shop and on the phone; null for none.
+  final String? imageUrl;
 
   /// Its name in the other language — ጤፍ ዱቄት beside "Teff flour", or the
   /// other way round — when the shop gave one.
@@ -189,6 +193,7 @@ class Product {
         isPublished: json['is_published'] as bool? ?? false,
         quantityOnHand: json['quantity_on_hand']?.toString(),
         stockStatus: json['stock_status'] as String?,
+        imageUrl: json['image_url'] as String?,
         variants: ((json['variants'] as List<dynamic>?) ?? const [])
             .map((item) => Variant.fromJson(Map<String, dynamic>.from(item as Map)))
             .toList(),
@@ -205,6 +210,7 @@ class Product {
         'is_published': isPublished,
         'quantity_on_hand': quantityOnHand,
         'stock_status': stockStatus,
+        'image_url': imageUrl,
         'variants': variants.map((variant) => variant.toJson()).toList(),
       };
 }

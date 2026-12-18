@@ -8,6 +8,7 @@ import 'package:estock_mobile/l10n/strings.dart';
 import 'package:estock_mobile/main.dart';
 import 'package:estock_mobile/models/product.dart';
 import 'package:estock_mobile/models/session.dart';
+import 'package:estock_mobile/screens/business_screen.dart' show PickedPicture;
 import 'package:estock_mobile/screens/product_form_screen.dart';
 import 'package:estock_mobile/screens/stock_product_screen.dart';
 import 'package:estock_mobile/screens/stock_receive_screen.dart';
@@ -16,6 +17,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 Map<String, dynamic> _berbere() => {
@@ -53,6 +55,18 @@ class CatalogueServer {
     if (offline) throw http.ClientException('offline');
     final path = request.url.path.replaceFirst('/api/v1', '');
     final method = request.method;
+    // A product's photo: a file sent as a form, or taken away.
+    if (path.startsWith('/products/') && path.endsWith('/image')) {
+      final product = _product(path.split('/')[2]);
+      done.add((method, path, request.headers['content-type']));
+      product['image_url'] =
+          method == 'POST' ? 'http://test/public/files/photo-1' : null;
+      return http.Response(
+        jsonEncode(product),
+        200,
+        headers: {'content-type': 'application/json'},
+      );
+    }
     final Object? sent =
         request.body.isEmpty ? null : jsonDecode(request.body);
     if (method != 'GET') done.add((method, path, sent));
@@ -635,6 +649,101 @@ void main() {
       final (method, path, body) = server.done.single;
       expect((method, path), ('PATCH', '/products/p-berbere'));
       expect(body, {'local_name': 'በርበሬ'});
+    });
+  });
+
+  group('a product photo', () {
+    late List<ImageSource> asked;
+
+    setUp(() {
+      asked = [];
+      final original = StockProductScreen.pickPhoto;
+      StockProductScreen.pickPhoto = (source) async {
+        asked.add(source);
+        return PickedPicture(utf8.encode('a jpeg'), 'shelf.jpg');
+      };
+      addTearDown(() => StockProductScreen.pickPhoto = original);
+    });
+
+    testWidgets('taken at the shelf becomes the product\'s, online too',
+        (tester) async {
+      final server = CatalogueServer();
+      final state = await signedIn(server);
+      await open(tester, state, const StockProductScreen(productId: 'p-berbere'));
+      expect(find.text('No photo yet'), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('takePhoto')));
+      await settle(tester);
+
+      expect(asked, [ImageSource.camera]);
+      final (method, path, type) = server.done.single;
+      expect((method, path), ('POST', '/products/p-berbere/image'));
+      expect(type as String, startsWith('multipart/form-data'));
+      expect(state.products.single.imageUrl, 'http://test/public/files/photo-1');
+      expect(find.text('Photo saved. Buyers see it in your online shop.'),
+          findsOneWidget);
+      expect(find.text('No photo yet'), findsNothing);
+      expect(find.byKey(const Key('removePhoto')), findsOneWidget);
+    });
+
+    testWidgets('one already on the phone will do', (tester) async {
+      final server = CatalogueServer();
+      await open(tester, await signedIn(server),
+          const StockProductScreen(productId: 'p-berbere'));
+
+      await tester.tap(find.byKey(const Key('choosePhoto')));
+      await settle(tester);
+
+      expect(asked, [ImageSource.gallery]);
+      expect(server.done.single.$2, '/products/p-berbere/image');
+    });
+
+    testWidgets('taking it away asks first', (tester) async {
+      final server = CatalogueServer();
+      server.products.single['image_url'] = 'http://test/public/files/old';
+      final state = await signedIn(server);
+      await open(tester, state, const StockProductScreen(productId: 'p-berbere'));
+
+      await tester.tap(find.byKey(const Key('removePhoto')));
+      await tester.pumpAndSettle();
+      expect(find.text('Remove the photo?'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('confirmRemovePhoto')));
+      await settle(tester);
+
+      expect(server.done.single.$1, 'DELETE');
+      expect(state.products.single.imageUrl, isNull);
+      expect(find.text('No photo yet'), findsOneWidget);
+    });
+
+    testWidgets('with no connection it says so', (tester) async {
+      final server = CatalogueServer();
+      final state = await signedIn(server);
+      await open(tester, state, const StockProductScreen(productId: 'p-berbere'));
+      server.offline = true;
+
+      await tester.tap(find.byKey(const Key('takePhoto')));
+      await settle(tester);
+
+      expect(find.text('Adding a photo needs a connection.'), findsOneWidget);
+      expect(state.products.single.imageUrl, isNull);
+    });
+
+    testWidgets('somebody who may not change products only sees it',
+        (tester) async {
+      final server = CatalogueServer();
+      server.products.single['image_url'] = 'http://test/public/files/old';
+      await open(
+        tester,
+        await signedIn(
+          server,
+          permissions: _manager.where((p) => p != 'product:manage').toList(),
+        ),
+        const StockProductScreen(productId: 'p-berbere'),
+      );
+
+      expect(find.byKey(const Key('productPhoto')), findsOneWidget);
+      expect(find.byKey(const Key('takePhoto')), findsNothing);
+      expect(find.byKey(const Key('removePhoto')), findsNothing);
     });
   });
 }
