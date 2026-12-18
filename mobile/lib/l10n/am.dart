@@ -2972,4 +2972,60 @@ const amharic = <String, String>{
       'ፎቶው ይወገድ?',
   'Buyers will no longer see it in your online shop.':
       'ገዢዎች በኦንላይን ሱቅዎ ከእንግዲህ አያዩትም።',
+
+  // End of the day: the money, and counting the drawer
+  'End of day':
+      'የቀኑ መዝጊያ',
+  'The day\'s money, and counting the drawer':
+      'የቀኑ ገንዘብ እና የመሳቢያ ቆጠራ',
+  'Money by each way of paying':
+      'ገንዘብ በየመክፈያው መንገድ',
+  'Taken at the till':
+      'በሽያጭ የገባ',
+  'Debts paid back':
+      'የተከፈለ ዱቤ',
+  'Given back':
+      'የተመለሰ ገንዘብ',
+  'Paid to suppliers':
+      'ለአቅራቢ የተከፈለ',
+  'Nothing came in or went out.':
+      'ምንም አልገባም፣ አልወጣምም።',
+  'Choose a branch to count its drawer.':
+      'መሳቢያውን ለመቁጠር ቅርንጫፍ ይምረጡ።',
+  'The drawer at {branch}':
+      'የ{branch} መሳቢያ',
+  'Should be in the drawer':
+      'በመሳቢያው መኖር ያለበት',
+  '{float} this morning, {in} in, {out} out.':
+      'ጠዋት {float}፣ የገባ {in}፣ የወጣ {out}።',
+  'In the drawer this morning':
+      'ጠዋት በመሳቢያው የነበረ',
+  'the change it started with':
+      'የቀኑ መጀመሪያ መልስ ገንዘብ',
+  'Counted now':
+      'አሁን የተቆጠረ',
+  'e.g. a 100 birr note was torn':
+      'ለምሳሌ አንድ የ100 ብር ኖት ተቀድዷል',
+  'Count again':
+      'እንደገና ይቁጠሩ',
+  'Exactly right.':
+      'ልክ ነው።',
+  '{amount} more than expected.':
+      'ከሚጠበቀው {amount} ይበልጣል።',
+  '{amount} short.':
+      '{amount} ጎድሏል።',
+  'Counted {counted} against {expected}.':
+      'የተቆጠረው {counted}፣ የሚጠበቀው {expected}።',
+  'By {name}, {when}.':
+      'በ{name}፣ {when}።',
+  'someone':
+      'አንድ ሰው',
+  'Saving the count needs a connection.':
+      'ቆጠራውን ለማስቀመጥ ኢንተርኔት ያስፈልጋል።',
+  'The day\'s money is added up on the server.':
+      'የቀኑ ገንዘብ የሚደመረው በሰርቨሩ ላይ ነው።',
+  'Credit note':
+      'የተመላሽ ደረሰኝ',
+  'Other':
+      'ሌላ',
 };

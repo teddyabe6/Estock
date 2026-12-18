@@ -8,6 +8,7 @@ import '../core/theme.dart';
 import '../widgets/common.dart';
 import '../widgets/support_contact.dart';
 import 'delete_account_screen.dart';
+import 'end_of_day_screen.dart';
 import 'getting_started_screen.dart';
 import 'product_groups_screen.dart';
 import 'sales_history_screen.dart';
@@ -120,6 +121,18 @@ class MoreScreen extends StatelessWidget {
           trailing: const Icon(Icons.chevron_right),
           onTap: () => Navigator.of(context).push(
             MaterialPageRoute(builder: (_) => const ProductGroupsScreen()),
+          ),
+        ),
+      // What should be in the drawer at closing, and counting it.
+      if (may('report:sales'))
+        ListTile(
+          key: const Key('moreEndOfDay'),
+          leading: IconBadge(Icons.point_of_sale_outlined, colour: palette.good),
+          title: Text(tr('End of day')),
+          subtitle: Text(tr("The day's money, and counting the drawer")),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => Navigator.of(context).push(
+            MaterialPageRoute(builder: (_) => const EndOfDayScreen()),
           ),
         ),
       if (may('report:sales') || may('report:inventory') || may('report:credit'))
