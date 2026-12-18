@@ -11,11 +11,13 @@ import { tr, trRich } from "@/lib/i18n";
 
 /**
  * Where to go once signed in: the page that sent them here ("?next=" — the
- * delete-account page does), but only a page of this site, never elsewhere.
+ * delete-account page does), but only a plain path on this site. "//x.com"
+ * and "/\\x.com" both lead elsewhere in a browser, so anything but letters,
+ * digits, dashes and slashes after a single leading slash is ignored.
  */
 function nextPage(): string {
   const next = new URLSearchParams(window.location.search).get("next");
-  return next && next.startsWith("/") && !next.startsWith("//") ? next : "/";
+  return next && /^\/(?!\/)[A-Za-z0-9\-_/]*$/.test(next) ? next : "/";
 }
 
 export default function SignInPage() {
