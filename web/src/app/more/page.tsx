@@ -4,6 +4,8 @@ import Link from "next/link";
 
 import { AppShell } from "@/components/AppShell";
 import { LanguageSwitch } from "@/components/LanguageSwitch";
+import { LegalLinks } from "@/components/LegalPage";
+import { SupportContact } from "@/components/SupportContact";
 import { PageHead } from "@/components/ui";
 import { roleName } from "@/lib/format";
 import { useSession } from "@/lib/session";
@@ -104,9 +106,23 @@ function More() {
         <LanguageSwitch />
       </div>
       <div className="card">
-        <button type="button" className="secondary" onClick={signOut}>
-          {tr("Sign out")}
-        </button>
+        <div className="card-title">{tr("Help")}</div>
+        <SupportContact lead={tr("Call Suqe support:")} className="support-contact" />
+        <p className="sub" style={{ marginBottom: 0 }}>
+          <LegalLinks />
+        </p>
+      </div>
+      <div className="card">
+        <div className="row" style={{ justifyContent: "space-between" }}>
+          <button type="button" className="secondary" onClick={signOut}>
+            {tr("Sign out")}
+          </button>
+          {!session?.is_support && (
+            <Link href="/more/delete-account" className="danger-link">
+              {tr("Delete your account")}
+            </Link>
+          )}
+        </div>
       </div>
     </>
   );

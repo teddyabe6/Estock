@@ -38,7 +38,6 @@ export const amharic: Record<string, string> = {
   "Email": "ኢሜይል",
   "Sending…": "በመላክ ላይ…",
   "Send reset link": "ሊንኩን ይላኩ",
-  "No email on your account? If you work in a shop, ask the owner for a code and type it into the Suqe app under “I have a code”. If you are the owner, call Suqe support and they will give you one.": "አካውንትዎ ኢሜይል የለውም? በሱቅ የሚሰሩ ከሆነ ባለቤቱን ኮድ ይጠይቁ። ኮዱን በሱቄ መተግበሪያ “ኮድ አለኝ” ላይ ይጻፉ። ባለቤቱ እርስዎ ከሆኑ ወደ ሱቄ እገዛ ይደውሉ። ኮድ ይሰጥዎታል።",
   "Back to sign in": "ወደ መግቢያ ይመለሱ",
 
   // app/(auth)/layout.tsx
@@ -1536,4 +1535,67 @@ export const amharic: Record<string, string> = {
   "Repairs": "ጥገና",
   "Shop supplies (bags, cleaning)": "የሱቅ ዕቃዎች (ፌስታል፣ ጽዳት)",
   "Other|expense": "ሌላ",
+
+  // app/(auth)/forgot-password/page.tsx: a new password by a code by SMS
+  "Could not send the code": "ኮዱን መላክ አልተቻለም",
+  "Your password has been changed. Sign in with the new one.": "የይለፍ ቃልዎ ተቀይሯል። በአዲሱ ይግቡ።",
+  "Save the new password": "አዲሱን የይለፍ ቃል ያስቀምጡ",
+  "No SMS after a minute? Check the number, or call support.": "ከአንድ ደቂቃ በኋላ መልእክት አልመጣም? ቁጥሩን ያረጋግጡ፣ ወይም ለድጋፍ ይደውሉ።",
+  "Call Suqe support to choose a new password.": "አዲስ የይለፍ ቃል ለመምረጥ ለሱቄ ድጋፍ ይደውሉ።",
+  "Use my phone number instead": "በምትኩ ስልክ ቁጥሬን ልጠቀም",
+  "Type your phone number. We will send a code by SMS.": "ስልክ ቁጥርዎን ይጻፉ። ኮድ በኤስኤምኤስ እንልካለን።",
+  "Send the code": "ኮዱን ይላኩልኝ",
+  "Use my email instead": "በምትኩ ኢሜይሌን ልጠቀም",
+  "Work in a shop? The owner can also give you a code. Type it in the Suqe app under “I have a code”.":
+    "በሱቅ ውስጥ ይሰራሉ? ባለቤቱም ኮድ ሊሰጥዎት ይችላል። በሱቄ መተግበሪያ «ኮድ አለኝ» ውስጥ ይጻፉት።",
+
+  // components/SupportContact.tsx, app/more/page.tsx
+  "Need help? Call Suqe support:": "እገዛ ይፈልጋሉ? ለሱቄ ድጋፍ ይደውሉ፦",
+  "Call Suqe support:": "ለሱቄ ድጋፍ ይደውሉ፦",
+  "Help": "እገዛ",
+
+  // The privacy policy and terms (the pages themselves are in lib/legal.ts)
+  "By creating a business, you agree to the {terms} and the {privacy}.": "ንግድ ሲከፍቱ በ{terms} እና በ{privacy} ይስማማሉ።",
+  "terms of use": "የአጠቃቀም ደንቦች",
+  "privacy policy": "የግል መረጃ ፖሊሲ",
+  "Privacy policy": "የግል መረጃ ፖሊሲ",
+  "Terms of use": "የአጠቃቀም ደንቦች",
+
+  // Receipts and proformas
+  "This is not a tax receipt.": "ይህ የግብር ደረሰኝ አይደለም።",
+  "This is not a tax invoice.": "ይህ የግብር ኢንቮይስ አይደለም።",
+
+  // app/delete-account/page.tsx, app/more/delete-account/page.tsx, components/AppShell.tsx
+  "Sign in to delete your account": "መለያዎን ለመሰረዝ ይግቡ",
+  "Cannot sign in?": "መግባት አልቻሉም?",
+  "Delete your account": "መለያዎን ይሰርዙ",
+  "Could not delete the account": "መለያውን መሰረዝ አልተቻለም",
+  "Your account is deleted": "መለያዎ ተሰርዟል",
+  "You can no longer sign in. Thank you for using Suqe.": "ከአሁን በኋላ መግባት አይችሉም። ሱቄን ስለተጠቀሙ እናመሰግናለን።",
+  "Your shop will be deleted": "ሱቅዎ ይሰረዛል",
+  "{shop} and all its records will be deleted on {date}.": "{shop} እና መዝገቦቹ ሁሉ {date} ይሰረዛሉ።",
+  "Changed your mind? Press “Keep the shop” at the top of any page before that day.":
+    "ሐሳብዎን ቀየሩ? ከዚያ ቀን በፊት በማንኛውም ገጽ ላይ «ሱቁ ይቆይ»ን ይጫኑ።",
+  "Back to Home": "ወደ መነሻ ይመለሱ",
+  "You are the only owner of {shops}.": "የ{shops} ብቸኛ ባለቤት እርስዎ ነዎት።",
+  "The shop and all its records will be deleted {days} days after you confirm.":
+    "ካረጋገጡ ከ{days} ቀን በኋላ ሱቁ እና መዝገቦቹ ሁሉ ይሰረዛሉ።",
+  "Its online shop closes at once. Until the day, you can keep the shop.":
+    "የኦንላይን ሱቁ ወዲያውኑ ይዘጋል። እስከዚያ ቀን ድረስ ሱቁን ማስቀረት ይችላሉ።",
+  "Take a copy first: Reports and Credit can download your records.":
+    "መጀመሪያ ቅጂ ይውሰዱ፤ መዝገቦችዎን ከ«ሪፖርቶች» እና ከ«ዱቤ» ማውረድ ይችላሉ።",
+  "Your account is deleted at once.": "መለያዎ ወዲያውኑ ይሰረዛል።",
+  "You leave every shop and can no longer sign in.": "ከሁሉም ሱቆች ይወጣሉ፤ ከዚያ በኋላ መግባት አይችሉም።",
+  "Your name stays on the sales you made. They are the shop's records.":
+    "ስምዎ ባደረጓቸው ሽያጮች ላይ ይቀራል። እነሱ የሱቁ መዝገቦች ናቸው።",
+  "Your password": "የይለፍ ቃልዎ",
+  "to prove it is you": "እርስዎ መሆንዎን ለማረጋገጥ",
+  "I understand my shop will be deleted": "ሱቁ እንደሚሰረዝ ተረድቻለሁ",
+  "I understand this cannot be undone": "ይህ መመለስ እንደማይችል ተረድቻለሁ",
+  "Deleting…": "በመሰረዝ ላይ…",
+  "Delete my account": "መለያዬን ይሰርዙልኝ",
+  "This shop will be deleted on {date}.": "ይህ ሱቅ {date} ይሰረዛል።",
+  "Keep the shop": "ሱቁ ይቆይ",
+  "The shop will not be deleted. Open the online shop again from Online shop.":
+    "ሱቁ አይሰረዝም። የኦንላይን ሱቁን ከ«ኦንላይን ሱቅ» እንደገና ይክፈቱ።",
 };

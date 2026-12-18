@@ -59,6 +59,8 @@ export type ShopRow = {
   slug: string;
   status: string;
   created_at: string;
+  /** Its only owner deleted their account: the shop is erased that day. */
+  deletion_due_on?: string | null;
   trial_ends_on: string | null;
   subscription_status: string | null;
   user_count: number;
@@ -226,6 +228,16 @@ export type AppVersions = {
   updated_at: string | null;
 };
 
+/** Who runs Suqe and how shops reach support: shown in the apps and the legal pages. */
+export type PlatformProfile = {
+  operator_name: string | null;
+  support_phone: string | null;
+  support_telegram: string | null;
+  support_email: string | null;
+  show_tax_notice: boolean;
+  updated_at: string | null;
+};
+
 /** One page of a list the console reads a page at a time. */
 export type AdminPage<T> = { items: T[]; total: number; limit: number; offset: number };
 
@@ -386,6 +398,18 @@ export const adminApi = {
     }),
 
   appVersions: () => call<AppVersions>("/platform/app-versions"),
+
+  profile: () => call<PlatformProfile>("/platform/profile"),
+
+  /** Empty text clears a field. */
+  setProfile: (body: {
+    operator_name: string;
+    support_phone: string;
+    support_telegram: string;
+    support_email: string;
+    show_tax_notice: boolean;
+    reason?: string;
+  }) => call<PlatformProfile>("/platform/profile", { method: "PUT", body }),
 
   /** Empty text clears a field. */
   setAppVersions: (body: {

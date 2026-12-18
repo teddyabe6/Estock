@@ -12,8 +12,9 @@ import { useCallback, useEffect, useState } from "react";
 
 import { AdminShell } from "@/components/AdminShell";
 import { Alert, Field, PageHead, Toggle } from "@/components/ui";
-import { adminApi, type AppVersions, type PlatformSwitch } from "@/lib/admin";
+import { adminApi, type AppVersions, type PlatformProfile, type PlatformSwitch } from "@/lib/admin";
 import { useAdmin, useAdminCall } from "@/lib/adminSession";
+import { localPhone } from "@/lib/phone";
 
 /** 0.2.0+5 as numbers, to compare; anything else as the oldest version. */
 function versionKey(text: string): number[] {
@@ -45,11 +46,34 @@ export default function AdminSettingsPage() {
     reason: "",
   });
 
+  const [profile, setProfile] = useState<PlatformProfile | null>(null);
+  const [contact, setContact] = useState({
+    operator_name: "",
+    support_phone: "",
+    support_telegram: "",
+    support_email: "",
+    show_tax_notice: true,
+    reason: "",
+  });
+
   const load = useCallback(async () => {
     try {
-      const [settings, apps] = await Promise.all([adminApi.settings(), adminApi.appVersions()]);
+      const [settings, apps, about] = await Promise.all([
+        adminApi.settings(),
+        adminApi.appVersions(),
+        adminApi.profile(),
+      ]);
       setSwitches(settings.settings);
       setVersions(apps);
+      setProfile(about);
+      setContact({
+        operator_name: about.operator_name ?? "",
+        support_phone: about.support_phone ? localPhone(about.support_phone) : "",
+        support_telegram: about.support_telegram ?? "",
+        support_email: about.support_email ?? "",
+        show_tax_notice: about.show_tax_notice,
+        reason: "",
+      });
       setDraft({
         minimum_version: apps.minimum_version ?? "",
         latest_version: apps.latest_version ?? "",
@@ -99,6 +123,31 @@ export default function AdminSettingsPage() {
     }
   }
 
+  async function saveContact() {
+    if (
+      !contact.show_tax_notice &&
+      profile?.show_tax_notice &&
+      !window.confirm(
+        "Receipts and proformas will no longer say they are not tax receipts. Do this only once an " +
+          "accountant has confirmed they meet what the tax authority requires. Continue?",
+      )
+    ) {
+      return;
+    }
+    setBusy(true);
+    setError(null);
+    setNotice(null);
+    try {
+      await adminApi.setProfile(contact);
+      setNotice("Support and legal details saved. The apps show them from the next page they open.");
+      await load();
+    } catch (cause) {
+      setError(describe(cause, "Could not save the support details"));
+    } finally {
+      setBusy(false);
+    }
+  }
+
   useEffect(() => {
     if (admin) void load();
   }, [admin, load]);
@@ -139,6 +188,7 @@ export default function AdminSettingsPage() {
           `${result.trials_expired ?? 0} trial(s) expired`,
           `${result.trials_warned ?? 0} trial warning(s) sent`,
           `${result.low_stock_alerts ?? 0} low-stock alert(s)`,
+          `${result.shops_erased ?? 0} shop(s) erased`,
         ].join(" · "),
       );
     } catch (cause) {
@@ -178,6 +228,74 @@ export default function AdminSettingsPage() {
               )}
             </div>
           ))
+        )}
+      </section>
+
+      <section className="card">
+        <div className="card-title">Support and legal</div>
+        <p className="muted" style={{ marginTop: 0 }}>
+          Shown on the sign-in and password pages, in the apps&apos; help, and in the privacy policy and terms, so
+          somebody who is stuck always has a way to reach you. The name is who runs Suqe: the privacy policy
+          names it as responsible for the data. Leave a box empty to hide that way of contact.
+        </p>
+        {profile === null ? (
+          <p className="muted">Loading…</p>
+        ) : (
+          <>
+            <Field label="Who runs Suqe" hint="a person or company name; empty shows “Suqe”">
+              <input
+                value={contact.operator_name}
+                placeholder="Suqe"
+                onChange={(e) => setContact({ ...contact, operator_name: e.target.value })}
+              />
+            </Field>
+            <div className="grid">
+              <Field label="Support phone" hint="the number shops call">
+                <input
+                  value={contact.support_phone}
+                  placeholder="0911 22 33 44"
+                  inputMode="tel"
+                  onChange={(e) => setContact({ ...contact, support_phone: e.target.value })}
+                />
+              </Field>
+              <Field label="Support Telegram" hint="username or t.me link">
+                <input
+                  value={contact.support_telegram}
+                  placeholder="suqe_support"
+                  onChange={(e) => setContact({ ...contact, support_telegram: e.target.value })}
+                />
+              </Field>
+              <Field label="Support email">
+                <input
+                  value={contact.support_email}
+                  placeholder="help@example.com"
+                  inputMode="email"
+                  onChange={(e) => setContact({ ...contact, support_email: e.target.value })}
+                />
+              </Field>
+            </div>
+            <Toggle
+              label="Say “This is not a tax receipt” on receipts and proformas"
+              hint="Keep this on until an accountant confirms what an Ethiopian receipt must carry."
+              checked={contact.show_tax_notice}
+              onChange={(value) => setContact({ ...contact, show_tax_notice: value })}
+            />
+            <Field label="Why" hint="kept in the activity log">
+              <input
+                value={contact.reason}
+                placeholder="e.g. new support line"
+                onChange={(e) => setContact({ ...contact, reason: e.target.value })}
+              />
+            </Field>
+            <div className="row">
+              <button type="button" onClick={() => void saveContact()} disabled={busy}>
+                {busy ? "Saving…" : "Save support and legal details"}
+              </button>
+              {profile.updated_at && (
+                <span className="muted">Last saved {new Date(profile.updated_at).toLocaleString()}</span>
+              )}
+            </div>
+          </>
         )}
       </section>
 
@@ -248,8 +366,9 @@ export default function AdminSettingsPage() {
         <p className="muted" style={{ marginTop: 0 }}>
           The background worker runs this every day: it raises the next invoices,
           lapses subscriptions whose paid period has run out, expires trials, warns
-          owners whose trial is ending and sends low-stock alerts. Running it here does
-          the same thing now. It is safe to run twice.
+          owners whose trial is ending, sends low-stock alerts, and erases the shops
+          whose only owner deleted their account once their 30 days are over. Running
+          it here does the same thing now. It is safe to run twice.
         </p>
         <div className="row">
           <button type="button" className="secondary" onClick={() => void runJobs()} disabled={busy}>

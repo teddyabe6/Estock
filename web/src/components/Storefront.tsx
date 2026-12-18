@@ -26,6 +26,7 @@ import {
 } from "@/lib/storefront";
 import { countOf, tr } from "@/lib/i18n";
 import { LanguageSwitch } from "@/components/LanguageSwitch";
+import { LegalLinks } from "@/components/LegalPage";
 
 /**
  * The frame around every public page — one shop's storefront and the central
@@ -159,7 +160,9 @@ export function StorefrontShell({
               {shop.telegram_username ? ` · ${tr("Telegram")} @${shop.telegram_username}` : ""}
             </div>
           )}
-          <div style={{ marginTop: 4 }}>{tr("Online shop by Suqe")}</div>
+          <div style={{ marginTop: 4 }}>
+            {tr("Online shop by Suqe")} · <LegalLinks />
+          </div>
         </>
       }
     >

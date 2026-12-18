@@ -247,6 +247,12 @@ function SaleDetail({ id }: { id: string }) {
         <p className="centre muted" style={{ fontSize: "0.82rem", marginBottom: 0 }}>
           {tr("Thank you for your business.")}
         </p>
+        {/* Until an accountant says what an Ethiopian receipt must carry, a
+            paper from Suqe must not pass for a tax receipt. The operator can
+            turn this off in the console. */}
+        {receipt.tax_notice !== false && (
+          <p className="centre receipt-tax-note">{tr("This is not a tax receipt.")}</p>
+        )}
       </div>
 
       {sale.gross_profit !== undefined && sale.gross_profit !== null && (

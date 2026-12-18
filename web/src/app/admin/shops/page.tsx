@@ -124,6 +124,16 @@ export default function AdminShopsPage() {
                 </td>
                 <td>
                   <ShopStatus status={shop.status} note={SHOP_STATUS_NOTE[shop.status]} />
+                  {shop.deletion_due_on && (
+                    <div>
+                      <span
+                        className="badge danger"
+                        title="Its only owner deleted their account. The owner can still keep it until then."
+                      >
+                        Erased on {shortDate(shop.deletion_due_on)}
+                      </span>
+                    </div>
+                  )}
                 </td>
                 <td className="muted">{shop.subscription_status ?? "—"}</td>
                 <td>{shortDate(shop.trial_ends_on) || "—"}</td>

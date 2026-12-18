@@ -12,6 +12,7 @@
 import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
 
+import { LegalLinks } from "@/components/LegalPage";
 import { ProductImage, PublicShell, Stepper } from "@/components/Storefront";
 import { money, unitLabel } from "@/lib/format";
 import {
@@ -62,7 +63,11 @@ export function MarketShell({
           </div>
         ) : null
       }
-      footer={<div>{tr("Marketplace by Suqe")}</div>}
+      footer={
+        <div>
+          {tr("Marketplace by Suqe")} · <LegalLinks />
+        </div>
+      }
     >
       {children}
     </PublicShell>

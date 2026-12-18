@@ -1531,6 +1531,15 @@ button.link:hover:not(:disabled) {
   text-align: center;
 }
 
+/* "This is not a tax receipt." Small, but printed in full on every copy. */
+.receipt-tax-note,
+.proforma-tax-note {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--muted);
+  margin: 6px 0 0;
+}
+
 /* A shop's logo: at the top of its proforma, and beside its details in Settings. */
 .proforma-logo {
   margin-bottom: 14px;
@@ -3909,4 +3918,89 @@ span.file-pick {
 tr.is-cancelled td.amount-cell {
   text-decoration: line-through;
   color: var(--text-muted);
+}
+
+/* ------------------------------------------------------------------ */
+/* Deleting things that cannot come back: an account, a shop.          */
+/* ------------------------------------------------------------------ */
+
+button.danger,
+.btn.danger {
+  background: var(--danger);
+  color: var(--on-danger);
+  border-color: transparent;
+}
+
+button.danger:hover:not(:disabled),
+.btn.danger:hover {
+  background: color-mix(in srgb, var(--danger) 85%, black);
+}
+
+/* ------------------------------------------------------------------ */
+/* The privacy policy, the terms and the deletion help: read by anyone. */
+/* ------------------------------------------------------------------ */
+
+.legal-frame {
+  min-height: 100vh;
+  background: var(--bg);
+}
+
+.legal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 16px var(--gutter);
+}
+
+.legal-head a:hover {
+  text-decoration: none;
+}
+
+.legal {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 8px var(--gutter) 24px;
+  line-height: 1.65;
+}
+
+.legal h1 {
+  margin-bottom: 4px;
+}
+
+.legal h2 {
+  font-size: 1.1rem;
+  margin: 26px 0 8px;
+}
+
+.legal p {
+  margin: 0 0 10px;
+  overflow-wrap: anywhere;
+}
+
+.legal-updated {
+  font-size: 0.85rem;
+}
+
+.legal-foot {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 16px var(--gutter) 40px;
+  border-top: 1px solid var(--border);
+}
+
+.legal-links {
+  white-space: nowrap;
+}
+
+.support-contact .support-way {
+  white-space: nowrap;
+}
+
+/* "Delete your account" in More: there, findable, and not a big button. */
+.danger-link {
+  color: var(--danger);
+  font-weight: 600;
 }

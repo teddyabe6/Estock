@@ -10,7 +10,7 @@ import { BrandLockup } from "@/components/Brand";
 import { NavIcon, type NavIconName } from "@/components/NavIcons";
 import { getAdminToken } from "@/lib/admin";
 import { api } from "@/lib/api";
-import { roleName } from "@/lib/format";
+import { roleName, shortDate } from "@/lib/format";
 import { LanguageSwitch } from "@/components/LanguageSwitch";
 import { useSession } from "@/lib/session";
 import { english, tr } from "@/lib/i18n";
@@ -66,11 +66,27 @@ const SIDE: { href: string; label: string; icon: NavIconName; can: string[] }[] 
 ];
 
 export function AppShell({ children }: { children: ReactNode }) {
-  const { session, loading, signOut, can } = useSession();
+  const { session, loading, signOut, can, refresh } = useSession();
   const router = useRouter();
   const pathname = usePathname();
   const [unread, setUnread] = useState(0);
   const [isOperator, setIsOperator] = useState(false);
+  const [keeping, setKeeping] = useState(false);
+  const [kept, setKept] = useState<string | null>(null);
+
+  /** The owner changed their mind about deleting the shop. */
+  async function keepShop() {
+    setKeeping(true);
+    try {
+      await api.keepShop();
+      await refresh();
+      setKept(tr("The shop will not be deleted. Open the online shop again from Online shop."));
+    } catch {
+      setKept(null);
+    } finally {
+      setKeeping(false);
+    }
+  }
 
   useEffect(() => {
     if (!loading && !session) router.replace("/sign-in");
@@ -229,6 +245,35 @@ export function AppShell({ children }: { children: ReactNode }) {
           <div style={{ padding: "0 var(--gutter)", marginTop: 12 }}>
             <div className="alert warn" role="status">
               {tr("Platform support session: you can look at this business but not change anything. The access is recorded in the business's audit log.")}
+            </div>
+          </div>
+        )}
+
+        {session.deletion_due_on && (
+          <div style={{ padding: "0 var(--gutter)", marginTop: 12 }}>
+            {/* The only owner deleted their account: every page says when
+                the shop goes, and the owner can still keep it. */}
+            <div className="alert warn plan-banner" role="status">
+              <span>
+                {tr("This shop will be deleted on {date}.", { date: shortDate(session.deletion_due_on) })}
+              </span>
+              {session.role === "owner" && !session.is_support && (
+                <button
+                  type="button"
+                  className="link plan-banner-link"
+                  onClick={() => void keepShop()}
+                  disabled={keeping}
+                >
+                  {tr("Keep the shop")}
+                </button>
+              )}
+            </div>
+          </div>
+        )}
+        {kept && !session.deletion_due_on && (
+          <div style={{ padding: "0 var(--gutter)", marginTop: 12 }}>
+            <div className="alert ok" role="status">
+              {kept}
             </div>
           </div>
         )}

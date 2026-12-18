@@ -5,8 +5,18 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
 import { useSession } from "@/lib/session";
+import { SupportContact } from "@/components/SupportContact";
 import { Alert, Field } from "@/components/ui";
 import { tr, trRich } from "@/lib/i18n";
+
+/**
+ * Where to go once signed in: the page that sent them here ("?next=" — the
+ * delete-account page does), but only a page of this site, never elsewhere.
+ */
+function nextPage(): string {
+  const next = new URLSearchParams(window.location.search).get("next");
+  return next && next.startsWith("/") && !next.startsWith("//") ? next : "/";
+}
 
 export default function SignInPage() {
   const { signIn, session } = useSession();
@@ -17,7 +27,7 @@ export default function SignInPage() {
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    if (session) router.replace("/");
+    if (session) router.replace(nextPage());
   }, [session, router]);
 
   async function onSubmit(event: React.FormEvent) {
@@ -26,7 +36,7 @@ export default function SignInPage() {
     setError(null);
     try {
       await signIn(who, password);
-      router.replace("/");
+      router.replace(nextPage());
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : tr("Could not sign in"));
     } finally {
@@ -75,6 +85,7 @@ export default function SignInPage() {
           <br />
           <Link href="/forgot-password">{tr("Forgot your password?")}</Link>
         </p>
+        <SupportContact />
 
         {/* The operator comes here out of habit and then has to remember a
             different URL. The wording makes clear it is not a shop owner's
@@ -83,6 +94,11 @@ export default function SignInPage() {
           {trRich("Running this platform? The operator console is a separate account — {link}.", {
             link: <Link href="/admin">{tr("sign in there")}</Link>,
           })}
+        </p>
+        <p className="sub legal-links">
+          <Link href="/privacy">{tr("Privacy policy")}</Link>
+          {" · "}
+          <Link href="/terms">{tr("Terms of use")}</Link>
         </p>
       </div>
     </div>

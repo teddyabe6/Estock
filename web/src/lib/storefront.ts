@@ -85,6 +85,8 @@ export type ProformaView = {
   /** Whether there is anything to pay yet. The server decides; see public.py. */
   can_send_payment: boolean;
   amounts_visible: boolean;
+  /** Say "This is not a tax invoice." on it: on unless the platform turned it off. */
+  tax_notice?: boolean;
   issued_on: string;
   valid_until: string | null;
   seller: {

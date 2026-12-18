@@ -260,6 +260,11 @@ function Proforma({ token }: { token: string }) {
             {proforma.terms}
           </p>
         )}
+        {/* A proforma is a price offer; this one must not pass for a tax
+            invoice either. The operator can turn it off in the console. */}
+        {proforma.tax_notice !== false && (
+          <p className="proforma-tax-note">{tr("This is not a tax invoice.")}</p>
+        )}
 
         {responded ? (
           <Alert kind="ok">{responded}</Alert>

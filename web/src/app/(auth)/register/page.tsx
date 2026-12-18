@@ -291,6 +291,20 @@ export default function RegisterPage() {
               required
             />
           </Field>
+          <p className="sub" style={{ fontSize: "0.85rem" }}>
+            {trRich("By creating a business, you agree to the {terms} and the {privacy}.", {
+              terms: (
+                <Link href="/terms" target="_blank">
+                  {tr("terms of use")}
+                </Link>
+              ),
+              privacy: (
+                <Link href="/privacy" target="_blank">
+                  {tr("privacy policy")}
+                </Link>
+              ),
+            })}
+          </p>
           <button type="submit" disabled={busy || closed} style={{ width: "100%" }}>
             {busy ? tr("Creating…") : tr("Create business")}
           </button>

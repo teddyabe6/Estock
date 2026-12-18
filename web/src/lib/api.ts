@@ -253,6 +253,8 @@ export type Session = {
   /** The tax a sale adds when a product has no rate of its own: "0.1500" is 15%. */
   default_tax_rate?: string | null;
   is_support: boolean;
+  /** The day this shop is erased, because its only owner deleted their account. */
+  deletion_due_on?: string | null;
   subscription: {
     tenant_status: string;
     subscription_status: string | null;
@@ -595,6 +597,8 @@ export type Receipt = {
     line_total: string;
   }>;
   payments: Array<{ method: string; amount: string; direction: string }>;
+  /** Say "This is not a tax receipt." on it: on unless the platform turned it off. */
+  tax_notice?: boolean;
 };
 
 export type Customer = {
@@ -1260,7 +1264,21 @@ export type PhoneCodeSent =
       resend_in_seconds: number;
     };
 
+/** Who runs Suqe and how to reach its support: anybody may know. */
+export type About = {
+  operator_name: string;
+  support: { phone: string | null; telegram: string | null; email: string | null };
+  tax_notice: boolean;
+  links: { privacy: string; terms: string; delete_account: string };
+};
+
+/** A shop that goes with its owner's account, and the day it does. */
+export type ShopToErase = { id: string; name: string; erase_on: string | null };
+
 export const api = {
+  /** Who runs Suqe and how to reach support; works signed out. */
+  about: () => request<About>("/app/about", { anonymous: true }),
+
   // Auth
   /** By email or phone number, whichever was typed. */
   login: (who: string, password: string) =>
@@ -1320,6 +1338,35 @@ export const api = {
       method: "POST",
       body: { token, password },
       anonymous: true,
+    }),
+  /** Which ways of choosing a new password work on this server. */
+  resetWays: () =>
+    request<{ sms: boolean; email: boolean }>("/auth/password-reset", { anonymous: true }),
+  /** A code by SMS to choose a new password with; the same reply for any number. */
+  sendResetCode: (phone: string) =>
+    request<Extract<PhoneCodeSent, { required: true }>>("/auth/password-reset/phone-code", {
+      method: "POST",
+      body: { phone },
+      anonymous: true,
+    }),
+  resetPasswordByPhone: (phone: string, code: string, password: string) =>
+    request<{ message: string }>("/auth/password-reset/phone", {
+      method: "POST",
+      body: { phone, code, password },
+      anonymous: true,
+    }),
+  /** What deleting the signed-in account would take with it. */
+  accountDeletion: () =>
+    request<{ grace_days: number; shops: ShopToErase[] }>("/auth/account/deletion"),
+  deleteAccount: (password: string) =>
+    request<{ erased_now: boolean; shops: ShopToErase[] }>("/auth/account/delete", {
+      method: "POST",
+      body: { password },
+    }),
+  /** Keep a shop its owner had asked to delete. */
+  keepShop: () =>
+    request<{ message: string; detail: string | null }>("/auth/account/deletion/cancel", {
+      method: "POST",
     }),
   session: () => request<Session>("/auth/session"),
 
