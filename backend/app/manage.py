@@ -4,6 +4,7 @@
     python -m app.manage set-admin-password --email you@example.et
     python -m app.manage disable-admin --email someone@example.et
     python -m app.manage list-admins
+    python -m app.manage erase-shop --slug abebe-mini-market --reason "owner asked by phone"
 
 A live server has no demo data, so this is how its first platform
 administrator — the one who signs in to /admin — comes to exist.  The
@@ -30,7 +31,9 @@ from sqlalchemy.orm import Session
 from app.core.audit import AuditAction, record_audit
 from app.core.db import SessionLocal
 from app.core.security import hash_password
-from app.models.platform import PlatformAdmin
+from app.models.platform import PlatformAdmin, Tenant
+from app.services.account_deletion import erase_shop
+from app.services.storage import get_storage
 
 #: Longer than a shop account's eight: this account reaches every shop.
 MIN_ADMIN_PASSWORD = 12
@@ -132,6 +135,21 @@ def list_admins(db: Session) -> list[PlatformAdmin]:
     return list(db.execute(select(PlatformAdmin).order_by(PlatformAdmin.email)).scalars())
 
 
+def erase_shop_now(db: Session, *, slug: str, reason: str) -> tuple[str, list[str]]:
+    """Erase a shop at once: one whose owner asked support, or one an old
+    backup brought back.  Returns its name and the stored files to delete."""
+    if not reason.strip():
+        raise CommandFailed("Say why, with --reason. It is kept in the activity log.")
+    tenant = db.execute(
+        select(Tenant).where(Tenant.slug == slug.strip().lower())
+    ).scalar_one_or_none()
+    if tenant is None:
+        raise CommandFailed(f"No shop has the link name {slug}. Nothing was erased.")
+    name = tenant.name
+    files = erase_shop(db, tenant, actor_label=_ACTOR, reason=reason.strip())
+    return name, files
+
+
 def _ask_password(from_stdin: bool, stdin=None) -> str:
     if from_stdin:
         return (stdin or sys.stdin).readline().rstrip("\r\n")
@@ -164,9 +182,34 @@ def main(
 
     commands.add_parser("list-admins", help="who can sign in to the console")
 
+    erase = commands.add_parser(
+        "erase-shop", help="erase a shop and everything it kept, now (cannot be undone)"
+    )
+    erase.add_argument("--slug", required=True, help="the shop's link name, as in /shop/<slug>")
+    erase.add_argument("--reason", required=True, help="why; kept in the activity log")
+    erase.add_argument("--yes", action="store_true", help="do not ask to type the link name again")
+
     args = parser.parse_args(argv)
+    if args.command == "erase-shop" and not args.yes:
+        print(f"This erases {args.slug} and everything it kept. It cannot be undone.")
+        print("Type the link name again to go on: ", end="", flush=True)
+        typed = (stdin or sys.stdin).readline().strip()
+        if typed != args.slug:
+            print("Not the same. Nothing was erased.", file=sys.stderr)
+            return 1
     try:
         with session() as db:
+            if args.command == "erase-shop":
+                name, files = erase_shop_now(db, slug=args.slug, reason=args.reason)
+                db.commit()
+                storage = get_storage()
+                for key in files:
+                    try:
+                        storage.delete(key)
+                    except Exception as exc:  # noqa: BLE001 - say it, then go on
+                        print(f"Could not delete the file {key}: {exc}", file=sys.stderr)
+                print(f"Erased {name} and everything it kept.")
+                return 0
             if args.command == "list-admins":
                 for admin in list_admins(db):
                     state = "active" if admin.is_active else "disabled"

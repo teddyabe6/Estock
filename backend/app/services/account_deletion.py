@@ -241,8 +241,18 @@ def _tables_in_erase_order() -> list[tuple[Table, object]]:
     return order
 
 
-def erase_shop(db: Session, tenant: Tenant) -> list[str]:
-    """Erase one shop and all it kept; returns the stored files to delete after commit."""
+def erase_shop(
+    db: Session,
+    tenant: Tenant,
+    *,
+    actor_label: str = "Scheduled erase",
+    reason: str | None = None,
+) -> list[str]:
+    """Erase one shop and all it kept; returns the stored files to delete after commit.
+
+    [reason] is said in the platform's record when somebody other than the
+    daily run erases it (``python -m app.manage erase-shop``).
+    """
     tenant_id, name = tenant.id, tenant.name
     requester_id = tenant.deletion_requested_by_id
     member_ids = set(
@@ -331,10 +341,10 @@ def erase_shop(db: Session, tenant: Tenant) -> list[str]:
         db,
         action=AuditAction.TENANT_ERASED,
         tenant_id=None,
-        actor_label="Scheduled erase",
+        actor_label=actor_label,
         entity_type="tenant",
         entity_id=tenant_id,
-        summary=f"Erased {name}, as its owner asked",
+        summary=f"Erased {name}: {reason}" if reason else f"Erased {name}, as its owner asked",
         payload=record,
     )
     db.flush()

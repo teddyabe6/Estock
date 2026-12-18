@@ -120,3 +120,43 @@ def test_demo_data_is_refused_on_a_live_server(monkeypatch):
     with pytest.raises(SystemExit) as refused:
         seed.seed()
     assert "Refusing to load demo data" in str(refused.value)
+
+
+def test_a_shop_is_erased_from_the_command_line_with_a_reason(db, business, capsys):
+    slug, tenant_id = business.tenant.slug, business.tenant.id
+    stdin = io.StringIO(f"{slug}\n")
+    code = manage.main(
+        ["erase-shop", "--slug", slug, "--reason", "owner asked by phone"],
+        session=lambda: _test_session(db),
+        stdin=stdin,
+    )
+    assert code == 0, capsys.readouterr().err
+    db.expire_all()
+    from app.models.platform import Tenant
+
+    assert db.get(Tenant, tenant_id) is None
+    record = db.execute(
+        select(AuditEvent).where(AuditEvent.action == "tenant.erased")
+    ).scalar_one()
+    assert record.actor_label == "server command"
+    assert "owner asked by phone" in record.summary
+
+
+def test_erasing_asks_for_the_link_name_again(db, business, capsys):
+    stdin = io.StringIO("not-the-same\n")
+    code = manage.main(
+        ["erase-shop", "--slug", business.tenant.slug, "--reason", "test"],
+        session=lambda: _test_session(db),
+        stdin=stdin,
+    )
+    assert code == 1
+    assert "Nothing was erased" in capsys.readouterr().err
+    from app.models.platform import Tenant
+
+    assert db.get(Tenant, business.tenant.id) is not None
+
+
+def test_erasing_a_shop_nobody_has_says_so(db, capsys):
+    code = _run(db, "erase-shop", "--slug", "no-such-shop", "--reason", "test", "--yes")
+    assert code == 1
+    assert "No shop has the link name" in capsys.readouterr().err
