@@ -52,6 +52,12 @@ function More() {
       show: can("expense:view") || can("expense:create"),
     },
     {
+      href: "/cash",
+      label: tr("End of day"),
+      sub: tr("The day's money, and counting the drawer"),
+      show: can("report:sales"),
+    },
+    {
       href: "/credit",
       label: tr("Credit"),
       sub: tr("Receivables, payables, payments and follow-up"),

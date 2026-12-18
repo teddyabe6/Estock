@@ -25,7 +25,8 @@ export type NavIconName =
   | "settings"
   | "plus"
   | "purchases"
-  | "expenses";
+  | "expenses"
+  | "cash";
 
 const PATHS: Record<NavIconName, ReactNode> = {
   home: (
@@ -109,6 +110,14 @@ const PATHS: Record<NavIconName, ReactNode> = {
       <path d="M3.2 7.4h17.6v10.2H3.2Z" />
       <circle cx="12" cy="12.5" r="2.4" />
       <path d="M6.2 10.2v4.6M17.8 10.2v4.6" />
+    </>
+  ),
+  // A till drawer, open: the money counted at the end of the day.
+  cash: (
+    <>
+      <path d="M3.2 10.4h17.6v8.4H3.2Z" />
+      <path d="M5.4 10.4 7 5.6h10l1.6 4.8" />
+      <path d="M9.4 14.6h5.2" />
     </>
   ),
   more: (

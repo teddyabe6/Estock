@@ -4014,3 +4014,12 @@ button.link.split-payment {
   margin: 0 0 10px;
   text-align: left;
 }
+
+/* End of day: the count sits under the drawer's figures. */
+form.cash-count {
+  margin-top: 12px;
+}
+
+form.cash-count button[type="submit"] {
+  margin-top: 4px;
+}

@@ -878,6 +878,47 @@ export type ExpenseReport = {
   basis: string;
 };
 
+/** One way of paying on one day: what came in, and what went out. */
+export type CashWay = {
+  method: string;
+  sales: string;
+  debts: string;
+  refunds: string;
+  suppliers: string;
+  expenses: string;
+  money_in: string;
+  money_out: string;
+  net: string;
+};
+
+export type CashCount = {
+  opening_float: string;
+  cash_in: string;
+  cash_out: string;
+  expected: string;
+  counted: string;
+  difference: string;
+  note: string | null;
+  counted_by_name: string | null;
+  counted_at: string;
+};
+
+/** End of the day: the money by each way, and for one branch, its drawer. */
+export type CashDay = {
+  day: string;
+  today: string;
+  currency: string;
+  branch_id: string | null;
+  branch_name: string | null;
+  branches: Array<{ id: string; name: string }> | null;
+  methods: CashWay[];
+  totals: CashWay;
+  cash_in: string;
+  cash_out: string;
+  usual_float: string;
+  count: CashCount | null;
+};
+
 export type ImportUpload = {
   job_id: string;
   filename: string;
@@ -1756,6 +1797,15 @@ export const api = {
     request<ExpenseReport>(`/reports/expenses${toQuery({ period, branch_id: branchId })}`),
   creditReport: (kind: "receivable" | "payable") =>
     request<CreditReport>(`/reports/credit?kind=${kind}`),
+  cashDay: (day?: string, branchId?: string) =>
+    request<CashDay>(`/reports/cash-day${toQuery({ day, branch_id: branchId })}`),
+  countCash: (body: {
+    day: string;
+    branch_id: string;
+    opening_float: string;
+    counted: string;
+    note?: string;
+  }) => request<CashDay>("/reports/cash-day/count", { method: "PUT", body }),
 };
 
 function toQuery(params: Record<string, unknown>): string {
