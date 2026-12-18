@@ -36,6 +36,15 @@ x-server-env: &server-env
   AFROMESSAGE_TOKEN: ${AFROMESSAGE_TOKEN:-}
   AFROMESSAGE_IDENTIFIER_ID: ${AFROMESSAGE_IDENTIFIER_ID:-}
   AFROMESSAGE_SENDER_NAME: ${AFROMESSAGE_SENDER_NAME:-}
+  # Email, optional. Without SMTP_HOST nothing is sent and the password pages
+  # offer no reset by email.
+  SMTP_HOST: ${SMTP_HOST:-}
+  SMTP_PORT: ${SMTP_PORT:-587}
+  SMTP_USERNAME: ${SMTP_USERNAME:-}
+  SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+  SMTP_FROM: ${SMTP_FROM:-}
+  SMTP_STARTTLS: ${SMTP_STARTTLS:-true}
+  SMTP_SSL: ${SMTP_SSL:-false}
 
 services:
   caddy:
