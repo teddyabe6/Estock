@@ -113,6 +113,11 @@ class _SaleScreenState extends State<SaleScreen> {
   final _lines = <_CartLine>[];
 
   String _method = 'cash';
+
+  /// A second way the customer pays (part cash, part Telebirr), or null
+  /// while it is paid one way.
+  String? _method2;
+  final _paid2 = TextEditingController();
   String? _duePreset;
   Customer? _customer;
   bool _busy = false;
@@ -137,6 +142,7 @@ class _SaleScreenState extends State<SaleScreen> {
     _searchFocus.dispose();
     _search.dispose();
     _paid.dispose();
+    _paid2.dispose();
     super.dispose();
   }
 
@@ -166,7 +172,77 @@ class _SaleScreenState extends State<SaleScreen> {
   }
 
   /// What was handed over, which is not the same as what the sale is worth.
-  double get _received => double.tryParse(_paid.text.trim()) ?? 0;
+  double get _received => _amount1 + _amount2;
+
+  double get _amount1 => double.tryParse(_paid.text.trim()) ?? 0;
+
+  /// The second way's amount, nothing while it is paid one way.
+  double get _amount2 =>
+      _method2 == null ? 0 : (double.tryParse(_paid2.text.trim()) ?? 0);
+
+  /// The cash among what was handed over: change can only come out of it
+  /// when the sale is paid two ways.
+  double get _cashReceived =>
+      (_method == 'cash' ? _amount1 : 0) + (_method2 == 'cash' ? _amount2 : 0);
+
+  /// What goes in the books, per way: what was handed over less the change.
+  /// Paid one way, the change comes off it whatever the way; paid two, it
+  /// comes off the cash.
+  List<Map<String, String>> get _paymentsBody {
+    final rows = <(String, int)>[
+      (_method, (_amount1 * 100).round()),
+      if (_method2 != null) (_method2!, (_amount2 * 100).round()),
+    ];
+    var change = (_change * 100).round();
+    final cents = [for (final row in rows) row.$2];
+    for (var index = rows.length - 1; index >= 0 && change > 0; index--) {
+      if (rows.length > 1 && rows[index].$1 != 'cash') continue;
+      final taken = math.min(change, cents[index]);
+      cents[index] -= taken;
+      change -= taken;
+    }
+    return [
+      for (var index = 0; index < rows.length; index++)
+        if (cents[index] > 0)
+          {'method': rows[index].$1, 'amount': (cents[index] / 100).toStringAsFixed(2)},
+    ];
+  }
+
+  /// Pay the rest a second way: what the first leaves, by the first way
+  /// not already used.
+  void _splitPayment() {
+    setState(() {
+      final second = _paymentMethods
+          .map((entry) => entry.$1)
+          .firstWhere((method) => method != _method, orElse: () => 'cash');
+      _method2 = second;
+      // The first way keeps what it was; when it was the whole total, the
+      // cashier lowers it and the second takes the rest as it changes.
+      final left = _total - _amount1;
+      _paid2.text = left > 0 ? left.toStringAsFixed(2) : '';
+    });
+  }
+
+  /// The basket changed: paid one way, the whole new total; paid two, the
+  /// second way takes whatever the first leaves.
+  void _resetPaid() {
+    if (_method2 == null) {
+      _paid.text = _total.toStringAsFixed(2);
+    } else {
+      final left = _total - _amount1;
+      _paid2.text = left > 0 ? left.toStringAsFixed(2) : '';
+    }
+  }
+
+  /// Back to paying one way, in full: the first way was lowered for the
+  /// second, not because the customer is short.
+  void _unsplitPayment() {
+    setState(() {
+      _method2 = null;
+      _paid2.clear();
+      _paid.text = _total.toStringAsFixed(2);
+    });
+  }
 
   /// What goes in the books: a sale is worth what it is worth, however big
   /// the note was.  Recording the note itself would overstate the day's
@@ -221,7 +297,7 @@ class _SaleScreenState extends State<SaleScreen> {
         ));
       }
       _search.clear();
-      _paid.text = _total.toStringAsFixed(2);
+      _resetPaid();
     });
   }
 
@@ -272,6 +348,13 @@ class _SaleScreenState extends State<SaleScreen> {
       await _pickCustomer();
       return;
     }
+    // Paid two ways, the change has to come out of the cash.
+    if (_method2 != null && _change > _cashReceived + 0.004) {
+      messenger.showSnackBar(SnackBar(
+        content: Text(tr('Change can only be given from cash. Lower the other amounts.')),
+      ));
+      return;
+    }
     // Nobody chosen is the walk-in customer, where the shop has one, so
     // its page shows the sales nobody else was named on.
     final customer = _customer ?? state.walkInCustomer;
@@ -286,11 +369,7 @@ class _SaleScreenState extends State<SaleScreen> {
                   'quantity': roundQuantity(line.quantity).toString(),
                 })
             .toList(),
-        'payments': _paidAmount > 0
-            ? [
-                {'method': _method, 'amount': _paidAmount.toStringAsFixed(2)}
-              ]
-            : <Map<String, dynamic>>[],
+        'payments': _paymentsBody,
         if (customer != null) 'customer_id': customer.id,
         if (_balance > 0 && _duePreset != null) 'due_date_preset': _duePreset,
         // Where the goods come off the shelf.  Without it the server takes
@@ -355,6 +434,8 @@ class _SaleScreenState extends State<SaleScreen> {
       setState(() {
         _lines.clear();
         _paid.clear();
+        _method2 = null;
+        _paid2.clear();
         _customer = null;
         _duePreset = null;
         _idempotencyKey = Outbox.newId();
@@ -748,7 +829,7 @@ class _SaleScreenState extends State<SaleScreen> {
               } else {
                 line.quantity -= 1;
               }
-              _paid.text = _total.toStringAsFixed(2);
+              _resetPaid();
             }),
           ),
           // Twelve sacks used to be eleven taps.  The figure is the way in
@@ -774,7 +855,7 @@ class _SaleScreenState extends State<SaleScreen> {
             icon: const Icon(Icons.add_circle_outline),
             onPressed: () => setState(() {
               line.quantity += 1;
-              _paid.text = _total.toStringAsFixed(2);
+              _resetPaid();
             }),
           ),
         ],
@@ -820,7 +901,7 @@ class _SaleScreenState extends State<SaleScreen> {
       } else {
         line.quantity = roundQuantity(typed);
       }
-      _paid.text = _total.toStringAsFixed(2);
+      _resetPaid();
     });
   }
 
@@ -874,14 +955,79 @@ class _SaleScreenState extends State<SaleScreen> {
                         labelText: tr('Received'),
                         isDense: true,
                       ),
-                      onChanged: (_) => setState(() {}),
+                      onChanged: (_) => setState(() {
+                        // Lowering the first way leaves the rest to the second.
+                        if (_method2 != null) {
+                          final left = _total - _amount1;
+                          _paid2.text = left > 0 ? left.toStringAsFixed(2) : '';
+                        }
+                      }),
                     ),
                   ),
                 ],
               ),
+              if (_method2 != null) ...[
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    Expanded(
+                      child: DropdownButtonFormField<String>(
+                        key: const Key('paymentMethod2'),
+                        isExpanded: true,
+                        value: _method2,
+                        decoration: InputDecoration(
+                          labelText: tr('Another way to pay'),
+                          isDense: true,
+                        ),
+                        items: _paymentMethods
+                            .map((entry) => DropdownMenuItem(
+                                  value: entry.$1,
+                                  child: Text(tr(entry.$2)),
+                                ))
+                            .toList(),
+                        onChanged: (value) =>
+                            setState(() => _method2 = value ?? _method2),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: TextField(
+                        key: const Key('amountPaid2'),
+                        controller: _paid2,
+                        keyboardType:
+                            const TextInputType.numberWithOptions(decimal: true),
+                        decoration: InputDecoration(
+                          labelText: tr('Amount'),
+                          isDense: true,
+                          suffixIcon: IconButton(
+                            key: const Key('unsplitPayment'),
+                            tooltip: tr('Remove this payment'),
+                            icon: const Icon(Icons.close, size: 18),
+                            onPressed: _unsplitPayment,
+                          ),
+                        ),
+                        onChanged: (_) => setState(() {}),
+                      ),
+                    ),
+                  ],
+                ),
+              ] else
+                Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: TextButton.icon(
+                    key: const Key('splitPayment'),
+                    style: TextButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(horizontal: 4),
+                      visualDensity: VisualDensity.compact,
+                    ),
+                    onPressed: _splitPayment,
+                    icon: const Icon(Icons.call_split, size: 18),
+                    label: Text(tr('Split the payment')),
+                  ),
+                ),
               // The notes somebody is actually holding out, so the amount
               // received is one tap rather than a sum done in the head.
-              if (_notes.isNotEmpty) ...[
+              if (_notes.isNotEmpty && _method2 == null) ...[
                 const SizedBox(height: 8),
                 Wrap(
                   spacing: 8,

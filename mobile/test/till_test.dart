@@ -379,6 +379,145 @@ void main() {
     });
   });
 
+  group('paying two ways', () {
+    Future<void> split(WidgetTester tester) async {
+      await tester.ensureVisible(find.byKey(const Key('splitPayment')));
+      await tester.tap(find.byKey(const Key('splitPayment')));
+      await tester.pump();
+    }
+
+    testWidgets('part cash, part Telebirr is two payments', (tester) async {
+      final (state, posted) = await signedIn();
+      await openTill(tester, state);
+      await addCoffee(tester);
+      await split(tester);
+
+      // Lowering the cash leaves the rest to the second way.
+      await received(tester, '400');
+      final second = tester.widget<TextField>(
+        find.byKey(const Key('amountPaid2')),
+      );
+      expect(second.controller!.text, '320.00');
+      expect(find.text('Change'), findsNothing);
+      expect(find.text('On credit'), findsNothing);
+
+      await tester.tap(find.byKey(const Key('completeSale')));
+      await tester.pumpAndSettle();
+
+      expect(posted.single['payments'], [
+        {'method': 'cash', 'amount': '400.00'},
+        {'method': 'telebirr', 'amount': '320.00'},
+      ]);
+    });
+
+    testWidgets('the change comes out of the cash', (tester) async {
+      // A 500 note and 320 by Telebirr for a 720 sale: 100 back, in cash.
+      final (state, posted) = await signedIn();
+      await openTill(tester, state);
+      await addCoffee(tester);
+      await split(tester);
+      await received(tester, '500');
+      await tester.enterText(find.byKey(const Key('amountPaid2')), '320');
+      await tester.pump();
+
+      expect(find.text('100.00 ETB'), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('completeSale')));
+      await tester.pumpAndSettle();
+
+      expect(posted.single['payments'], [
+        {'method': 'cash', 'amount': '400.00'},
+        {'method': 'telebirr', 'amount': '320.00'},
+      ]);
+    });
+
+    testWidgets('change bigger than the cash is refused before it is sent',
+        (tester) async {
+      // 50 back cannot come out of a 20 note when the rest came by Telebirr.
+      final (state, posted) = await signedIn();
+      await openTill(tester, state);
+      await addCoffee(tester);
+      await split(tester);
+      await received(tester, '20');
+      await tester.enterText(find.byKey(const Key('amountPaid2')), '750');
+      await tester.pump();
+
+      await tester.tap(find.byKey(const Key('completeSale')));
+      await tester.pump();
+
+      expect(
+        find.text('Change can only be given from cash. Lower the other amounts.'),
+        findsOneWidget,
+      );
+      expect(posted, isEmpty);
+      expect(await state.outbox.all(), isEmpty);
+    });
+
+    testWidgets('a bigger basket leaves the second way the rest',
+        (tester) async {
+      final (state, posted) = await signedIn();
+      await openTill(tester, state);
+      await addCoffee(tester);
+      await split(tester);
+      await received(tester, '400');
+      await tester.tap(find.byIcon(Icons.add_circle_outline));
+      await tester.pump();
+
+      final second = tester.widget<TextField>(
+        find.byKey(const Key('amountPaid2')),
+      );
+      expect(second.controller!.text, '1040.00');
+
+      await tester.tap(find.byKey(const Key('completeSale')));
+      await tester.pumpAndSettle();
+      expect(posted.single['payments'], [
+        {'method': 'cash', 'amount': '400.00'},
+        {'method': 'telebirr', 'amount': '1040.00'},
+      ]);
+    });
+
+    testWidgets('taking the second way off pays it one way again',
+        (tester) async {
+      final (state, posted) = await signedIn();
+      await openTill(tester, state);
+      await addCoffee(tester);
+      await split(tester);
+      expect(find.byKey(const Key('splitPayment')), findsNothing);
+      await received(tester, '400');
+
+      await tester.tap(find.byKey(const Key('unsplitPayment')));
+      await tester.pump();
+
+      expect(find.byKey(const Key('amountPaid2')), findsNothing);
+      expect(find.byKey(const Key('splitPayment')), findsOneWidget);
+      // Paid in full again, not 400 and the rest on credit.
+      expect(find.text('On credit'), findsNothing);
+      // The note chips are back for the one way.
+      expect(find.text('1,000.00'), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('completeSale')));
+      await tester.pumpAndSettle();
+      expect(posted.single['payments'], [
+        {'method': 'cash', 'amount': '720.00'},
+      ]);
+    });
+
+    testWidgets('after a sale the next one starts paid one way',
+        (tester) async {
+      final (state, _) = await signedIn();
+      await openTill(tester, state);
+      await addCoffee(tester);
+      await split(tester);
+      await received(tester, '400');
+      await tester.tap(find.byKey(const Key('completeSale')));
+      await tester.pumpAndSettle();
+
+      await addCoffee(tester);
+      expect(find.byKey(const Key('amountPaid2')), findsNothing);
+      expect(find.byKey(const Key('splitPayment')), findsOneWidget);
+    });
+  });
+
   group('when the server says no', () {
     testWidgets('the basket stays, and the reason is said out loud',
         (tester) async {

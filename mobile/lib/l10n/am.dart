@@ -2936,4 +2936,16 @@ const amharic = <String, String>{
       'ሱቁ አይሰረዝም። የኦንላይን ሱቁን ከ«ሱቅ» እንደገና ይክፈቱ።',
   'Keeping the shop needs a connection.':
       'ሱቁን ለማስቀረት ኢንተርኔት ያስፈልጋል።',
+
+  // Paying two ways at the till
+  'Another way to pay':
+      'ሌላ የመክፈያ መንገድ',
+  'Amount':
+      'መጠን',
+  'Remove this payment':
+      'ይህን ክፍያ ያስወግዱ',
+  'Split the payment':
+      'ክፍያውን ይከፋፍሉ',
+  'Change can only be given from cash. Lower the other amounts.':
+      'መልስ የሚሰጠው ከጥሬ ገንዘብ ብቻ ነው። ሌሎቹን መጠኖች ይቀንሱ።',
 };
