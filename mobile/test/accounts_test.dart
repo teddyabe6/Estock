@@ -155,14 +155,15 @@ void main() {
       expect(server.asked('POST', '/auth/login'), isFalse);
     });
 
-    testWidgets('a forgotten password leads to the code', (tester) async {
+    testWidgets('a forgotten password leads to an SMS code, or the owner\'s',
+        (tester) async {
       final server = FakeServer({});
       final state = await stateFor(server);
       await openApp(tester, state);
 
       await press(tester, 'forgotPassword');
-      expect(find.textContaining('ask the owner for a new code'), findsOneWidget);
-      expect(find.textContaining('call Suqe support'), findsOneWidget);
+      expect(find.byKey(const Key('resetPhone')), findsOneWidget);
+      expect(find.textContaining('The owner can also give you a code'), findsOneWidget);
 
       await press(tester, 'forgotHaveCode');
       expect(find.byKey(const Key('joinCode')), findsOneWidget);

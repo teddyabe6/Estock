@@ -48,6 +48,7 @@ class UserSession {
     this.subscriptionMessage,
     this.paymentUnderReview = false,
     this.defaultTaxRate,
+    this.deletionDueOn,
   });
 
   final String userId;
@@ -71,6 +72,12 @@ class UserSession {
   /// (0.15 is 15%); null when the shop charges none.  The till needs it to
   /// show the total the server will work out.
   final double? defaultTaxRate;
+
+  /// The day this shop is erased, because its only owner deleted their
+  /// account; null otherwise.  Every screen says so until then.
+  final DateTime? deletionDueOn;
+
+  bool get isOwner => role == 'owner';
 
   bool can(String permission) => permissions.contains(permission);
 
@@ -96,6 +103,7 @@ class UserSession {
       subscriptionMessage: subscription['message'] as String?,
       paymentUnderReview: subscription['payment_under_review'] as bool? ?? false,
       defaultTaxRate: double.tryParse('${json['default_tax_rate']}'),
+      deletionDueOn: DateTime.tryParse('${json['deletion_due_on'] ?? ''}'),
     );
   }
 
@@ -113,5 +121,10 @@ class UserSession {
           'payment_under_review': paymentUnderReview,
         },
         'default_tax_rate': defaultTaxRate,
+        'deletion_due_on': deletionDueOn == null
+            ? null
+            : '${deletionDueOn!.year.toString().padLeft(4, '0')}-'
+                '${deletionDueOn!.month.toString().padLeft(2, '0')}-'
+                '${deletionDueOn!.day.toString().padLeft(2, '0')}',
       };
 }

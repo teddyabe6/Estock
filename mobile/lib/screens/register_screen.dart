@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../core/api_client.dart';
 import '../core/app_state.dart';
 import '../core/phone.dart';
+import '../widgets/support_contact.dart';
 import '../l10n/strings.dart';
 import 'phone_code_screen.dart';
 
@@ -266,7 +267,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         : tr('That is not an email address');
                   },
                 ),
-                const SizedBox(height: 24),
+                const SizedBox(height: 16),
+                const _AgreeLine(),
+                const SizedBox(height: 12),
                 FilledButton(
                   key: const Key('registerSubmit'),
                   onPressed: _busy ? null : _submit,
@@ -283,6 +286,48 @@ class _RegisterScreenState extends State<RegisterScreen> {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// What opening a shop agrees to, with both pages a tap away in the
+/// browser.  Left out until the app knows where they are (it asks the
+/// server on start), rather than showing links that go nowhere.
+class _AgreeLine extends StatelessWidget {
+  const _AgreeLine();
+
+  @override
+  Widget build(BuildContext context) {
+    final about = AppScope.of(context).about;
+    final terms = about.termsUrl;
+    final privacy = about.privacyUrl;
+    if (terms == null || privacy == null) return const SizedBox.shrink();
+    final theme = Theme.of(context);
+    return Column(
+      key: const Key('registerAgree'),
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          tr('By opening a shop, you agree to these:'),
+          style: theme.textTheme.bodySmall
+              ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+        ),
+        Wrap(
+          spacing: 4,
+          children: [
+            TextButton(
+              key: const Key('registerTerms'),
+              onPressed: () => openLink(context, Uri.parse(terms)),
+              child: Text(tr('Terms of use')),
+            ),
+            TextButton(
+              key: const Key('registerPrivacy'),
+              onPressed: () => openLink(context, Uri.parse(privacy)),
+              child: Text(tr('Privacy policy')),
+            ),
+          ],
+        ),
+      ],
     );
   }
 }

@@ -5,6 +5,8 @@ import '../core/app_state.dart';
 import '../core/server_address.dart';
 import '../core/theme.dart';
 import '../l10n/strings.dart';
+import '../widgets/support_contact.dart';
+import 'forgot_password_screen.dart';
 import 'join_screen.dart';
 import 'register_screen.dart';
 
@@ -101,42 +103,8 @@ class _SignInScreenState extends State<SignInScreen> {
     );
   }
 
-  /// What to do about a forgotten password, which depends on who you are.
-  Future<void> _forgotPassword() async {
-    await showModalBottomSheet<void>(
-      context: context,
-      showDragHandle: true,
-      builder: (sheet) {
-        final theme = Theme.of(sheet);
-        return SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(tr('Forgot your password?'),
-                    style: theme.textTheme.titleMedium),
-                const SizedBox(height: 12),
-                Text(tr('If you work in a shop: ask the owner for a new code, then tap “I have a code”.')),
-                const SizedBox(height: 10),
-                Text(tr('If you are the owner: with an email, open Suqe on the web and choose “Forgot password”. Without one, call Suqe support and they give you a code.')),
-                const SizedBox(height: 18),
-                FilledButton(
-                  key: const Key('forgotHaveCode'),
-                  onPressed: () {
-                    Navigator.of(sheet).pop();
-                    _open(const JoinScreen());
-                  },
-                  child: Text(tr('I have a code')),
-                ),
-              ],
-            ),
-          ),
-        );
-      },
-    );
-  }
+  /// A forgotten password: a code by SMS, or the owner's code.
+  Future<void> _forgotPassword() => _open(const ForgotPasswordScreen());
 
   /// The language this screen is not in, offered to switch to.
   AppLanguage get _other => currentLanguage == AppLanguage.am
@@ -313,6 +281,8 @@ class _SignInScreenState extends State<SignInScreen> {
                       label: Text(tr('Open a new shop')),
                     ),
                     const SizedBox(height: 18),
+                    const SupportContact(),
+                    const SizedBox(height: 8),
                     Text(
                       tr('Signing in needs a connection. After that you can keep working offline.'),
                       textAlign: TextAlign.center,

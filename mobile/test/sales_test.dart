@@ -75,7 +75,9 @@ Map<String, dynamic> _sale({
       'returns': returns ?? const [],
     };
 
-Map<String, dynamic> _receipt({bool refunded = false, String? logo}) => {
+Map<String, dynamic> _receipt(
+        {bool refunded = false, String? logo, bool? taxNotice}) =>
+    {
       'business': {
         'name': 'Merkato Wholesale',
         'phone': '0911223344',
@@ -112,6 +114,7 @@ Map<String, dynamic> _receipt({bool refunded = false, String? logo}) => {
         if (refunded)
           {'method': 'cash', 'amount': '400.00', 'direction': 'out'},
       ],
+      if (taxNotice != null) 'tax_notice': taxNotice,
     };
 
 final _returnable = [
@@ -136,6 +139,7 @@ Future<(AppState, List<(String, Object?)>)> signedIn({
   List<Map<String, dynamic>>? returnable,
   bool refundedReceipt = false,
   String? logo,
+  bool? taxNotice,
   List<Branch> branches = const [
     Branch(id: 'b1', name: 'Merkato Main', isDefault: true)
   ],
@@ -173,7 +177,7 @@ Future<(AppState, List<(String, Object?)>)> signedIn({
     } else if (path.endsWith('/returnable')) {
       body = {'sale_id': 's1', 'lines': returnable ?? _returnable};
     } else if (path.endsWith('/receipt')) {
-      body = _receipt(refunded: refundedReceipt, logo: logo);
+      body = _receipt(refunded: refundedReceipt, logo: logo, taxNotice: taxNotice);
     } else if (path.contains('/sales/')) {
       body = rows.first;
     } else if (path.endsWith('/sales')) {
@@ -405,6 +409,20 @@ void main() {
       expect(find.text('1,750.00 ETB'), findsOneWidget);
       expect(find.text('Balance on credit'), findsOneWidget);
       expect(find.text('Sold by Hana Girma'), findsOneWidget);
+    });
+
+    testWidgets('it says it is not a tax receipt', (tester) async {
+      final (state, _) = await signedIn(taxNotice: true);
+      await open(tester, state, const SaleDetailScreen(saleId: 's1'));
+      await tester.scrollUntilVisible(find.byKey(const Key('taxNotice')), 200,
+          scrollable: find.byType(Scrollable).first);
+      expect(find.text('This is not a tax receipt.'), findsOneWidget);
+    });
+
+    testWidgets('the line goes once the platform turns it off', (tester) async {
+      final (state, _) = await signedIn(taxNotice: false);
+      await open(tester, state, const SaleDetailScreen(saleId: 's1'));
+      expect(find.byKey(const Key('taxNotice')), findsNothing);
     });
 
     testWidgets('the shop\'s logo heads the receipt when it has one',

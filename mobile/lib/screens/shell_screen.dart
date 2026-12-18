@@ -2,7 +2,9 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../core/api_client.dart';
 import '../core/app_state.dart';
+import '../core/money.dart';
 import '../core/theme.dart';
 import '../widgets/nav_bar.dart';
 import '../widgets/offline_banner.dart';
@@ -226,6 +228,11 @@ class _ShellScreenState extends State<ShellScreen>
         child: Column(
           children: [
             const OfflineBanner(),
+            if (session?.deletionDueOn != null)
+              _DeletionBanner(
+                due: session!.deletionDueOn!,
+                owner: session.isOwner,
+              ),
             if (readOnly || session?.subscriptionMessage != null)
               _PlanBanner(
                 readOnly: readOnly,
@@ -258,6 +265,77 @@ class _ShellScreenState extends State<ShellScreen>
     );
   }
 
+}
+
+/// The shop's only owner deleted their account: every screen says on which
+/// day the shop goes, and the owner can still keep it.
+class _DeletionBanner extends StatefulWidget {
+  const _DeletionBanner({required this.due, required this.owner});
+
+  final DateTime due;
+  final bool owner;
+
+  @override
+  State<_DeletionBanner> createState() => _DeletionBannerState();
+}
+
+class _DeletionBannerState extends State<_DeletionBanner> {
+  bool _busy = false;
+
+  Future<void> _keep() async {
+    final state = AppScope.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    setState(() => _busy = true);
+    try {
+      await state.api.post('/auth/account/deletion/cancel');
+      await state.refresh();
+      messenger.showSnackBar(SnackBar(
+        content: Text(tr('The shop will not be deleted. Open the online shop again from Shop.')),
+      ));
+    } on ApiException catch (exception) {
+      messenger.showSnackBar(SnackBar(
+        content: Text(exception.isNetworkError
+            ? tr('Keeping the shop needs a connection.')
+            : exception.message),
+      ));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final ink = scheme.onErrorContainer;
+    return Material(
+      key: const Key('deletionBanner'),
+      color: scheme.errorContainer,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 6, 8, 6),
+        child: Row(
+          children: [
+            Expanded(
+              child: Text(
+                tr('This shop will be deleted on {date}.',
+                    {'date': Money.date(widget.due)}),
+                style: TextStyle(color: ink, fontSize: EstockTheme.sized(12)),
+              ),
+            ),
+            if (widget.owner)
+              TextButton(
+                key: const Key('keepShop'),
+                style: TextButton.styleFrom(foregroundColor: ink),
+                onPressed: _busy ? null : _keep,
+                child: Text(
+                  tr('Keep the shop'),
+                  style: const TextStyle(fontWeight: FontWeight.w700),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
 }
 
 /// What has happened to the shop's plan, on every screen, and the way to it:

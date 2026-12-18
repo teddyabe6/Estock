@@ -243,6 +243,7 @@ class Receipt {
     this.discountTotal = 0,
     this.taxTotal = 0,
     this.balanceDue = 0,
+    this.taxNotice = true,
   });
 
   final String businessName;
@@ -267,6 +268,10 @@ class Receipt {
   final double balanceDue;
   final List<SaleLine> lines;
   final List<SalePayment> payments;
+
+  /// Say "This is not a tax receipt." on it: on unless the platform turned
+  /// it off, with an accountant's word that Suqe's receipts may stand alone.
+  final bool taxNotice;
 
   factory Receipt.fromJson(Map<String, dynamic> json) {
     final business = Map<String, dynamic>.from((json['business'] as Map?) ?? const {});
@@ -299,6 +304,7 @@ class Receipt {
       payments: ((json['payments'] as List<dynamic>?) ?? const [])
           .map((item) => SalePayment.fromJson(Map<String, dynamic>.from(item as Map)))
           .toList(),
+      taxNotice: json['tax_notice'] as bool? ?? true,
     );
   }
 }

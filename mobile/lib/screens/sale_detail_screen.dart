@@ -115,6 +115,7 @@ class _SaleDetailScreenState extends State<SaleDetailScreen> {
     }
     out.writeln();
     out.writeln(tr('Thank you for your business.'));
+    if (receipt.taxNotice) out.writeln(tr('This is not a tax receipt.'));
     return out.toString();
   }
 
@@ -381,6 +382,19 @@ class _SaleDetailScreenState extends State<SaleDetailScreen> {
             if (sale.returnedTotal > 0)
               _figure(context, tr('Returned'),
                   '−${Money.amount(sale.returnedTotal)}'),
+            if (receipt.taxNotice) ...[
+              const SizedBox(height: 10),
+              Center(
+                child: Text(
+                  tr('This is not a tax receipt.'),
+                  key: const Key('taxNotice'),
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ],
           ],
         ),
       ),

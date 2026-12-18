@@ -1942,10 +1942,6 @@ const amharic = <String, String>{
       'ስልክ ቁጥርዎን ወይም ኢሜይልዎን ይጻፉ',
   'Forgot your password?':
       'የይለፍ ቃልዎን ረሱ?',
-  'If you work in a shop: ask the owner for a new code, then tap “I have a code”.':
-      'ሰራተኛ ከሆኑ፦ ከባለቤቱ አዲስ ኮድ ይጠይቁ። ከዚያ «ኮድ አለኝ» ይንኩ።',
-  'If you are the owner: with an email, open Suqe on the web and choose “Forgot password”. Without one, call Suqe support and they give you a code.':
-      'ባለቤት ከሆኑና ኢሜይል ካለዎት፦ በድረ-ገጹ «የይለፍ ቃል ረሳሁ» ይጫኑ። ኢሜይል ከሌለዎት ወደ ሱቄ ይደውሉ፤ ኮድ ይሰጥዎታል።',
   'I have a code':
       'ኮድ አለኝ',
   'Open a new shop':
@@ -2857,4 +2853,87 @@ const amharic = <String, String>{
       'ትራንስፖርትና ሌሎች ወጪዎች፦ {amount}። በዕቃዎቹ ላይ ተከፋፍሏል።',
   'Profit after expenses':
       'ከወጪ በኋላ ያለ ትርፍ',
+
+  // ------------------------------------------------------------------ //
+  // A new password by SMS, help, the privacy policy and terms, deleting
+  // an account, and the tax line on a receipt
+  // ------------------------------------------------------------------ //
+  'A new password needs a connection.':
+      'አዲስ የይለፍ ቃል ለመምረጥ ኢንተርኔት ያስፈልጋል።',
+  'Your password has been changed. Sign in with the new one.':
+      'የይለፍ ቃልዎ ተቀይሯል። በአዲሱ ይግቡ።',
+  'Call Suqe support to choose a new password.':
+      'አዲስ የይለፍ ቃል ለመምረጥ ለሱቄ ድጋፍ ይደውሉ።',
+  'Work in a shop? The owner can also give you a code.':
+      'በሱቅ ውስጥ ይሰራሉ? ባለቤቱም ኮድ ሊሰጥዎት ይችላል።',
+  'Type your phone number. We will send a code by SMS.':
+      'ስልክ ቁጥርዎን ይጻፉ። ኮድ በኤስኤምኤስ እንልካለን።',
+  'Send the code':
+      'ኮዱን ይላኩልኝ',
+  'New password':
+      'አዲስ የይለፍ ቃል',
+  'Save the new password':
+      'አዲሱን የይለፍ ቃል ያስቀምጡ',
+  'No SMS after a minute? Check the number, or call support.':
+      'ከአንድ ደቂቃ በኋላ መልእክት አልመጣም? ቁጥሩን ያረጋግጡ፣ ወይም ለድጋፍ ይደውሉ።',
+  'Need help? Call Suqe support:':
+      'እገዛ ይፈልጋሉ? ለሱቄ ድጋፍ ይደውሉ፦',
+  'Call Suqe support:':
+      'ለሱቄ ድጋፍ ይደውሉ፦',
+  'Help':
+      'እገዛ',
+  'Privacy policy':
+      'የግል መረጃ ፖሊሲ',
+  'Terms of use':
+      'የአጠቃቀም ደንቦች',
+  'By opening a shop, you agree to these:':
+      'ሱቅ ሲከፍቱ በእነዚህ ይስማማሉ፦',
+  'This is not a tax receipt.':
+      'ይህ የግብር ደረሰኝ አይደለም።',
+  'Delete your account':
+      'መለያዎን ይሰርዙ',
+  'Deleting the account needs a connection.':
+      'መለያውን ለመሰረዝ ኢንተርኔት ያስፈልጋል።',
+  'Your account is deleted':
+      'መለያዎ ተሰርዟል',
+  'You can no longer sign in. Thank you for using Suqe.':
+      'ከአሁን በኋላ መግባት አይችሉም። ሱቄን ስለተጠቀሙ እናመሰግናለን።',
+  'Your shop will be deleted':
+      'ሱቅዎ ይሰረዛል',
+  '{shop} and all its records will be deleted on {date}.':
+      '{shop} እና መዝገቦቹ ሁሉ {date} ይሰረዛሉ።',
+  'Changed your mind? Tap “Keep the shop” at the top of the screen before that day.':
+      'ሐሳብዎን ቀየሩ? ከዚያ ቀን በፊት ከገጹ ላይ «ሱቁ ይቆይ»ን ይንኩ።',
+  'You are the only owner of {shops}.':
+      'የ{shops} ብቸኛ ባለቤት እርስዎ ነዎት።',
+  'The shop and all its records will be deleted {days} days after you confirm.':
+      'ካረጋገጡ ከ{days} ቀን በኋላ ሱቁ እና መዝገቦቹ ሁሉ ይሰረዛሉ።',
+  'Its online shop closes at once. Until the day, you can keep the shop.':
+      'የኦንላይን ሱቁ ወዲያውኑ ይዘጋል። እስከዚያ ቀን ድረስ ሱቁን ማስቀረት ይችላሉ።',
+  'Take a copy first: on the web, Reports and Credit can download your records.':
+      'መጀመሪያ ቅጂ ይውሰዱ፤ በድረ-ገጹ «ሪፖርቶች» እና «ዱቤ» መዝገቦችዎን ያወርዳሉ።',
+  'Your account is deleted at once.':
+      'መለያዎ ወዲያውኑ ይሰረዛል።',
+  'You leave every shop and can no longer sign in.':
+      'ከሁሉም ሱቆች ይወጣሉ፤ ከዚያ በኋላ መግባት አይችሉም።',
+  'Your name stays on the sales you made. They are the shop\'s records.':
+      'ስምዎ ባደረጓቸው ሽያጮች ላይ ይቀራል። እነሱ የሱቁ መዝገቦች ናቸው።',
+  'Your password':
+      'የይለፍ ቃልዎ',
+  'To prove it is you':
+      'እርስዎ መሆንዎን ለማረጋገጥ',
+  'I understand my shop will be deleted':
+      'ሱቁ እንደሚሰረዝ ተረድቻለሁ',
+  'I understand this cannot be undone':
+      'ይህ መመለስ እንደማይችል ተረድቻለሁ',
+  'Delete my account':
+      'መለያዬን ይሰርዙልኝ',
+  'This shop will be deleted on {date}.':
+      'ይህ ሱቅ {date} ይሰረዛል።',
+  'Keep the shop':
+      'ሱቁ ይቆይ',
+  'The shop will not be deleted. Open the online shop again from Shop.':
+      'ሱቁ አይሰረዝም። የኦንላይን ሱቁን ከ«ሱቅ» እንደገና ይክፈቱ።',
+  'Keeping the shop needs a connection.':
+      'ሱቁን ለማስቀረት ኢንተርኔት ያስፈልጋል።',
 };

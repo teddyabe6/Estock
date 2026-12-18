@@ -5,6 +5,7 @@ import 'package:flutter/widgets.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../l10n/strings.dart';
+import '../models/about.dart';
 import '../models/customer.dart';
 import '../models/product.dart';
 import '../models/product_group.dart';
@@ -51,6 +52,34 @@ class AppState extends ChangeNotifier {
     }
   }
 
+  /// Who runs Suqe and how to reach support: the last copy the server
+  /// gave, so the help screen has a number to call with no connection.
+  About about = const About();
+
+  /// Read the saved copy, then ask the server for a fresh one.
+  Future<void> loadAbout() async {
+    final prefs = await SharedPreferences.getInstance();
+    final saved = prefs.getString(_aboutKey);
+    if (saved != null) {
+      try {
+        about = About.fromJson(Map<String, dynamic>.from(jsonDecode(saved) as Map));
+      } catch (_) {
+        // A copy this version cannot read; the server's answer replaces it.
+      }
+    }
+    if (api.baseUrl.isEmpty) return;
+    try {
+      final dynamic reply = await api.get('/app/about', anonymous: true);
+      if (reply is Map) {
+        about = About.fromJson(Map<String, dynamic>.from(reply));
+        await prefs.setString(_aboutKey, jsonEncode(about.toJson()));
+        notifyListeners();
+      }
+    } catch (_) {
+      // Offline, or a server from before this was asked: keep what we have.
+    }
+  }
+
   void _mustUpdate() {
     if (update.required) return;
     update = update.copyWith(required: true);
@@ -67,6 +96,7 @@ class AppState extends ChangeNotifier {
 
   static const _tokenKey = 'estock.token.v1';
   static const _sessionKey = 'estock.session.v1';
+  static const _aboutKey = 'suqe.about.v1';
   static const _serverKey = 'estock.server.v1';
   static const _languageKey = 'estock.language.v1';
   static const _calendarKey = 'estock.calendar.v1';
@@ -326,6 +356,7 @@ class AppState extends ChangeNotifier {
 
     await sync.start();
     unawaited(checkForUpdate());
+    unawaited(loadAbout());
     if (api.token != null) unawaited(refresh());
   }
 
@@ -345,6 +376,7 @@ class AppState extends ChangeNotifier {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_serverKey, base);
     notifyListeners();
+    unawaited(loadAbout());
   }
 
   /// Sign in with a phone number or an email, and the password.

@@ -6,6 +6,8 @@ import '../core/money.dart';
 import '../core/server_address.dart';
 import '../core/theme.dart';
 import '../widgets/common.dart';
+import '../widgets/support_contact.dart';
+import 'delete_account_screen.dart';
 import 'getting_started_screen.dart';
 import 'product_groups_screen.dart';
 import 'sales_history_screen.dart';
@@ -249,6 +251,32 @@ class MoreScreen extends StatelessWidget {
         ),
     ];
 
+    // How to reach Suqe, and the privacy policy and terms on the web.
+    final about = state.about;
+    final help = <Widget>[
+      if (about.hasSupport)
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+          child: SupportContact(lead: tr('Call Suqe support:')),
+        ),
+      if (about.privacyUrl != null)
+        ListTile(
+          key: const Key('morePrivacy'),
+          leading: IconBadge(Icons.privacy_tip_outlined, colour: palette.muted),
+          title: Text(tr('Privacy policy')),
+          trailing: const Icon(Icons.open_in_new, size: 18),
+          onTap: () => openLink(context, Uri.parse(about.privacyUrl!)),
+        ),
+      if (about.termsUrl != null)
+        ListTile(
+          key: const Key('moreTerms'),
+          leading: IconBadge(Icons.gavel_outlined, colour: palette.muted),
+          title: Text(tr('Terms of use')),
+          trailing: const Icon(Icons.open_in_new, size: 18),
+          onTap: () => openLink(context, Uri.parse(about.termsUrl!)),
+        ),
+    ];
+
     return ListView(
       padding: const EdgeInsets.only(bottom: 24),
       children: [
@@ -305,6 +333,10 @@ class MoreScreen extends StatelessWidget {
         ],
         SectionTitle(tr('This device')),
         TileGroup(dividerIndent: 70, children: device),
+        if (help.isNotEmpty) ...[
+          SectionTitle(tr('Help')),
+          TileGroup(dividerIndent: 70, children: help),
+        ],
         const SizedBox(height: 12),
         TileGroup(
           children: [
@@ -320,6 +352,20 @@ class MoreScreen extends StatelessWidget {
               onTap: () => _confirmSignOut(context, state),
             ),
           ],
+        ),
+        // Findable, as Google Play asks, and out of the way of a thumb.
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+          child: Center(
+            child: TextButton(
+              key: const Key('moreDeleteAccount'),
+              style: TextButton.styleFrom(foregroundColor: theme.colorScheme.error),
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(builder: (_) => const DeleteAccountScreen()),
+              ),
+              child: Text(tr('Delete your account')),
+            ),
+          ),
         ),
       ],
     );

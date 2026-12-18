@@ -91,7 +91,10 @@ void main() {
 
     await signIn(tester, server: '192.168.1.20:8000');
 
-    expect(asked.single.toString(), 'http://192.168.1.20:8000/api/v1/auth/login');
+    final login = asked.where((uri) => uri.path.endsWith('/auth/login')).single;
+    expect(login.toString(), 'http://192.168.1.20:8000/api/v1/auth/login');
+    // Whatever else it asked (who runs Suqe, for the help line) went there too.
+    expect(asked.map((uri) => uri.authority).toSet(), {'192.168.1.20:8000'});
     final prefs = await SharedPreferences.getInstance();
     expect(prefs.getString('estock.server.v1'), 'http://192.168.1.20:8000/api/v1',
         reason: 'typed once, not at every sign-in');
