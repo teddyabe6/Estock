@@ -28,7 +28,8 @@ business can see another's data.
 | Dashboards and reports for sales, profit, stock, branches and credit | Done, with CSV export |
 | Trial and subscription state, platform-admin surface, audit trail | Done; support access is read-only and audited |
 | Plan limits on branches, staff and products | Done; a downgrade never takes data away, only the next addition is refused |
-| Sign-in rate limiting, password reset | Done |
+| Sign-in rate limiting, password reset | Done; a forgotten password is reset with a code by SMS, or by an email link where SMTP is set |
+| Support contact, privacy policy, terms, account deletion | Done; the contact is set in the console and shown in both apps; deleting an account works in the app and on the web, and a shop's only owner gets 30 days to change their mind |
 | Amharic-ready interface, ETB, Ethiopian phone formats, business-local dates | Text renders correctly everywhere; days follow the business's timezone; UI strings not yet translated |
 | Flutter mobile app — sales (cash or credit), stock, credit, shop | Done |
 | Offline sale capture and sync, with a stated conflict policy | Done (mobile) |

@@ -92,6 +92,14 @@ In the console at `/admin`:
 - **Settings.** The switches: *registration open*, *verify phone at signup*
   (leave off until text messages work, below), *marketplace open*. And the
   oldest phone app version allowed.
+- **Support and legal** (also under *Settings*). Who runs Suqe (a person or
+  a company: the privacy policy names it as responsible for the data) and how
+  shops reach you: a support phone, a Telegram username, an email. Each shows
+  on the sign-in and password pages, under More in both apps, and in the
+  privacy policy and terms. Until you fill it in, those places name no way to
+  reach anybody. The same card has *Say "This is not a tax receipt"*: leave
+  it on until an accountant has confirmed what an Ethiopian receipt must
+  carry.
 - **Payments every day.** A shop that paid is waiting for you to approve its
   slip, and is told it usually takes under a day.
 
@@ -105,8 +113,11 @@ time, open it in the console and change its *Trial*.
 
 ## Text messages
 
-With `SMS_PROVIDER=log` (the default) nothing is sent: codes are written to
-the API's log, and checking a new shop's phone number at sign-up stays off.
+Two things use them: the code a new shop confirms its phone number with, and
+the code that chooses a forgotten password (*Forgot your password?* on the
+web and in the app). With `SMS_PROVIDER=log` (the default) nothing is sent:
+checking a new shop's number stays off, and the password pages say to call
+support, with the number from the console, instead of offering a code.
 
 To send real messages through AfroMessage, put its token, identifier id and
 sender name in `.env`, set `SMS_PROVIDER=afromessage`, and run
@@ -114,6 +125,57 @@ sender name in `.env`, set `SMS_PROVIDER=afromessage`, and run
 up a test shop with your own number and wait for the code before you turn on
 *verify phone at signup* in the console. If it does not arrive,
 `docker compose logs api` shows what AfroMessage answered.
+
+## Email (optional)
+
+Most shops sign in with a phone number and never need email. For those who
+gave one, set `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD` and
+`SMTP_FROM` in `.env` (any provider's SMTP details) and run
+`docker compose up -d`; *Forgot your password?* then also offers a link by
+email. Without `SMTP_HOST` nothing is sent and the page offers the phone only,
+rather than promise a link that never comes. Ask for a reset link to your own
+address once to see it arrive.
+
+## Privacy policy, terms and deleting an account
+
+The web app serves `/privacy`, `/terms` and `/delete-account`, in English and
+Amharic, filled in with the name and contact from *Support and legal*. Sign-up
+links to the first two; More links to all three in both apps.
+
+**They are a first draft.** They were written from what Suqe really keeps and
+does, but a lawyer should read both languages before launch: in particular
+the Proclamation's number and the authority to complain to, the limit on
+responsibility, and what the law requires you to keep. The text lives in
+`web/src/lib/legal.ts`. If you change `BACKUP_KEEP_DAYS`, change
+`BACKUP_DAYS` there too: the policy promises how long a backup is kept.
+
+**Deleting an account**, which Google Play requires in the app and on the
+web (More → *Delete your account*, or `/delete-account` without the app):
+
+- Somebody who works in a shop is erased at once: their phone number, email
+  and password go, and they leave every shop. Their name stays on the sales
+  they made, which are the shop's records.
+- A shop's only owner schedules the shop to be erased **30 days** later. Its
+  online shop closes at once; every screen shows the day; the owner can press
+  *Keep the shop* until then. The console's shop list marks it.
+- On the day, the worker erases everything the shop kept, its files, and the
+  accounts of staff who work nowhere else, then the owner's. The activity log
+  keeps a record that it happened, with the subscription invoices the shop
+  paid. Running the daily jobs from the console does the same.
+- Copies of an erased shop stay in backups until they roll off
+  (`BACKUP_KEEP_DAYS`). Restoring a backup brings back whatever it holds:
+  after a restore, look in the console's *Activity* for "Erased …" records
+  newer than the backup, and erase each of those shops again:
+
+  ```sh
+  docker compose exec api python -m app.manage erase-shop --slug THEIR-LINK-NAME --reason "erased again after a restore"
+  ```
+
+In the Play Console, give `https://YOUR-DOMAIN/privacy` as the privacy policy
+and `https://YOUR-DOMAIN/delete-account` as the account deletion link, and
+fill in the Data safety form from the policy: names, phone numbers, emails,
+the shop's records and photos the person chooses; nothing sold, nothing for
+advertising, everything encrypted on the way.
 
 ## The phone app (Android)
 
@@ -254,9 +316,16 @@ docker compose build --pull && docker compose up -d
 
   A new password ends every session opened with the old one; a disabled
   administrator is out at once.
-- **An owner forgot their password:** in the console, open the shop and use
-  *Owner forgot their password*. It gives a code the owner uses in the app with
-  their phone number. It works for one day.
+- **An owner forgot their password:** once text messages work, *Forgot your
+  password?* sends them a code themselves. Until then, or if their phone is
+  lost: in the console, open the shop and use *Owner forgot their password*.
+  It gives a code the owner uses in the app with their phone number. It works
+  for one day.
+- **Somebody asks you to delete their shop** and cannot do it themselves
+  (lost phone, no password): make sure it is really the owner, then
+  `docker compose exec api python -m app.manage erase-shop --slug THEIR-LINK-NAME --reason "owner asked by phone"`.
+  It erases at once, after you type the link name again, and the activity log
+  keeps the reason. A staff member's own account they delete in the app.
 - **The API's own documentation** (`/docs`) is off on a live server. Set
   `API_DOCS=true` in `.env` and run `docker compose up -d` to look something
   up, then turn it off again.
@@ -273,8 +342,9 @@ These are written up in [review-2026-12.md](review-2026-12.md) and
 [roadmap.md](roadmap.md). None stops a pilot; know them before you promise
 anything:
 
-- **Forgotten passwords** go through you (above). No email or text message
-  resets them yet.
+- **Forgotten passwords** reset themselves by text message only once
+  AfroMessage works (above); until then they go through you.
+- **The privacy policy and terms** are a draft until a lawyer has read them.
 - **The console has one password and no second step.** Use a long password,
   keep few administrators, and disable anyone who leaves.
 - **A sale made offline is priced and dated when the phone syncs**, not when
@@ -301,3 +371,8 @@ anything:
 - [ ] Backups copied to another machine every day
 - [ ] An uptime monitor on `/health/ready`
 - [ ] Text messages: left on `log`, or one real code received before turning on *verify phone at signup*
+- [ ] *Support and legal* filled in: who runs Suqe, a support phone at least; seen on the sign-in page
+- [ ] The privacy policy and terms read by a lawyer, in English and Amharic
+- [ ] Play Console: privacy policy `https://YOUR-DOMAIN/privacy`, account deletion `https://YOUR-DOMAIN/delete-account`, Data safety form filled in
+- [ ] *This is not a tax receipt* left on until an accountant says otherwise
+- [ ] Email: SMTP set up and a reset link received, or left unset on purpose

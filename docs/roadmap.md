@@ -67,10 +67,10 @@ Ordered by what a first real shop would miss soonest.
    each fails on a sentence left in English (`npm run check:amharic`, the
    phone's and the server's wording tests). The operator console stays in
    English on purpose.
-2. **Email delivery.** `EmailSender` is a one-class swap once a provider is
-   chosen. Until then password-reset links are written to the API log rather
-   than sent, and the owner passes an invitation link on by hand: the Team
-   page shows it for every pending invitation with a copy button.
+2. **Email delivery.** Done for whoever sets `SMTP_HOST`: reset links and
+   email reminders go out through any SMTP provider. Without it nothing is
+   sent and the password pages offer the SMS code instead. Invitations are
+   still passed on by hand: the Team page shows each link with a copy button.
 3. **Receipt and proforma PDFs.** Both pages print cleanly today; a server-side
    renderer would make sharing more reliable on low-end phones.
 4. **Barcode scanning with the camera.** The sale screens already accept

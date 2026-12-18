@@ -356,8 +356,16 @@ public address. Set it when that guess is wrong — two when a content network
 sits in front of your own proxy, zero when the server is published straight
 from a container whose port forwarding hides the caller's address.
 
-Password reset issues a single-use token with an expiry and hands the link to
-the email transport. The reply is the same whether or not the address exists.
+A forgotten password is chosen again with a code sent by SMS to the
+account's phone (`/auth/password-reset/phone-code`, then
+`/auth/password-reset/phone`), the same codes sign-up uses
+(`app/services/phone_codes.py`), under the purpose `reset` so a sign-up code
+never resets anything. A code goes only to an account that can sign in; the
+reply is the same either way. Reset by email issues a single-use token and
+hands the link to the email transport, which is SMTP when `SMTP_HOST` is set
+and the log otherwise; without it the request is refused rather than promised.
+`GET /auth/password-reset` tells the forms which of the two this server can
+do, and `GET /app/about` gives them support's contact for when it is neither.
 
 A new password ends the sessions opened with the old one. A session token
 carries a short keyed mark of the password it was opened with
@@ -628,6 +636,26 @@ one" work.
 The same filter is applied where a basket is grouped by shop, so a basket
 filled before a pause cannot reach a paused shop either; the buyer gets the
 same "no longer available" message as for anything else that has gone.
+
+## Deleting an account, and erasing a shop
+
+`app/services/account_deletion.py`. Somebody who works in a shop is erased at
+once: their sign-in details go and their memberships end, while the user row
+stays with its name, because sales and stock movements point at it and are
+the shop's own records. A shop's only owner schedules the shop instead
+(`tenants.deletion_due_on`, 30 days on); the daily worker erases due shops,
+each in its own transaction.
+
+Erasing a shop does not rely on `ON DELETE CASCADE` from `tenants`: some
+links between a shop's own tables refuse to orphan a row (a sale line points
+at its product with `RESTRICT`), and PostgreSQL checks those at once. So it
+walks `Base.metadata.sorted_tables` backwards, children first, deleting by
+`tenant_id`, or through the parent for the few tables without one (a sale's
+lines through the sale). A test builds the demo shop's whole history, erases
+it, and then checks every table for a row that still points at anything the
+shop had, on both databases. Files are deleted after the commit; the
+platform's own record of the erase, with the subscription invoices, is an
+audit event with no tenant, so it outlives the shop.
 
 ## Where extension points are
 

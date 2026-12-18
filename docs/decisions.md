@@ -257,6 +257,43 @@ editor, whose price then carried into the sale.
 | Where do the totals show? | On the Expenses page and screen: what was spent in a period, by what it went on, by person, by branch and by how it was paid. The sales report also shows the period's expenses and **profit after expenses** (gross profit less expenses) to whoever may see both. | "Did we make money this month?" needs both halves on one page. |
 | What about shops that already exist? | The migration gives their roles the two new permissions, as a shop registering today gets them. | Otherwise nobody in an existing shop, the owner included, could write an expense down. |
 
+## Support contact and the tax line
+
+| Question | Decision | Why |
+| --- | --- | --- |
+| Where is support's phone number kept? | In the platform console, *Settings → Support and legal*: who runs Suqe, a support phone, a Telegram username and an email, in one record. `GET /app/about` hands it to anybody, signed in or not, with the links to the privacy policy and terms. The phone app keeps the last copy for when it is offline. | A new number must not wait for a new app. |
+| Where is it shown? | On sign-in and the password pages, under More (web and phone), and in the privacy policy and terms. Where none is set, nothing is shown. | Messages already said "call Suqe support"; now they can say how. A line naming no way to reach anybody helps nobody. |
+| What does a receipt say about tax? | "This is not a tax receipt." on every receipt (on screen, printed, copied), and "This is not a tax invoice." on a customer's proforma. The console can turn both off. | Until an accountant has said what an Ethiopian receipt must carry, a paper from Suqe must not pass for one. |
+
+## A forgotten password
+
+| Question | Decision | Why |
+| --- | --- | --- |
+| How does somebody choose a new one? | *Forgot your password?* asks for the phone number and sends a code by SMS; the code and the new password then sign them straight in. Codes are the sign-up codes' kind: six digits, ten minutes, five wrong tries, one a minute, five a day per number, and a count per address of their own. | Most accounts have a phone and no email. The SMS code system already existed for sign-up. |
+| Who is sent a code? | Only an account that can already sign in: active, with a password. Somebody invited who has not joined yet is told to use the owner's code, as sign-in tells them. The reply is otherwise the same whether or not the number has an account. | Codes cost money and reach a stranger's phone. |
+| What happens to old sessions? | They end: each carries a mark of the password it was opened with. | Somebody who lost a phone expects whoever has it to be out. |
+| And email? | Offered only where the server can send it (`SMTP_HOST`). Without it, a reset by email is refused (503) and the pages offer the phone only. | Saying a link is on its way when none can be sent leaves somebody waiting for nothing. |
+| And with no SMS provider? | The pages say to call support, with the number from the console. The owner's code from the console (*Owner forgot their password*) and a staff member's code from the owner still work. | Before AfroMessage works, support is the way. |
+
+## Deleting an account
+
+| Question | Decision | Why |
+| --- | --- | --- |
+| Where? | More → *Delete your account*, on the web and in the app, and `/delete-account` on the web for somebody without the app. The password is asked for, and a box ticked. A support session cannot do it. | Google Play requires both ways in; Ethiopia's Proclamation 1321/2024 gives the right to erasure. |
+| Somebody who works in a shop? | Deleted at once: phone number, email, password, invitations and codes go; they leave every shop and cannot sign in. Their name stays on the sales and records they made. | Those records are the shop's. A name that vanished from them would let anybody erase who did what. |
+| A shop's only owner? | The shop is erased **30 days** later, unless the owner presses *Keep the shop* first. Its online shop closes at once, it is billed no more, every screen shows the day, and the console lists it. The owner keeps their account until then; their place in any other shop ends at once. A shop with another owner is not erased: the one who deleted their account simply leaves. | A mistake, or a staff member with the owner's phone, can still be undone, and the owner can take a copy of the records first. |
+| What goes on the day? | Everything the shop kept, table by table, children first; its files; buyer requests sent to it alone; the accounts of staff who work nowhere else; and the owner's. | What the person asked for. |
+| What stays? | A record in the activity log that the shop was erased, with its name, link, TIN, the dates, and the subscription invoices and payments it made. Copies in backups until they roll off. | The operator must keep their own accounts. A backup cannot be edited one shop at a time; it is replaced within `BACKUP_KEEP_DAYS`. |
+| And for somebody who cannot sign in? | Support confirms it is them and runs `python -m app.manage erase-shop`, which erases at once and keeps the reason. | A lost phone should not trap a shop. |
+
+## The privacy policy and terms
+
+| Question | Decision | Why |
+| --- | --- | --- |
+| What are they? | Pages on the web app, `/privacy` and `/terms`, in English and Amharic, with the operator's name and contact from the console. Written from what the product really keeps and does. | Google Play requires a privacy policy; shops need to know the rules. |
+| Are they final? | No: a first draft. A lawyer should read both languages before launch. | Neither this repository nor its author is a lawyer. |
+| Where are they linked? | Sign-up ("By creating a business, you agree…"), sign-in, More in both apps, and the footers of every online shop and the marketplace. | Where somebody would look. |
+
 ## Decisions made while building that the PRD did not raise
 
 | Decision | Reasoning |
