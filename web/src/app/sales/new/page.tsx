@@ -66,6 +66,40 @@ const PAYMENT_METHODS = [
   { value: "cheque", label: english("Cheque") },
 ];
 
+type PaymentRow = { key: string; method: string; amount: string };
+
+/** Paid one way, the whole total; paid several, the last takes what the others leave. */
+function fillRest(rows: PaymentRow[], total: number): PaymentRow[] {
+  const text = (value: number) => (value > 0 ? value.toFixed(2) : "");
+  if (rows.length === 1) return [{ ...rows[0], amount: text(total) }];
+  const others = rows.slice(0, -1).reduce((sum, row) => sum + Number(row.amount || 0), 0);
+  return [...rows.slice(0, -1), { ...rows[rows.length - 1], amount: text(total - others) }];
+}
+
+/**
+ * What goes in the books: the amounts as typed, less the change, which comes
+ * off the cash. A sale is worth its total however big the note was, and the
+ * server refuses payments above it.
+ */
+function recordedPayments(rows: PaymentRow[], change: number): { method: string; amount: string }[] {
+  let left = Math.round(change * 100);
+  const cents = rows.map((row) => Math.round(Number(row.amount || 0) * 100));
+  // Paid one way, what was handed over less the change, whatever the way.
+  if (rows.length === 1) {
+    const amount = Math.max(0, cents[0] - left);
+    return amount > 0 ? [{ method: rows[0].method, amount: (amount / 100).toFixed(2) }] : [];
+  }
+  for (let index = rows.length - 1; index >= 0 && left > 0; index--) {
+    if (rows[index].method !== "cash") continue;
+    const taken = Math.min(left, cents[index]);
+    cents[index] -= taken;
+    left -= taken;
+  }
+  return rows
+    .map((row, index) => ({ method: row.method, amount: (cents[index] / 100).toFixed(2) }))
+    .filter((row) => Number(row.amount) > 0);
+}
+
 const DUE_PRESETS = [
   { value: "", label: english("No due date") },
   { value: "today", label: english("Today") },
@@ -117,8 +151,9 @@ function NewSale() {
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [customerId, setCustomerId] = useState("");
   const [addingCustomer, setAddingCustomer] = useState(false);
-  const [method, setMethod] = useState("cash");
-  const [amountPaid, setAmountPaid] = useState("");
+  // How the customer pays: one way, or split across two or three (part
+  // cash, part Telebirr). The first row starts at the whole total.
+  const [payments, setPayments] = useState<PaymentRow[]>([{ key: "p0", method: "cash", amount: "" }]);
   const [duePreset, setDuePreset] = useState("");
   const [creditNote, setCreditNote] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -212,13 +247,45 @@ function NewSale() {
     setCart((lines) => lines.map((item) => (item.key === key ? { ...item, ...change } : item)));
   }
 
-  // Default to "paid in full"; the cashier can lower it to take partial payment.
+  // Default to "paid in full": the one row is the total, or the last of
+  // several takes what the others leave. The cashier can lower it to sell
+  // part on credit.
   useEffect(() => {
-    setAmountPaid(total ? total.toFixed(2) : "");
+    setPayments((rows) => fillRest(rows, total));
   }, [total]);
 
-  const paid = Number(amountPaid || 0);
-  const balance = Math.max(0, total - paid);
+  const received = payments.reduce((sum, row) => sum + Number(row.amount || 0), 0);
+  const balance = Math.max(0, total - received);
+  // More than the total is change, handed back from the cash.
+  const change = Math.max(0, received - total);
+  const cashReceived = payments
+    .filter((row) => row.method === "cash")
+    .reduce((sum, row) => sum + Number(row.amount || 0), 0);
+
+  function setPayment(key: string, edit: Partial<PaymentRow>) {
+    setPayments((rows) => {
+      const next = rows.map((row) => (row.key === key ? { ...row, ...edit } : row));
+      // Lowering one way leaves the rest to the last one.
+      const last = next.length - 1;
+      if (edit.amount === undefined || last < 1 || next[last].key === key) return next;
+      return fillRest(next, total);
+    });
+  }
+
+  /** Take a way off: one way left is paid in full again. */
+  function removePayment(key: string) {
+    setPayments((rows) => fillRest(rows.filter((row) => row.key !== key), total));
+  }
+
+  /** Another way to pay, for what is left: the first method not used yet. */
+  function splitPayment() {
+    setPayments((rows) => {
+      const used = new Set(rows.map((row) => row.method));
+      const next = PAYMENT_METHODS.find((option) => !used.has(option.value))?.value ?? "cash";
+      const left = Math.max(0, total - rows.reduce((sum, row) => sum + Number(row.amount || 0), 0));
+      return [...rows, { key: `p${Date.now()}`, method: next, amount: left ? left.toFixed(2) : "" }];
+    });
+  }
 
   const addVariant = useCallback(
     (
@@ -345,14 +412,18 @@ function NewSale() {
     setError(null);
     setWarnings([]);
     try {
-      const payments = paid > 0 ? [{ method, amount: paid.toFixed(2) }] : [];
+      // Paid two ways, the change has to come out of the cash.
+      if (payments.length > 1 && change > cashReceived + 0.004) {
+        setError(tr("Change can only be given from cash. Lower the other amounts."));
+        return;
+      }
       const result = await api.createSale({
         lines: cart.map((line) => ({
           variant_id: line.variantId,
           ...(line.pack ? { pack_id: line.pack.id } : {}),
           quantity: String(roundQuantity(line.quantity)),
         })),
-        payments,
+        payments: recordedPayments(payments, change),
         branch_id: branchId || undefined,
         // Nobody chosen is the walk-in customer, where the shop has one.
         customer_id: customerId || walkIn?.id || undefined,
@@ -368,6 +439,7 @@ function NewSale() {
       });
       // Straight on to the next customer: the cart clears, the screen stays.
       setCart([]);
+      setPayments([{ key: "p0", method: "cash", amount: "" }]);
       setCustomerId("");
       setDuePreset("");
       setCreditNote("");
@@ -593,19 +665,52 @@ function NewSale() {
           {cart.length > 0 && (
             <div className="card">
               <div className="card-title">{tr("Payment")}</div>
+              {payments.map((row, index) => (
+                <div className="grid payment-row" key={row.key}>
+                  <Field label={index === 0 ? tr("Method") : tr("Another way to pay")}>
+                    <select
+                      value={row.method}
+                      onChange={(e) => setPayment(row.key, { method: e.target.value })}
+                      aria-label={index === 0 ? tr("Method") : tr("Another way to pay")}
+                    >
+                      {PAYMENT_METHODS.map((option) => (
+                        <option key={option.value} value={option.value}>
+                          {tr(option.label)}
+                        </option>
+                      ))}
+                    </select>
+                  </Field>
+                  <Field
+                    label={index === 0 ? tr("Amount received") : tr("Amount")}
+                    hint={index === 0 ? tr("lower it to sell on credit") : undefined}
+                  >
+                    <div className="row" style={{ gap: 6, flexWrap: "nowrap" }}>
+                      <input
+                        value={row.amount}
+                        onChange={(e) => setPayment(row.key, { amount: e.target.value })}
+                        inputMode="decimal"
+                        aria-label={index === 0 ? tr("Amount received") : tr("Amount")}
+                      />
+                      {index > 0 && (
+                        <button
+                          type="button"
+                          className="secondary"
+                          aria-label={tr("Remove this payment")}
+                          onClick={() => removePayment(row.key)}
+                        >
+                          ×
+                        </button>
+                      )}
+                    </div>
+                  </Field>
+                </div>
+              ))}
+              {payments.length < 3 && (
+                <button type="button" className="link split-payment" onClick={splitPayment}>
+                  {tr("+ Split the payment (part cash, part Telebirr…)")}
+                </button>
+              )}
               <div className="grid">
-                <Field label={tr("Method")}>
-                  <select value={method} onChange={(e) => setMethod(e.target.value)}>
-                    {PAYMENT_METHODS.map((option) => (
-                      <option key={option.value} value={option.value}>
-                        {tr(option.label)}
-                      </option>
-                    ))}
-                  </select>
-                </Field>
-                <Field label={tr("Amount received")} hint={tr("lower it to sell on credit")}>
-                  <input value={amountPaid} onChange={(e) => setAmountPaid(e.target.value)} inputMode="decimal" />
-                </Field>
                 <Field label={tr("Customer")} hint={balance > 0 ? tr("required for credit") : tr("optional")}>
                   <select
                     value={customerId}
@@ -672,7 +777,7 @@ function NewSale() {
                 />
                 <Stat
                   label={balance > 0 ? tr("On credit") : tr("Change due")}
-                  value={money(balance > 0 ? balance : paid - total, currency)}
+                  value={money(balance > 0 ? balance : change, currency)}
                   tone={balance > 0 ? "warn" : "muted"}
                   note={
                     balance <= 0

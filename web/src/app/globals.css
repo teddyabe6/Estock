@@ -4004,3 +4004,13 @@ button.danger:hover:not(:disabled),
   color: var(--danger);
   font-weight: 600;
 }
+
+/* A till paid two ways: each extra way on its own row, under the first. */
+.payment-row + .payment-row {
+  margin-top: -4px;
+}
+
+button.link.split-payment {
+  margin: 0 0 10px;
+  text-align: left;
+}

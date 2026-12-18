@@ -1536,6 +1536,12 @@ export const amharic: Record<string, string> = {
   "Shop supplies (bags, cleaning)": "የሱቅ ዕቃዎች (ፌስታል፣ ጽዳት)",
   "Other|expense": "ሌላ",
 
+  // app/sales/new/page.tsx: paying two ways
+  "Another way to pay": "ሌላ የመክፈያ መንገድ",
+  "Remove this payment": "ይህን ክፍያ ያስወግዱ",
+  "+ Split the payment (part cash, part Telebirr…)": "+ ክፍያውን ይከፋፍሉ (ከፊሉ በጥሬ ገንዘብ፣ ከፊሉ በቴሌብር…)",
+  "Change can only be given from cash. Lower the other amounts.": "መልስ የሚሰጠው ከጥሬ ገንዘብ ብቻ ነው። ሌሎቹን መጠኖች ይቀንሱ።",
+
   // app/(auth)/forgot-password/page.tsx: a new password by a code by SMS
   "Could not send the code": "ኮዱን መላክ አልተቻለም",
   "Your password has been changed. Sign in with the new one.": "የይለፍ ቃልዎ ተቀይሯል። በአዲሱ ይግቡ።",
