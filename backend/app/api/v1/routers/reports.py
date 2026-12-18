@@ -6,16 +6,19 @@ import csv
 import io
 import uuid
 from datetime import date
+from decimal import Decimal
 
 from fastapi import APIRouter, Query
 from fastapi.responses import StreamingResponse
+from pydantic import BaseModel, Field
 
 from app.core.clock import local_today
-from app.core.deps import Ctx, DbSession
+from app.core.deps import Ctx, DbSession, WritableCtx
 from app.core.errors import ValidationError
 from app.core.permissions import Permission
 from app.core.tenancy import AuthContext
 from app.models.credit import CreditKind
+from app.services import cash as cash_service
 from app.services import expenses as expense_service
 from app.services import reports as service
 from app.services.storage import escape_for_spreadsheet
@@ -122,6 +125,43 @@ def expenses_report(
             "Goods bought to sell are purchases, not expenses."
         ),
     }
+
+
+@router.get("/reports/cash-day")
+def cash_day(
+    ctx: Ctx,
+    db: DbSession,
+    day: date | None = None,
+    branch_id: uuid.UUID | None = None,
+) -> dict:
+    """End of the day: the money by each way of paying, taken and paid out,
+    and for one branch what should be in its drawer, with any count of it."""
+    return cash_service.day_money(
+        db, ctx, day or local_today(ctx.tenant.timezone), branch_id
+    )
+
+
+class CashCountIn(BaseModel):
+    day: date
+    branch_id: uuid.UUID
+    #: What was in the drawer that morning: the change it starts with.
+    opening_float: Decimal = Field(Decimal("0"), ge=0, max_digits=14, decimal_places=2)
+    counted: Decimal = Field(ge=0, max_digits=14, decimal_places=2)
+    note: str | None = Field(None, max_length=2000)
+
+
+@router.put("/reports/cash-day/count")
+def count_cash(payload: CashCountIn, ctx: WritableCtx, db: DbSession) -> dict:
+    """Keep what was counted in a branch's drawer, against what should be there."""
+    return cash_service.count_drawer(
+        db,
+        ctx,
+        day=payload.day,
+        branch_id=payload.branch_id,
+        opening_float=payload.opening_float,
+        counted=payload.counted,
+        note=payload.note,
+    )
 
 
 @router.get("/reports/sales/export")

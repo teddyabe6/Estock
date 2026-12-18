@@ -13,6 +13,7 @@ from app.models.access import (  # noqa: F401
     User,
     UserPermissionGrant,
 )
+from app.models.cash import CashCount  # noqa: F401
 from app.models.catalogue import (  # noqa: F401
     Category,
     PriceChange,

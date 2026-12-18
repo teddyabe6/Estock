@@ -48,6 +48,8 @@ class AuditAction:
     STOCK_TRANSFER_RECEIVED = "stock.transfer_received"
     NEGATIVE_STOCK_ALLOWED = "stock.negative_allowed"
     SALE_COMPLETED = "sale.completed"
+    #: The drawer counted at the end of a day, against what should be in it.
+    CASH_COUNTED = "cash.counted"
     SALE_VOIDED = "sale.voided"
     SALE_RETURNED = "sale.returned"
     #: A sale charged below the shop's own price or tax, whoever allowed it.

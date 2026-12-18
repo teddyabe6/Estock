@@ -156,6 +156,9 @@ MESSAGES: dict[str, str] = {
     "This product is not available": "ይህ ዕቃ አይገኝም።",
     "This product is not available at the moment": "ይህ ዕቃ አሁን አይገኝም።",
     "{display_name} is no longer available": "{display_name} ከአሁን በኋላ አይገኝም።",
+    # Counting the drawer at the end of a day.
+    "A day that has not come yet cannot be counted.": "ገና ያልደረሰ ቀን መቁጠር አይቻልም።",
+    "Money in a drawer cannot be less than nothing.": "በመሳቢያ ያለ ገንዘብ ከዜሮ ማነስ አይችልም።",
     # A shared phone sending a colleague's sale, made with no connection.
     "The person who made this sale is not on this shop's staff.": (
         "ይህን ሽያጭ የሰራው ሰው የዚህ ሱቅ ሰራተኛ አይደለም።"
