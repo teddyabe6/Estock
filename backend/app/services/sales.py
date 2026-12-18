@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import uuid
 from dataclasses import dataclass, field
-from datetime import date, datetime
+from datetime import UTC, date, datetime, timedelta
 from decimal import ROUND_DOWN, Decimal
 
 from sqlalchemy import func, select
@@ -22,16 +22,19 @@ from app.core.errors import ConflictError, NotFoundError, ValidationError
 from app.core.permissions import Permission
 from app.core.tenancy import (
     AuthContext,
+    build_auth_context,
     get_tenant_object,
     resolve_branch,
     resolve_location,
     tenant_query,
 )
 from app.core.wording import count_of, plain_quantity
-from app.models.catalogue import Product, ProductVariant
+from app.models.access import MembershipStatus, TenantMembership
+from app.models.catalogue import Product, ProductPack, ProductVariant
 from app.models.contacts import Customer
 from app.models.credit import CreditKind, CreditTransaction
 from app.models.inventory import MovementReason, StockMovement
+from app.models.organisation import Branch
 from app.models.sales import (
     Payment,
     PaymentDirection,
@@ -47,6 +50,7 @@ from app.services import credit as credit_service
 from app.services.catalogue import pack_of
 from app.services.inventory import MovementRefs, StockPosting, post_movement
 from app.services.numbering import queue_for_number
+from app.services.price_history import shop_price_at, shop_prices_between
 from app.services.pricing import (
     below_list,
     check_price_allowance,
@@ -99,6 +103,13 @@ class SaleInput:
     customer_id: uuid.UUID | None = None
     note: str | None = None
     sold_at: datetime | None = None
+    #: When the prices the till charged were the shop's: a phone's price
+    #: list is as old as its last connection.  Given, each line is judged by
+    #: the shop's prices from then until [sold_at], not by today's.
+    prices_from: datetime | None = None
+    #: Who made the sale, when a shared phone carries a colleague's sale made
+    #: before the person now signed in.  Checked against the shop's staff.
+    salesperson_id: uuid.UUID | None = None
     idempotency_key: str | None = None
     # Credit terms, used only when the sale is not fully paid.
     due_date: date | None = None
@@ -164,6 +175,99 @@ def _line_amounts(
     return unit_price, discount, net, tax_rate, tax_amount
 
 
+#: How far back a phone's word is taken for when it made a sale.
+OFFLINE_DAYS = 7
+
+
+def _utc(moment: datetime) -> datetime:
+    return moment if moment.tzinfo is not None else moment.replace(tzinfo=UTC)
+
+
+def device_times(
+    sold_at: datetime | None,
+    prices_from: datetime | None,
+    sent_at: datetime | None,
+    *,
+    now: datetime | None = None,
+) -> tuple[datetime | None, datetime | None]:
+    """When a phone's sale was made, and from which prices, on the server's clock.
+
+    The phone says what its own clock read when the sale was made, when its
+    price list was fetched, and as it sent the sale; a clock that is wrong,
+    by minutes or by years, is corrected by the difference.  Nothing is
+    later than now.  A sale said to be older than a week is not believed:
+    it is dated now and judged by today's prices, as without these.
+    """
+    if sold_at is None:
+        return None, None
+    now = now or utcnow()
+    skew = now - _utc(sent_at) if sent_at is not None else timedelta(0)
+    made = min(_utc(sold_at) + skew, now)
+    oldest = now - timedelta(days=OFFLINE_DAYS)
+    if made < oldest:
+        return None, None
+    fetched = min(_utc(prices_from) + skew, made) if prices_from is not None else made
+    return made, max(fetched, oldest)
+
+
+def _maker(
+    db: Session, ctx: AuthContext, salesperson_id: uuid.UUID | None, branch: Branch
+) -> AuthContext:
+    """Who made the sale: the caller, or a colleague whose sale this phone carries.
+
+    A phone shared at the counter keeps the sales made on it with no
+    connection, and sends them once it has one, under whoever is signed in
+    by then.  The colleague must be, or have been, on this shop's staff, and
+    allowed to sell from this branch; everything else is checked as usual
+    against the person sending it too.
+    """
+    if salesperson_id is None or salesperson_id == ctx.user_id:
+        return ctx
+    membership = db.execute(
+        select(TenantMembership).where(
+            TenantMembership.tenant_id == ctx.tenant_id,
+            TenantMembership.user_id == salesperson_id,
+            TenantMembership.status != MembershipStatus.INVITED,
+        )
+    ).scalar_one_or_none()
+    if membership is None:
+        raise ValidationError(
+            "The person who made this sale is not on this shop's staff.",
+            code="unknown_salesperson",
+        )
+    maker = build_auth_context(membership.user, ctx.tenant, membership)
+    name = membership.user.full_name
+    if not maker.has(Permission.SALE_CREATE):
+        raise ValidationError(f"{name} may not sell in this shop.", code="salesperson_cannot_sell")
+    if not maker.can_access_branch(branch.id):
+        branch_name = branch.name
+        raise ValidationError(
+            f"{name} may not sell from {branch_name}.", code="salesperson_not_in_branch"
+        )
+    return maker
+
+
+def _price_then(
+    db: Session,
+    variant: ProductVariant,
+    pack: ProductPack | None,
+    charged: Decimal | None,
+    start: datetime,
+    end: datetime,
+) -> Decimal:
+    """The shop's own price for a line of a sale made between [start] and [end].
+
+    The price the till charged, when it was one of the shop's prices then —
+    so a phone that sold at last week's price is not taken to have given a
+    discount — else the shop's price at [end].
+    """
+    if charged is not None:
+        charged = quantize_money(Decimal(charged))
+        if charged in shop_prices_between(db, variant, pack, start, end):
+            return charged
+    return shop_price_at(db, variant, pack, end) or ZERO
+
+
 def create_sale(db: Session, ctx: AuthContext, data: SaleInput) -> SaleResult:
     """Post a sale: lines, stock, payments and any receivable, atomically."""
     ctx.require(Permission.SALE_CREATE)
@@ -202,6 +306,7 @@ def create_sale(db: Session, ctx: AuthContext, data: SaleInput) -> SaleResult:
     customer = get_tenant_object(
         db, Customer, data.customer_id, ctx.tenant_id, label="Customer", required=False
     )
+    maker = _maker(db, ctx, data.salesperson_id, branch)
 
     warnings: list[str] = []
 
@@ -211,7 +316,7 @@ def create_sale(db: Session, ctx: AuthContext, data: SaleInput) -> SaleResult:
         branch_id=branch.id,
         location_id=location.id,
         customer_id=customer.id if customer else None,
-        salesperson_id=ctx.user_id,
+        salesperson_id=maker.user_id,
         status=SaleStatus.COMPLETED,
         sold_at=sold_at,
         subtotal=ZERO,
@@ -262,22 +367,28 @@ def create_sale(db: Session, ctx: AuthContext, data: SaleInput) -> SaleResult:
         list_price = (
             (pack.price() or ZERO) if pack is not None else Decimal(variant.selling_price or 0)
         )
+        if data.prices_from is not None:
+            list_price = _price_then(
+                db, variant, pack, line_input.unit_price, data.prices_from, sold_at
+            )
         unit_price, discount, net, tax_rate, tax_amount = _line_amounts(
             variant, line_input, default_tax_rate, list_price=list_price
         )
         normal_tax = normal_tax_rate(variant, default_tax_rate)
         if not line_input.price_agreed:
-            check_price_allowance(
-                ctx,
-                variant,
-                list_price=list_price,
-                unit_price=unit_price,
-                quantity=quantity,
-                discount=discount,
-                tax_rate=tax_rate,
-                normal_tax=normal_tax,
-                tax_given=line_input.tax_rate is not None,
-            )
+            # Held to the limits of whoever made it, and of whoever sends it.
+            for person in {id(ctx): ctx, id(maker): maker}.values():
+                check_price_allowance(
+                    person,
+                    variant,
+                    list_price=list_price,
+                    unit_price=unit_price,
+                    quantity=quantity,
+                    discount=discount,
+                    tax_rate=tax_rate,
+                    normal_tax=normal_tax,
+                    tax_given=line_input.tax_rate is not None,
+                )
         cut = below_list(list_price, unit_price, quantity)
         if cut > 0 or tax_rate < normal_tax:
             lowered.append(
@@ -319,8 +430,8 @@ def create_sale(db: Session, ctx: AuthContext, data: SaleInput) -> SaleResult:
                 line_total=line_total,
                 unit_cost=unit_cost,
                 discount_approved_by_id=(
-                    ctx.user_id
-                    if (discount > 0 or cut > 0) and ctx.has(Permission.DISCOUNT_APPROVE)
+                    maker.user_id
+                    if (discount > 0 or cut > 0) and maker.has(Permission.DISCOUNT_APPROVE)
                     else None
                 ),
             )
@@ -381,7 +492,8 @@ def create_sale(db: Session, ctx: AuthContext, data: SaleInput) -> SaleResult:
                 idempotency_key=(
                     f"{data.idempotency_key}:pay:{index}" if data.idempotency_key else None
                 ),
-                created_by_id=ctx.user_id,
+                # Whoever took the money, which is whoever made the sale.
+                created_by_id=maker.user_id,
             )
         )
 
@@ -396,6 +508,7 @@ def create_sale(db: Session, ctx: AuthContext, data: SaleInput) -> SaleResult:
 
     if balance > ZERO:
         ctx.require(Permission.CREDIT_CREATE)
+        maker.require(Permission.CREDIT_CREATE)
         if ctx.tenant.require_customer_for_credit and customer is None:
             raise ValidationError(
                 "Select a customer before recording a credit sale",
@@ -417,6 +530,7 @@ def create_sale(db: Session, ctx: AuthContext, data: SaleInput) -> SaleResult:
                 limit_check.requires_approval
                 and data.override_credit_limit
                 and ctx.has(Permission.CREDIT_LIMIT_OVERRIDE)
+                and maker.has(Permission.CREDIT_LIMIT_OVERRIDE)
             )
             if not limit_check.allowed and not approved:
                 raise ConflictError(limit_check.message, code="credit_limit_exceeded")
@@ -469,6 +583,18 @@ def create_sale(db: Session, ctx: AuthContext, data: SaleInput) -> SaleResult:
             "line_count": len(data.lines),
             "paid": str(paid),
             "balance": str(balance),
+            # A sale a phone kept with no connection: who made it, when, and
+            # from which prices, as against who sent it (the actor).
+            **(
+                {"made_by": str(maker.user_id), "made_by_name": maker.user.full_name}
+                if maker is not ctx
+                else {}
+            ),
+            **(
+                {"sold_at": sold_at.isoformat(), "prices_from": data.prices_from.isoformat()}
+                if data.prices_from is not None
+                else {}
+            ),
         },
     )
     if lowered:

@@ -9,13 +9,25 @@ handle, while the API still lets a user create a product from a name alone
 from __future__ import annotations
 
 import uuid
+from datetime import datetime
 from decimal import ROUND_HALF_UP, Decimal
 from enum import StrEnum
 
-from sqlalchemy import Boolean, ForeignKey, Index, Integer, String, Text, UniqueConstraint, false
-from sqlalchemy.orm import Mapped, mapped_column, relationship
+from sqlalchemy import (
+    Boolean,
+    ForeignKey,
+    Index,
+    Integer,
+    String,
+    Text,
+    UniqueConstraint,
+    event,
+    false,
+    inspect,
+)
+from sqlalchemy.orm import Mapped, Session, mapped_column, relationship
 
-from app.core.db import GUID, Base, Money, Percent, Quantity
+from app.core.db import GUID, Base, Money, Percent, Quantity, UTCDateTime, utcnow
 from app.models.base import (
     CodeText,
     ShortText,
@@ -155,8 +167,9 @@ class ProductVariant(UUIDPrimaryKey, Timestamped, TenantScoped, Base):
     #: Weighted average landed cost, maintained by receiving (PRD 8.2, 9).
     average_cost: Mapped[Decimal | None] = mapped_column(Money)
 
-    # Sales fields
-    selling_price: Mapped[Decimal | None] = mapped_column(Money)
+    # Sales fields.  The price before a change is kept (see PriceChange),
+    # so a sale made offline is judged by the price of its own day.
+    selling_price: Mapped[Decimal | None] = mapped_column(Money, active_history=True)
     tax_rate: Mapped[Decimal | None] = mapped_column(Percent)
     max_discount_percent: Mapped[Decimal | None] = mapped_column(Percent)
 
@@ -228,7 +241,7 @@ class ProductPack(UUIDPrimaryKey, Timestamped, TenantScoped, Base):
     units: Mapped[Decimal] = mapped_column(Quantity, nullable=False)
     barcode: Mapped[str | None] = mapped_column(CodeText)
     #: The price of the whole pack; empty means so many times the unit price.
-    selling_price: Mapped[Decimal | None] = mapped_column(Money)
+    selling_price: Mapped[Decimal | None] = mapped_column(Money, active_history=True)
     #: What one whole pack last cost to buy, so the next delivery starts from
     #: the carton's own price rather than 24 rounded piece prices.
     purchase_price: Mapped[Decimal | None] = mapped_column(Money)
@@ -246,6 +259,79 @@ class ProductPack(UUIDPrimaryKey, Timestamped, TenantScoped, Base):
         return (Decimal(self.variant.selling_price) * Decimal(self.units)).quantize(
             Decimal("0.01"), rounding=ROUND_HALF_UP
         )
+
+
+class PriceChange(UUIDPrimaryKey, TenantScoped, Base):
+    """The shop's price of something, changed: what it was and when it changed.
+
+    A sale made on a phone with no connection reaches the server later,
+    sometimes after the owner has changed a price.  Judged by today's price,
+    it looked like a discount nobody gave, or an overpayment.  With these the
+    server can tell which prices were the shop's own while the sale was made.
+
+    Written for every change, from wherever it comes, by the flush hook
+    below; ``pack_id`` is empty for the product's own price.
+    """
+
+    __tablename__ = "price_changes"
+    __table_args__ = (
+        Index("ix_price_changes_variant_changed", "variant_id", "changed_at"),
+    )
+
+    variant_id: Mapped[uuid.UUID] = mapped_column(
+        GUID, ForeignKey("product_variants.id", ondelete="CASCADE"), nullable=False
+    )
+    pack_id: Mapped[uuid.UUID | None] = mapped_column(
+        GUID, ForeignKey("product_packs.id", ondelete="CASCADE")
+    )
+    old_price: Mapped[Decimal | None] = mapped_column(Money)
+    new_price: Mapped[Decimal | None] = mapped_column(Money)
+    changed_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow, nullable=False)
+
+
+def _changed_price(target) -> tuple[bool, Decimal | None, Decimal | None]:
+    history = inspect(target).attrs.selling_price.history
+    if not history.deleted and not history.added:
+        return False, None, None
+    old = history.deleted[0] if history.deleted else None
+    new = history.added[0] if history.added else None
+    same = (old is None and new is None) or (
+        old is not None and new is not None and Decimal(old) == Decimal(new)
+    )
+    return not same, old, new
+
+
+@event.listens_for(Session, "before_flush")
+def _remember_price_changes(session: Session, flush_context, instances) -> None:
+    """Keep the price before every change of a product's or a pack's price."""
+    now = utcnow()
+    for target in list(session.dirty):
+        if isinstance(target, ProductVariant):
+            changed, old, new = _changed_price(target)
+            if changed:
+                session.add(
+                    PriceChange(
+                        tenant_id=target.tenant_id,
+                        variant_id=target.id,
+                        pack_id=None,
+                        old_price=old,
+                        new_price=new,
+                        changed_at=now,
+                    )
+                )
+        elif isinstance(target, ProductPack):
+            changed, old, new = _changed_price(target)
+            if changed:
+                session.add(
+                    PriceChange(
+                        tenant_id=target.tenant_id,
+                        variant_id=target.variant_id,
+                        pack_id=target.id,
+                        old_price=old,
+                        new_price=new,
+                        changed_at=now,
+                    )
+                )
 
 
 class PricingRule(UUIDPrimaryKey, Timestamped, TenantScoped, Base):

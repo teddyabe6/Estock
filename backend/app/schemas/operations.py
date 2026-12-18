@@ -337,6 +337,15 @@ class SaleIn(BaseModel):
     credit_note: str | None = Field(None, max_length=2000)
     override_credit_limit: bool = False
     idempotency_key: str | None = Field(None, max_length=80)
+    #: From a phone that kept the sale with no connection, all on its own
+    #: clock: when the sale was made, when its price list was fetched, and
+    #: when it sent the sale.  The server corrects a wrong clock by the
+    #: difference, and trusts it no further back than a week.
+    sold_at: datetime | None = None
+    prices_from: datetime | None = None
+    sent_at: datetime | None = None
+    #: Who made it, when the person signed in now is not the one who did.
+    salesperson_id: uuid.UUID | None = None
 
 
 class SaleLineOut(Schema):

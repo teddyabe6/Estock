@@ -156,6 +156,12 @@ MESSAGES: dict[str, str] = {
     "This product is not available": "ይህ ዕቃ አይገኝም።",
     "This product is not available at the moment": "ይህ ዕቃ አሁን አይገኝም።",
     "{display_name} is no longer available": "{display_name} ከአሁን በኋላ አይገኝም።",
+    # A shared phone sending a colleague's sale, made with no connection.
+    "The person who made this sale is not on this shop's staff.": (
+        "ይህን ሽያጭ የሰራው ሰው የዚህ ሱቅ ሰራተኛ አይደለም።"
+    ),
+    "{name} may not sell in this shop.": "{name} በዚህ ሱቅ መሸጥ አይችሉም።",
+    "{name} may not sell from {branch_name}.": "{name} ከ{branch_name} መሸጥ አይችሉም።",
     "Barcode '{barcode}' is already used by another product": "ባርኮድ '{barcode}' ለሌላ ዕቃ ተሰጥቷል።",
     "SKU '{sku}' is already used by another product": "የዕቃ ኮድ '{sku}' ለሌላ ዕቃ ተሰጥቷል።",
     # Packs: a carton of 24, a sack of 50 kg.

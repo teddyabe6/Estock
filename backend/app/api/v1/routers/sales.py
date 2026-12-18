@@ -39,6 +39,7 @@ from app.services.sales import (
     SaleReturnInput,
     create_sale,
     create_sale_return,
+    device_times,
     returnable,
     void_sale,
 )
@@ -51,6 +52,7 @@ def record_sale(
     payload: SaleIn, ctx: WritableCtx, db: DbSession, language: Language
 ) -> SaleResponse:
     """Post a sale.  Lines, stock, payments and any receivable happen together."""
+    sold_at, prices_from = device_times(payload.sold_at, payload.prices_from, payload.sent_at)
     result = create_sale(
         db,
         ctx,
@@ -82,6 +84,9 @@ def record_sale(
             credit_note=payload.credit_note,
             override_credit_limit=payload.override_credit_limit,
             idempotency_key=payload.idempotency_key,
+            sold_at=sold_at,
+            prices_from=prices_from,
+            salesperson_id=payload.salesperson_id,
         ),
     )
     return SaleResponse(
