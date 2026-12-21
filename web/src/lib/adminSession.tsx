@@ -20,16 +20,32 @@ import {
 } from "react";
 
 import { ApiError } from "@/lib/api";
-import { adminApi, getAdminToken, setAdminToken, type AdminUser } from "@/lib/admin";
+import {
+  adminApi,
+  getAdminToken,
+  setAdminToken,
+  type AdminLogin,
+  type AdminSecondStep,
+  type AdminSession,
+  type AdminUser,
+} from "@/lib/admin";
 
 const STORED_ADMIN = "estock.admin.who";
 
 type AdminState = {
   admin: AdminUser | null;
   loading: boolean;
-  signIn: (email: string, password: string) => Promise<void>;
+  /** The password, and the code when one is asked for: a session, or the
+   * second step still to come. */
+  signIn: (email: string, password: string, code?: string) => Promise<AdminSecondStep | null>;
+  /** Confirm the authenticator app; the recovery codes, shown this once. */
+  finishSecondStep: (setupToken: string, code: string) => Promise<string[]>;
   signOut: () => void;
 };
+
+function isSession(answer: AdminLogin): answer is AdminSession {
+  return "access_token" in answer;
+}
 
 const AdminContext = createContext<AdminState | null>(null);
 
@@ -69,12 +85,30 @@ export function AdminProvider({ children }: { children: ReactNode }) {
     setLoading(false);
   }, []);
 
-  const signIn = useCallback(async (email: string, password: string) => {
-    const result = await adminApi.signIn(email, password);
-    setAdminToken(result.access_token);
-    writeStored(result.admin);
-    setAdmin(result.admin);
+  const keep = useCallback((session: AdminSession) => {
+    setAdminToken(session.access_token);
+    writeStored(session.admin);
+    setAdmin(session.admin);
   }, []);
+
+  const signIn = useCallback(
+    async (email: string, password: string, code?: string) => {
+      const answer = await adminApi.signIn(email, password, code);
+      if (!isSession(answer)) return answer;
+      keep(answer);
+      return null;
+    },
+    [keep],
+  );
+
+  const finishSecondStep = useCallback(
+    async (setupToken: string, code: string) => {
+      const session = await adminApi.finishSecondStep(setupToken, code);
+      keep(session);
+      return session.recovery_codes ?? [];
+    },
+    [keep],
+  );
 
   const signOut = useCallback(() => {
     setAdminToken(null);
@@ -84,8 +118,8 @@ export function AdminProvider({ children }: { children: ReactNode }) {
   }, [router]);
 
   const value = useMemo(
-    () => ({ admin, loading, signIn, signOut }),
-    [admin, loading, signIn, signOut],
+    () => ({ admin, loading, signIn, finishSecondStep, signOut }),
+    [admin, loading, signIn, finishSecondStep, signOut],
   );
   return <AdminContext.Provider value={value}>{children}</AdminContext.Provider>;
 }

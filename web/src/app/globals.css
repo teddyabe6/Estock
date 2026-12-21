@@ -4023,3 +4023,48 @@ form.cash-count {
 form.cash-count button[type="submit"] {
   margin-top: 4px;
 }
+
+/* The console's second step: the square to scan, the key, the spare codes. */
+.second-step-how {
+  margin: 0 0 12px;
+  padding-left: 20px;
+}
+
+img.second-step-qr {
+  display: block;
+  margin: 0 auto 8px;
+  background: #fff;
+  border-radius: 8px;
+}
+
+.second-step-key code,
+.recovery-codes code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+/* The key wraps between its groups of four, never inside one. */
+.second-step-key code {
+  word-spacing: 2px;
+}
+
+label.recovery-kept {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+label.recovery-kept input {
+  width: auto;
+  margin: 0;
+}
+
+ul.recovery-codes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px 16px;
+  list-style: none;
+  padding: 12px;
+  margin: 0;
+  border: 1px dashed var(--border);
+  border-radius: 8px;
+}

@@ -46,12 +46,28 @@ function call<T>(path: string, options: Parameters<typeof request>[1] = {}): Pro
 
 export type AdminUser = { id: string; email: string; full_name: string };
 
-export type AdminLogin = {
+/** A console session: opened with the password and the second step. */
+export type AdminSession = {
   access_token: string;
   token_type: string;
   expires_in_minutes: number;
   admin: AdminUser;
+  /** Only when the second step was just set up, and only this once. */
+  recovery_codes?: string[];
 };
+
+/** The password was right; the second step comes next. */
+export type AdminSecondStep =
+  | { second_step: "code" }
+  | {
+      second_step: "setup";
+      setup_token: string;
+      secret: string;
+      otpauth_uri: string;
+      qr_svg: string;
+    };
+
+export type AdminLogin = AdminSession | AdminSecondStep;
 
 export type ShopRow = {
   id: string;
@@ -282,11 +298,18 @@ export const SLIPS_WAITING_EVENT = "suqe:slips-waiting";
 
 export const adminApi = {
   /** Signing in does not use the shop's token, and does not set it. */
-  signIn: (email: string, password: string) =>
+  signIn: (email: string, password: string, code?: string) =>
     request<AdminLogin>("/platform/login", {
       method: "POST",
       anonymous: true,
-      body: { email, password },
+      body: { email, password, ...(code ? { code } : {}) },
+    }),
+  /** The authenticator app confirmed with one code: the second step is on. */
+  finishSecondStep: (setupToken: string, code: string) =>
+    request<AdminSession>("/platform/login/second-step", {
+      method: "POST",
+      anonymous: true,
+      body: { setup_token: setupToken, code },
     }),
 
   shops: (params: { q?: string; status?: string; limit?: number; offset?: number } = {}) =>
