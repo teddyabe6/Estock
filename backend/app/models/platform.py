@@ -96,6 +96,12 @@ class Tenant(UUIDPrimaryKey, Timestamped, Base):
     #: by a lower price — without someone who may approve discounts.  A
     #: product's own limit wins where it has one.  Empty: no limit.
     max_discount_percent: Mapped[Decimal | None] = mapped_column(Percent, nullable=True)
+    #: Show what goes with a product beside the till's basket once it is
+    #: added (``services/related``).  Off until the owner turns it on; the
+    #: online shop shows related products whatever this says.
+    show_related_at_till: Mapped[bool] = mapped_column(
+        Boolean, default=False, server_default=false(), nullable=False
+    )
 
     onboarding_completed_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
 

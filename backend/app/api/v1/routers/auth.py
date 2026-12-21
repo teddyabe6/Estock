@@ -441,6 +441,7 @@ def current_session(ctx: Ctx, db: DbSession, language: Language) -> SessionOut:
         subscription=subscription_service.describe(db, ctx.tenant).as_dict(language),
         timezone=ctx.tenant.timezone,
         default_tax_rate=ctx.tenant.default_tax_rate,
+        related_at_till=ctx.tenant.show_related_at_till,
         is_support=ctx.is_support,
         deletion_due_on=ctx.tenant.deletion_due_on,
     )

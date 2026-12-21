@@ -57,6 +57,8 @@ class BusinessOut(BaseModel):
     max_discount_percent: Decimal | None = None
     #: The shop's logo, shown on its proformas; None until one is uploaded.
     logo_url: str | None = None
+    #: The till shows what goes with a product once it is added.
+    show_related_at_till: bool = False
     status: str
 
 
@@ -75,6 +77,7 @@ class BusinessUpdate(BaseModel):
     reminder_lead_days: int | None = Field(None, ge=0, le=60)
     default_tax_rate: Decimal | None = Field(None, ge=0, le=1)
     max_discount_percent: Decimal | None = Field(None, ge=0, le=1)
+    show_related_at_till: bool | None = None
 
 
 class BranchIn(BaseModel):
@@ -108,6 +111,7 @@ def get_business(ctx: Ctx) -> BusinessOut:
         default_tax_rate=tenant.default_tax_rate,
         max_discount_percent=tenant.max_discount_percent,
         logo_url=logo_url(tenant),
+        show_related_at_till=tenant.show_related_at_till,
         status=str(tenant.status),
     )
 

@@ -159,6 +159,12 @@ MESSAGES: dict[str, str] = {
     "This product is not available": "ይህ ዕቃ አይገኝም።",
     "This product is not available at the moment": "ይህ ዕቃ አሁን አይገኝም።",
     "{display_name} is no longer available": "{display_name} ከአሁን በኋላ አይገኝም።",
+    # What an owner chooses to show with a product.
+    "A product cannot be shown with itself.": "አንድ ዕቃ ከራሱ ጋር ሊታይ አይችልም።",
+    "Choose at most {max_picks} products to show with it.": "ቢበዛ {max_picks} ዕቃዎችን ይምረጡ።",
+    "One of those products is not in this shop's catalogue.": (
+        "ከተመረጡት አንዱ በዚህ ሱቅ ዝርዝር ውስጥ የለም።"
+    ),
     # Counting the drawer at the end of a day.
     "A day that has not come yet cannot be counted.": "ገና ያልደረሰ ቀን መቁጠር አይቻልም።",
     "Money in a drawer cannot be less than nothing.": "በመሳቢያ ያለ ገንዘብ ከዜሮ ማነስ አይችልም።",

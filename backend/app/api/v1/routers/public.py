@@ -45,6 +45,7 @@ from app.services.commerce import (
     payment_slip_as_dict,
     public_categories,
     public_price_range,
+    public_related,
     quotation_status_for,
     request_quotation,
     respond_to_quotation,
@@ -129,6 +130,16 @@ def shop_product(slug: str, product_id: uuid.UUID, db: DbSession) -> dict:
     payload = get_public_product(db, store, tenant, product_id).as_dict()
     payload["currency"] = tenant.currency
     return payload
+
+
+@router.get("/shops/{slug}/products/{product_id}/related")
+def shop_related_products(slug: str, product_id: uuid.UUID, db: DbSession) -> dict:
+    """What else to look at beside one product: only what the shop shows online."""
+    store, tenant = get_public_store(db, slug)
+    return {
+        "currency": tenant.currency,
+        "items": [item.as_dict() for item in public_related(db, store, tenant, product_id)],
+    }
 
 
 @router.post(

@@ -212,6 +212,15 @@ class ProductOut(BaseModel):
     variants: list[VariantOut] = []
     quantity_on_hand: Decimal | None = None
     stock_status: str | None = None
+    #: What goes with it (``services/related``), best first; only when the
+    #: list was asked for them, as a till that shows them does.
+    related_ids: list[uuid.UUID] | None = None
+
+
+class RelatedPicksIn(BaseModel):
+    """The products an owner chooses to show with one, in their order."""
+
+    product_ids: list[uuid.UUID] = Field(default_factory=list, max_length=20)
 
 
 class PricingRuleIn(BaseModel):

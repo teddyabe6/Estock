@@ -38,6 +38,8 @@ class AuditAction:
     #: is a question an owner asks.
     PRICE_CHANGED = "product.price_changed"
     PRICING_RULE_CHANGED = "pricing.rule_changed"
+    #: The products an owner chose to show with another.
+    RELATED_PRODUCTS_CHANGED = "product.related_changed"
     STOCK_ADJUSTED = "stock.adjusted"
     STOCK_COUNT_POSTED = "stock.count_posted"
     STOCK_TRANSFER_REQUESTED = "stock.transfer_requested"

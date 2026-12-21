@@ -261,6 +261,28 @@ class ProductPack(UUIDPrimaryKey, Timestamped, TenantScoped, Base):
         )
 
 
+class ProductRelation(UUIDPrimaryKey, TenantScoped, Base):
+    """A product the owner chose to show with another: a charger with a phone.
+
+    One way: shown with ``product_id``.  These come first among a product's
+    related products, in the owner's order, before what the shop's customers
+    buy with it and the rest of its group (``services/related``).
+    """
+
+    __tablename__ = "product_relations"
+    __table_args__ = (
+        UniqueConstraint("product_id", "related_product_id", name="uq_product_relations_pair"),
+    )
+
+    product_id: Mapped[uuid.UUID] = mapped_column(
+        GUID, ForeignKey("products.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    related_product_id: Mapped[uuid.UUID] = mapped_column(
+        GUID, ForeignKey("products.id", ondelete="CASCADE"), nullable=False
+    )
+    sort_order: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+
+
 class PriceChange(UUIDPrimaryKey, TenantScoped, Base):
     """The shop's price of something, changed: what it was and when it changed.
 

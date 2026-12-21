@@ -135,6 +135,8 @@ class SessionOut(BaseModel):
     #: (0.15 is 15%), or null when the shop charges none.  A till needs it to
     #: show the total the server will work out.
     default_tax_rate: Decimal | None = None
+    #: Whether the till shows what goes with a product once it is added.
+    related_at_till: bool = False
     #: A read-only platform-support session (PRD 5.2).
     is_support: bool = False
     #: The day this shop is erased because its only owner deleted their

@@ -26,6 +26,7 @@ from app.schemas.catalogue import (
     ProductIn,
     ProductOut,
     ProductUpdate,
+    RelatedPicksIn,
     VariantIn,
     VariantOut,
     VariantUpdate,
@@ -50,6 +51,7 @@ from app.services.catalogue import (
     add_variant as add_variant_to_product,
 )
 from app.services.pricing import resolve_pricing_rule, suggested_price
+from app.services.related import picks_for, related_ids, related_map, set_picks
 from app.services.storage import read_upload
 
 router = APIRouter(tags=["catalogue"])
@@ -77,6 +79,9 @@ def list_products(
         None,
         description="Count the stock on this branch's shelf only, as a till selling from it does.",
     ),
+    related: bool = Query(
+        False, description="Add each product's related products' ids, as a till shows them."
+    ),
 ) -> Page[ProductOut]:
     """The catalogue, narrowed and ordered as the reader asked (PRD 8).
 
@@ -102,12 +107,12 @@ def list_products(
         if ctx.has(Permission.STOCK_VIEW)
         else {}
     )
-    return Page(
-        items=[product_out(ctx, p, stock) for p in products],
-        total=total,
-        limit=limit,
-        offset=offset,
-    )
+    items = [product_out(ctx, p, stock) for p in products]
+    if related:
+        found = related_map(db, ctx.tenant_id, [p.id for p in products])
+        for item in items:
+            item.related_ids = found.get(item.id, [])
+    return Page(items=items, total=total, limit=limit, offset=offset)
 
 
 def _packs(packs: list[PackIn]) -> list[PackInput]:
@@ -179,6 +184,52 @@ def get_product(product_id: uuid.UUID, ctx: Ctx, db: DbSession) -> ProductOut:
     ctx.require(Permission.PRODUCT_VIEW)
     product = get_tenant_object(db, Product, product_id, ctx.tenant_id, label="Product")
     return product_out(ctx, product, stock_totals(db, ctx, [product.id]))
+
+
+@router.get("/products/{product_id}/related")
+def related_products(
+    product_id: uuid.UUID,
+    ctx: Ctx,
+    db: DbSession,
+    branch_id: uuid.UUID | None = Query(
+        None, description="Count the stock on this branch's shelf only, as a till does."
+    ),
+) -> dict:
+    """What goes with this product, best first: the owner's picks, what the
+    shop's customers buy with it, then the rest of its group."""
+    ctx.require(Permission.PRODUCT_VIEW)
+    get_tenant_object(db, Product, product_id, ctx.tenant_id, label="Product")
+    if branch_id is not None:
+        ctx.require_branch(branch_id)
+    ids = related_ids(db, ctx.tenant_id, product_id)
+    by_id = {
+        product.id: product
+        for product in db.execute(
+            tenant_query(Product, ctx.tenant_id).where(Product.id.in_(ids))
+        ).scalars()
+    }
+    stock = (
+        stock_totals(db, ctx, ids, branch_id) if ctx.has(Permission.STOCK_VIEW) and ids else {}
+    )
+    return {"items": [product_out(ctx, by_id[pid], stock) for pid in ids if pid in by_id]}
+
+
+def _picks(products: list[Product]) -> dict:
+    return {"items": [{"id": str(product.id), "name": product.name} for product in products]}
+
+
+@router.get("/products/{product_id}/related-picks")
+def related_picks(product_id: uuid.UUID, ctx: Ctx, db: DbSession) -> dict:
+    """The products the owner chose to show with this one, in their order."""
+    return _picks(picks_for(db, ctx, product_id))
+
+
+@router.put("/products/{product_id}/related-picks")
+def change_related_picks(
+    product_id: uuid.UUID, payload: RelatedPicksIn, ctx: WritableCtx, db: DbSession
+) -> dict:
+    """Choose what to show with this product, first among its related products."""
+    return _picks(set_picks(db, ctx, product_id, payload.product_ids))
 
 
 @router.patch("/products/{product_id}", response_model=ProductOut)

@@ -261,6 +261,45 @@ def get_public_product(
     return item
 
 
+def public_related(
+    db: Session, store: OnlineStore, tenant: Tenant, product_id: uuid.UUID
+) -> list[PublicProduct]:
+    """What else to look at beside one product: only what the shop shows online.
+
+    The owner's picks, what customers buy with it, then its group
+    (``services/related``).  Out-of-stock ones go where the shop hides them.
+    """
+    from app.services.related import LIMIT, related_ids
+
+    shown = set(
+        db.execute(_published_products(store.tenant_id).with_only_columns(Product.id)).scalars()
+    )
+    if product_id not in shown:
+        return []
+    ids = related_ids(db, store.tenant_id, product_id, limit=LIMIT * 3, allowed=shown)
+    if not ids:
+        return []
+    products = {
+        product.id: product
+        for product in db.execute(
+            _published_products(store.tenant_id)
+            .where(Product.id.in_(ids))
+            .options(selectinload(Product.category))
+        ).scalars()
+    }
+    ordered = [products[pid] for pid in ids if pid in products]
+    stock = _stock_by_variant(db, store.tenant_id, ordered)
+    items: list[PublicProduct] = []
+    for product in ordered:
+        item = _public_product(product, store, stock)
+        if tenant.hide_out_of_stock_online and not item.in_stock and product.track_stock:
+            continue
+        items.append(item)
+        if len(items) >= LIMIT:
+            break
+    return items
+
+
 def _public_product(
     product: Product, store: OnlineStore, stock: dict[uuid.UUID, Decimal]
 ) -> PublicProduct:
