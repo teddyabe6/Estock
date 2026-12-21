@@ -131,6 +131,28 @@ def disable_admin(db: Session, *, email: str) -> PlatformAdmin:
     return admin
 
 
+def reset_second_step(db: Session, *, email: str) -> PlatformAdmin:
+    """For a lost phone with no recovery code left: the next sign-in sets it up anew.
+
+    Every session open now ends with it: they were opened with the old one.
+    """
+    admin = _find(db, email)
+    admin.second_step_secret = None
+    admin.second_step_since = None
+    admin.second_step_last = None
+    admin.recovery_codes = None
+    db.flush()
+    record_audit(
+        db,
+        action=AuditAction.PLATFORM_ADMIN_SECOND_STEP_RESET,
+        actor_label=_ACTOR,
+        entity_type="platform_admin",
+        entity_id=admin.id,
+        summary=f"Second step cleared for platform administrator {admin.email}",
+    )
+    return admin
+
+
 def list_admins(db: Session) -> list[PlatformAdmin]:
     return list(db.execute(select(PlatformAdmin).order_by(PlatformAdmin.email)).scalars())
 
@@ -182,6 +204,12 @@ def main(
 
     commands.add_parser("list-admins", help="who can sign in to the console")
 
+    second = commands.add_parser(
+        "reset-second-step",
+        help="clear an administrator's authenticator app, for a lost phone",
+    )
+    second.add_argument("--email", required=True)
+
     erase = commands.add_parser(
         "erase-shop", help="erase a shop and everything it kept, now (cannot be undone)"
     )
@@ -214,7 +242,11 @@ def main(
                 for admin in list_admins(db):
                     state = "active" if admin.is_active else "disabled"
                     last = admin.last_login_at.isoformat() if admin.last_login_at else "never"
-                    print(f"{admin.email}\t{admin.full_name}\t{state}\tlast sign-in: {last}")
+                    second = "second step on" if admin.second_step_since else "no second step yet"
+                    print(
+                        f"{admin.email}\t{admin.full_name}\t{state}\t{second}"
+                        f"\tlast sign-in: {last}"
+                    )
                 return 0
             if args.command == "create-admin":
                 password = _ask_password(args.password_stdin, stdin)
@@ -227,6 +259,12 @@ def main(
                     db, email=args.email, password=_ask_password(args.password_stdin, stdin)
                 )
                 message = f"New password set for {admin.email}; its other sessions have ended."
+            elif args.command == "reset-second-step":
+                admin = reset_second_step(db, email=args.email)
+                message = (
+                    f"Cleared the second step for {admin.email}. At the next sign-in "
+                    "they set up their authenticator app again; open sessions have ended."
+                )
             else:
                 admin = disable_admin(db, email=args.email)
                 message = f"{admin.email} can no longer sign in."

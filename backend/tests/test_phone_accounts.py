@@ -316,12 +316,9 @@ def support(client, db):
         )
     )
     db.flush()
-    login = client.post(
-        "/api/v1/platform/login",
-        json={"email": "support@estock.et", "password": "support-pw-123"},
-    )
-    assert login.status_code == 200, login.json()
-    return {"Authorization": f"Bearer {login.json()['access_token']}"}
+    from tests.conftest import operator_headers
+
+    return operator_headers(client, db, "support@estock.et", "support-pw-123")
 
 
 def _support_code(client, support, tenant_id, phone, reason="Owner called, checked shop name and TIN"):

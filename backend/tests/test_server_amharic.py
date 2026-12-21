@@ -22,6 +22,7 @@ WEB_ONLY = (
     "services/billing.py",
     "routers/platform_admin.py",
     "services/platform_settings.py",
+    "core/second_step.py",
     "core/config.py",
 )
 _ERROR_CLASS = re.compile(r"(Error|Denied|Stock|Inactive|Reached|Closed|Limited|AccessCode)$")

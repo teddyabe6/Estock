@@ -23,6 +23,9 @@ MESSAGES: dict[str, str] = {
     "This account has been disabled": "ይህ መለያ ተዘግቷል። የሱቁን ባለቤት ያነጋግሩ።",
     "This account is no longer active": "ይህ መለያ ከአሁን በኋላ አይሰራም።",
     "Session expired, please sign in again": "የመግቢያ ጊዜዎ አልቋል፤ እባክዎ እንደገና ይግቡ።",
+    "Sign in again with the code from your authenticator app": (
+        "በአረጋጋጭ መተግበሪያዎ ኮድ እንደገና ይግቡ።"
+    ),
     # Confirming a phone number by SMS at sign-up.
     "Use an Ethio Telecom (09…) or Safaricom (07…) mobile number, like 0911 22 33 44": (
         "የኢትዮ ቴሌኮም (09…) ወይም የሳፋሪኮም (07…) ሞባይል ቁጥር ያስገቡ። ለምሳሌ 0911 22 33 44"

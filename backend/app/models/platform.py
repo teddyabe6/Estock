@@ -288,6 +288,14 @@ class PlatformAdmin(UUIDPrimaryKey, Timestamped, Base):
     password_hash: Mapped[str] = mapped_column(String(255), nullable=False)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
     last_login_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
+    # The second step after the password (``core/second_step``): the
+    # authenticator app's secret, sealed with the server's key; when it was
+    # set up; the last code taken, so none is taken twice; and what is kept
+    # of the recovery codes still unused (a JSON list).
+    second_step_secret: Mapped[str | None] = mapped_column(String(255))
+    second_step_since: Mapped[datetime | None] = mapped_column(UTCDateTime)
+    second_step_last: Mapped[int | None] = mapped_column(Integer)
+    recovery_codes: Mapped[str | None] = mapped_column(Text)
 
 
 class AuditEvent(UUIDPrimaryKey, Base):

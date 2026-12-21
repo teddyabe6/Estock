@@ -10,6 +10,8 @@ pydantic-settings==2.7.0
 python-multipart==0.0.34
 pyjwt==2.15.1
 bcrypt==4.2.1
+# The square an authenticator app scans, for the console's second step.
+segno==1.6.1
 openpyxl==3.1.5
 redis==5.2.1
 email-validator==2.2.0

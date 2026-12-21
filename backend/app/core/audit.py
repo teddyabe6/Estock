@@ -89,6 +89,10 @@ class AuditAction:
     PLATFORM_ADMIN_CREATED = "platform.admin_created"
     PLATFORM_ADMIN_PASSWORD_SET = "platform.admin_password_set"
     PLATFORM_ADMIN_DISABLED = "platform.admin_disabled"
+    #: The authenticator app set up, a recovery code used up, or it all cleared.
+    PLATFORM_ADMIN_SECOND_STEP_SET = "platform.admin_second_step_set"
+    PLATFORM_ADMIN_RECOVERY_CODE_USED = "platform.admin_recovery_code_used"
+    PLATFORM_ADMIN_SECOND_STEP_RESET = "platform.admin_second_step_reset"
 
 
 def record_audit(

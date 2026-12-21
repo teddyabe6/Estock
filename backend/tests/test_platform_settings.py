@@ -36,12 +36,9 @@ def admin_headers(client, db):
         )
     )
     db.flush()
-    login = client.post(
-        "/api/v1/platform/login",
-        json={"email": "switches@estock.et", "password": "admin-pw-123"},
-    )
-    assert login.status_code == 200, login.json()
-    return {"Authorization": f"Bearer {login.json()['access_token']}"}
+    from tests.conftest import operator_headers
+
+    return operator_headers(client, db, "switches@estock.et", "admin-pw-123")
 
 
 def _register(client, email="new@shop.et"):

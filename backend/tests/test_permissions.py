@@ -501,11 +501,9 @@ def test_platform_admin_support_grant_is_audited_and_read_only(client, business,
         )
     )
     db.flush()
-    login = client.post(
-        "/api/v1/platform/login", json={"email": "support@estock.et", "password": "admin-pw-123"}
-    )
-    assert login.status_code == 200
-    admin_headers = {"Authorization": f"Bearer {login.json()['access_token']}"}
+    from tests.conftest import operator_headers
+
+    admin_headers = operator_headers(client, db, "support@estock.et", "admin-pw-123")
 
     grant = client.post(
         "/api/v1/platform/support-access",

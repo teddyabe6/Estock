@@ -16,6 +16,7 @@ from app.core.errors import AuthenticationError, PermissionDenied, SubscriptionI
 from app.core.language import language_of
 from app.core.permissions import Permission
 from app.core.ratelimit import RateLimiter
+from app.core.second_step import session_mark
 from app.core.security import decode_access_token, password_fingerprint
 from app.core.tenancy import AuthContext
 from app.models.access import User
@@ -165,6 +166,14 @@ def get_platform_admin(
         str(opened_with), password_fingerprint(admin.password_hash)
     ):
         raise AuthenticationError("Session expired, please sign in again")
+    # Only a session opened with the second step, and with the one set up
+    # now: one from before it, or from before a reset, has ended.
+    mark = session_mark(admin.second_step_secret)
+    if mark is None or not hmac.compare_digest(str(payload.get("mfa") or ""), mark):
+        raise AuthenticationError(
+            "Sign in again with the code from your authenticator app",
+            code="second_step_required",
+        )
     return admin
 
 

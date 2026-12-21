@@ -125,6 +125,48 @@ def client(db) -> TestClient:
     fastapi_app.dependency_overrides.clear()
 
 
+def operator_login(client, db, email: str, password: str):
+    """Sign an operator in to the console as a person with the app would.
+
+    The password, then the second step: set up on the spot the first time,
+    a code from the app after that.  Returns the last answer, a session or
+    the refusal.
+    """
+    from app.core import second_step
+    from app.models.platform import PlatformAdmin
+
+    answer = client.post("/api/v1/platform/login", json={"email": email, "password": password})
+    if answer.status_code != 200:
+        return answer
+    body = answer.json()
+    if body.get("second_step") == "setup":
+        code = second_step.code_at(body["secret"], second_step.current_step())
+        return client.post(
+            "/api/v1/platform/login/second-step",
+            json={"setup_token": body["setup_token"], "code": code},
+        )
+    if body.get("second_step") == "code":
+        admin = db.execute(
+            select(PlatformAdmin).where(PlatformAdmin.email == email.strip().lower())
+        ).scalar_one()
+        # A code not taken before, however quickly the test signs in again.
+        admin.second_step_last = None
+        db.flush()
+        code = second_step.code_at(
+            second_step.unseal(admin.second_step_secret), second_step.current_step()
+        )
+        return client.post(
+            "/api/v1/platform/login", json={"email": email, "password": password, "code": code}
+        )
+    return answer
+
+
+def operator_headers(client, db, email: str, password: str) -> dict:
+    answer = operator_login(client, db, email, password)
+    assert answer.status_code == 200, answer.text
+    return {"Authorization": f"Bearer {answer.json()['access_token']}"}
+
+
 class Business:
     """A registered business with helpers for building test scenarios."""
 

@@ -7,6 +7,7 @@ audited.
 
 from __future__ import annotations
 
+import hmac
 import json
 import re
 import uuid
@@ -17,14 +18,19 @@ from fastapi import APIRouter, Query, Request, Response, status
 from pydantic import BaseModel, EmailStr, Field
 from sqlalchemy import func, select
 
-from app.core import app_version
+from app.core import app_version, second_step
 from app.core.audit import AuditAction, record_audit
 from app.core.config import settings
 from app.core.db import utcnow
 from app.core.deps import DbSession, PlatformAdminUser, client_ip, login_limiter
-from app.core.errors import AuthenticationError, NotFoundError, ValidationError
+from app.core.errors import AuthenticationError, ConflictError, NotFoundError, ValidationError
 from app.core.phone import normalise_et_phone, telegram_username
-from app.core.security import create_access_token, password_fingerprint, verify_password
+from app.core.security import (
+    create_access_token,
+    decode_access_token,
+    password_fingerprint,
+    verify_password,
+)
 from app.models.access import MembershipStatus, TenantMembership
 from app.models.catalogue import Product
 from app.models.platform import (
@@ -64,25 +70,38 @@ SUPPORT_TOKEN_MINUTES = 60
 class AdminLogin(BaseModel):
     email: EmailStr
     password: str
+    #: The six digits the authenticator app shows, or one of the recovery codes.
+    code: str | None = Field(None, max_length=32)
 
 
-@router.post("/login")
-def login(payload: AdminLogin, db: DbSession, request: Request) -> dict:
-    login_limiter.check(client_ip(request), "platform", payload.email.strip().lower())
-    admin = db.execute(
-        select(PlatformAdmin).where(PlatformAdmin.email == payload.email.strip().lower())
+class SecondStepSetup(BaseModel):
+    setup_token: str
+    code: str = Field(max_length=32)
+
+
+#: How long the square to scan stays good once the password was right.
+SETUP_MINUTES = 15
+
+
+def _admin_by_email(db, email: str) -> PlatformAdmin | None:
+    return db.execute(
+        select(PlatformAdmin).where(PlatformAdmin.email == email.strip().lower())
     ).scalar_one_or_none()
-    if admin is None or not verify_password(payload.password, admin.password_hash):
-        raise AuthenticationError("Email or password is incorrect")
-    if not admin.is_active:
-        raise AuthenticationError("This administrator account is disabled")
+
+
+def _console_session(admin: PlatformAdmin) -> dict:
+    """A console session: opened with the password and the second step."""
     admin.last_login_at = utcnow()
     token = create_access_token(
         subject=admin.id,
         tenant_id=None,
         is_platform_admin=True,
-        # A new password, set with `python -m app.manage`, ends this session.
-        extra_claims={"pwd": password_fingerprint(admin.password_hash)},
+        extra_claims={
+            # A new password, set with `python -m app.manage`, ends this session;
+            # so does clearing the second step.
+            "pwd": password_fingerprint(admin.password_hash),
+            "mfa": second_step.session_mark(admin.second_step_secret),
+        },
     )
     return {
         "access_token": token,
@@ -90,6 +109,129 @@ def login(payload: AdminLogin, db: DbSession, request: Request) -> dict:
         "expires_in_minutes": settings.access_token_ttl_minutes,
         "admin": {"id": str(admin.id), "email": admin.email, "full_name": admin.full_name},
     }
+
+
+def _code_is_good(db, admin: PlatformAdmin, code: str) -> bool:
+    """The app's code for now — never one already taken — or an unused recovery code."""
+    try:
+        secret = second_step.unseal(admin.second_step_secret or "")
+    except ValueError:
+        secret = None
+    if secret is not None:
+        step = second_step.matching_step(secret, code)
+        if step is not None:
+            if admin.second_step_last is not None and step <= admin.second_step_last:
+                return False
+            admin.second_step_last = step
+            return True
+    left = json.loads(admin.recovery_codes or "[]")
+    digest = second_step.recovery_digest(code)
+    if digest not in left:
+        return False
+    left.remove(digest)
+    admin.recovery_codes = json.dumps(left)
+    record_audit(
+        db,
+        action=AuditAction.PLATFORM_ADMIN_RECOVERY_CODE_USED,
+        actor_platform_admin_id=admin.id,
+        entity_type="platform_admin",
+        entity_id=admin.id,
+        summary=f"{admin.email} signed in with a recovery code; {len(left)} left",
+    )
+    return True
+
+
+@router.post("/login")
+def login(payload: AdminLogin, db: DbSession, request: Request) -> dict:
+    """The password, then the second step.
+
+    Right password, second step not set up yet: what the authenticator app
+    scans, and a short-lived token to finish setting it up with.  Set up, and
+    no code given: ``{"second_step": "code"}``.  A session only with both.
+    """
+    login_limiter.check(client_ip(request), "platform", payload.email.strip().lower())
+    admin = _admin_by_email(db, payload.email)
+    if admin is None or not verify_password(payload.password, admin.password_hash):
+        raise AuthenticationError("Email or password is incorrect")
+    if not admin.is_active:
+        raise AuthenticationError("This administrator account is disabled")
+
+    if admin.second_step_since is None or not admin.second_step_secret:
+        secret = second_step.new_secret()
+        uri = second_step.provisioning_uri(secret, admin.email)
+        setup_token = create_access_token(
+            subject=admin.id,
+            tenant_id=None,
+            expires_minutes=SETUP_MINUTES,
+            extra_claims={
+                "typ": "second_step_setup",
+                "sealed": second_step.seal(secret),
+                "pwd": password_fingerprint(admin.password_hash),
+            },
+        )
+        return {
+            "second_step": "setup",
+            "setup_token": setup_token,
+            "secret": secret,
+            "otpauth_uri": uri,
+            "qr_svg": second_step.qr_svg(uri),
+        }
+    if not payload.code:
+        return {"second_step": "code"}
+    if not _code_is_good(db, admin, payload.code):
+        raise AuthenticationError(
+            "That code is not right. Use the newest code in the app.",
+            code="second_step_wrong",
+        )
+    return _console_session(admin)
+
+
+@router.post("/login/second-step")
+def finish_second_step(payload: SecondStepSetup, db: DbSession, request: Request) -> dict:
+    """Confirm the app with one code: the second step is on, and a session opens.
+
+    The recovery codes are in this answer and nowhere else, ever again.
+    """
+    claims = decode_access_token(payload.setup_token)
+    if claims.get("typ") != "second_step_setup":
+        raise AuthenticationError("Invalid authentication token")
+    admin = db.get(PlatformAdmin, uuid.UUID(str(claims.get("sub"))))
+    if admin is None or not admin.is_active:
+        raise AuthenticationError("This administrator account is no longer active")
+    login_limiter.check(client_ip(request), "platform-second-step", admin.email)
+    if not hmac.compare_digest(
+        str(claims.get("pwd") or ""), password_fingerprint(admin.password_hash)
+    ):
+        raise AuthenticationError("Session expired, please sign in again")
+    if admin.second_step_since is not None:
+        raise ConflictError("The second step is already set up. Sign in with its code.")
+    sealed = str(claims.get("sealed") or "")
+    try:
+        secret = second_step.unseal(sealed)
+    except ValueError as exc:
+        raise AuthenticationError("Invalid authentication token") from exc
+    step = second_step.matching_step(secret, payload.code)
+    if step is None:
+        raise AuthenticationError(
+            "That code is not right. Use the newest code in the app.",
+            code="second_step_wrong",
+        )
+
+    codes = second_step.new_recovery_codes()
+    admin.second_step_secret = sealed
+    admin.second_step_since = utcnow()
+    admin.second_step_last = step
+    admin.recovery_codes = json.dumps([second_step.recovery_digest(code) for code in codes])
+    db.flush()
+    record_audit(
+        db,
+        action=AuditAction.PLATFORM_ADMIN_SECOND_STEP_SET,
+        actor_platform_admin_id=admin.id,
+        entity_type="platform_admin",
+        entity_id=admin.id,
+        summary=f"{admin.email} set up the second step",
+    )
+    return {**_console_session(admin), "recovery_codes": codes}
 
 
 @router.get("/tenants")
