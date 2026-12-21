@@ -11,13 +11,21 @@ editing the video.
 
 `lib.js` is what they share: a small web server for the built app, the
 recorder (screencast frames → H.264 MP4 with chapters), and a hand that
-finds things on the phone's screen by what they say and taps them.
-`soundtrack.js` makes the promos' music and the sound of each tap.
+finds things on the phone's screen by what they say and taps them — and
+picks a picture when the app opens the phone's photos.  `pictures.js`
+draws the pictures the films use (a product's photo, the promo shop's
+logo), so none of them is anybody else's.  `soundtrack.js` makes the
+promos' music and the sound of each tap.
 
 ## Before either
 
 1. Start the API (`./scripts/demo.sh`, or uvicorn on port 8001) so that it
-   allows `http://127.0.0.1:8090` (`CORS_ORIGINS`).
+   allows `http://127.0.0.1:8090` (`CORS_ORIGINS`), with
+   `DEFAULT_TRIAL_DAYS=90` so sign-up offers the three free months the live
+   server does, and its log written to a file (see the how-to's SMS code).
+   With uvicorn, also set `API_BASE_URL=http://127.0.0.1:8001/api/v1`:
+   photos and logos are linked from that address, and `backend/.env` points
+   it at port 8000, where they would not load. `demo.sh` sets it itself.
 2. Build the phone app for the web against it:
 
    ```sh
@@ -39,13 +47,19 @@ change in the app has broken.
 ## The how-to-use video
 
 ```sh
-node scripts/videos/how-to.js --out suqe-how-to-use.mp4
+node scripts/videos/how-to.js --out suqe-how-to-use.mp4 --sms-log api.log
 ```
 
 The phone app used the way a shop owner would on their first day, with a
 short caption under the phone for every step and a circle wherever the
-finger taps. It takes about eight minutes: the story plays in real time,
-then it is encoded. The result is a 1080 × 1920 portrait MP4 with its
+finger taps. It takes about twelve minutes: the story plays in real time,
+then it is encoded.
+
+Where the server asks new shops to confirm their number by SMS
+(`verify_phone_at_signup`), the video shows that step too. A demo server
+has no SMS provider and writes each message to its log instead; give that
+log as `--sms-log` and the code is read from it. Without the switch on,
+the step is not there and `--sms-log` is not needed. The result is a 1080 × 1920 portrait MP4 with its
 chapters marked, and one short clip per chapter beside it (`--no-clips` to
 skip them).
 
@@ -57,15 +71,19 @@ in and out. `--music` and `--silent` work as they do for the promos.
 
 | Chapter | What it shows |
 | --- | --- |
-| 1. ሱቅ መክፈት | Opening a shop with a phone number, and the welcome |
-| 2. ዕቃ ማስገባት | Adding a product with its price, how many there are, and its kind |
+| 1. ሱቅ መክፈት | Opening a shop with a phone number, the code by SMS, three months free, and the welcome |
+| 2. ዕቃ ማስገባት | Adding a product with its price, how many there are, its kind, and its photo |
 | 3. ደንበኛ ማስገባት | Adding a customer who buys on credit |
 | 4. መሸጥ | A cash sale: finding the product, +, the money handed over, the change |
-| 5. በዱቤ መሸጥ | A credit sale: the customer and the day they will pay |
-| 6. ዱቤ መቀበል | What customers owe, on Home, and taking a payment |
-| 7. ፕሮፎርማ ማዘጋጀት | A proforma for a customer who asked: who for, what and how many, send it, share the link, turn it into a sale when they pay |
-| 8. ክምችት | How many are left, and what happened to a product |
-| 9. ሰራተኛ መጨመር | Adding a worker and the code they sign in with |
+| 5. በሁለት መንገድ መክፈል | Paid two ways: part cash, the rest by Telebirr |
+| 6. በዱቤ መሸጥ | A credit sale: the customer and the day they will pay |
+| 7. ዱቤ መቀበል | What customers owe, on Home, and taking a payment |
+| 8. ፕሮፎርማ ማዘጋጀት | A proforma for a customer who asked: who for, what and how many, send it, share the link, turn it into a sale when they pay |
+| 9. ዕቃ ሲገዙ | A purchase: what came in, how many, the cost, a new supplier; the stock goes up |
+| 10. ክምችት | How many are left, and what came in and went out |
+| 11. ወጪ መመዝገብ | An expense, and where the money went |
+| 12. የቀኑ መዝጊያ | The end of the day: the money by each way of paying, and the drawer counted |
+| 13. ሰራተኛ መጨመር | Adding a worker and the code they sign in with |
 
 `stage.html` is the frame around the phone: the chapter at the top, the
 caption underneath, the cards between chapters. Captions follow the app's
@@ -80,18 +98,22 @@ node scripts/videos/promo.js --out-dir promo-videos [--only soon,stock,credit] \
 
 One video for each feature, 30 to 60 seconds, made to be posted on
 Telegram, TikTok or Facebook: a question to open with, a big headline over
-each moment of the app doing the job, and the ሱቄ name with the free
-trial to close. `--contact` adds a line under the closing card, such as a
+each moment of the app doing the job, and the ሱቄ name with the three free
+months to close (`OFFER` in `promo.js`, which should say what
+`DEFAULT_TRIAL_DAYS` gives on the live server). `--contact` adds a line under the closing card, such as a
 phone number or a link.
 
 | Video | What it shows |
 | --- | --- |
-| `suqe-coming-soon.mp4` (`--only soon`) | The teaser, about 30 seconds: four questions every shop owner knows — stock that runs out unseen, proformas that are a chore to prepare, credit forgotten, not knowing who sold what — cut in on deep hits; the app in quick glimpses; then ሱቄ — በቅርቡ, COMING SOON |
-| `suqe-promo-stock.mp4` (ክምችት) | Stock in every branch, warnings before it runs out, a product's history, a branch asking another for stock |
+| `suqe-coming-soon.mp4` (`--only soon`) | The teaser, about 35 seconds: five questions every shop owner knows — stock that runs out unseen, proformas that are a chore to prepare, credit forgotten, money that does not add up at night, not knowing who sold what — cut in on deep hits; the app in quick glimpses; then ሱቄ — በቅርቡ, COMING SOON |
+| `suqe-promo-stock.mp4` (ክምችት) | Stock in every branch, warnings before it runs out, a product's photo for the online shop, its history, a branch asking another for stock |
 | `suqe-promo-proforma.mp4` (ፕሮፎርማ) | Price requests from the online shop, sending a proforma, the customer's payment slip, turning it into a sale |
 | `suqe-promo-sales.mp4` (የሽያጭ ቁጥጥር) | Today's sales and profit from anywhere, who sold what, the receipt, the month's report, what each worker may do |
 | `suqe-promo-credit.mp4` (ዱቤ) | Who owes what, the overdue first, calling them, taking a payment, what the shop owes its suppliers |
-| `suqe-promo-overview.mp4` | All of it in one: a quick sale, stock, the online shop, credit, and a list of what ሱቄ does |
+| `suqe-promo-money.mp4` (ግዢና ወጪ) | A purchase that fills the shelves, each with its number, an expense, where the money went, and the profit after expenses |
+| `suqe-promo-close.mp4` (የቀኑ መዝጊያ) | The end of the day: the money by each way of paying, what should be in the drawer, the count and the difference |
+| `suqe-promo-together.mp4` (አብረው የሚሄዱ) | The till suggesting what goes with an item, turned on once in the shop's details; a tap adds it; the owner's own picks first |
+| `suqe-promo-overview.mp4` | All of it in one: a quick sale paid two ways, stock, the online shop, credit, and a list of what ሱቄ does |
 
 ### Sound
 
@@ -128,7 +150,9 @@ products, two weeks of sales by different workers, credit (one overdue), a
 return, a branch asking another for stock, items running low, and an online
 shop at `/shop/abeba` with price requests waiting and a proforma already
 paid for (its goods are kept back from the other sales, so turning it into
-a sale on camera never runs short). It can
+a sale on camera never runs short), two weeks of expenses, the owner's
+picks of what goes with teff flour, and a logo. Today's counter sales are
+mostly cash, so the end-of-day drawer has something to count. It can
 also be run on its own to look around such a shop:
 
 ```sh

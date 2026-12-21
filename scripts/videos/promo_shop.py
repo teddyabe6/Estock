@@ -7,8 +7,10 @@ the app, a wholesale-and-retail shop two weeks into using Suqe: two
 branches, three workers, Amharic products with their English names,
 suppliers and a delivery taken on credit, sales by different workers on
 every day, credit (one overdue), a return, a branch asking another for
-stock, items running low, and an online shop with price requests waiting,
-a proforma sent and one the customer has paid for.
+stock, items running low, two weeks of expenses (rent, wages, power,
+transport, tea), the owner's own picks of what goes with teff flour, a
+logo, and an online shop with price requests waiting, a proforma sent and
+one the customer has paid for.
 
 Each run makes a new shop with made-up phone numbers and prints how to
 sign in as its owner, as JSON.  For a demo database only.
@@ -45,9 +47,11 @@ from app.models.access import (  # noqa: E402
 )
 from app.models.commerce import OnlineStore  # noqa: E402
 from app.models.contacts import Customer, Supplier  # noqa: E402
+from app.models.expenses import ExpenseCategory  # noqa: E402
 from app.models.organisation import Branch, LocationKind, StockLocation  # noqa: E402
 from app.models.platform import Tenant  # noqa: E402
 from app.models.sales import PaymentMethod  # noqa: E402
+from app.services.branding import set_logo  # noqa: E402
 from app.services.catalogue import ProductInput, create_product  # noqa: E402
 from app.services.commerce import (  # noqa: E402
     BasketItem,
@@ -60,6 +64,7 @@ from app.services.commerce import (  # noqa: E402
     respond_to_quotation,
     send_quotation,
 )
+from app.services.expenses import ExpenseInput, record_expense  # noqa: E402
 from app.services.inventory import request_transfer  # noqa: E402
 from app.services.onboarding import register_business  # noqa: E402
 from app.services.purchasing import (  # noqa: E402
@@ -67,6 +72,7 @@ from app.services.purchasing import (  # noqa: E402
     PurchaseLineInput,
     receive_purchase,
 )
+from app.services.related import set_picks  # noqa: E402
 from app.services.sales import (  # noqa: E402
     PaymentInput,
     ReturnLineInput,
@@ -118,6 +124,25 @@ CUSTOMERS = [
     ("ሰላም ኮንስትራክሽን", "ሰላም ኮንስትራክሽን ኃ.የተ.የግ.ማ", "300000"),
     ("መሠረት ታደሰ", None, None),
     ("ቤተልሔም ካሳ", None, None),
+]
+
+# What the owner chose to show with teff flour, first at the till and online.
+TEFF_GOES_WITH = ["የሱፍ ዘይት 5 ሊትር", "በርበሬ 1 ኪሎ", "ሽሮ 1 ኪሎ"]
+
+# Two weeks of what the money went on: (days ago, what, birr, branch, paid by, to whom).
+EXPENSES = [
+    (13, ExpenseCategory.RENT, "15000", "main", PaymentMethod.BANK_TRANSFER, "የቤቱ ባለቤት"),
+    (13, ExpenseCategory.TRANSPORT, "450", "main", PaymentMethod.CASH, "ጫኝ"),
+    (11, ExpenseCategory.TEA_FOOD, "120", "main", PaymentMethod.CASH, None),
+    (10, ExpenseCategory.PHONE_INTERNET, "500", "main", PaymentMethod.TELEBIRR, "ኢትዮ ቴሌኮም"),
+    (9, ExpenseCategory.TRANSPORT, "250", "bole", PaymentMethod.CASH, "ጫኝ"),
+    (8, ExpenseCategory.TEA_FOOD, "140", "main", PaymentMethod.CASH, None),
+    (6, ExpenseCategory.UTILITIES, "1250", "main", PaymentMethod.TELEBIRR, "መብራት ኃይል"),
+    (5, ExpenseCategory.SUPPLIES, "380", "main", PaymentMethod.CASH, None),
+    (4, ExpenseCategory.TRANSPORT, "300", "main", PaymentMethod.CASH, "ጫኝ"),
+    (3, ExpenseCategory.TEA_FOOD, "110", "bole", PaymentMethod.CASH, None),
+    (2, ExpenseCategory.SALARIES, "9000", "main", PaymentMethod.BANK_TRANSFER, "ሄለን ግርማ"),
+    (1, ExpenseCategory.TEA_FOOD, "130", "main", PaymentMethod.CASH, None),
 ]
 
 STAFF = [
@@ -197,6 +222,7 @@ def slip_bytes(path: str | None) -> tuple[str, str, bytes]:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--slip", help="a picture of a payment receipt, for the paid proforma")
+    parser.add_argument("--logo", help="a picture to be the shop's logo")
     parser.add_argument("--seed", type=int, default=None, help="the same shop every time")
     args = parser.parse_args()
     random.seed(args.seed)
@@ -347,6 +373,12 @@ def main() -> None:
                 if not lines:
                     continue
                 total = sum(Decimal(p.default_variant.selling_price) * q for p, q in lines)
+                method = random.choice(methods)
+                if not days_ago and i != 3:
+                    # Today's counter takes cash, mostly, so the drawer has
+                    # something to count; drawn all the same, so the rest of
+                    # the shop is what it always was.
+                    method = PaymentMethod.CASH
                 if days_ago:
                     sold_at = now - timedelta(days=days_ago, hours=random.randint(0, 9),
                                               minutes=random.randint(0, 59))
@@ -358,7 +390,7 @@ def main() -> None:
                     SaleInput(
                         lines=[SaleLineInput(variant_id=p.default_variant.id, quantity=q)
                                for p, q in lines],
-                        payments=[PaymentInput(method=random.choice(methods), amount=total)],
+                        payments=[PaymentInput(method=method, amount=total)],
                         branch_id=branch.id,
                         sold_at=sold_at,
                     ),
@@ -413,6 +445,31 @@ def main() -> None:
                 ),
             )
             db.flush()
+
+        # What the money went on, at each branch.
+        for days_ago, category, amount, where, method, paid_to in EXPENSES:
+            record_expense(
+                db,
+                owner_ctx,
+                ExpenseInput(
+                    category=category,
+                    amount=Decimal(amount),
+                    spent_on=today - timedelta(days=days_ago),
+                    branch_id=(bole if where == "bole" else main_branch).id,
+                    payment_method=method,
+                    paid_to=paid_to,
+                ),
+            )
+        db.flush()
+
+        # What goes with teff flour, as its owner would have it.
+        set_picks(
+            db, owner_ctx, products["ጤፍ ዱቄት 25 ኪሎ"].id,
+            [products[name].id for name in TEFF_GOES_WITH],
+        )
+        if args.logo:
+            set_logo(db, owner_ctx, filename=Path(args.logo).name, content=Path(args.logo).read_bytes())
+        db.flush()
 
         # Bole is short of sugar and asks the main branch.
         main_location = db.execute(

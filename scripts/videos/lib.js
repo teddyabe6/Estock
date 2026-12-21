@@ -283,6 +283,30 @@ class Phone {
     await this.tapAt(at.x, at.y, opts.wait ?? 900, false);
   }
 
+  /**
+   * Tap [text], which opens the phone's picker of files — a photo from the
+   * gallery — and pick [file] in it, as a person choosing a picture would.
+   */
+  async chooseFile(text, file, opts = {}) {
+    const chooser = this.page.waitForEvent('filechooser', { timeout: 15000 });
+    await this.tap(text, { ...opts, wait: 300 });
+    await (await chooser).setFiles(file);
+    await sleep(opts.wait ?? 2000);
+  }
+
+  /** The first sum of money written after [label]: the figure under a heading. */
+  async figureAfter(label) {
+    const texts = await this.texts();
+    const i = texts.findIndex((t) => t.includes(label));
+    if (i < 0) throw new Error(`Not on the screen: "${label}"`);
+    const rest = [texts[i].slice(texts[i].indexOf(label) + label.length), ...texts.slice(i + 1)];
+    for (const text of rest) {
+      const found = text.match(/\d[\d,]*\.\d\d/);
+      if (found) return found[0];
+    }
+    throw new Error(`No sum of money after "${label}"`);
+  }
+
   async type(label, value, opts = {}) {
     const at = await this.waitFor(label, { ...opts, input: true });
     await this.tapAt(at.x, at.y, 350);
@@ -424,6 +448,41 @@ async function openStage(browser, url, { dry = false } = {}) {
   return { context, page, app, phone, errors };
 }
 
+/**
+ * A picture drawn from [html] (one element with the id "pic") on a stage
+ * page at [url], for its fonts, and saved as a PNG at [file].
+ */
+async function picture(browser, url, html, file) {
+  const page = await browser.newPage({ viewport: { width: 700, height: 700 }, deviceScaleFactor: 1 });
+  await page.goto(url);
+  await page.evaluate((h) => {
+    document.body.innerHTML = h;
+    document.body.style.margin = '0';
+    document.body.style.background = '#ffffff';
+  }, html);
+  await page.evaluate(() => document.fonts.ready);
+  await page.locator('#pic').screenshot({ path: file });
+  await page.close();
+}
+
+/**
+ * The newest code a demo server "sent" by SMS to [phone]: with no SMS
+ * provider set up, it writes each message to its log instead.
+ */
+async function smsCode(logFile, phone, timeout = 15000) {
+  // The log has +2519…; the screen had 0912 34 56 78.
+  const number = phone.replace(/\D/g, '').replace(/^0/, '');
+  const until = Date.now() + timeout;
+  for (;;) {
+    const lines = fs.readFileSync(logFile, 'utf8').split('\n')
+      .filter((line) => line.includes('SMS not sent') && line.includes(number));
+    const code = (lines.pop() || '').split('text=')[1]?.match(/\b\d{6}\b/);
+    if (code) return code[0];
+    if (Date.now() > until) throw new Error(`No SMS code for ${phone} in ${logFile}`);
+    await sleep(300);
+  }
+}
+
 function digits(n) {
   let out = '';
   for (let i = 0; i < n; i++) out += Math.floor(Math.random() * 10);
@@ -438,4 +497,5 @@ function phoneNumber(prefix) {
 
 module.exports = {
   ROOT, sleep, options, workDir, serve, Recorder, cut, duration, Phone, openStage, phoneNumber,
+  picture, smsCode,
 };
