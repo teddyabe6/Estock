@@ -121,6 +121,11 @@ class _SaleScreenState extends State<SaleScreen> {
   String? _duePreset;
   Customer? _customer;
   bool _busy = false;
+
+  /// The item last found by name or barcode, whose companions the till
+  /// suggests when the shop turned that on.  Picking a suggestion leaves it
+  /// be, so two or three can be picked in a row.
+  String? _suggestFor;
   // One key per cart, so a double tap cannot post the sale twice.
   String _idempotencyKey = Outbox.newId();
 
@@ -130,14 +135,26 @@ class _SaleScreenState extends State<SaleScreen> {
     // What gets the room the keyboard leaves depends on what is being typed
     // into: the search, or the amount received.
     _searchFocus.addListener(_refocused);
+    // Whether the money is being typed, which puts the suggestions away.
+    FocusManager.instance.addListener(_refocused);
   }
 
   void _refocused() {
     if (mounted) setState(() {});
   }
 
+  /// Something other than the search is being typed into — the money — and
+  /// needs the room the keyboard leaves.
+  bool get _typingElsewhere {
+    final focused = FocusManager.instance.primaryFocus;
+    if (focused == null || focused == _searchFocus) return false;
+    return focused.context?.findAncestorWidgetOfExactType<EditableText>() !=
+        null;
+  }
+
   @override
   void dispose() {
+    FocusManager.instance.removeListener(_refocused);
     _searchFocus.removeListener(_refocused);
     _searchFocus.dispose();
     _search.dispose();
@@ -273,10 +290,16 @@ class _SaleScreenState extends State<SaleScreen> {
     return sorted.take(3).toList();
   }
 
-  void _add(Product product, {Pack? pack, double quantity = 1}) {
+  void _add(
+    Product product, {
+    Pack? pack,
+    double quantity = 1,
+    bool suggest = true,
+  }) {
     final variant = product.defaultVariant;
     if (variant == null) return;
     setState(() {
+      if (suggest) _suggestFor = product.id;
       // A carton and loose bars of the same soap are two lines: two prices.
       final existing =
           _lines.where((line) => line.same(variant.id, pack)).firstOrNull;
@@ -302,8 +325,9 @@ class _SaleScreenState extends State<SaleScreen> {
   }
 
   /// A tap on a product: one piece, one pack — or, for what is weighed or
-  /// measured, the question of how much.
-  Future<void> _pick(Product product, {Pack? pack}) async {
+  /// measured, the question of how much.  Found by name or barcode, it is
+  /// the one whose companions are suggested; a suggestion itself is not.
+  Future<void> _pick(Product product, {Pack? pack, bool suggest = true}) async {
     if (pack == null && isMeasured(product.unitOfMeasure)) {
       final state = AppScope.of(context);
       final amount = await showModalBottomSheet<double>(
@@ -318,10 +342,99 @@ class _SaleScreenState extends State<SaleScreen> {
         ),
       );
       if (!mounted || amount == null || amount <= 0) return;
-      _add(product, quantity: amount);
+      _add(product, quantity: amount, suggest: suggest);
       return;
     }
-    _add(product, pack: pack);
+    _add(product, pack: pack, suggest: suggest);
+  }
+
+  /// What goes with the item last found, as the catalogue on the phone
+  /// has it, so it works offline: less what the basket holds already and
+  /// what this shelf has run out of.  Only while that item is in the basket,
+  /// and only when the owner turned this on.
+  List<Product> _suggestions(AppState state) {
+    final anchor = _suggestFor;
+    if (state.session?.relatedAtTill != true || anchor == null) {
+      return const [];
+    }
+    if (!_lines.any((line) => line.productId == anchor)) return const [];
+    final byId = {for (final product in state.products) product.id: product};
+    final related = byId[anchor]?.relatedIds ?? const <String>[];
+    final inBasket = {for (final line in _lines) line.productId};
+    final found = <Product>[];
+    for (final id in related) {
+      final product = byId[id];
+      if (product == null || inBasket.contains(id)) continue;
+      if (product.defaultVariant == null) continue;
+      final onHand = _onHand(state, product);
+      if (onHand != null && onHand <= 0) continue;
+      found.add(product);
+      if (found.length == 6) break;
+    }
+    return found;
+  }
+
+  /// "Goes well with …" and a chip for each, a tap to add one.  Scrolls
+  /// sideways, so it is one row however many there are.
+  Widget _relatedRow(
+    BuildContext context,
+    AppState state,
+    List<Product> suggestions,
+    String currency,
+  ) {
+    final theme = Theme.of(context);
+    final anchor =
+        state.products.where((each) => each.id == _suggestFor).firstOrNull;
+    return Padding(
+      key: const Key('relatedRow'),
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Text(
+              tr('Goes well with {name}', {'name': anchor?.shownName ?? ''}),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: theme.textTheme.labelLarge?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ),
+          const SizedBox(height: 4),
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Row(
+              children: [
+                for (final product in suggestions)
+                  Padding(
+                    padding: const EdgeInsetsDirectional.only(end: 8),
+                    child: ActionChip(
+                      key: Key('related-${product.id}'),
+                      avatar: const Icon(Icons.add, size: 16),
+                      label: Text(_relatedLabel(product, currency)),
+                      onPressed: () => _pick(product, suggest: false),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// A suggestion's name and price; by the kilo, where it is weighed.
+  String _relatedLabel(Product product, String currency) {
+    final price =
+        Money.format(product.defaultVariant?.sellingPrice, currency: currency);
+    final unit = product.unitOfMeasure;
+    return isMeasured(unit)
+        ? '${product.shownName} · $price / ${unitLabel(unit)}'
+        : '${product.shownName} · $price';
   }
 
   /// How many of the product's own unit the basket holds of this one, across
@@ -449,6 +562,7 @@ class _SaleScreenState extends State<SaleScreen> {
         _paid2.clear();
         _customer = null;
         _duePreset = null;
+        _suggestFor = null;
         _idempotencyKey = Outbox.newId();
       });
       // Refresh stock figures where possible; harmless when offline.
@@ -476,6 +590,11 @@ class _SaleScreenState extends State<SaleScreen> {
     final matches = _search.text.trim().isEmpty
         ? const <Product>[]
         : state.search(_search.text).take(8).toList();
+    // Not while typing the next search, whose results have the room, nor
+    // while typing the money, which needs it.
+    final suggestions = _search.text.trim().isEmpty && !_typingElsewhere
+        ? _suggestions(state)
+        : const <Product>[];
 
     return CustomMultiChildLayout(
       delegate: _TillLayout(
@@ -540,6 +659,8 @@ class _SaleScreenState extends State<SaleScreen> {
                           TextStyle(color: Theme.of(context).colorScheme.error),
                     ),
                   ),
+                if (suggestions.isNotEmpty)
+                  _relatedRow(context, state, suggestions, currency),
               ],
             ),
           ),

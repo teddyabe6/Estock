@@ -50,6 +50,31 @@ Future<void> settle(WidgetTester tester) async {
   }
 }
 
+/// The till's suggestions turned on, with the soap and the sugar going
+/// with the coffee.
+void suggestAtTill(AppState state) {
+  final session = state.session!;
+  state.session = UserSession(
+    userId: session.userId,
+    fullName: session.fullName,
+    email: session.email,
+    tenantId: session.tenantId,
+    tenantName: session.tenantName,
+    currency: session.currency,
+    role: session.role,
+    permissions: session.permissions,
+    branches: session.branches,
+    defaultTaxRate: session.defaultTaxRate,
+    relatedAtTill: true,
+  );
+  state.products = [
+    for (final product in state.products)
+      product.id == 'p-coffee'
+          ? product.withRelated(const ['p-soap', 'p-sugar'])
+          : product,
+  ];
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -131,6 +156,37 @@ void main() {
       expect(drawingError(tester), isNull);
       expect(tester.getRect(find.byKey(const Key('completeSale'))).bottom,
           lessThanOrEqualTo(640 - 280));
+      expect(typingInto(tester, const Key('amountPaid')), isTrue);
+    });
+
+    testWidgets('what goes with an item fits, keyboard up and big text: ${language.name}',
+        (tester) async {
+      await initializeDateFormatting('am');
+      final (state, _) = await signedIn();
+      await state.setLanguage(language);
+      suggestAtTill(state);
+      phone(tester, height: 640, textScale: 1.3);
+      await tester.pumpWidget(EstockApp(state: state));
+      await settle(tester);
+      await tester.tap(find.byIcon(Icons.receipt_long_outlined).first);
+      await settle(tester);
+      await tester.enterText(find.byKey(const Key('productSearch')), 'coffee');
+      await tester.pump();
+      await tester.tap(find.text('Coffee beans 1kg').last);
+      await tester.pump();
+      phone(tester, height: 640, keyboard: 280, textScale: 1.3);
+      await settle(tester);
+
+      expect(drawingError(tester), isNull);
+      expect(find.byKey(const Key('relatedRow')), findsOneWidget);
+      expect(tester.getRect(find.byKey(const Key('completeSale'))).bottom,
+          lessThanOrEqualTo(640 - 280));
+
+      // Typing what was handed over puts it away: the money needs the room.
+      await tester.enterText(find.byKey(const Key('amountPaid')), '1000');
+      await settle(tester);
+      expect(drawingError(tester), isNull);
+      expect(find.byKey(const Key('relatedRow')), findsNothing);
       expect(typingInto(tester, const Key('amountPaid')), isTrue);
     });
 

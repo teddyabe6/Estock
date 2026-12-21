@@ -56,6 +56,7 @@ class _BusinessScreenState extends State<BusinessScreen> {
   final _remind = TextEditingController();
   bool _needsCustomer = true;
   bool _hideSoldOut = false;
+  bool _relatedAtTill = false;
   String? _logoUrl;
   bool _logoBusy = false;
   bool _loading = true;
@@ -95,6 +96,7 @@ class _BusinessScreenState extends State<BusinessScreen> {
         _remind.text = '${business['reminder_lead_days'] ?? 1}';
         _needsCustomer = business['require_customer_for_credit'] as bool? ?? true;
         _hideSoldOut = business['hide_out_of_stock_online'] as bool? ?? false;
+        _relatedAtTill = business['show_related_at_till'] as bool? ?? false;
         _logoUrl = business['logo_url'] as String?;
         _loading = false;
         _offline = false;
@@ -248,8 +250,10 @@ class _BusinessScreenState extends State<BusinessScreen> {
         'reminder_lead_days': int.parse(_remind.text.trim()),
         'require_customer_for_credit': _needsCustomer,
         'hide_out_of_stock_online': _hideSoldOut,
+        'show_related_at_till': _relatedAtTill,
       });
-      // The shop's name is in the session, at the top of More.
+      // The shop's name is in the session, at the top of More; whether the
+      // till suggests what goes with an item is there too.
       await state.refresh();
       messenger.showSnackBar(SnackBar(content: Text(tr('Saved.'))));
     } on ApiException catch (exception) {
@@ -418,6 +422,17 @@ class _BusinessScreenState extends State<BusinessScreen> {
                               ? (value) => setState(() => _hideSoldOut = value)
                               : null,
                           title: Text(tr('Hide sold-out items in the online shop')),
+                        ),
+                        SwitchListTile(
+                          key: const Key('businessRelatedAtTill'),
+                          contentPadding: EdgeInsets.zero,
+                          value: _relatedAtTill,
+                          onChanged: mayChange
+                              ? (value) => setState(() => _relatedAtTill = value)
+                              : null,
+                          title: Text(tr('Show related items at the till')),
+                          subtitle: Text(tr(
+                              'After an item is added, what goes with it. The online shop always shows them.')),
                         ),
                         if (mayChange) ...[
                           const SizedBox(height: 16),

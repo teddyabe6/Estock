@@ -512,7 +512,12 @@ class AppState extends ChangeNotifier {
       await loadTillBranch();
 
       if (session!.can('product:view')) {
-        final dynamic page = await api.get('/products', query: {'limit': '200'});
+        final dynamic page = await api.get('/products', query: {
+          'limit': '200',
+          // What goes with each, kept with the catalogue so the till can
+          // suggest it offline — only when the owner turned that on.
+          if (session!.relatedAtTill) 'related': 'true',
+        });
         final items = (page as Map<String, dynamic>)['items'] as List<dynamic>;
         products = items
             .map((item) => Product.fromJson(Map<String, dynamic>.from(item as Map)))
@@ -666,6 +671,11 @@ class AppState extends ChangeNotifier {
   /// once, rather than after the whole catalogue has come down again.
   Future<void> putProduct(Product product) async {
     final index = products.indexWhere((p) => p.id == product.id);
+    // A product fetched on its own does not say what goes with it: what the
+    // catalogue knew stays, until the next refresh says otherwise.
+    if (index >= 0 && product.relatedIds == null) {
+      product = product.withRelated(products[index].relatedIds);
+    }
     products = index < 0
         ? [...products, product]
         : ([...products]..[index] = product);

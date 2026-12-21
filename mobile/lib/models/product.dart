@@ -137,6 +137,7 @@ class Product {
     this.quantityOnHand,
     this.stockStatus,
     this.imageUrl,
+    this.relatedIds,
   });
 
   final String id;
@@ -156,6 +157,29 @@ class Product {
   final String? quantityOnHand;
   final String? stockStatus;
   final List<Variant> variants;
+
+  /// What goes with it, best first: the owner's picks, then what is bought
+  /// with it, then the rest of its group. Kept with the catalogue, so the
+  /// till can suggest them offline too.  Null where the server was not
+  /// asked: a product fetched on its own, or the till's suggestions off.
+  final List<String>? relatedIds;
+
+  /// The same product, saying [ids] go with it.
+  Product withRelated(List<String>? ids) => Product(
+        id: id,
+        name: name,
+        variants: variants,
+        localName: localName,
+        sku: sku,
+        categoryName: categoryName,
+        unitOfMeasure: unitOfMeasure,
+        trackStock: trackStock,
+        isPublished: isPublished,
+        quantityOnHand: quantityOnHand,
+        stockStatus: stockStatus,
+        imageUrl: imageUrl,
+        relatedIds: ids,
+      );
 
   Variant? get defaultVariant => variants.isEmpty ? null : variants.first;
 
@@ -197,6 +221,9 @@ class Product {
         variants: ((json['variants'] as List<dynamic>?) ?? const [])
             .map((item) => Variant.fromJson(Map<String, dynamic>.from(item as Map)))
             .toList(),
+        relatedIds: (json['related_ids'] as List<dynamic>?)
+            ?.map((id) => id.toString())
+            .toList(),
       );
 
   Map<String, dynamic> toJson() => {
@@ -212,5 +239,6 @@ class Product {
         'stock_status': stockStatus,
         'image_url': imageUrl,
         'variants': variants.map((variant) => variant.toJson()).toList(),
+        'related_ids': relatedIds,
       };
 }

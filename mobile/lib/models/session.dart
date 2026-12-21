@@ -49,6 +49,7 @@ class UserSession {
     this.paymentUnderReview = false,
     this.defaultTaxRate,
     this.deletionDueOn,
+    this.relatedAtTill = false,
   });
 
   final String userId;
@@ -77,6 +78,10 @@ class UserSession {
   /// account; null otherwise.  Every screen says so until then.
   final DateTime? deletionDueOn;
 
+  /// The owner chose to show, at the till, what goes with an item just
+  /// added. Off unless turned on.
+  final bool relatedAtTill;
+
   bool get isOwner => role == 'owner';
 
   bool can(String permission) => permissions.contains(permission);
@@ -104,6 +109,7 @@ class UserSession {
       paymentUnderReview: subscription['payment_under_review'] as bool? ?? false,
       defaultTaxRate: double.tryParse('${json['default_tax_rate']}'),
       deletionDueOn: DateTime.tryParse('${json['deletion_due_on'] ?? ''}'),
+      relatedAtTill: json['related_at_till'] as bool? ?? false,
     );
   }
 
@@ -126,5 +132,6 @@ class UserSession {
             : '${deletionDueOn!.year.toString().padLeft(4, '0')}-'
                 '${deletionDueOn!.month.toString().padLeft(2, '0')}-'
                 '${deletionDueOn!.day.toString().padLeft(2, '0')}',
+        'related_at_till': relatedAtTill,
       };
 }

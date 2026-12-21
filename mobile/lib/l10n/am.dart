@@ -3028,4 +3028,17 @@ const amharic = <String, String>{
       'የተመላሽ ደረሰኝ',
   'Other':
       'ሌላ',
+
+  // Related items: at the till when the owner turns it on, and the owner's
+  // own picks in the product form.
+  'Goes well with {name}':
+      'ከ{name} ጋር የሚሄዱ',
+  'Show related items at the till':
+      'አብረው የሚሄዱ ዕቃዎችን በሽያጭ ገጹ ያሳዩ',
+  'After an item is added, what goes with it. The online shop always shows them.':
+      'ዕቃ ሲጨመር አብሮት የሚሄደውን ያሳያል። ኦንላይን ሱቁ ሁልጊዜ ያሳያቸዋል።',
+  'Show with this product':
+      'ከዚህ ዕቃ ጋር የሚታዩ',
+  'Optional. Shown first, in this order, in the online shop and at the till.':
+      'ግዴታ አይደለም። በዚህ ቅደም ተከተል መጀመሪያ ይታያሉ። በኦንላይን ሱቁ እና በሽያጭ ገጹ ይታያሉ።',
 };

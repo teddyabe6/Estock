@@ -15,6 +15,10 @@ import 'product_groups_screen.dart';
 import 'stock_product_screen.dart';
 import '../l10n/strings.dart';
 
+/// The most products the owner may choose to show with one, as the server
+/// allows.
+const _maxPicks = 8;
+
 /// Units a small shop sells by, for a shop with few of its own yet.
 const _commonUnits = ['pcs', 'kg', 'litre', 'm', 'bag', 'box', 'bottle', 'sack'];
 
@@ -214,13 +218,67 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
   bool _busy = false;
   String? _error;
 
+  /// What the owner chose to show with it, in their order.  Null until it
+  /// loads, and not offered then: saving over picks never seen would drop
+  /// them.
+  List<({String id, String name})>? _picks;
+  List<String> _picksBefore = const [];
+  bool _picksAsked = false;
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final branches = AppScope.of(context).branches;
+    final state = AppScope.of(context);
+    final branches = state.branches;
     _branchId ??= branches.any((branch) => branch.id == widget.branchId)
         ? widget.branchId
         : branches.firstOrNull?.id;
+    if (!_picksAsked && _editing) {
+      _picksAsked = true;
+      if (state.session?.can('product:manage') ?? false) {
+        unawaited(_loadPicks(state));
+      }
+    }
+  }
+
+  Future<void> _loadPicks(AppState state) async {
+    try {
+      final dynamic answer =
+          await state.api.get('/products/${_product!.id}/related-picks');
+      final known = {for (final product in state.products) product.id: product};
+      final picks = [
+        for (final item in (answer as Map)['items'] as List<dynamic>)
+          (
+            id: (item as Map)['id'] as String,
+            // Both names, as everywhere else on the phone, where it has it.
+            name: known[item['id']]?.shownName ?? item['name'] as String,
+          ),
+      ];
+      if (!mounted) return;
+      setState(() {
+        _picks = picks;
+        _picksBefore = [for (final pick in picks) pick.id];
+      });
+    } on ApiException {
+      // Offline, or not this person's to change: not offered.
+    }
+  }
+
+  bool get _picksChanged =>
+      _picks != null &&
+      jsonEncode([for (final pick in _picks!) pick.id]) !=
+          jsonEncode(_picksBefore);
+
+  Future<void> _choosePick(AppState state) async {
+    final leaveOut = {_product!.id, for (final pick in _picks!) pick.id};
+    final chosen = await showModalBottomSheet<Product>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (_) => _ProductPicker(state: state, leaveOut: leaveOut),
+    );
+    if (chosen == null || !mounted) return;
+    setState(() => _picks!.add((id: chosen.id, name: chosen.shownName)));
   }
 
   @override
@@ -408,6 +466,13 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
         if (variantChanges.isNotEmpty && _variant != null) {
           await state.api.patch('/variants/${_variant!.id}', body: variantChanges);
         }
+        if (_picksChanged) {
+          await state.api.put('/products/${_product!.id}/related-picks', body: {
+            'product_ids': [for (final pick in _picks!) pick.id],
+          });
+          // What the till suggests comes with the catalogue.
+          if (session?.relatedAtTill ?? false) unawaited(state.refresh());
+        }
         final dynamic fresh = await state.api.get('/products/${_product!.id}');
         await state.putProduct(
           Product.fromJson(Map<String, dynamic>.from(fresh as Map)),
@@ -482,7 +547,7 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
     if (packProblem != null) return (packProblem, false);
     if (_editing) {
       final (productChanges, variantChanges) = _changes(state);
-      if (productChanges.isEmpty && variantChanges.isEmpty) {
+      if (productChanges.isEmpty && variantChanges.isEmpty && !_picksChanged) {
         return (tr('Nothing has changed'), false);
       }
       return (tr('Save the changes'), true);
@@ -970,6 +1035,38 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
                   value: _published,
                   onChanged: (value) => setState(() => _published = value),
                 ),
+              if (_picks != null) ...[
+                const SizedBox(height: 16),
+                Text(tr('Show with this product'),
+                    style: theme.textTheme.labelLarge),
+                const SizedBox(height: 2),
+                Text(
+                  tr('Optional. Shown first, in this order, in the online shop and at the till.'),
+                  style: muted,
+                ),
+                const SizedBox(height: 6),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 4,
+                  children: [
+                    for (final pick in _picks!)
+                      InputChip(
+                        key: Key('pick-${pick.id}'),
+                        label: Text(pick.name),
+                        deleteButtonTooltipMessage: tr('Remove'),
+                        onDeleted: () => setState(() =>
+                            _picks!.removeWhere((each) => each.id == pick.id)),
+                      ),
+                    if (_picks!.length < _maxPicks)
+                      ActionChip(
+                        key: const Key('addPick'),
+                        avatar: const Icon(Icons.add, size: 16),
+                        label: Text(tr('Choose a product')),
+                        onPressed: () => _choosePick(state),
+                      ),
+                  ],
+                ),
+              ],
             ],
           ],
         ),
@@ -1001,6 +1098,85 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
               ),
             ],
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Choose one product from the catalogue on the phone: a search box and the
+/// list under it.  Pops the product chosen.
+class _ProductPicker extends StatefulWidget {
+  const _ProductPicker({required this.state, required this.leaveOut});
+
+  final AppState state;
+
+  /// Not offered: the product itself, and those chosen already.
+  final Set<String> leaveOut;
+
+  @override
+  State<_ProductPicker> createState() => _ProductPickerState();
+}
+
+class _ProductPickerState extends State<_ProductPicker> {
+  final _query = TextEditingController();
+
+  @override
+  void dispose() {
+    _query.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final found = widget.state
+        .search(_query.text)
+        .where((product) => !widget.leaveOut.contains(product.id))
+        .take(50)
+        .toList();
+    return Padding(
+      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+      child: SizedBox(
+        height: MediaQuery.sizeOf(context).height * 0.7,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+              child: Text(tr('Show with this product'),
+                  style: theme.textTheme.titleMedium),
+            ),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: TextField(
+                key: const Key('pickSearch'),
+                controller: _query,
+                autofocus: true,
+                decoration: InputDecoration(
+                  hintText: tr('Search or scan a product'),
+                  prefixIcon: const Icon(Icons.search),
+                ),
+                onChanged: (_) => setState(() {}),
+              ),
+            ),
+            Expanded(
+              child: ListView.builder(
+                itemCount: found.length,
+                itemBuilder: (context, index) {
+                  final product = found[index];
+                  return ListTile(
+                    key: Key('pickOption-${product.id}'),
+                    title: Text(product.shownName),
+                    subtitle: product.categoryName == null
+                        ? null
+                        : Text(product.categoryName!),
+                    onTap: () => Navigator.of(context).pop(product),
+                  );
+                },
+              ),
+            ),
+          ],
         ),
       ),
     );
