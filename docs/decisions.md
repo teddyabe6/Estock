@@ -341,6 +341,16 @@ editor, whose price then carried into the sale.
 | And a lost phone? | Eight recovery codes, shown once at setup, each opening the console once. With none left, `python -m app.manage reset-second-step --email …` clears it; the next sign-in sets the app up again. | The person running the server can always get back in; nobody else can. |
 | What is kept? | The app's secret, sealed with the server's key; the last code taken, so none is taken twice; digests of the unused recovery codes. Every session carries a mark of the second step, so sessions from before it, or before a reset, end. | A copy of the database alone does not give the secret away. |
 
+## What goes with what
+
+| Question | Decision | Why |
+| --- | --- | --- |
+| What is shown with a product? | Up to six of the shop's other products, in this order: the ones the owner chose for it, in the owner's order; then what customers bought with it in one sale over the last 180 days, most often first; then the rest of its group, the shop's best sellers first. Never itself, nothing taken off sale, nothing twice. | The owner knows the trade; what sells together is the next best guide; the group gives a new shop with no sales something to show. |
+| Where? | Under each product in the online shop, whenever there is something to show: only what the shop shows online, and not what has run out where the shop hides that. At the till, on the web and the phone, only when the owner turns on *Show related products at the till*, which starts off: after an item is found by name or barcode, a row of what goes with it, one tap each. | A buyer browsing is helped by it; a cashier with a queue may not want it, so that is the owner's call. |
+| What does the till leave out? | What the basket already holds, and what has run out on the shelf selling. The row stays on the item that was found, so two or three can be picked in a row. It goes while the next search is typed or the money is typed, and when that item leaves the basket. | A suggestion is never in the way of the sale. |
+| And offline? | With the switch on, the phone keeps each product's companions with the catalogue it already keeps, so the row works with no connection. | The till works offline, so this should too. |
+| Who chooses? | Whoever may manage products: at most eight per product, in the product form on the web and the phone (*Show with this product*). Each change is in the activity log; a pick taken off sale later is dropped from the form. | The people who set the product's other details. |
+
 ## Decisions made while building that the PRD did not raise
 
 | Decision | Reasoning |

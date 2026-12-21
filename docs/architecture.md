@@ -307,6 +307,23 @@ may add the writes a line needs, but it must not add another read of the
 catalogue or the location. An absolute budget would break on any unrelated
 query change and teach people to raise the number.
 
+## What goes with what, without a stored list
+
+Related products (`services/related.py`) are worked out when asked, from three
+sources in turn: the owner's picks (`product_relations`, the only thing
+stored), what was bought with the product in the same sale over the last 180
+days, and the rest of its group ranked by the shop's sales. Nothing has to be
+kept up to date: the list follows the shop's sales as they happen.
+
+`related_map` answers for any number of products in at most four queries:
+the shop's active products, the picks, one self-join of sale lines counting
+the completed sales two products share, and one count of sales for the
+products in the groups asked about. So the product list can carry every
+product's companions (`?related=true`) for the phone to keep offline without
+a query per product, and one product page needs the same four. The online
+shop narrows the answer to what it shows before taking six, so a page is not
+left short by products that are not online.
+
 ## Portability, and why the tests run on two databases
 
 PostgreSQL is the production database. The models avoid PostgreSQL-only types —

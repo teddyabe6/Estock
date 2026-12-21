@@ -45,7 +45,8 @@ offline), stock lookup, credit and the shop.
 
 ## Also built (ahead of the PRD's own schedule)
 
-Two items the PRD lists for later were built because a shop floor needs them:
+Two items the PRD lists for later were built because a shop floor needs them,
+and one it does not list:
 
 - **The Flutter app** (PRD section 18 lists it in the architecture): sign-in,
   home, point of sale, stock, online shop, credit and a pending-sync screen.
@@ -55,6 +56,10 @@ Two items the PRD lists for later were built because a shop floor needs them:
   on a shared phone and never goes to another shop; it is dated when it was
   made and judged by the shop's prices of that time, which the server keeps
   as they change.
+- **Related products** (not in the PRD): under each product in the online
+  shop, and at the till when the owner turns it on — the owner's own picks
+  first, then what sells with it, then its group. See
+  [decisions.md](decisions.md#what-goes-with-what).
 
 Offline sync was scoped deliberately narrowly. What is built is offline
 **capture of sales**, because that is the operation a shop cannot postpone.

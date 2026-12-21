@@ -47,7 +47,9 @@ never depends on the network.
 - The session, so the app opens straight into work after a restart.
 - The catalogue — names, prices, last-known quantities — refreshed whenever
   there is a connection. Quantities from the cache are labelled as last known;
-  the server decides what actually fits the stock on hand.
+  the server decides what actually fits the stock on hand. When the owner has
+  the till suggest what goes with an item, each product's companions come
+  with it, so the suggestions work offline too.
 - The customer list (names and phones), so a credit sale can name its customer
   with no connection. Adding a *new* customer needs the server, because the
   sale must reference an id the server issued.

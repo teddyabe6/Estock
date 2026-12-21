@@ -19,6 +19,7 @@ business can see another's data.
 | Purchases: goods bought, each with its number; saving one adds the stock | Done; a Purchases list on the web and the phone finds one by its number, the supplier or their invoice |
 | Expenses: rent, wages, transport and the rest, by whoever paid | Done; the owner sees where the money went by what, who and branch, and the sales report shows profit after expenses |
 | Point of sale: search, barcode, discounts, split payment, credit, receipts | Done; part cash, part Telebirr on both tills, change from the cash |
+| Related products: what goes with an item | Done; under each product in the online shop, and at the till when the owner turns it on — the owner's own picks first, then what sells with it, then its group |
 | End of the day: the money by each way of paying, and the drawer counted | Done on the web and the phone; the count and the difference are kept per branch and day |
 | Returns and refunds | Done in the API — part returns, damaged goods written off, value against an outstanding balance before any cash; no web screen yet |
 | Customers and suppliers with transaction history | Done |
