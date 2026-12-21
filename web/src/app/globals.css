@@ -1853,8 +1853,9 @@ button.link:hover:not(:disabled) {
   padding-top: 8px;
 }
 
-.product-card .actions button,
-.product-card .actions .btn {
+/* The card's own Add or choose button, not the − and + of a stepper. */
+.product-card .actions > button,
+.product-card .actions > .btn {
   width: 100%;
   text-align: center;
 }
@@ -1900,6 +1901,9 @@ button.link:hover:not(:disabled) {
 .product-card .stepper input {
   flex: 1;
   width: auto;
+  /* A box will not shrink below its default twenty characters unless told,
+     and on a phone that pushed the "+" out of a two-across card. */
+  min-width: 0;
 }
 
 .btn {
