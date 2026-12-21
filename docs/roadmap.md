@@ -51,7 +51,10 @@ Two items the PRD lists for later were built because a shop floor needs them:
   home, point of sale, stock, online shop, credit and a pending-sync screen.
 - **Offline sale capture and sync** (PRD V2): a durable outbox, replay on
   reconnect, and a stated conflict policy. See
-  [mobile/README.md](../mobile/README.md).
+  [mobile/README.md](../mobile/README.md). A queued sale keeps who made it
+  on a shared phone and never goes to another shop; it is dated when it was
+  made and judged by the shop's prices of that time, which the server keeps
+  as they change.
 
 Offline sync was scoped deliberately narrowly. What is built is offline
 **capture of sales**, because that is the operation a shop cannot postpone.
@@ -153,14 +156,13 @@ customer communications, marketplace and discovery, accounting integrations.
   `deploy/restore.sh --check` proves one restores without touching the live
   data; both were run end to end. Copying them off the server is still the
   operator's to set up ([deploy.md](deploy.md)).
-- **Offline sales keep neither their time nor their price.** A sale made
-  offline is dated when the phone syncs, not when it was made, and priced
-  at sync time: the phone does not send the price the customer saw. The
-  owner chose to leave both as they are for now; change them only with the
-  owner's say.
-- **Platform admins have no 2-step sign-in and no roles.** Any admin can
-  open a shop or issue an owner a reset code; no second admin approves it
-  and the owner is not told.
+- **A sale kept on a phone more than a week** is dated when it arrives, and
+  judged by that day's prices: a phone's clock is believed a week back at
+  most. Prices from before the price history began (December 2026) have no
+  history either.
+- **Platform admins have no roles.** Signing in asks for an authenticator
+  app's code after the password, but any admin can open a shop or issue an
+  owner a reset code; no second admin approves it and the owner is not told.
 - **The phone app has never been built for iPhone.** The project is in
   `mobile/ios` (with the photo permission text), but a build needs a Mac
   with Xcode and an Apple Developer account. The "please update" screen

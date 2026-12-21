@@ -83,7 +83,14 @@ Sales replay strictly oldest-first, so the server draws stock down in the order
 the shop actually sold.
 
 Signing out keeps the outbox: unsynced work is not thrown away because someone
-signed out.
+signed out. Each queued sale remembers who made it and in which shop, so on a
+phone shared at the counter it goes out under its maker's name whoever is
+signed in by then, and never to another shop: a sale from another shop waits
+for somebody from its own, and one the person signed in may not send (a 403)
+waits for somebody who may rather than being marked rejected. A sale also
+carries the price charged on each line and, on the phone's own clock, when it
+was made, when the price list came in and when it was sent, so the server
+prices and dates it as made however late it arrives.
 
 ## Layout
 

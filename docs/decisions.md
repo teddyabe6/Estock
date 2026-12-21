@@ -294,6 +294,53 @@ editor, whose price then carried into the sale.
 | Are they final? | No: a first draft. A lawyer should read both languages before launch. | Neither this repository nor its author is a lawyer. |
 | Where are they linked? | Sign-up ("By creating a business, you agree…"), sign-in, More in both apps, and the footers of every online shop and the marketplace. | Where somebody would look. |
 
+## Paying two ways at the till
+
+| Question | Decision | Why |
+| --- | --- | --- |
+| How is a sale paid two ways? | *Split the payment* adds a second way (part cash, part Telebirr); the web till takes up to three. Lowering one amount leaves the rest to the last; a bigger basket adds to the last; taking a way off goes back to paid in full. Each way is its own payment on the sale. | The server always took several payments; neither till offered them. |
+| Where does change come from? | From the cash. Paid one way, the change comes off that way's amount whatever it is; paid several, only the cash rows give change, and change bigger than the cash is stopped at the till before anything is sent. | Nobody hands back change in Telebirr. |
+| What is recorded when a bigger note is handed over? | What the sale is worth, not the note: 1,000 for a 720 sale is 720 cash with 280 change. | The web till used to send the note, which the server refused as an overpayment. |
+
+## A phone shared at the counter
+
+| Question | Decision | Why |
+| --- | --- | --- |
+| Whose is a sale the phone kept with no connection? | Whoever made it. Each queued sale remembers its maker and shop and names the maker when it is sent, under whoever is signed in by then. The server records that person as the seller, and as having taken the money; who sent it is in the activity log. | It used to go out under the next person to sign in. |
+| What does the server check? | That the maker is, or was, on the shop's staff (an invitation never accepted is not), may sell, and may sell from that branch. Everything else is still checked against the person sending it, and discount limits hold for both. | The phone's word on who made it is believed only as far as it cannot widen anybody's rights. |
+| And if the person signed in may not send it? | It waits for somebody who may, at best its maker, and is not thrown out: a stock keeper after the salesperson, say. The list of what waits says whose each sale is. | A refusal of the sender is not a refusal of the sale. |
+| And a sale made in another shop? | It is never sent to the shop signed in now; it waits for somebody from its own. | It used to be sent there, refused, and could then be discarded. |
+
+## A sale that arrives late
+
+| Question | Decision | Why |
+| --- | --- | --- |
+| When is it dated? | When it was made. The phone sends its clock's time of the sale, of its price list, and of sending; the server corrects a wrong clock by the difference, believes it a week back at most, and never later than now. Older than a week, it is dated when it arrives. | A day's sales belong to that day. Phones' clocks are often wrong. |
+| At what price? | At the price the customer paid, when that was one of the shop's prices between the phone's price list coming in and the sale. Every change of a product's or a pack's price is kept with the price before it (`price_changes`). A price the shop never asked is still a discount, held to the limits. | Judged by the price on the day it arrived, a raised price made the sale look short (refused for a walk-in) and a lowered one an overpayment. |
+
+## Product photos from the phone
+
+| Question | Decision | Why |
+| --- | --- | --- |
+| Who adds a photo, and how? | Whoever looks after products, from the product page on the phone: *Take a photo* or *From your photos*, and *Remove*. It is the photo the online shop shows. | Owners live on their phones, and every new product goes online. |
+| Size? | Taken at most 1,200 pixels across at JPEG quality 80. | Small enough to send on mobile data; enough for a product card. |
+
+## End of the day
+
+| Question | Decision | Why |
+| --- | --- | --- |
+| What does it show? | For a day and a branch (or every branch in sight), each way of paying: taken at the till, debts paid back, given back, paid to suppliers, and expenses. For one branch, what should be in the drawer: what was in it that morning, plus cash in, less cash out. | No report said what should be in the drawer at closing. |
+| What is kept? | A count: the morning's change, what was counted, what was expected and the difference, by whom and when; one per branch and day, a recount replacing it. The morning's change is offered again the next day. | The difference is the question an owner asks. |
+| Who sees it? | The owner and managers (*see sales reports*), for their branches. | It is the shop's money. |
+
+## The console's second step
+
+| Question | Decision | Why |
+| --- | --- | --- |
+| What is asked after the password? | The six-digit code from an authenticator app (RFC 6238; Google Authenticator, Microsoft Authenticator, Aegis). The first sign-in shows a square to scan and asks for one code before anything opens. | The console reaches every shop. Text messages are not live yet, and a SIM can be taken over. |
+| And a lost phone? | Eight recovery codes, shown once at setup, each opening the console once. With none left, `python -m app.manage reset-second-step --email …` clears it; the next sign-in sets the app up again. | The person running the server can always get back in; nobody else can. |
+| What is kept? | The app's secret, sealed with the server's key; the last code taken, so none is taken twice; digests of the unused recovery codes. Every session carries a mark of the second step, so sessions from before it, or before a reset, end. | A copy of the database alone does not give the secret away. |
+
 ## Decisions made while building that the PRD did not raise
 
 | Decision | Reasoning |

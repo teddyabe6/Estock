@@ -579,6 +579,15 @@ the console and a shop can be open in the same browser without either signing
 the other in or out — a test drives exactly that, because getting it wrong
 would be silent and bad.
 
+Signing in takes the password and then a **second step**: the code an
+authenticator app shows (RFC 6238, `core/second_step.py`). The first sign-in
+hands back a square to scan and a short-lived setup token instead of a
+session; one code from the app turns the second step on and returns eight
+recovery codes, once. The app's secret is kept sealed with a key derived from
+`SECRET_KEY`, a code is never taken twice, and every console session carries
+a mark of the second step it was opened with, so clearing it
+(`python -m app.manage reset-second-step`) ends the sessions opened before.
+
 The console cannot act *as* a shop. Looking inside one goes through support
 access, which mints a short-lived, read-only token and records the reason in
 that shop's own audit log before handing anything back. Everything else the

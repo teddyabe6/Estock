@@ -75,6 +75,14 @@ backup was taken and restored.
    It asks for a password twice: at least 12 characters. Then sign in at
    `https://YOUR-DOMAIN/admin`.
 
+6. Set up the console's second step. The first sign-in shows a square: scan
+   it with an authenticator app on your phone (Google Authenticator,
+   Microsoft Authenticator, Aegis), type the six-digit code it shows, and the
+   console opens. From then on every sign-in asks for the app's code after
+   the password. You are given **eight recovery codes**, once: write them
+   down or keep them somewhere away from the phone. Each opens the console
+   once if the phone is lost.
+
 The demo data (`python -m app.seed`) refuses to load on a live server: its
 accounts have passwords written in this repository.
 
@@ -312,10 +320,15 @@ docker compose build --pull && docker compose up -d
   docker compose exec api python -m app.manage list-admins
   docker compose exec api python -m app.manage set-admin-password --email you@example.et
   docker compose exec api python -m app.manage disable-admin --email someone@example.et
+  docker compose exec api python -m app.manage reset-second-step --email you@example.et
   ```
 
   A new password ends every session opened with the old one; a disabled
-  administrator is out at once.
+  administrator is out at once. `reset-second-step` is for a lost phone with
+  no recovery code left: it ends that administrator's sessions, and their
+  next sign-in sets the authenticator app up again. The authenticator's
+  secret is sealed with `SECRET_KEY`: a new `SECRET_KEY` means every
+  administrator needs `reset-second-step` too.
 - **An owner forgot their password:** once text messages work, *Forgot your
   password?* sends them a code themselves. Until then, or if their phone is
   lost: in the console, open the shop and use *Owner forgot their password*.
@@ -345,13 +358,8 @@ anything:
 - **Forgotten passwords** reset themselves by text message only once
   AfroMessage works (above); until then they go through you.
 - **The privacy policy and terms** are a draft until a lawyer has read them.
-- **The console has one password and no second step.** Use a long password,
-  keep few administrators, and disable anyone who leaves.
-- **A sale made offline is priced and dated when the phone syncs**, not when
-  it was made. If a price changes in between, the sale can stop with "needs
-  your attention". Left as it is at your request.
-- **On a shared phone**, sales waiting to send go out under whoever signs in
-  next.
+- **A sale kept on a phone for more than a week** with no connection is
+  dated when it arrives, and judged by that day's prices.
 - **Text messages** have not been tried with a real AfroMessage account.
 - **No iPhone app** yet.
 
@@ -361,7 +369,7 @@ anything:
 - [ ] `deploy/.env` filled in, `chmod 600`, and a copy kept somewhere safe
 - [ ] `docker compose ps`: everything `Up`, and `api`, `db`, `web` `healthy`
 - [ ] `https://YOUR-DOMAIN/health` says `"environment":"production"`
-- [ ] Your platform administrator made with `python -m app.manage`, and signed in at `/admin`
+- [ ] Your platform administrator made with `python -m app.manage`, signed in at `/admin`, the authenticator app set up and the eight recovery codes kept away from the phone
 - [ ] Plans added, with their prices; how shops pay filled in
 - [ ] `DEFAULT_TRIAL_DAYS` is the free time you mean to give (90 = three months)
 - [ ] A test shop signed up, sold something, sent a slip, and you approved it (keep it as yours, or suspend it in the console)

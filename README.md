@@ -18,7 +18,8 @@ business can see another's data.
 | Stock ledger, receiving, transfers, adjustments, counts, low-stock alerts | Done; a transfer received short posts the shortfall as a loss |
 | Purchases: goods bought, each with its number; saving one adds the stock | Done; a Purchases list on the web and the phone finds one by its number, the supplier or their invoice |
 | Expenses: rent, wages, transport and the rest, by whoever paid | Done; the owner sees where the money went by what, who and branch, and the sales report shows profit after expenses |
-| Point of sale: search, barcode, discounts, split payment, credit, receipts | Done |
+| Point of sale: search, barcode, discounts, split payment, credit, receipts | Done; part cash, part Telebirr on both tills, change from the cash |
+| End of the day: the money by each way of paying, and the drawer counted | Done on the web and the phone; the count and the difference are kept per branch and day |
 | Returns and refunds | Done in the API — part returns, damaged goods written off, value against an outstanding balance before any cash; no web screen yet |
 | Customers and suppliers with transaction history | Done |
 | Credit receivables and payables, partial payments, due dates, reminders, follow-up | Done |
@@ -26,13 +27,14 @@ business can see another's data.
 | Central marketplace: every listed shop's products in one catalogue, searchable across vendors | Done; a new shop starts open online and on the marketplace, and a new product starts in its online shop, each switchable off; a suspended or lapsed shop never appears |
 | One basket spanning shops, and one request each shop answers separately | Done; each vendor sees only its own part, the buyer tracks them all on one link and accepts them one by one |
 | Dashboards and reports for sales, profit, stock, branches and credit | Done, with CSV export |
-| Trial and subscription state, platform-admin surface, audit trail | Done; support access is read-only and audited |
+| Trial and subscription state, platform-admin surface, audit trail | Done; support access is read-only and audited, and the console asks for an authenticator app's code after the password |
 | Plan limits on branches, staff and products | Done; a downgrade never takes data away, only the next addition is refused |
 | Sign-in rate limiting, password reset | Done; a forgotten password is reset with a code by SMS, or by an email link where SMTP is set |
 | Support contact, privacy policy, terms, account deletion | Done; the contact is set in the console and shown in both apps; deleting an account works in the app and on the web, and a shop's only owner gets 30 days to change their mind |
 | Amharic-ready interface, ETB, Ethiopian phone formats, business-local dates | Text renders correctly everywhere; days follow the business's timezone; UI strings not yet translated |
 | Flutter mobile app — sales (cash or credit), stock, credit, shop | Done |
-| Offline sale capture and sync, with a stated conflict policy | Done (mobile) |
+| Offline sale capture and sync, with a stated conflict policy | Done (mobile); a queued sale keeps who made it on a shared phone, and is priced and dated when made |
+| Product photos from the phone camera | Done; they show in the online shop |
 | Payment gateways, AI assistant, purchase orders | Later releases, by design |
 
 ## Quick start
