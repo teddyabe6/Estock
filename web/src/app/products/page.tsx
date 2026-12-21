@@ -21,7 +21,9 @@ import {
   GroupRow,
   PageHead,
   Pager,
+  Pick,
   Picker,
+  PickList,
   SortableHead,
   Toggle,
   nextOrder,
@@ -34,6 +36,7 @@ import {
   type ImportUpload,
   type Product,
   type ProductSort,
+  type RelatedPick,
 } from "@/lib/api";
 import { money, quantity } from "@/lib/format";
 import { describeError, useSession } from "@/lib/session";
@@ -740,6 +743,27 @@ function EditProduct({
   const [busy, setBusy] = useState(false);
   const [image, setImage] = useState<string | null>(product.image_url ?? null);
   const [imageBusy, setImageBusy] = useState(false);
+  // What the owner chose to show with it. Null until it loads, and then not
+  // offered: saving an empty list over picks never seen would drop them.
+  const managePicks = canWrite && can("product:manage");
+  const [picks, setPicks] = useState<RelatedPick[] | null>(null);
+  const [picksBefore, setPicksBefore] = useState("[]");
+
+  useEffect(() => {
+    if (!managePicks) return;
+    let current = true;
+    api
+      .relatedPicks(product.id)
+      .then((answer) => {
+        if (!current) return;
+        setPicks(answer.items);
+        setPicksBefore(JSON.stringify(answer.items.map((pick) => pick.id)));
+      })
+      .catch(() => undefined);
+    return () => {
+      current = false;
+    };
+  }, [product.id, managePicks]);
 
   async function changeImage(file: File | null) {
     if (!file) return;
@@ -816,6 +840,10 @@ function EditProduct({
           body.other_costs = form.other_costs || null;
         }
         await api.updateVariant(variant.id, body);
+      }
+      const pickIds = picks?.map((pick) => pick.id) ?? null;
+      if (pickIds && JSON.stringify(pickIds) !== picksBefore) {
+        await api.setRelatedPicks(product.id, pickIds);
       }
       onSaved();
     } catch (cause) {
@@ -961,6 +989,8 @@ function EditProduct({
           />
         </div>
 
+        {picks && <RelatedPicks productId={product.id} picks={picks} onChange={setPicks} />}
+
         <div className="row">
           <button type="submit" disabled={busy || !canWrite || packProblem(packs) !== null}>
             {busy ? tr("Saving…") : tr("Save changes")}
@@ -971,6 +1001,114 @@ function EditProduct({
         </div>
       </form>
     </Drawer>
+  );
+}
+
+/** The most products the owner may choose to show with one, as the server allows. */
+const MAX_PICKS = 8;
+
+/**
+ * The products the owner chose to show with this one. They come first, in
+ * this order: under it in the online shop, and at the till when the shop
+ * turned that on. Without any, what sells with it and its category are shown.
+ */
+function RelatedPicks({
+  productId,
+  picks,
+  onChange,
+}: {
+  productId: string;
+  picks: RelatedPick[];
+  onChange: (next: RelatedPick[]) => void;
+}) {
+  const [search, setSearch] = useState("");
+  const [results, setResults] = useState<Product[]>([]);
+
+  useEffect(() => {
+    setResults([]);
+    if (!search.trim()) return;
+    let stale = false;
+    const timer = setTimeout(() => {
+      api
+        .products({ q: search, limit: 10 })
+        .then((page) => {
+          if (!stale) setResults(page.items);
+        })
+        .catch(() => {
+          if (!stale) setResults([]);
+        });
+    }, 200);
+    return () => {
+      stale = true;
+      clearTimeout(timer);
+    };
+  }, [search]);
+
+  const chosen = new Set(picks.map((pick) => pick.id));
+  const options = results.filter((item) => item.id !== productId && !chosen.has(item.id)).slice(0, 6);
+  const full = picks.length >= MAX_PICKS;
+
+  function choose(item: Product) {
+    onChange([...picks, { id: item.id, name: item.name }]);
+    setSearch("");
+  }
+
+  return (
+    <div className="card">
+      <div className="card-title">{tr("Show with this product")}</div>
+      <p className="muted" style={{ margin: "0 0 8px", fontSize: "0.85rem" }}>
+        {tr("Optional. These come first, in this order: under it in the online shop, and at the till when that is turned on. Without any, what sells with it and the rest of its category are shown.")}
+      </p>
+      {picks.length > 0 && (
+        <ol className="related-picks">
+          {picks.map((pick) => (
+            <li key={pick.id}>
+              <span>{pick.name}</span>
+              <button
+                type="button"
+                className="link"
+                onClick={() => onChange(picks.filter((other) => other.id !== pick.id))}
+              >
+                {tr("Remove")}
+              </button>
+            </li>
+          ))}
+        </ol>
+      )}
+      {full ? (
+        <p className="muted" style={{ margin: 0, fontSize: "0.85rem" }}>
+          {tr("That is the most: {count}. Remove one to add another.", { count: String(MAX_PICKS) })}
+        </p>
+      ) : (
+        <>
+          <Field label={tr("Find a product")}>
+            <input
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              onKeyDown={(e) => {
+                // Enter picks the first match rather than saving the form.
+                if (e.key !== "Enter") return;
+                e.preventDefault();
+                if (options[0]) choose(options[0]);
+              }}
+              placeholder={tr("Start typing…")}
+            />
+          </Field>
+          {search && options.length > 0 && (
+            <PickList>
+              {options.map((item) => (
+                <Pick
+                  key={item.id}
+                  name={item.name}
+                  meta={item.category_name ?? undefined}
+                  onPick={() => choose(item)}
+                />
+              ))}
+            </PickList>
+          )}
+        </>
+      )}
+    </div>
   );
 }
 

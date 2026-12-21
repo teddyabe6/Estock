@@ -208,6 +208,11 @@ export const shopApi = {
     request<PublicProduct & { currency: string }>(`/public/shops/${slug}/products/${id}`, {
       anonymous: true,
     }),
+  /** What to show under a product: the owner's picks, what is bought with it, its group. */
+  related: (slug: string, id: string) =>
+    request<{ items: PublicProduct[]; currency: string }>(`/public/shops/${slug}/products/${id}/related`, {
+      anonymous: true,
+    }),
   requestProforma: (slug: string, body: Record<string, unknown>) =>
     request<ProformaRequestResult>(`/public/shops/${slug}/proforma-requests`, {
       method: "POST",

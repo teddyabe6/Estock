@@ -255,6 +255,8 @@ export type Session = {
   is_support: boolean;
   /** The day this shop is erased, because its only owner deleted their account. */
   deletion_due_on?: string | null;
+  /** The owner chose to show related products at the till. */
+  related_at_till?: boolean;
   subscription: {
     tenant_status: string;
     subscription_status: string | null;
@@ -342,7 +344,12 @@ export type Product = {
   variants: Variant[];
   quantity_on_hand: string | null;
   stock_status: string | null;
+  /** Only when the list was asked for them: what goes with it, best first. */
+  related_ids?: string[] | null;
 };
+
+/** A product the owner chose to show with another one. */
+export type RelatedPick = { id: string; name: string };
 
 export type Page<T> = {
   items: T[];
@@ -1076,6 +1083,8 @@ export type Business = {
   max_discount_percent: string | null;
   /** Shown at the top of every proforma the shop sends; null until uploaded. */
   logo_url: string | null;
+  /** Suggest what goes with an item when it is added at the till. Off unless turned on. */
+  show_related_at_till?: boolean;
   status: string;
 };
 
@@ -1433,6 +1442,19 @@ export const api = {
     } = {},
   ) => request<Page<Product>>(`/products${toQuery(params)}`),
   product: (id: string) => request<Product>(`/products/${id}`),
+  /**
+   * What goes with a product, best first: the owner's picks, then what is
+   * bought with it, then the rest of its group. Stock is the branch's.
+   */
+  relatedProducts: (id: string, branchId?: string) =>
+    request<{ items: Product[] }>(`/products/${id}/related${toQuery({ branch_id: branchId })}`),
+  /** The products the owner chose to show with this one, in their order. */
+  relatedPicks: (id: string) => request<{ items: RelatedPick[] }>(`/products/${id}/related-picks`),
+  setRelatedPicks: (id: string, productIds: string[]) =>
+    request<{ items: RelatedPick[] }>(`/products/${id}/related-picks`, {
+      method: "PUT",
+      body: { product_ids: productIds },
+    }),
   /** What each of the reader's branches has of a product, variant by variant. */
   productStock: (id: string) =>
     request<Array<{ branch_id: string; variant_id: string; quantity: string }>>(

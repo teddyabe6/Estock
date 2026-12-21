@@ -3,15 +3,30 @@
 /**
  * One product, with its own shareable link: photo, description, price,
  * options, availability and the seller's contact details (PRD 13).
+ * Underneath, other things from the same shop that go with it.
  */
 
 import Link from "next/link";
 import { use, useEffect, useState } from "react";
 
-import { EnquiryForm, ProductImage, SellerContact, Stepper, StorefrontShell } from "@/components/Storefront";
+import {
+  EnquiryForm,
+  ProductCard,
+  ProductImage,
+  SellerContact,
+  Stepper,
+  StorefrontShell,
+} from "@/components/Storefront";
 import { Alert } from "@/components/ui";
 import { money, unitLabel } from "@/lib/format";
-import { shopApi, useBasket, type PublicProduct, type PublicVariant, type Shop } from "@/lib/storefront";
+import {
+  defaultVariant,
+  shopApi,
+  useBasket,
+  type PublicProduct,
+  type PublicVariant,
+  type Shop,
+} from "@/lib/storefront";
 import { tr } from "@/lib/i18n";
 
 export default function ProductPage({
@@ -28,6 +43,7 @@ export default function ProductPage({
   const [added, setAdded] = useState(false);
   const [asking, setAsking] = useState(false);
   const [shared, setShared] = useState(false);
+  const [related, setRelated] = useState<PublicProduct[]>([]);
   const basket = useBasket(slug);
   const currency = shop?.currency ?? "ETB";
 
@@ -39,6 +55,19 @@ export default function ProductPage({
         setVariant(p.variants.find((v) => v.is_default && v.in_stock) ?? p.variants.find((v) => v.in_stock) ?? p.variants[0] ?? null);
       })
       .catch((cause) => setError(cause instanceof Error ? cause.message : tr("This product is not available")));
+  }, [slug, productId]);
+
+  // A separate request, so the product still shows if this one fails: the
+  // section is a suggestion, and with nothing to suggest it is left out.
+  useEffect(() => {
+    let current = true;
+    shopApi
+      .related(slug, productId)
+      .then((answer) => current && setRelated(answer.items))
+      .catch(() => current && setRelated([]));
+    return () => {
+      current = false;
+    };
   }, [slug, productId]);
 
   function add() {
@@ -56,6 +85,20 @@ export default function ProductPage({
       quantity,
     );
     setAdded(true);
+  }
+
+  function addRelated(item: PublicProduct) {
+    const option = defaultVariant(item);
+    if (!option) return;
+    basket.add({
+      variantId: option.id,
+      productId: item.id,
+      name: item.name,
+      variantName: option.name,
+      unit: item.unit_of_measure,
+      price: option.price ?? item.price,
+      imageUrl: item.image_url,
+    });
   }
 
   async function share() {
@@ -175,6 +218,28 @@ export default function ProductPage({
       )}
 
       {asking && product && <EnquiryForm slug={slug} product={product} onDone={() => setAsking(false)} />}
+
+      {product && related.length > 0 && (
+        <section className="related" aria-labelledby="related-title">
+          <h2 id="related-title">{tr("You may also like")}</h2>
+          <div className="product-grid">
+            {related.map((item) => {
+              const option = defaultVariant(item);
+              return (
+                <ProductCard
+                  key={item.id}
+                  slug={slug}
+                  product={item}
+                  currency={currency}
+                  inBasket={option ? basket.quantityOf(option.id) : 0}
+                  onAdd={() => addRelated(item)}
+                  onChange={(next) => option && basket.setQuantity(option.id, next)}
+                />
+              );
+            })}
+          </div>
+        </section>
+      )}
     </StorefrontShell>
   );
 }

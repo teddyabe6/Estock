@@ -120,6 +120,9 @@ export default function NewSalePage() {
 function NewSale() {
   const { session, can, canWrite } = useSession();
   const currency = session?.currency ?? "ETB";
+  // Suggestions after an item is added are the owner's choice, off unless
+  // turned on in Settings.
+  const relatedOn = Boolean(session?.related_at_till);
 
   // The branches this till may sell from: the open ones among the reader's
   // own.  A salesperson of one branch has one and is offered no other; the
@@ -162,6 +165,10 @@ function NewSale() {
   const [busy, setBusy] = useState(false);
   // Generated once per cart, so a retried submission cannot post twice.
   const [idempotencyKey, setIdempotencyKey] = useState(() => crypto.randomUUID());
+  // The item last found by name or barcode, and what goes with it. Picking
+  // a suggestion leaves them be, so two or three can be picked in a row.
+  const [suggestFor, setSuggestFor] = useState<{ id: string; name: string } | null>(null);
+  const [related, setRelated] = useState<Product[]>([]);
 
   useEffect(() => {
     // Results belong to one query: clear them the moment the query changes so
@@ -183,6 +190,26 @@ function NewSale() {
       clearTimeout(timer);
     };
   }, [search, branchId]);
+
+  useEffect(() => {
+    // Cleared first, as the results are, so a fast tap never adds what went
+    // with the item before.
+    setRelated([]);
+    if (!relatedOn || !suggestFor) return;
+    let stale = false;
+    api
+      // Counted on the shelf of the branch selling, like everything here.
+      .relatedProducts(suggestFor.id, branchId || undefined)
+      .then((answer) => {
+        if (!stale) setRelated(answer.items);
+      })
+      .catch(() => {
+        if (!stale) setRelated([]);
+      });
+    return () => {
+      stale = true;
+    };
+  }, [relatedOn, suggestFor, branchId]);
 
   const loadCustomers = useCallback(
     () =>
@@ -342,6 +369,25 @@ function NewSale() {
     [addVariant],
   );
 
+  /** Added from what was searched or scanned: suggest what goes with it. */
+  function found(product: Product, pack: Pack | null = null) {
+    addProduct(product, pack);
+    setSuggestFor({ id: product.id, name: product.name });
+  }
+
+  // What goes with the item last found, less what the cart has already and
+  // what has run out on this shelf; shown while that item is in the cart.
+  const suggestions = useMemo(() => {
+    if (!suggestFor || !cart.some((line) => line.productId === suggestFor.id)) return [];
+    const taken = new Set(cart.map((line) => line.productId));
+    return related.filter(
+      (item) =>
+        !taken.has(item.id) &&
+        item.variants.length > 0 &&
+        !(item.track_stock && item.quantity_on_hand !== null && Number(item.quantity_on_hand) <= 0),
+    );
+  }, [related, cart, suggestFor]);
+
   async function scanBarcode(code: string) {
     try {
       // A carton's own code finds the carton, not a single bar.
@@ -354,6 +400,12 @@ function NewSale() {
         variant.unit_of_measure ?? "pcs",
         variant.pack ?? null,
       );
+      if (variant.product_id) {
+        setSuggestFor({
+          id: variant.product_id,
+          name: variant.product_name ?? variant.display_name ?? tr("Scanned item"),
+        });
+      }
       setSearch("");
       setError(null);
     } catch (cause) {
@@ -443,6 +495,7 @@ function NewSale() {
       setCustomerId("");
       setDuePreset("");
       setCreditNote("");
+      setSuggestFor(null);
       setIdempotencyKey(crypto.randomUUID());
     } catch (cause) {
       setError(describeError(cause, tr("Could not complete the sale")));
@@ -524,7 +577,7 @@ function NewSale() {
                 return (
                   <Pick
                     key={product.id}
-                    onPick={() => addProduct(product)}
+                    onPick={() => found(product)}
                     name={product.name}
                     meta={[
                       // What is weighed is priced by the kilo, and says so.
@@ -547,7 +600,7 @@ function NewSale() {
                               key={pack.id}
                               type="button"
                               className="pick-pack"
-                              onClick={() => addProduct(product, pack)}
+                              onClick={() => found(product, pack)}
                             >
                               + {packLabel(pack, unit)} · {money(pack.price, currency)}
                             </button>
@@ -559,6 +612,42 @@ function NewSale() {
                 );
               })}
             </PickList>
+          )}
+
+          {suggestFor && suggestions.length > 0 && (
+            <section className="till-related" aria-labelledby="till-related-title">
+              <div id="till-related-title" className="till-related-title">
+                {tr("Goes well with {name}", { name: suggestFor.name })}
+              </div>
+              <div className="till-related-items">
+                {suggestions.map((item) => {
+                  const unit = item.unit_of_measure;
+                  const price = money(item.variants[0]?.selling_price, currency);
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      className="till-related-item"
+                      onClick={() => addProduct(item)}
+                    >
+                      <span>+ {item.name}</span>
+                      <span className="meta">
+                        {[
+                          isMeasured(unit) ? `${price} / ${unitLabel(unit)}` : price,
+                          item.track_stock && item.quantity_on_hand !== null
+                            ? tr("{quantity} on hand", {
+                                quantity: `${quantity(item.quantity_on_hand)} ${unitLabel(unit)}`.trim(),
+                              })
+                            : null,
+                        ]
+                          .filter(Boolean)
+                          .join(" · ")}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </section>
           )}
         </div>
 

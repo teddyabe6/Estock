@@ -1633,4 +1633,16 @@ export const amharic: Record<string, string> = {
   "{amount} short.": "{amount} ጎድሏል።",
   "Counted {counted} against {expected}.": "የተቆጠረው {counted}፣ የሚጠበቀው {expected}።",
   "By {name}, {when}.": "በ{name}፣ {when}።",
+
+  // Related products: under a product in the online shop, at the till when
+  // the owner turns it on, and the owner's own picks in the product form
+  "You may also like": "እነዚህንም ሊወዱ ይችላሉ",
+  "Goes well with {name}": "ከ{name} ጋር የሚሄዱ",
+  "Show related products at the till": "አብረው የሚሄዱ ዕቃዎችን በሽያጭ ገጹ ያሳዩ",
+  "after an item is added, what goes with it; the online shop always shows them":
+    "ዕቃ ሲጨመር አብሮት የሚሄደውን ያሳያል፤ ኦንላይን ሱቁ ሁልጊዜ ያሳያቸዋል",
+  "Show with this product": "ከዚህ ዕቃ ጋር የሚታዩ",
+  "Optional. These come first, in this order: under it in the online shop, and at the till when that is turned on. Without any, what sells with it and the rest of its category are shown.":
+    "ግዴታ አይደለም። እነዚህ በዚህ ቅደም ተከተል መጀመሪያ ይታያሉ። በኦንላይን ሱቁ ከዕቃው በታች ይታያሉ። ሲበራ በሽያጭ ገጹም ይታያሉ። ካልመረጡ አብሮት የሚሸጠው እና የዓይነቱ ሌሎች ዕቃዎች ይታያሉ።",
+  "That is the most: {count}. Remove one to add another.": "ከ{count} በላይ መምረጥ አይቻልም። ሌላ ለመጨመር አንዱን ያስወግዱ።",
 };

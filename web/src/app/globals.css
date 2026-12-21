@@ -2068,7 +2068,8 @@ ul.basket-lines {
   font-size: calc(0.85rem * var(--small-text));
 }
 
-/* What other shops charge for the same thing, under the product itself. */
+/* Under the product itself: what other shops charge for the same thing
+   (marketplace), or what goes with it from the same shop (shop page). */
 .related {
   margin-top: 28px;
   padding-top: 20px;
@@ -2969,6 +2970,65 @@ th .sort:hover .arrow,
 .pick-pack:hover:not(:disabled) {
   border-color: var(--brand);
   color: var(--brand);
+}
+
+/* At the till, when the shop turned it on: what goes with the item just
+   found, a click each to add. */
+.till-related {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px dashed var(--border);
+}
+
+.till-related-title {
+  margin-bottom: 8px;
+  font-weight: 600;
+  font-size: calc(0.9rem * var(--small-text));
+}
+
+.till-related-items {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 8px;
+}
+
+.till-related-item {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 8px 10px;
+  text-align: start;
+  background: var(--surface);
+  color: var(--text);
+  border-color: var(--border);
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.till-related-item:hover:not(:disabled) {
+  background: var(--brand-tint);
+  border-color: var(--brand);
+}
+
+.till-related-item .meta {
+  color: var(--text-muted);
+  font-size: calc(0.8rem * var(--small-text));
+  font-weight: 400;
+}
+
+/* The products the owner chose to show with one, in their order. */
+.related-picks {
+  margin: 0 0 12px;
+  padding-left: 22px;
+}
+
+.related-picks li {
+  padding: 3px 0;
+}
+
+.related-picks li > span {
+  margin-right: 10px;
 }
 
 /* One pack in the product form: its name, size, price and code. */

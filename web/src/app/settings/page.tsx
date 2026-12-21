@@ -147,6 +147,8 @@ function BusinessSection() {
     }
     try {
       setBusiness(await api.updateBusiness({ [key]: value }));
+      // The till reads this one from the session, so it applies at once.
+      if (key === "show_related_at_till") await refresh();
     } catch (cause) {
       setError(describeError(cause, tr("Could not save")));
     }
@@ -258,6 +260,12 @@ function BusinessSection() {
             hint={tr("off shows them as out of stock")}
             checked={business.hide_out_of_stock_online}
             onChange={(v) => void setPolicy("hide_out_of_stock_online", v)}
+          />
+          <Toggle
+            label={tr("Show related products at the till")}
+            hint={tr("after an item is added, what goes with it; the online shop always shows them")}
+            checked={Boolean(business.show_related_at_till)}
+            onChange={(v) => void setPolicy("show_related_at_till", v)}
           />
           {can("settings:manage") && (
             <Toggle
