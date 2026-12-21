@@ -247,6 +247,16 @@ def test_one_slip_is_checked_at_a_time(client, business, plans):
     assert len(_slips(business)) == 1
 
 
+def test_a_slip_from_the_phone_app_is_taken_for_what_it_is(client, business, plans):
+    """The phone app labels every upload application/octet-stream."""
+    _trial_over(business)
+
+    sent = _send(client, business, plans["basic"], filename="scaled_slip.jpg",
+                 kind="application/octet-stream")
+
+    assert sent.status_code == 201, sent.text
+
+
 def test_a_slip_is_a_picture_or_a_pdf(client, business, plans):
     _trial_over(business)
 

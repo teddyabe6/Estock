@@ -574,7 +574,19 @@ def test_only_images_are_accepted_as_product_photos(client, business):
         headers=business.headers(),
     )
     assert response.status_code == 422
-    assert "not accepted" in response.json()["message"]
+    assert "not a picture" in response.json()["message"]
+
+
+def test_a_photo_from_the_phone_app_is_taken_for_what_it_is(client, business):
+    """The phone app labels every upload application/octet-stream."""
+    product = business.add_product("Coffee", selling_price="850", opening_stock="5")
+    uploaded = client.post(
+        f"/api/v1/products/{product.id}/image",
+        files={"file": ("image_picker_1.png", io.BytesIO(PNG), "application/octet-stream")},
+        headers=business.headers(),
+    )
+    assert uploaded.status_code == 200, uploaded.text
+    assert uploaded.json()["image_url"]
 
 
 def test_a_file_that_only_says_it_is_a_picture_is_refused(client, business):

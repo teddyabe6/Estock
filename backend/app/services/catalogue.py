@@ -836,18 +836,22 @@ def set_product_image(
 
     ctx.require(Permission.PRODUCT_MANAGE)
     product = get_tenant_object(db, Product, product_id, ctx.tenant_id, label="Product")
+    # The label is the sender's word; the bytes are the file.  This one is
+    # handed to any visitor of the shop, so it is kept and served as what it
+    # really is, and anything that is not a picture is turned away.  The
+    # phone app labels every upload "application/octet-stream", so the label
+    # is not what is checked: what the bytes are is.
+    actual_type = picture_type(content)
+    if actual_type is None:
+        if not content:
+            raise ValidationError("The uploaded file is empty")
+        raise ValidationError("That file is not a picture. Use a PNG, JPEG or WebP picture.")
     checksum = validate_upload(
         filename=filename,
-        content_type=content_type,
+        content_type=actual_type,
         content=content,
         allowed_types=ALLOWED_IMAGE_TYPES,
     )
-    # The label is the sender's word; the bytes are the file.  This one is
-    # handed to any visitor of the shop, so it is kept and served as what it
-    # really is, and anything that is not a picture is turned away.
-    actual_type = picture_type(content)
-    if actual_type is None:
-        raise ValidationError("That file is not a picture. Use a PNG, JPEG or WebP picture.")
     key = get_storage().save(ctx.tenant_id, filename, content)
     asset = FileAsset(
         tenant_id=ctx.tenant_id,

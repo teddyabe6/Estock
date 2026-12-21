@@ -241,18 +241,21 @@ def submit_slip(db: Session, ctx: AuthContext, slip: SlipInput) -> SubscriptionS
     if slip.paid_on is not None and slip.paid_on > local_today(tenant.timezone):
         raise ValidationError("The day you paid cannot be in the future")
 
-    checksum = validate_upload(
-        filename=slip.filename,
-        content_type=slip.content_type,
-        content=slip.content,
-        allowed_types=ALLOWED_SLIP_TYPES,
-    )
-    # What it is comes from its bytes, not from the label it arrived with.
+    # What it is comes from its bytes, not from the label it arrived with:
+    # the phone app labels every upload "application/octet-stream".
     actual_type = picture_or_pdf_type(slip.content)
     if actual_type is None:
+        if not slip.content:
+            raise ValidationError("The uploaded file is empty")
         raise ValidationError(
             "That file is not a picture or a PDF. Send a photo of the slip, or a PDF."
         )
+    checksum = validate_upload(
+        filename=slip.filename,
+        content_type=actual_type,
+        content=slip.content,
+        allowed_types=ALLOWED_SLIP_TYPES,
+    )
     key = get_storage().save(tenant.id, slip.filename, slip.content)
     asset = FileAsset(
         tenant_id=tenant.id,
