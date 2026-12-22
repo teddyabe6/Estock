@@ -175,13 +175,15 @@ customer communications, marketplace and discovery, accounting integrations.
   `mobile/ios` (with the photo permission text), but a build needs a Mac
   with Xcode and an Apple Developer account. The "please update" screen
   has one download link, the Android APK, and Android's wording.
-- **Release APKs are signed with the release key** named in
-  `mobile/android/key.properties`, which is kept out of the repository;
-  `make build-apk` refuses to run without it ([deploy.md](deploy.md)). The
-  release app's id is `et.suqe.app`; phones that installed an earlier test
-  build (`et.estock.estock_mobile`, debug-signed) must send its waiting sales,
-  uninstall it and install the release build once. The signing setup
-  has not yet been built here: the build machine had no Android SDK.
+- **The Android app comes from the server, not yet from the Play Store.**
+  GitHub builds it and starts it on an emulator at every change; each server
+  signs it with a key of its own and serves it at `/suqe.apk`
+  ([deploy.md](deploy.md)). Losing that key means no phone can be updated,
+  and only a copy kept off the server guards against it. The app's id is
+  `et.suqe.app`; phones that installed an earlier test build
+  (`et.estock.estock_mobile`, debug-signed) must send its waiting sales,
+  uninstall it and install the new one once. The Play Store asks for newer
+  Android build tools than Flutter 3.27 brings: check that before listing it.
 - **The shop's activity log has no screen.** Prices below the shop's own,
   limit changes and the rest are recorded and the API lists them
   (`GET /audit-events`), and the platform console shows them, but neither
@@ -189,16 +191,14 @@ customer communications, marketplace and discovery, accounting integrations.
 - **A link's preview does not show the shop's logo.** Proformas, receipts,
   the online shop and the marketplace carry it, but the preview Telegram
   draws for a shared link needs the page's metadata built on the server.
-- **No real SMS has been sent yet.** The AfroMessage sender was written
-  without access to AfroMessage's documentation from the build machine: a
-  GET to `api/send` with a bearer token, `to`, `message`, `from` (the
-  identifier id) and `sender`, succeeding on `"acknowledge": "success"`.
-  The address is a setting (`AFROMESSAGE_URL`). Confirm it with one real
-  send before turning the switch on; until then the switch is off, because
-  the `log` provider sends nothing.
-- **A forgotten password is not reset by SMS yet.** It still goes through a
-  code the owner hands over, or Suqe support. With SMS working, a code sent
-  to the account's own number is the natural next step.
+- **Text messages have been tried only against a stand-in.** The AfroMessage
+  sender was written without access to AfroMessage's own documentation, and
+  agrees with the client libraries published for it: `api/send` with a bearer
+  token, `to`, `message`, `from` (the identifier id) and `sender`, succeeding
+  on `"acknowledge": "success"`. `deploy/sms.sh` sends one real message and
+  switches SMS on only when a person says it has arrived. Nothing warns the
+  operator when the credit at AfroMessage runs out, and then no new shop can
+  sign up.
 - **A shop does not see how many buyers looked at its number.** The basket's
   "View contact" is not counted.
 - **A product's own discount limit** can only be set through the API. The

@@ -45,9 +45,9 @@ If your provider's panel has a firewall for the server, let SSH (22), 80 and
    about ten minutes: it installs Docker, closes every port but SSH, 80 and
    443, turns on the system's security updates, makes the settings with
    secrets of its own, gets the HTTPS certificate, builds Suqe and starts it,
-   checks that it answers and that a backup can be read back, and makes you
-   the administrator (it asks for a password, twice, of at least 12
-   characters).
+   checks that it answers and that a backup can be read back, makes the phone
+   app for your shops, and makes you the administrator (it asks for a
+   password, twice, of at least 12 characters).
 
    Without a domain, press Enter: Suqe starts on a name the server already has,
    such as `vmi123456.contaboserver.net`. It leads to the same IP, and has the
@@ -176,16 +176,31 @@ time, open it in the console and change its *Trial*.
 
 Two things use them: the code a new shop confirms its phone number with, and
 the code that chooses a forgotten password (*Forgot your password?* on the
-web and in the app). With `SMS_PROVIDER=log` (the default) nothing is sent:
-checking a new shop's number stays off, and the password pages say to call
-support, with the number from the console, instead of offering a code.
+web and in the app). Until they are set up nothing is sent: new shops are not
+asked for a code, and the password pages say to call support, with the number
+from the console.
 
-To send real messages through AfroMessage, put its token, identifier id and
-sender name in `.env`, set `SMS_PROVIDER=afromessage`, and run
-`docker compose up -d`. **No real message has been sent from Suqe yet.** Sign
-up a test shop with your own number and wait for the code before you turn on
-*verify phone at signup* in the console. If it does not arrive,
-`docker compose logs api` shows what AfroMessage answered.
+They go through [AfroMessage](https://afromessage.com), which reaches Ethio
+Telecom and Safaricom. From your account there you need the **API token**, the
+**identifier ID** and, once AfroMessage has approved it, the **sender name**.
+Then, on the server:
+
+```sh
+sudo bash /opt/suqe/deploy/sms.sh
+```
+
+It asks for the three and sends one real message to your own phone. Only when
+you say it has arrived does Suqe start using it: from then on a new shop
+confirms its number with a code. If AfroMessage refuses, it says why in
+AfroMessage's own words, and nothing is changed.
+
+- **Keep some credit there.** When it runs out no code can be sent, and no new
+  shop can sign up. Until you have topped it up, turn off *verify phone at
+  signup* in the console, under *Settings*.
+- `sudo bash /opt/suqe/deploy/sms.sh off` stops all messages. Run it without
+  `off` for a new token or sender name.
+- `sudo docker compose logs api | grep SMS` shows every message that was
+  refused, and why.
 
 ## Email (optional)
 
@@ -262,59 +277,76 @@ foot of each page.
 
 ## The phone app (Android)
 
-### Once: make the release key
+Your server makes the app for its own shops, and keeps it at
 
-Every copy of the app you hand out must be signed with the same key. Android
-installs an update only over an app signed with the key it was first signed
-with; a phone that has to delete the app to change key loses any sales it has
-not sent. Make the key once, on your own computer, and keep it safe:
+```
+https://YOUR-DOMAIN/suqe.apk
+```
+
+Open that on an Android phone, or send it to a shop on Telegram. The phone
+asks to allow installing from there the first time: that is normal for an app
+that does not come from the Play Store.
+
+`setup.sh` and `update.sh` make it by themselves, and `sudo bash
+/opt/suqe/deploy/app.sh` does only that. GitHub builds the app whenever it
+changes, starts it on an emulator, and leaves it for servers to fetch
+(`.github/workflows/app.yml`). What it leaves belongs to nobody: your server
+writes its own address in and signs it with its own key, in a few seconds.
+
+### Keep a copy of its key
+
+Android installs an update only over an app signed with the same key. The key
+is made the first time, in `/opt/suqe/deploy/app-key`. **If it is lost, no
+phone that has the app can ever be updated:** each has to delete it and start
+over, and loses any sale it has not sent. Take a copy, on your own computer:
 
 ```sh
-keytool -genkey -v -keystore ~/suqe-release.jks -keyalg RSA -keysize 2048 \
-  -validity 10000 -alias suqe
+scp -r root@YOUR-DOMAIN:/opt/suqe/deploy/app-key suqe-app-key
 ```
 
-Keep the `.jks` file and its passwords in two safe places (a password manager
-and an offline copy). If they are lost, no update can ever be installed over
-the app again. Never put them in the repository; `*.jks` and `key.properties`
-are ignored by git.
+Keep it in two safe places. Whoever has it can sign an app that phones take
+for yours: never send it to anybody, and never put it in the repository. On a
+new server, put the folder back before you run `setup.sh`.
 
-Then make `mobile/android/key.properties`:
+If you made a key before, put it there yourself, as `suqe-release.jks`, with a
+`key.properties` beside it that has `storePassword=`, `keyPassword=` and
+`keyAlias=suqe`.
 
-```properties
-storePassword=the password you chose
-keyPassword=the password you chose
-keyAlias=suqe
-storeFile=/home/you/suqe-release.jks
-```
+### When there is a new version
 
-### Each release: build the APK
+`update.sh` puts the new app at the same address. Phones that have an older one
+say that a new one is ready, with a button that fetches it; people install it
+over the old one and nothing on the phone is lost. An older app keeps working
+until you raise the *Minimum version* in the console, under *Settings*.
+
+A link you set there yourself as *Download link*, to the Play Store for
+example, is left alone.
+
+### On the Play Store later
+
+Give Google this same key when you set up Play App Signing, rather than let it
+make one, or phones that installed the app from your server will not take the
+update from the Play Store. The app's id is `et.suqe.app`; it can never change
+once people use it.
+
+### Building it yourself
+
+With Flutter and the Android SDK on your computer (`scripts/setup-android.sh`),
+put `suqe-release.jks` from the key's folder in `mobile/android/app/` and its
+`key.properties` in `mobile/android/` (git ignores both), and:
 
 ```sh
 make build-apk API_URL=https://YOUR-DOMAIN/api/v1
 ```
 
-It refuses to run without `key.properties` or without an `https://` address.
-The APK is `mobile/build/app/outputs/flutter-apk/app-release.apk`. Check it
-carries your key, not a debug one:
-
-```sh
-keytool -printcert -jarfile mobile/build/app/outputs/flutter-apk/app-release.apk
-```
-
-The owner should be the name you gave `keytool`, not "Android Debug".
-
-Raise the version in `mobile/pubspec.yaml` for every release, and set the
-oldest version allowed in the console's *Settings*.
-
-The app's id on Android is `et.suqe.app`; it can never change once people
-use it.
+Raise the version in `mobile/pubspec.yaml` and `mobile/lib/core/version.dart`
+for every release.
 
 **Phones with a test APK from before** have a different app: another id
-(`et.estock.estock_mobile`) and a debug key. The release app installs beside
-it rather than over it. On each one: open the old app while online and wait
-until it no longer says anything is waiting to be sent, then uninstall it, and
-install the release APK.
+(`et.estock.estock_mobile`) and a debug key. The new app installs beside it
+rather than over it. On each one: open the old app while online and wait until
+it no longer says anything is waiting to be sent, then uninstall it, and
+install the new one.
 
 The app has not been built for iPhone yet: that needs a Mac with Xcode and an
 Apple Developer account.
@@ -369,8 +401,8 @@ sudo bash /opt/suqe/deploy/update.sh
 It makes a backup first, fetches the newest code, builds it, starts it and
 checks that it answers. The site is away for less than a minute; a phone keeps
 any sale made in that time and sends it after. The API applies new database
-migrations itself as it starts. The server goes first; phones update when you
-hand out the new APK, and an older one keeps working until you raise the oldest
+migrations itself as it starts. The new phone app comes with it, and phones are
+told that it is ready; an older one keeps working until you raise the oldest
 version allowed.
 
 Run it once a month even with no new version: it also puts in the security
@@ -430,7 +462,6 @@ anything:
 - **The privacy policy and terms** are a draft until a lawyer has read them.
 - **A sale kept on a phone for more than a week** with no connection is
   dated when it arrives, and judged by that day's prices.
-- **Text messages** have not been tried with a real AfroMessage account.
 - **No iPhone app** yet.
 
 ## Go-live checklist
@@ -444,12 +475,12 @@ anything:
 - [ ] Plans added, with their prices; how shops pay filled in
 - [ ] `DEFAULT_TRIAL_DAYS` is the free time you mean to give (90 = three months)
 - [ ] A test shop signed up, sold something, sent a slip, and you approved it (keep it as yours, or suspend it in the console)
-- [ ] Release key made and kept in two places; `make build-apk` with your `https://` address; the APK's certificate checked
-- [ ] Test phones: waiting sales sent, old app uninstalled, release APK installed
+- [ ] `https://YOUR-DOMAIN/suqe.apk` installed on a phone, and signed in; a copy of `deploy/app-key` kept off the server
+- [ ] Test phones: waiting sales sent, old app uninstalled, the new one installed
 - [ ] `docker compose exec backup sh /backup.sh`, then `sudo ./restore.sh --check` on that backup
 - [ ] Backups copied to another machine every day
 - [ ] An uptime monitor on `/health/ready`
-- [ ] Text messages: left on `log`, or one real code received before turning on *verify phone at signup*
+- [ ] Text messages: `sms.sh` run to "Text messages are on", and a real sign-up code received; or left off on purpose
 - [ ] *Support and legal* filled in: who runs Suqe, a support phone at least; seen on the sign-in page
 - [ ] On a test phone, *More → How to use Suqe* opens the guide, in Amharic
 - [ ] The privacy policy and terms read by a lawyer, in English and Amharic

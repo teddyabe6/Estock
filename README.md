@@ -138,10 +138,11 @@ curl -fsSL https://raw.githubusercontent.com/teddyabe6/Estock/HEAD/deploy/setup.
 
 It asks for your domain (or starts on a temporary address), then installs,
 builds, starts and checks everything: Docker Compose with Caddy for HTTPS,
-daily backups with a tested restore, and the first platform administrator.
-`deploy/update.sh` puts in a newer version. [docs/deploy.md](docs/deploy.md)
-explains it, and what comes after: the console, SMS, and the release-signed
-phone app. The files are in [`deploy/`](deploy).
+daily backups with a tested restore, the Android app for this server's shops
+at `/suqe.apk`, and the first platform administrator. `deploy/update.sh` puts
+in a newer version and `deploy/sms.sh` sets up text messages.
+[docs/deploy.md](docs/deploy.md) explains it all, and the console. The files
+are in [`deploy/`](deploy).
 
 ## Tests
 
