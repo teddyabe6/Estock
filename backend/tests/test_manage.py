@@ -10,6 +10,7 @@ from __future__ import annotations
 import io
 from contextlib import contextmanager
 
+import httpx
 import pytest
 from sqlalchemy import select
 
@@ -182,3 +183,155 @@ def test_a_lost_phone_is_a_fresh_second_step_and_ends_open_sessions(client, db, 
         select(AuditEvent).where(AuditEvent.action == "platform.admin_second_step_reset")
     ).scalars().all()
     assert len(kept) == 1
+
+
+# --------------------------------------------------------------------------- #
+# deploy/app.sh says which phone app it has put on the server
+# --------------------------------------------------------------------------- #
+
+
+def _announce(db, version, link="https://suqe.et/suqe.apk"):
+    return _run(db, "announce-app", "--version", version, "--link", link)
+
+
+def _told(client, version):
+    """What a phone with this version of the app hears."""
+    said = client.get("/api/v1/app/version", headers={"X-App-Version": version}).json()
+    return said["update_available"], said["update_required"], said["download_url"]
+
+
+def _announced(db):
+    return [
+        event.summary
+        for event in db.execute(
+            select(AuditEvent).where(AuditEvent.entity_type == "app_version_policy")
+        ).scalars()
+    ]
+
+
+def test_phones_hear_of_the_app_put_on_the_server(client, db, capsys):
+    assert _told(client, "0.3.0+7") == (False, False, None)
+
+    assert _announce(db, "0.4.0+20") == 0
+
+    assert "latest none → 0.4.0+20" in capsys.readouterr().out
+    assert _told(client, "0.3.0+7") == (True, False, "https://suqe.et/suqe.apk")
+    assert _told(client, "0.4.0+20") == (False, False, "https://suqe.et/suqe.apk")
+    # Said again at every update of the server, kept in the log once.
+    assert _announce(db, "0.4.0+20") == 0
+    assert "nothing new" in capsys.readouterr().out
+    assert len(_announced(db)) == 1
+
+
+def test_announcing_an_app_does_not_undo_what_the_console_chose(client, db):
+    from app.core import app_version
+    from app.models.platform import AppVersionPolicy
+
+    store = "https://play.google.com/store/apps/details?id=et.suqe.app"
+    db.add(AppVersionPolicy(latest_version="0.5.0", minimum_version="0.3.0", download_url=store))
+    db.flush()
+    app_version.forget_policy()
+
+    assert _announce(db, "0.4.0+20") == 0
+
+    assert _told(client, "0.4.0+20") == (True, False, store)
+    assert _told(client, "0.2.0+1") == (True, True, store)
+    assert _announced(db) == []
+
+
+def test_the_link_follows_the_server_to_its_own_domain(client, db):
+    _announce(db, "0.4.0+20", "https://vmi123456.contaboserver.net/suqe.apk")
+    _announce(db, "0.4.0+20", "https://suqe.et/suqe.apk")
+
+    assert _told(client, "0.4.0+20") == (False, False, "https://suqe.et/suqe.apk")
+
+
+@pytest.mark.parametrize(
+    ("version", "link"),
+    [("newest", "https://suqe.et/suqe.apk"), ("0.4.0", "http://suqe.et/suqe.apk")],
+)
+def test_an_app_that_cannot_be_announced_changes_nothing(client, db, capsys, version, link):
+    assert _announce(db, version, link) == 1
+    assert capsys.readouterr().err
+    assert _told(client, "0.3.0+7") == (False, False, None)
+
+
+# --------------------------------------------------------------------------- #
+# deploy/sms.sh tries the SMS account with one real message
+# --------------------------------------------------------------------------- #
+
+
+def _afromessage(monkeypatch, answer):
+    """AfroMessage as set up on a server, giving ``answer``; what it was asked."""
+    from app.services import sms
+
+    asked = []
+
+    def get(url, *, params, headers, timeout):
+        asked.append((url, params, headers))
+        return answer() if callable(answer) else answer
+
+    monkeypatch.setattr(settings, "sms_provider", "afromessage")
+    monkeypatch.setattr(settings, "afromessage_token", "a-token")
+    monkeypatch.setattr(settings, "afromessage_identifier_id", "an-identifier")
+    monkeypatch.setattr(settings, "afromessage_sender_name", "Suqe")
+    monkeypatch.setattr(sms.httpx, "get", get)
+    return asked
+
+
+def test_a_test_message_goes_out_as_afromessage_wants_it(db, monkeypatch, capsys):
+    taken = httpx.Response(200, json={"acknowledge": "success", "response": {"status": "sent"}})
+    asked = _afromessage(monkeypatch, taken)
+
+    assert _run(db, "test-sms", "--to", "0911 22 33 44") == 0
+
+    assert "took a message for +251911223344" in capsys.readouterr().out
+    (url, params, headers), = asked
+    assert url == "https://api.afromessage.com/api/send"
+    assert headers == {"Authorization": "Bearer a-token"}
+    assert params == {
+        "to": "+251911223344",
+        "message": "Suqe: this is a test. Text messages work.",
+        "from": "an-identifier",
+        "sender": "Suqe",
+    }
+
+
+def _unreachable():
+    raise httpx.ConnectTimeout("timed out")
+
+
+@pytest.mark.parametrize(
+    ("answer", "said"),
+    [
+        # Refused with a 200, as AfroMessage does, and in other ways.
+        (
+            httpx.Response(
+                200, json={"acknowledge": "error", "response": {"errors": ["Sender not verified"]}}
+            ),
+            "take the message: Sender not verified (HTTP 200)",
+        ),
+        (httpx.Response(401, json={"message": "Unauthenticated."}), "401"),
+        (httpx.Response(502, text="<html>Bad gateway</html>"), "Bad gateway"),
+        (httpx.Response(200, json=["odd"]), "odd"),
+        (_unreachable, "timed out"),
+    ],
+)
+def test_a_test_message_that_is_refused_says_why(db, monkeypatch, capsys, answer, said):
+    _afromessage(monkeypatch, answer)
+
+    assert _run(db, "test-sms", "--to", "0911223344") == 1
+
+    heard = capsys.readouterr().err
+    assert "did not take the message" in heard and said in heard
+    assert "a-token" not in heard
+
+
+def test_a_test_message_needs_a_mobile_number_and_an_account(db, monkeypatch, capsys):
+    assert _run(db, "test-sms", "--to", "0911223344") == 1
+    assert "No SMS account is set up" in capsys.readouterr().err
+
+    asked = _afromessage(monkeypatch, httpx.Response(200, json={"acknowledge": "success"}))
+    assert _run(db, "test-sms", "--to", "0115512345") == 1
+    assert "mobile number" in capsys.readouterr().err
+    assert asked == []

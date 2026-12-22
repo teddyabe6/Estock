@@ -5,6 +5,8 @@
     python -m app.manage disable-admin --email someone@example.et
     python -m app.manage list-admins
     python -m app.manage erase-shop --slug abebe-mini-market --reason "owner asked by phone"
+    python -m app.manage announce-app --version 0.4.0+20 --link https://suqe.et/suqe.apk
+    python -m app.manage test-sms --to 0911223344
 
 A live server has no demo data, so this is how its first platform
 administrator — the one who signs in to /admin — comes to exist.  The
@@ -20,6 +22,7 @@ from __future__ import annotations
 
 import argparse
 import getpass
+import logging
 import sys
 from collections.abc import Callable, Sequence
 from contextlib import AbstractContextManager
@@ -28,11 +31,14 @@ from email_validator import EmailNotValidError, validate_email
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.core import app_version
 from app.core.audit import AuditAction, record_audit
 from app.core.db import SessionLocal
+from app.core.phone import ethiopian_mobile
 from app.core.security import hash_password
-from app.models.platform import PlatformAdmin, Tenant
+from app.models.platform import AppVersionPolicy, PlatformAdmin, Tenant
 from app.services.account_deletion import erase_shop
+from app.services.sms import get_sms_sender, provider_configured
 from app.services.storage import get_storage
 
 #: Longer than a shop account's eight: this account reaches every shop.
@@ -40,6 +46,8 @@ MIN_ADMIN_PASSWORD = 12
 #: What the console's sign-in form and bcrypt take.
 MAX_ADMIN_PASSWORD = 72
 _ACTOR = "server command"
+#: What deploy/app.sh calls the app it puts on the server.
+APP_FILE = "/suqe.apk"
 
 
 class CommandFailed(Exception):
@@ -172,6 +180,67 @@ def erase_shop_now(db: Session, *, slug: str, reason: str) -> tuple[str, list[st
     return name, files
 
 
+def announce_app(db: Session, *, version: str, link: str) -> list[str]:
+    """Tell phones which app is the newest, and where it is.  Returns what changed.
+
+    Said by deploy/app.sh each time it puts an app on the server.  It never
+    takes back what somebody chose in the console: a newer version stays, and
+    so does a link to somewhere else, such as the Play Store.  A link to this
+    server's own app is brought along when the server's address changes.
+    """
+    new = app_version.parse_version(version)
+    if new is None:
+        raise CommandFailed(f"That is not a version like 1.2.0+30: {version!r}")
+    if not link.startswith("https://"):
+        raise CommandFailed("The link has to start with https://")
+    row = db.execute(
+        select(AppVersionPolicy).order_by(AppVersionPolicy.created_at).limit(1)
+    ).scalar_one_or_none()
+    if row is None:
+        row = AppVersionPolicy()
+        db.add(row)
+    said = []
+    newest = app_version.parse_version(row.latest_version)
+    if newest is None or (*newest[:3], newest[3] or 0) < (*new[:3], new[3] or 0):
+        said.append(f"latest {row.latest_version or 'none'} → {version}")
+        row.latest_version = version
+    if row.download_url != link and (row.download_url or APP_FILE).endswith(APP_FILE):
+        said.append(f"link {row.download_url or 'none'} → {link}")
+        row.download_url = link
+    db.flush()
+    if said:
+        record_audit(
+            db,
+            action=AuditAction.PLATFORM_SETTING_CHANGED,
+            actor_label=_ACTOR,
+            entity_type="app_version_policy",
+            entity_id=row.id,
+            summary="Phone app: " + "; ".join(said),
+        )
+        app_version.forget_policy()
+    return said
+
+
+def send_test_sms(to: str) -> str:
+    """One real message, to see the SMS account work.  Returns the number."""
+    try:
+        phone = ethiopian_mobile(to)
+    except ValueError as exc:
+        raise CommandFailed(str(exc)) from exc
+    if phone is None:
+        raise CommandFailed("Say which phone to send it to, with --to.")
+    if not provider_configured():
+        raise CommandFailed(
+            "No SMS account is set up: SMS_PROVIDER=afromessage and AFROMESSAGE_TOKEN are needed."
+        )
+    # What went wrong is said once, below, and not by the log as well.
+    logging.getLogger("estock.sms").addHandler(logging.NullHandler())
+    sender = get_sms_sender()
+    if not sender.send(phone, "Suqe: this is a test. Text messages work."):
+        raise CommandFailed(f"AfroMessage did not take the message: {sender.refusal}")
+    return phone
+
+
 def _ask_password(from_stdin: bool, stdin=None) -> str:
     if from_stdin:
         return (stdin or sys.stdin).readline().rstrip("\r\n")
@@ -217,7 +286,23 @@ def main(
     erase.add_argument("--reason", required=True, help="why; kept in the activity log")
     erase.add_argument("--yes", action="store_true", help="do not ask to type the link name again")
 
+    announce = commands.add_parser(
+        "announce-app", help="tell phones which app is the newest and where to get it"
+    )
+    announce.add_argument("--version", required=True, help="as in pubspec.yaml: 0.4.0+20")
+    announce.add_argument("--link", required=True, help="where phones download it")
+
+    sms = commands.add_parser("test-sms", help="send one real text message, to see that it works")
+    sms.add_argument("--to", required=True, help="a mobile number: 0911223344")
+
     args = parser.parse_args(argv)
+    if args.command == "test-sms":
+        try:
+            print(f"AfroMessage took a message for {send_test_sms(args.to)}.")
+        except CommandFailed as exc:
+            print(exc, file=sys.stderr)
+            return 1
+        return 0
     if args.command == "erase-shop" and not args.yes:
         print(f"This erases {args.slug} and everything it kept. It cannot be undone.")
         print("Type the link name again to go on: ", end="", flush=True)
@@ -259,6 +344,9 @@ def main(
                     db, email=args.email, password=_ask_password(args.password_stdin, stdin)
                 )
                 message = f"New password set for {admin.email}; its other sessions have ended."
+            elif args.command == "announce-app":
+                said = announce_app(db, version=args.version, link=args.link)
+                message = "Phones are told: " + ("; ".join(said) if said else "nothing new") + "."
             elif args.command == "reset-second-step":
                 admin = reset_second_step(db, email=args.email)
                 message = (

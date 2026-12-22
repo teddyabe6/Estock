@@ -19,6 +19,8 @@ logger = logging.getLogger("estock.sms")
 
 class SmsSender:
     name = "base"
+    #: Why the last message was not taken, in the provider's words.
+    refusal: str | None = None
 
     def send(self, to: str, message: str) -> bool:
         """Send ``message`` to ``to`` (``+251...``); True when the provider took it."""
@@ -45,8 +47,10 @@ class AfroMessageSender(SmsSender):
     name = "afromessage"
 
     def send(self, to: str, message: str) -> bool:
+        self.refusal = None
         if not settings.afromessage_token:
-            logger.error("SMS not sent: AFROMESSAGE_TOKEN is not set")
+            self.refusal = "AFROMESSAGE_TOKEN is not set"
+            logger.error("SMS not sent: %s", self.refusal)
             return False
         params = {"to": to, "message": message}
         if settings.afromessage_identifier_id:
@@ -60,14 +64,36 @@ class AfroMessageSender(SmsSender):
                 headers={"Authorization": f"Bearer {settings.afromessage_token}"},
                 timeout=15,
             )
-            body = response.json() if response.content else {}
-        except (httpx.HTTPError, ValueError) as exc:
-            logger.error("SMS to %s failed: %s", to, exc)
+        except httpx.HTTPError as exc:
+            self.refusal = f"could not be reached: {exc or type(exc).__name__}"
+            logger.error("SMS to %s failed: %s", to, self.refusal)
             return False
-        if response.status_code == 200 and body.get("acknowledge") == "success":
+        try:
+            body = response.json()
+        except ValueError:
+            body = response.text[:300]
+        if (
+            response.status_code == 200
+            and isinstance(body, dict)
+            and body.get("acknowledge") == "success"
+        ):
             return True
-        logger.error("SMS to %s refused: %s %s", to, response.status_code, body)
+        self.refusal = f"{_reason(body)} (HTTP {response.status_code})"
+        logger.error("SMS to %s refused: %s", to, self.refusal)
         return False
+
+
+def _reason(body) -> str:
+    """AfroMessage's own words, from wherever they are in its answer.
+
+    A refusal comes with a 200 as well, its errors in a list under
+    ``response``; anything else is given back as it came.
+    """
+    said = body.get("response") or body if isinstance(body, dict) else body
+    errors = said.get("errors") if isinstance(said, dict) else None
+    if isinstance(errors, list) and errors:
+        return "; ".join(str(error) for error in errors)
+    return str(said)
 
 
 _SENDERS: dict[str, type[SmsSender]] = {"log": LogSmsSender, "afromessage": AfroMessageSender}
