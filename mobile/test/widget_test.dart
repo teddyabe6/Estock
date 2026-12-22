@@ -5,6 +5,7 @@ import 'package:estock_mobile/core/offline/outbox.dart';
 import 'package:estock_mobile/main.dart';
 import 'package:estock_mobile/screens/sign_in_screen.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -37,6 +38,28 @@ void main() {
 
     expect(find.byType(SignInScreen), findsOneWidget);
     expect(find.text('Suqe'), findsOneWidget);
+  });
+
+  testWidgets("the phone's own bars take the app's colours", (tester) async {
+    addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
+    for (final (phone, icons) in [
+      (Brightness.light, Brightness.dark),
+      (Brightness.dark, Brightness.light),
+    ]) {
+      tester.platformDispatcher.platformBrightnessTestValue = phone;
+      final state = await buildState();
+      state.loading = false;
+      await tester.pumpWidget(EstockApp(key: UniqueKey(), state: state));
+      await tester.pumpAndSettle();
+
+      final style = SystemChrome.latestStyle!;
+      final page = Theme.of(tester.element(find.byType(SignInScreen)));
+      expect(page.brightness, phone);
+      expect(style.statusBarColor, Colors.transparent, reason: 'no grey band');
+      expect(style.statusBarIconBrightness, icons);
+      expect(style.systemNavigationBarColor, page.scaffoldBackgroundColor);
+      expect(style.systemNavigationBarIconBrightness, icons);
+    }
   });
 
   testWidgets('sign-in validates before calling the API', (tester) async {

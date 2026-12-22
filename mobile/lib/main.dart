@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:intl/date_symbol_data_local.dart';
 
@@ -76,7 +77,7 @@ class EstockApp extends StatelessWidget {
         // Small text a size bigger in Amharic (EstockTheme.sized).
         theme: EstockTheme.light(amharic: state.language == AppLanguage.am),
         darkTheme: EstockTheme.dark(amharic: state.language == AppLanguage.am),
-        builder: (context, child) => _UpdateGate(child: child!),
+        builder: (context, child) => _ClearBars(child: _UpdateGate(child: child!)),
         routes: {
           '/credit': (_) => const CreditScreen(),
           '/customers': (_) => const CustomersScreen(),
@@ -128,6 +129,32 @@ class EstockApp extends StatelessWidget {
         home: const _Root(),
         ),
       ),
+    );
+  }
+}
+
+/// The phone's own bars in the app's colours.  Left alone, Android lays a
+/// grey band behind the clock on a page with no title bar, such as sign-in,
+/// and a black one behind the buttons at the bottom.
+class _ClearBars extends StatelessWidget {
+  const _ClearBars({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final icons = theme.brightness == Brightness.dark ? Brightness.light : Brightness.dark;
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle(
+        statusBarColor: Colors.transparent,
+        statusBarIconBrightness: icons,
+        // The same thing, the way an iPhone says it: how bright the bar is.
+        statusBarBrightness: theme.brightness,
+        systemNavigationBarColor: theme.scaffoldBackgroundColor,
+        systemNavigationBarIconBrightness: icons,
+      ),
+      child: child,
     );
   }
 }
