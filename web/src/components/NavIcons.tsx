@@ -1,7 +1,7 @@
 /**
- * The icons for the phone's bottom tab bar.
+ * The icons for the phone's bottom tab bar, the sidebar and the guide.
  *
- * Drawn here rather than pulled from an icon package: seven small outlines do
+ * Drawn here rather than pulled from an icon package: a few small outlines do
  * not justify a dependency, and a bar that waits on a sprite or an icon font
  * shows its labels jumping about on a slow connection — which is most of them.
  *
@@ -26,7 +26,19 @@ export type NavIconName =
   | "plus"
   | "purchases"
   | "expenses"
-  | "cash";
+  | "cash"
+  | "guide"
+  | "computer"
+  | "phone"
+  | "offline"
+  | "lock"
+  | "team"
+  | "count"
+  | "basket"
+  | "search"
+  | "tip"
+  | "careful"
+  | "back";
 
 const PATHS: Record<NavIconName, ReactNode> = {
   home: (
@@ -120,6 +132,81 @@ const PATHS: Record<NavIconName, ReactNode> = {
       <path d="M9.4 14.6h5.2" />
     </>
   ),
+  // An open book: how to use Suqe.
+  guide: (
+    <>
+      <path d="M12 6.4C10.2 5 7.4 4.4 3.6 4.6v13.2c3.8-.2 6.6.4 8.4 1.8 1.8-1.4 4.6-2 8.4-1.8V4.6C16.6 4.4 13.8 5 12 6.4Z" />
+      <path d="M12 6.4v13.2" />
+    </>
+  ),
+  computer: (
+    <>
+      <path d="M3.4 4.8h17.2v11.4H3.4Z" />
+      <path d="M8.6 20h6.8M12 16.2V20" />
+    </>
+  ),
+  phone: (
+    <>
+      <path d="M7.2 2.8h9.6v18.4H7.2Z" />
+      <path d="M10.8 18.2h2.4" />
+    </>
+  ),
+  // A cloud, crossed out: no internet.
+  offline: (
+    <>
+      <path d="M7.2 18.4h9.6a3.9 3.9 0 0 0 1.4-7.5A6 6 0 0 0 7 9.3a4.6 4.6 0 0 0 .2 9.1Z" />
+      <path d="m4 4 16 16" />
+    </>
+  ),
+  lock: (
+    <>
+      <path d="M5.6 10.6h12.8v9.6H5.6Z" />
+      <path d="M8.2 10.6V7.8a3.8 3.8 0 0 1 7.6 0v2.8" />
+      <path d="M12 14.4v2.2" />
+    </>
+  ),
+  // A worker's badge.
+  team: (
+    <>
+      <path d="M5 6.2h14v14H5Z" />
+      <path d="M9.6 3.6h4.8v2.6H9.6Z" />
+      <circle cx="12" cy="11.6" r="2" />
+      <path d="M8.6 17.4c.5-1.9 1.8-2.8 3.4-2.8s2.9.9 3.4 2.8" />
+    </>
+  ),
+  // A list on a board, ticked off.
+  count: (
+    <>
+      <path d="M5.6 5.4h12.8v15H5.6Z" />
+      <path d="M9.4 3.4h5.2v3.4H9.4Z" />
+      <path d="m9 13.6 2.2 2.2 4-4.2" />
+    </>
+  ),
+  basket: (
+    <>
+      <path d="M3.4 9.4h17.2l-1.8 10.4H5.2L3.4 9.4Z" />
+      <path d="m8.2 9.4 2.6-5M15.8 9.4l-2.6-5" />
+    </>
+  ),
+  search: (
+    <>
+      <circle cx="10.8" cy="10.8" r="6.4" />
+      <path d="m15.6 15.6 4.8 4.8" />
+    </>
+  ),
+  tip: (
+    <>
+      <path d="M9.4 17.2c-.2-1.6-2.6-3-2.6-6.2a5.2 5.2 0 0 1 10.4 0c0 3.2-2.4 4.6-2.6 6.2Z" />
+      <path d="M9.8 20.4h4.4" />
+    </>
+  ),
+  careful: (
+    <>
+      <path d="M12 4 21 19.6H3L12 4Z" />
+      <path d="M12 10v4.4M12 17v.2" />
+    </>
+  ),
+  back: <path d="m14.4 5.6-6.4 6.4 6.4 6.4" />,
   more: (
     <>
       <circle cx="5.2" cy="12" r="1.5" fill="currentColor" stroke="none" />

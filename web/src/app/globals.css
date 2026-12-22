@@ -4132,3 +4132,792 @@ ul.recovery-codes {
   border: 1px dashed var(--border);
   border-radius: 8px;
 }
+
+/* ------------------------------------------------------------------ */
+/* The guide: how to use Suqe, read mostly on a phone.                  */
+/* ------------------------------------------------------------------ */
+
+/* The way to it: in More, on the sign-in page, under the first steps. */
+.guide-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+}
+
+.guide-link svg {
+  flex: none;
+  width: 20px;
+  height: 20px;
+}
+
+.guide {
+  min-height: 100vh;
+  background: var(--bg);
+}
+
+.guide-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 14px var(--gutter);
+}
+
+.guide-brand:hover {
+  text-decoration: none;
+}
+
+.guide-frame {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 0 var(--gutter) 24px;
+}
+
+.guide-frame main {
+  padding: 0;
+  max-width: none;
+  min-width: 0;
+}
+
+.guide article {
+  max-width: 720px;
+}
+
+.guide h1 {
+  font-size: 1.6rem;
+  margin: 6px 0 8px;
+}
+
+.guide section > h2 {
+  font-size: 1.15rem;
+  margin: 30px 0 12px;
+}
+
+.guide-foot {
+  max-width: 1120px;
+  margin: 24px auto 0;
+  padding: 16px var(--gutter) 40px;
+  border-top: 1px solid var(--border);
+}
+
+/* The first page: what do you want to do? */
+
+.guide-hero {
+  border-radius: 18px;
+  padding: 26px 20px;
+  background: linear-gradient(150deg, #0f766e 0%, #0b5a54 60%, #084741 100%);
+  color: #ffffff;
+}
+
+.guide-hero h1 {
+  margin: 0 0 6px;
+  font-size: 1.7rem;
+}
+
+.guide-hero p {
+  margin: 0;
+  color: rgba(255, 255, 255, 0.86);
+}
+
+.guide-hero a {
+  color: #ffffff;
+  font-weight: 600;
+  text-decoration: underline;
+}
+
+.guide-hero form {
+  position: relative;
+  margin-top: 18px;
+  max-width: 520px;
+}
+
+.guide-hero form svg {
+  position: absolute;
+  left: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--text-muted);
+  pointer-events: none;
+}
+
+.guide-hero input {
+  width: 100%;
+  height: 50px;
+  padding: 0 14px 0 46px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 1rem;
+}
+
+.guide-hero input:focus-visible {
+  outline: 3px solid var(--amber);
+  outline-offset: 2px;
+}
+
+/* What a search found: straight under the box, with no heading of its own. */
+.guide-found {
+  margin-top: 18px;
+}
+
+.guide-none {
+  margin: 28px 0;
+  color: var(--text-muted);
+}
+
+/* A first day, as a path: one, then the next. */
+.guide-path {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  list-style: none;
+  counter-reset: day;
+  margin: 0;
+  padding: 0;
+}
+
+.guide-path li {
+  counter-increment: day;
+}
+
+.guide-path a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 100%;
+  padding: 12px;
+  border-radius: 12px;
+  background: var(--brand-tint);
+  color: var(--brand-strong);
+  font-weight: 600;
+}
+
+.guide-path a::before {
+  content: counter(day);
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--amber);
+  color: #3b2a00;
+  font-weight: 700;
+}
+
+.guide-path a:hover {
+  text-decoration: none;
+  outline: 2px solid var(--brand);
+}
+
+.guide-cards {
+  display: grid;
+  gap: 10px;
+}
+
+.guide-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+  color: var(--text);
+}
+
+.guide-card:hover {
+  text-decoration: none;
+  border-color: var(--brand);
+}
+
+.guide-card strong {
+  display: block;
+  font-size: 1rem;
+  line-height: 1.35;
+}
+
+.guide-card .sub {
+  display: block;
+  margin-top: 2px;
+  color: var(--text-muted);
+  font-size: calc(0.86rem * var(--small-text));
+}
+
+.guide-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 11px;
+  background: var(--brand-tint);
+  color: var(--brand-strong);
+}
+
+.guide-asked {
+  list-style: none;
+  margin: 0;
+  padding: 0 14px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+}
+
+.guide-asked li + li {
+  border-top: 1px solid var(--border);
+}
+
+.guide-asked a {
+  display: block;
+  padding: 12px 0;
+  color: var(--text);
+}
+
+.guide-asked a:hover {
+  color: var(--brand-strong);
+}
+
+/* A topic. */
+
+.guide-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin-left: -6px;
+  padding: 8px 8px 8px 0;
+  font-weight: 600;
+}
+
+.guide-back svg {
+  width: 20px;
+  height: 20px;
+}
+
+.guide-lead {
+  margin: 0 0 8px;
+  font-size: 1.08rem;
+  color: var(--text-muted);
+}
+
+.guide-who {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 16px;
+  color: var(--text-muted);
+  font-size: calc(0.88rem * var(--small-text));
+}
+
+.guide-who svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+}
+
+.guide-here {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.guide-here a {
+  padding: 7px 12px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: calc(0.88rem * var(--small-text));
+}
+
+.guide-here a:hover {
+  text-decoration: none;
+  border-color: var(--brand);
+}
+
+.guide-part {
+  scroll-margin-top: 12px;
+}
+
+.guide-intro {
+  margin: -6px 0 12px;
+  color: var(--text-muted);
+}
+
+.guide-steps,
+.guide-points {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.guide-steps {
+  counter-reset: step;
+}
+
+.guide-steps > li,
+.guide-points > li {
+  position: relative;
+  padding: 0 0 16px 42px;
+}
+
+.guide-points > li {
+  padding: 0 0 12px 24px;
+}
+
+/* The line that leads from one number to the next. */
+.guide-steps > li:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  left: 13px;
+  top: 32px;
+  bottom: 2px;
+  width: 2px;
+  background: var(--border);
+}
+
+.guide-steps > li::before {
+  counter-increment: step;
+  content: counter(step);
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--brand);
+  color: var(--on-brand);
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.guide-points > li::before {
+  content: "";
+  position: absolute;
+  left: 4px;
+  top: 0.62em;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--brand);
+}
+
+.guide-steps p,
+.guide-points p,
+.guide-note p,
+.guide-questions p {
+  margin: 0;
+  font-size: 1rem;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.guide-steps p {
+  padding-top: 1px;
+}
+
+/* A button's name, as it is written on the button. Close round the word:
+   in Amharic what follows it is often its own last letter (ሽያጭ + ን). */
+.guide-key {
+  padding: 1px 4px;
+  border-radius: 6px;
+  background: var(--brand-tint);
+  color: var(--brand-strong);
+  font-weight: 700;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
+.guide-shot {
+  width: 280px;
+  max-width: 100%;
+  margin: 12px 0 4px;
+}
+
+.guide-shot img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  box-shadow: 0 6px 20px rgba(16, 24, 40, 0.1);
+  background: #f3f5f4;
+}
+
+.guide-note {
+  display: flex;
+  gap: 12px;
+  margin: 6px 0 14px;
+  padding: 13px 14px;
+  border-radius: 14px;
+  background: var(--ok-tint);
+}
+
+.guide-note > svg {
+  flex: none;
+  color: var(--ok);
+}
+
+.guide-note.careful {
+  background: var(--warn-tint);
+}
+
+.guide-note.careful > svg {
+  color: var(--warn);
+}
+
+.guide-note.computer {
+  margin-top: 30px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.guide-note.computer > svg {
+  color: var(--text-muted);
+}
+
+.guide-note h3 {
+  margin: 0 0 4px;
+  font-size: 1rem;
+}
+
+.guide-note p + p {
+  margin-top: 8px;
+}
+
+/* Who may do what. It keeps its grid: a tick means nothing without its column. */
+.guide-roles {
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+}
+
+.guide-roles table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: calc(0.86rem * var(--small-text));
+}
+
+.guide-roles th,
+.guide-roles td {
+  padding: 9px 2px;
+  border-bottom: 1px solid var(--border);
+  text-align: center;
+  vertical-align: middle;
+  text-transform: none;
+  letter-spacing: normal;
+  white-space: normal;
+}
+
+.guide-roles tbody tr:last-child > * {
+  border-bottom: 0;
+}
+
+.guide-roles thead th {
+  width: 16%;
+  font-size: calc(0.76rem * var(--small-text));
+  line-height: 1.25;
+  color: var(--text-muted);
+}
+
+.guide-roles tbody th {
+  padding-left: 12px;
+  text-align: left;
+  font-weight: 500;
+  color: var(--text);
+}
+
+.guide-roles .yes {
+  color: var(--ok);
+  font-weight: 700;
+}
+
+.guide-roles .no {
+  color: var(--text-muted);
+  opacity: 0.6;
+}
+
+.guide-questions details,
+.guide-questions section {
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+  scroll-margin-top: 12px;
+}
+
+.guide-questions details + details,
+.guide-questions section + section {
+  margin-top: 10px;
+}
+
+.guide-questions summary {
+  padding: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.guide-questions details > p {
+  padding: 0 14px 8px;
+}
+
+.guide-questions details > p:last-child {
+  padding-bottom: 14px;
+}
+
+.guide-more {
+  font-weight: 600;
+}
+
+.guide-next {
+  max-width: 720px;
+}
+
+/* The whole list down the side, where there is room for it. */
+.guide-side {
+  display: none;
+}
+
+@media (min-width: 640px) {
+  .guide-hero {
+    padding: 40px 36px;
+  }
+
+  .guide-hero h1 {
+    font-size: 2.1rem;
+  }
+
+  .guide-path {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .guide-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  /* The picture beside its step rather than under it. */
+  .guide-steps > li.with-shot,
+  .guide-points > li.with-shot {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 250px;
+    gap: 24px;
+    align-items: start;
+  }
+
+  .guide-shot {
+    width: 250px;
+    margin: 0 0 8px;
+  }
+}
+
+@media (min-width: 960px) {
+  .guide-cards {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .guide-frame.has-side {
+    display: grid;
+    grid-template-columns: 250px minmax(0, 1fr);
+    gap: 48px;
+  }
+
+  .guide-frame.has-side .guide-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .guide-side {
+    display: block;
+    position: sticky;
+    top: 16px;
+    max-height: calc(100vh - 32px);
+    overflow-y: auto;
+    padding-right: 6px;
+  }
+
+  .guide-side h2 {
+    margin: 18px 0 4px;
+    font-size: calc(0.78rem * var(--small-text));
+    color: var(--text-muted);
+  }
+
+  .guide-side ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .guide-side a {
+    display: block;
+    padding: 6px 10px;
+    border-radius: 8px;
+    color: var(--text);
+    font-size: calc(0.92rem * var(--small-text));
+  }
+
+  .guide-side a:hover {
+    background: var(--surface-muted);
+    text-decoration: none;
+  }
+
+  .guide-side a[aria-current="page"] {
+    background: var(--brand-tint);
+    color: var(--brand-strong);
+    font-weight: 600;
+  }
+
+  .guide-back {
+    display: none;
+  }
+}
+
+/* The whole guide on one page. */
+
+.guide-all article {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 28px 0 8px;
+  border-top: 1px solid var(--border);
+}
+
+.guide-cover {
+  max-width: 720px;
+  margin: 0 auto 28px;
+}
+
+.guide-cover button {
+  margin-top: 12px;
+}
+
+.guide-group {
+  margin: 0;
+  color: var(--brand-strong);
+  font-weight: 600;
+  font-size: calc(0.86rem * var(--small-text));
+}
+
+.guide-contents {
+  margin-top: 20px;
+  columns: 2;
+  column-gap: 32px;
+}
+
+.guide-contents > div {
+  break-inside: avoid;
+  margin-bottom: 14px;
+}
+
+.guide-contents h3 {
+  margin: 0 0 4px;
+  font-size: 1rem;
+}
+
+.guide-contents ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.guide-all .guide-questions section {
+  padding: 12px 14px;
+}
+
+.guide-all .guide-questions h3 {
+  margin: 0 0 4px;
+  font-size: 1rem;
+}
+
+@media print {
+  html,
+  body,
+  .guide {
+    background: #ffffff;
+  }
+
+  .guide .lang-switch {
+    display: none;
+  }
+
+  .guide-head,
+  .guide-foot {
+    padding: 0;
+  }
+
+  .guide-foot {
+    margin: 14px 0 0;
+    border: 0;
+  }
+
+  .guide-frame,
+  .guide-all article,
+  .guide-cover {
+    max-width: none;
+    padding: 0;
+  }
+
+  /* A topic starts a page, so one can be put up by the counter. */
+  .guide-all article {
+    break-before: page;
+    border-top: 0;
+  }
+
+  /* What belongs together stays on one page wherever it fits on one — but
+     a topic's first part follows its title, however long it is. */
+  .guide-part + .guide-part,
+  .guide-steps > li,
+  .guide-points > li,
+  .guide-note,
+  .guide-roles,
+  .guide-questions section {
+    break-inside: avoid;
+  }
+
+  .guide h1,
+  .guide h2,
+  .guide-intro,
+  .guide-who {
+    break-after: avoid;
+  }
+
+  .guide section > h2 {
+    margin-top: 20px;
+  }
+
+  /* The clear edge keeps a step that starts a page from leaving a hairline
+     of itself at the foot of the page before. */
+  .guide-steps > li {
+    border-top: 2px solid transparent;
+    padding-bottom: 9px;
+  }
+
+  .guide-points > li {
+    border-top: 2px solid transparent;
+    padding-bottom: 6px;
+  }
+
+  .guide-note.computer {
+    margin-top: 18px;
+  }
+
+  .guide-steps > li.with-shot,
+  .guide-points > li.with-shot {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 164px;
+    gap: 18px;
+  }
+
+  .guide-shot {
+    width: 164px;
+    margin: 0;
+  }
+
+  .guide-shot img {
+    box-shadow: none;
+  }
+}

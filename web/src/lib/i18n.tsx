@@ -29,7 +29,7 @@ import {
 } from "react";
 
 import { amharic } from "./am";
-import { LANGUAGE_COOKIE, isLanguage, type Language } from "./language";
+import { LANGUAGE_COOKIE, LANGUAGE_PARAM, isLanguage, type Language } from "./language";
 
 export { LANGUAGES, type Language } from "./language";
 
@@ -124,6 +124,12 @@ function remember(language: Language) {
   document.cookie = `${LANGUAGE_COOKIE}=${language}; path=/; max-age=31536000; samesite=lax`;
 }
 
+/** The language this page's own address asks for, if it asks for one. */
+function askedInAddress(): Language | null {
+  const asked = new URLSearchParams(window.location.search).get(LANGUAGE_PARAM);
+  return isLanguage(asked) ? asked : null;
+}
+
 export function LanguageProvider({
   initial,
   children,
@@ -139,11 +145,26 @@ export function LanguageProvider({
   const setLanguage = useCallback((next: Language) => {
     current = next;
     remember(next);
+    if (askedInAddress()) {
+      // The address says one language and the reader has just chosen the
+      // other: it follows, or reading the page again would undo the choice,
+      // and whoever they pass it to would get the wrong one.
+      const here = new URL(window.location.href);
+      here.searchParams.set(LANGUAGE_PARAM, next);
+      window.history.replaceState(null, "", here);
+    }
     setState(next);
   }, []);
 
   // A choice made on this computer that the cookie no longer carries.
   useEffect(() => {
+    // A link that names a language wins over what was chosen before.
+    const asked = askedInAddress();
+    if (asked) {
+      if (asked === initial) remember(asked);
+      else setLanguage(asked);
+      return;
+    }
     let saved: string | null = null;
     try {
       saved = window.localStorage.getItem(STORAGE_KEY);

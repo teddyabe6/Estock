@@ -8,7 +8,8 @@
     "start": "next start",
     "lint": "next lint",
     "typecheck": "tsc --noEmit",
-    "check:amharic": "node scripts/check-amharic.mjs"
+    "check:amharic": "node scripts/check-amharic.mjs",
+    "check:guide": "node scripts/check-guide.mjs"
   },
   "dependencies": {
     "next": "15.5.29",

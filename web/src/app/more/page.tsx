@@ -4,7 +4,7 @@ import Link from "next/link";
 
 import { AppShell } from "@/components/AppShell";
 import { LanguageSwitch } from "@/components/LanguageSwitch";
-import { LegalLinks } from "@/components/LegalPage";
+import { GuideLink, LegalLinks } from "@/components/LegalPage";
 import { SupportContact } from "@/components/SupportContact";
 import { PageHead } from "@/components/ui";
 import { roleName } from "@/lib/format";
@@ -113,6 +113,10 @@ function More() {
       </div>
       <div className="card">
         <div className="card-title">{tr("Help")}</div>
+        <p style={{ marginTop: 0 }}>
+          <GuideLink />
+          <span className="sub">{tr("Step by step, with pictures")}</span>
+        </p>
         <SupportContact lead={tr("Call Suqe support:")} className="support-contact" />
         <p className="sub" style={{ marginBottom: 0 }}>
           <LegalLinks />

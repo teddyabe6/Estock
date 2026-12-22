@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 
 import { BrandLockup } from "@/components/Brand";
 import { LanguageSwitch } from "@/components/LanguageSwitch";
+import { NavIcon } from "@/components/NavIcons";
 import { SupportContact } from "@/components/SupportContact";
 import { tr } from "@/lib/i18n";
 import type { LegalDocument } from "@/lib/legal";
@@ -17,6 +18,19 @@ export function LegalLinks() {
       {" · "}
       <Link href="/terms">{tr("Terms of use")}</Link>
     </span>
+  );
+}
+
+/**
+ * "How to use Suqe": the guide, in a tab of its own, so the page somebody
+ * is stuck on is still there to try the next step in.
+ */
+export function GuideLink({ className }: { className?: string }) {
+  return (
+    <Link href="/guide" target="_blank" className={className ?? "guide-link"}>
+      <NavIcon name="guide" />
+      <span>{tr("How to use Suqe")}</span>
+    </Link>
   );
 }
 
@@ -50,6 +64,8 @@ export function LegalPage({ doc, children }: { doc: LegalDocument; children?: Re
       <footer className="legal-foot">
         <SupportContact />
         <p className="sub">
+          <Link href="/guide">{tr("How to use Suqe")}</Link>
+          {" · "}
           <Link href="/privacy">{tr("Privacy policy")}</Link>
           {" · "}
           <Link href="/terms">{tr("Terms of use")}</Link>

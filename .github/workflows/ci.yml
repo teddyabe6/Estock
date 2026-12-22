@@ -97,6 +97,8 @@ jobs:
       - run: npm run lint
       - run: npm run typecheck
       - run: npm run check:amharic
+      # The guide against the phone app's words, its pictures and the server's roles.
+      - run: npm run check:guide
       - run: npm run build
         env:
           NEXT_PUBLIC_API_BASE_URL: http://localhost:8000/api/v1

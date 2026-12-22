@@ -1645,4 +1645,25 @@ export const amharic: Record<string, string> = {
   "Optional. These come first, in this order: under it in the online shop, and at the till when that is turned on. Without any, what sells with it and the rest of its category are shown.":
     "ግዴታ አይደለም። እነዚህ በዚህ ቅደም ተከተል መጀመሪያ ይታያሉ። በኦንላይን ሱቁ ከዕቃው በታች ይታያሉ። ሲበራ በሽያጭ ገጹም ይታያሉ። ካልመረጡ አብሮት የሚሸጠው እና የዓይነቱ ሌሎች ዕቃዎች ይታያሉ።",
   "That is the most: {count}. Remove one to add another.": "ከ{count} በላይ መምረጥ አይቻልም። ሌላ ለመጨመር አንዱን ያስወግዱ።",
+
+  // The guide (components/Guide.tsx) and the links to it. What the guide says
+  // is in lib/guide, both languages side by side.
+  "How to use Suqe": "የአጠቃቀም መመሪያ",
+  "Step by step, with pictures": "በየደረጃው፣ ከምስሎች ጋር",
+  "Short steps with pictures, for everyone who works in the shop.": "በሱቁ ለሚሰሩ ሁሉ፣ አጫጭር ደረጃዎች ከምስል ጋር።",
+  "What do you want to do?": "ምን ማድረግ ይፈልጋሉ?",
+  "Search the guide": "መመሪያው ውስጥ ይፈልጉ",
+  "Nothing found. Try another word.": "ምንም አልተገኘም። ሌላ ቃል ይሞክሩ።",
+  "Your first day": "የመጀመሪያ ቀንዎ",
+  "Questions and problems": "ጥያቄዎችና ችግሮች",
+  "All topics": "ሁሉም ርዕሶች",
+  "On this page": "በዚህ ገጽ",
+  "On a computer": "በኮምፒውተር",
+  "Read next": "ቀጥሎ ያንብቡ",
+  "Read more: {topic}": "ተጨማሪ ያንብቡ፦ {topic}",
+  "The whole guide on one page, to print": "መመሪያው በሙሉ በአንድ ገጽ፣ ለማተም",
+  "Yes": "አዎ",
+  "No": "አይ",
+  "This page is not in the guide": "ይህ ገጽ በመመሪያው ውስጥ የለም",
+  "See all topics": "ሁሉንም ርዕሶች ይዩ",
 };

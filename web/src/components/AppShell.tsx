@@ -7,6 +7,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 
 import { BrandLockup } from "@/components/Brand";
+import { GuideLink } from "@/components/LegalPage";
 import { NavIcon, type NavIconName } from "@/components/NavIcons";
 import { getAdminToken } from "@/lib/admin";
 import { api } from "@/lib/api";
@@ -191,6 +192,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               <span>{tr("Settings")}</span>
             </Link>
           )}
+          <GuideLink className="side-guide" />
         </nav>
         <div className="side-foot">
           <LanguageSwitch />

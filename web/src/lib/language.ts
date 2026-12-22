@@ -18,6 +18,9 @@ export const LANGUAGES: ReadonlyArray<{ code: Language; name: string }> = [
  */
 export const LANGUAGE_COOKIE = "suqe-language";
 
+/** What a link says to be read in a language: ?lang=am (see middleware.ts). */
+export const LANGUAGE_PARAM = "lang";
+
 export function isLanguage(value: unknown): value is Language {
   return value === "en" || value === "am";
 }

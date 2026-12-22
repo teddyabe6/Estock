@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 
 import { AppShell } from "@/components/AppShell";
+import { GuideLink } from "@/components/LegalPage";
 import { Alert, Empty, PageHead, Stat } from "@/components/ui";
 import { api, type Dashboard } from "@/lib/api";
 import { money, quantity, serverNote, shortDate, statusLabel } from "@/lib/format";
@@ -202,6 +203,9 @@ function Home() {
               </li>
             ))}
           </ul>
+          <p style={{ marginBottom: 0 }}>
+            <GuideLink />
+          </p>
         </div>
       )}
 

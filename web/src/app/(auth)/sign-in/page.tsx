@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
 import { useSession } from "@/lib/session";
+import { GuideLink } from "@/components/LegalPage";
 import { SupportContact } from "@/components/SupportContact";
 import { Alert, Field } from "@/components/ui";
 import { tr, trRich } from "@/lib/i18n";
@@ -86,6 +87,9 @@ export default function SignInPage() {
           })}
           <br />
           <Link href="/forgot-password">{tr("Forgot your password?")}</Link>
+        </p>
+        <p className="sub">
+          <GuideLink />
         </p>
         <SupportContact />
 

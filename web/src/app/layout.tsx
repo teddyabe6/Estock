@@ -1,9 +1,8 @@
 import type { Metadata } from "next";
-import { cookies, headers } from "next/headers";
 
 import { StackedTables } from "@/components/StackedTables";
+import { firstLanguage } from "@/lib/firstLanguage";
 import { LanguageProvider } from "@/lib/i18n";
-import { LANGUAGE_COOKIE, isLanguage, type Language } from "@/lib/language";
 import { SessionProvider } from "@/lib/session";
 import "./globals.css";
 
@@ -19,18 +18,6 @@ export async function generateMetadata(): Promise<Metadata> {
         description:
           "Shop management, inventory, sales, credit and online catalogue for Ethiopian businesses.",
       };
-}
-
-/**
- * The language to draw the first page in: the one chosen on this computer
- * before, which the cookie carries; otherwise the browser's own, so a
- * browser set to Amharic opens in Amharic.
- */
-async function firstLanguage(): Promise<Language> {
-  const chosen = (await cookies()).get(LANGUAGE_COOKIE)?.value;
-  if (isLanguage(chosen)) return chosen;
-  const asked = (await headers()).get("accept-language") ?? "";
-  return /^\s*am\b/i.test(asked) ? "am" : "en";
 }
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
