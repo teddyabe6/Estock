@@ -17,7 +17,8 @@
 #   5. gets the HTTPS certificate;
 #   6. builds Suqe and starts it;
 #   7. checks that it answers, and that its backup can be read back;
-#   8. makes you the administrator.
+#   8. makes the phone app for this server's shops (app.sh);
+#   9. makes you the administrator.
 #
 # Run it again whenever you like, and if your connection drops: it keeps the
 # settings, the secrets and the data, and does what is still missing. That is
@@ -245,23 +246,8 @@ other="$(in_the_way || true)"
 
 title "2. The address"
 
-# setting NAME: what deploy/.env says, or nothing.
-setting() {
-  [ -f .env ] || return 0
-  sed -n "s/^$1=//p" .env | tail -n 1 | sed 's/^"\(.*\)"$/\1/'
-}
-
-# keep_setting NAME value: put it in deploy/.env, in its place.
-keep_setting() (
-  umask 077
-  if grep "^$1=" .env > /dev/null; then
-    NAME="$1" VALUE="$2" awk 'BEGIN { name = ENVIRON["NAME"]; value = ENVIRON["VALUE"] }
-      index($0, name "=") == 1 { print name "=" value; next } { print }' .env > .env.new
-  else
-    { cat .env && printf '%s=%s\n' "$1" "$2"; } > .env.new
-  fi
-  mv .env.new .env
-)
+# shellcheck source=deploy/settings.sh
+. ./settings.sh
 
 private_address() {
   [[ "$1" =~ ^(10\.|127\.|192\.168\.|169\.254\.|172\.(1[6-9]|2[0-9]|3[01])\.|100\.(6[4-9]|[7-9][0-9]|1[01][0-9]|12[0-7])\.) ]]
@@ -660,18 +646,34 @@ backup_reads_back() {
 }
 run "Making a backup and reading it back" backup_reads_back
 
+# --------------------------------------------------------------------------- #
+# 8. The phone app
+# --------------------------------------------------------------------------- #
+
+title "8. The phone app"
+
+had_key=true
+[ -f app-key/suqe-release.jks ] || had_key=false
+attempt "Making it for $domain" ./app.sh --quiet
+if $worked; then
+  ok "https://$domain/suqe.apk"
+else
+  warn "Not this time: $(tail -n 1 "$LOG" | cut -c1-300)"
+  note "Suqe itself is running. To try this part again:  sudo bash $here/app.sh"
+fi
+
 # What an update leaves behind would fill the disk in the end.
 { docker image prune -f && docker builder prune -f --filter until=336h; } >> "$LOG" 2>&1 || true
 
 # --------------------------------------------------------------------------- #
-# 8. Your account
+# 9. Your account
 # --------------------------------------------------------------------------- #
 
 manage() { docker compose exec "$@" 9>&-; }
 has_admin() { manage -T api python -m app.manage list-admins 2>> "$LOG" < /dev/null | grep '@' > /dev/null; }
 
 if ! $keep; then
-  title "8. Your account"
+  title "9. Your account"
   if has_admin; then
     ok "There is an administrator already"
   else
@@ -696,12 +698,28 @@ printf '\n%s%sSuqe is running.%s\n\n' "$bold" "$green" "$plain"
 note "The website, where shops sign up     https://$domain"
 note "Your console                         https://$domain/admin"
 note "The guide for shops                  https://$domain/guide?lang=am"
-note "What the phone app is built for      https://$domain/api/v1"
+if [ -f app/suqe.apk ]; then
+  note "The phone app, for Android           https://$domain/suqe.apk"
+  if $tty; then
+    printf '\n'
+    note "Point a phone's camera at this to get the app:"
+    docker run --rm --network none suqe-app-signer qrencode -t ANSIUTF8 -m 2 "https://$domain/suqe.apk" 2>> "$LOG" || true
+  fi
+fi
 if ! $keep; then
   printf '\n'
   note "${bold}Do this now:${plain} keep a copy of the settings somewhere safe, off this server."
   note "Without them the database and its backups cannot be opened. To see them:"
   note "    sudo cat $here/.env"
+fi
+if [ -f app-key/suqe-release.jks ] && { ! $had_key || ! $keep; }; then
+  printf '\n'
+  if $keep; then also="Do this now:"; else also="And this:"; fi
+  note "${bold}$also${plain} keep a copy of the phone app's key. Without it no phone that has"
+  note "the app can ever be updated. On your own computer, paste:"
+  note "    scp -r root@$domain:$here/app-key suqe-app-key"
+fi
+if ! $keep; then
   if is_temporary "$domain"; then
     printf '\n'
     note "Typing $address into a browser leads there too."

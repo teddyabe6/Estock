@@ -133,11 +133,11 @@ jobs:
       - name: Shell syntax
         run: |
           bash -n .claude/hooks/session-start.sh
-          for script in deploy/*.sh; do bash -n "$script"; done
+          for script in deploy/*.sh deploy/*/*.sh .github/scripts/*.sh; do bash -n "$script"; done
       - name: Shellcheck
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq shellcheck
-          shellcheck --severity=warning .claude/hooks/session-start.sh deploy/*.sh
+          shellcheck --severity=warning .claude/hooks/session-start.sh deploy/*.sh deploy/*/*.sh .github/scripts/*.sh
       # The hook must do nothing outside Claude Code on the web; local machines
       # use `make setup`. Unset the variable explicitly so the check does not
       # depend on whatever the runner happens to have.

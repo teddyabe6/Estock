@@ -36,6 +36,16 @@
 		reverse_proxy api:8000
 	}
 
+	# The phone app, once app.sh has made it. Always asked for again, so that
+	# nobody is handed an old one.
+	handle /suqe.apk {
+		root * /srv/app
+		header Content-Type application/vnd.android.package-archive
+		header Content-Disposition `attachment; filename="suqe.apk"`
+		header Cache-Control no-cache
+		file_server
+	}
+
 	# Everything else is the web app: the shop's screens, the console at
 	# /admin, the online shops and the marketplace.
 	handle {

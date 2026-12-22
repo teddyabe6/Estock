@@ -35,3 +35,6 @@ deploy/backups/
 # The settings, while setup.sh changes them.
 deploy/.env.before
 deploy/.env.new
+# The phone app as app.sh made it, and the key it is signed with.
+deploy/app/
+deploy/app-key/

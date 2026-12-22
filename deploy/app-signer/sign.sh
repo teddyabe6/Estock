@@ -7,6 +7,7 @@
 #   /work     suqe-unsigned.apk goes in, suqe.apk comes out
 #
 # KEEP_X86=1 leaves in the code for a computer's processor, for an emulator.
+# What was done is said in a line or two; what the tools say goes to stderr.
 set -eu
 umask 077
 key=/key/suqe-release.jks
@@ -19,7 +20,7 @@ if [ ! -f "$key" ]; then
   export STOREPASS
   rm -f /key/new.jks
   keytool -genkeypair -keystore /key/new.jks -storetype PKCS12 -storepass:env STOREPASS \
-    -alias suqe -keyalg RSA -keysize 4096 -validity 10950 -dname "CN=Suqe"
+    -alias suqe -keyalg RSA -keysize 4096 -validity 10950 -dname "CN=Suqe" >&2
   printf 'storePassword=%s\nkeyPassword=%s\nkeyAlias=suqe\nstoreFile=suqe-release.jks\n' \
     "$STOREPASS" "$STOREPASS" > /key/new.properties
   mv /key/new.properties /key/key.properties
@@ -43,7 +44,7 @@ printf '%s\n' "$SERVER" > "$place"
 zip -q -X app.apk "$place"
 
 # Phones have ARM processors. The rest is a third of the download.
-if [ -z "${KEEP_X86:-}" ]; then zip -q -d app.apk 'lib/x86_64/*'; fi
+if [ -z "${KEEP_X86:-}" ]; then zip -q -d app.apk 'lib/x86_64/*' 'lib/x86/*' >&2; fi
 
 zipalign -p 4 app.apk aligned.apk
 rm -f /work/suqe.apk
@@ -51,7 +52,7 @@ apksigner sign --ks "$key" --ks-key-alias suqe --ks-pass env:KEYPASS --key-pass 
   --v4-signing-enabled false --out /work/suqe.apk aligned.apk
 
 # As a phone would look at it before installing it.
-zipalign -c -p 4 /work/suqe.apk
-apksigner verify --print-certs /work/suqe.apk
+zipalign -c -p 4 /work/suqe.apk >&2
+apksigner verify --print-certs /work/suqe.apk >&2
 [ "$(unzip -p /work/suqe.apk "$place")" = "$SERVER" ]
 echo "Signed the app for $SERVER."
