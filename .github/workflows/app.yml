@@ -1,0 +1,59 @@
+name: Phone app
+
+# The Android app, built whenever it changes and left where a server can fetch
+# it: the release called "app". What is there is not for phones. It has no
+# server's address in it, and only a throwaway key. deploy/app.sh, on a server,
+# writes that server's address in and signs it with that server's own key: that
+# is the app to hand out.
+
+on:
+  push:
+    branches: ["**"]
+    paths:
+      - "mobile/**"
+      - ".github/workflows/app.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: phone-app-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Android app (release build)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # The project's Gradle (8.3) does not run on a newer Java.
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: gradle
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.27.1"
+          channel: stable
+          cache: true
+      - name: Build
+        working-directory: mobile
+        run: flutter build apk --release
+      - name: What was built
+        run: |
+          mkdir -p out
+          cp mobile/build/app/outputs/flutter-apk/app-release.apk out/suqe-unsigned.apk
+          version="$(sed -n 's/^version: *//p' mobile/pubspec.yaml)"
+          printf '{"version": "%s", "commit": "%s", "sha256": "%s"}\n' \
+            "$version" "$GITHUB_SHA" "$(sha256sum out/suqe-unsigned.apk | cut -d' ' -f1)" > out/suqe-unsigned.json
+          cat out/suqe-unsigned.json
+          ls -l out
+          unzip -lv out/suqe-unsigned.apk | sort -k3 -n -r | head -20
+          "$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)/aapt2" dump badging out/suqe-unsigned.apk |
+            grep -E "^package|^sdkVersion|^targetSdkVersion|^application-label|uses-permission|native-code"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: suqe-unsigned
+          path: out
