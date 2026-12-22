@@ -528,6 +528,8 @@ no_certificate() {
   local why hint
   why="$(complaint)"
   case "$why" in
+    *"performing request"* | *"dial tcp"*)
+      hint="This server could not reach those who give certificates out. Wait a few minutes. If it goes on:  sudo systemctl restart docker" ;;
     *[Tt]imeout* | *[Rr]efused* | *firewall*)
       hint="The outside world cannot reach ports 80 and 443 here. If your provider's panel has a firewall for this server, let both in." ;;
     *NXDOMAIN* | *"valid A records"* | *"DNS problem"*)
