@@ -309,10 +309,23 @@ start_temporary() {
   domain="$(head -n 1 <<< "$temporary")"
 }
 
+# The server's IP, typed where a domain is asked for, means: no domain yet.
+is_ip() { [[ "$1" =~ ^[0-9]+(\.[0-9]+){3}$ ]]; }
+no_domain_yet() {
+  ! is_ip "$1" || note "The phone app needs HTTPS, and that goes with a name rather than a number."
+  if [ -n "$before" ]; then
+    domain="$before"
+    note "Suqe stays at $before for now."
+  else
+    start_temporary
+    note "Suqe starts on a name this server already has. It leads to the same IP."
+  fi
+}
+
 if $keep; then
   domain="$before"
   [ -n "$domain" ] || die "Suqe is not set up here yet." "Run it without --keep first:  sudo bash $here/setup.sh"
-elif [ "${SUQE_DOMAIN:-}" = temporary ]; then
+elif [ "${SUQE_DOMAIN:-}" = temporary ] || is_ip "${SUQE_DOMAIN:-}"; then
   start_temporary
 elif [ -n "${SUQE_DOMAIN:-}" ]; then
   domain="$(tidy_name "$SUQE_DOMAIN")"
@@ -326,12 +339,15 @@ while [ -z "$domain" ]; do
     ask typed "Domain:" "$before"
   else
     note "What address will shops use? Type your domain, like suqe.et, if you have one."
-    note "No domain yet? Just press Enter: Suqe starts on a temporary address, and you"
-    note "can give it the real one later."
+    note "No domain yet? Just press Enter: Suqe starts on a name this server already has,"
+    note "which leads to the same IP. You can give it the real one later."
     ask typed "Domain:"
   fi
-  [ -n "$typed" ] || { start_temporary; break; }
   typed="$(tidy_name "$typed")"
+  if [ -z "$typed" ] || is_ip "$typed"; then
+    no_domain_yet "$typed"
+    break
+  fi
   if ! [[ "$typed" =~ ^([a-z0-9]([a-z0-9-]*[a-z0-9])?\.)+[a-z][a-z0-9-]*[a-z0-9]$ ]]; then
     warn "\"$typed\" is not a domain. It should look like suqe.et or app.suqe.et."
     continue
@@ -353,14 +369,12 @@ while [ -z "$domain" ]; do
     note "Press Enter to look again, type another domain, or type \"later\" to go on"
     note "without it for now."
     ask next "Domain:"
-    case "$next" in
-      '') ;;
-      [Ll][Aa][Tt][Ee][Rr])
-        typed="$before"
-        [ -n "$typed" ] || start_temporary
-        break ;;
-      *) typed="$(tidy_name "$next")" ;;
-    esac
+    next="$(tidy_name "$next")"
+    if [ "$next" = later ] || is_ip "$next"; then
+      no_domain_yet "$next"
+      break
+    fi
+    typed="${next:-$typed}"
   done
   [ -n "$domain" ] || domain="$typed"
 done
@@ -592,8 +606,18 @@ build() {
   # twice for the worker, which is the API's own image.
   BUILDX_NO_DEFAULT_ATTESTATIONS=1 BUILDKIT_PROGRESS=plain docker compose build --pull api web
 }
+# reread SERVICE FILE-IN-IT FILE-HERE: a container goes on with the file it
+# started with. When an update brings another, it is started afresh.
+reread() {
+  docker compose exec -T "$1" cat "$2" 2> /dev/null | cmp -s - "$3" ||
+    docker compose up -d --no-deps --force-recreate "$1"
+}
 start() {
-  docker compose up -d --remove-orphans && return 0
+  if docker compose up -d --remove-orphans; then
+    reread caddy /etc/caddy/Caddyfile Caddyfile
+    reread backup /backup.sh backup.sh
+    return 0
+  fi
   docker compose ps -a
   docker compose logs --tail 20 db api
   return 1
@@ -674,8 +698,9 @@ if ! $keep; then
   note "    sudo cat $here/.env"
   if is_temporary "$domain"; then
     printf '\n'
-    note "This address is a temporary one. When you have your domain, point it at"
-    note "$address and run:   sudo bash $here/setup.sh"
+    note "Typing $address into a browser leads there too."
+    note "This address is for the time being. When you have your own domain, point it"
+    note "at $address and run:   sudo bash $here/setup.sh"
   fi
   printf '\n'
   note "To put in a newer Suqe later:   sudo bash $here/update.sh"

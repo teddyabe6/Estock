@@ -42,3 +42,12 @@
 		reverse_proxy web:3000
 	}
 }
+
+# Without https:// in front. Whoever types the server's IP, or another name
+# that leads here, is sent on to Suqe too: not for good, because browsers
+# remember that, and the address may change.
+http:// {
+	@known host {$DOMAIN} {$OLD_DOMAINS}
+	redir @known https://{host}{uri} 308
+	redir https://{$DOMAIN}{uri} 302
+}
