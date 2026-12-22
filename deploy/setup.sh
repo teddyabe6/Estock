@@ -132,6 +132,12 @@ run() {
 # Can it run here at all?
 # --------------------------------------------------------------------------- #
 
+# Pasted into the wrong window, it would set up Docker and a firewall there.
+if grep -i microsoft /proc/version > /dev/null; then
+  die "This is your own computer (Windows, with WSL), not the server. Nothing was done here." \
+    "Log in to the server first:   ssh root@YOUR-SERVER-ADDRESS" \
+    "Then paste the same line there."
+fi
 [ "$(id -u)" -eq 0 ] || die "This has to run as the server's administrator." "Put sudo in front:  sudo bash $0"
 
 # shellcheck source=/dev/null

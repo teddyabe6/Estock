@@ -34,7 +34,8 @@ If your provider's panel has a firewall for the server, let SSH (22), 80 and
    ssh root@YOUR-SERVER-ADDRESS
    ```
 
-3. Paste this line:
+3. Paste this line there, on the server and not on your own computer. Any
+   folder will do: Suqe goes into `/opt/suqe`.
 
    ```sh
    curl -fsSL https://raw.githubusercontent.com/teddyabe6/Estock/HEAD/deploy/setup.sh -o setup.sh && sudo bash setup.sh
