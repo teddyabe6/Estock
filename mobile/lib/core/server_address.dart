@@ -6,6 +6,37 @@
 /// the same server.
 library;
 
+import 'dart:convert';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
+
+/// Where a finished app carries its server's address.
+///
+/// One app is built for everybody, on GitHub, and belongs to nobody.
+/// deploy/app.sh on a server writes that server's address in here as it
+/// signs the app with that server's own key.
+const serverFile = 'assets/server.txt';
+
+/// The API of the server this copy of the app belongs to: [defined] when it
+/// was given at build time, or else what [serverFile] says.  Empty when
+/// neither does, and then the app asks at sign-in.
+Future<String> builtInServer({String defined = '', AssetBundle? bundle}) async {
+  if (defined.isNotEmpty) return defined;
+  final String text;
+  try {
+    text = await (bundle ?? rootBundle).loadString(serverFile);
+  } on FlutterError {
+    return '';
+  }
+  for (final line in const LineSplitter().convert(text)) {
+    final address = line.trim();
+    if (address.isEmpty || address.startsWith('#')) continue;
+    return apiBaseFor(address) ?? '';
+  }
+  return '';
+}
+
 final _hostName = RegExp(r'^[A-Za-z0-9.\-]+$');
 
 /// The API's base URL for what was typed, or null when it is not an address.

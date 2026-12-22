@@ -4,6 +4,7 @@ import 'package:intl/date_symbol_data_local.dart';
 
 import 'core/api_client.dart';
 import 'core/app_state.dart';
+import 'core/server_address.dart';
 import 'core/theme.dart';
 import 'l10n/strings.dart';
 import 'screens/branches_screen.dart';
@@ -35,16 +36,18 @@ import 'screens/update_screen.dart';
 ///
 ///   flutter run --dart-define=API_BASE_URL=https://api.example.et/api/v1
 ///
-/// Left out, the app asks for its server at sign-in instead — for trying it
-/// on a phone against a computer on the same Wi-Fi, whose address is not
-/// known when the app is built.
+/// Left out, the app looks for one written in afterwards (deploy/app.sh, for
+/// the app that is handed out).  With neither it asks for its server at
+/// sign-in — for trying it on a phone against a computer on the same Wi-Fi,
+/// whose address is not known when the app is built.
 const apiBaseUrl = String.fromEnvironment('API_BASE_URL');
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   // Month and day names in Amharic as well as English, bundled with intl.
   await initializeDateFormatting();
-  final state = AppState(api: ApiClient(baseUrl: apiBaseUrl));
+  final server = await builtInServer(defined: apiBaseUrl);
+  final state = AppState(api: ApiClient(baseUrl: server));
   await state.start();
   runApp(EstockApp(state: state));
 }

@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:estock_mobile/core/api_client.dart';
 import 'package:estock_mobile/core/app_state.dart';
 import 'package:estock_mobile/core/offline/catalogue_cache.dart';
@@ -6,6 +8,7 @@ import 'package:estock_mobile/core/server_address.dart';
 import 'package:estock_mobile/main.dart';
 import 'package:estock_mobile/models/session.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -42,10 +45,62 @@ Future<void> signIn(WidgetTester tester, {String? server}) async {
   await tester.pumpAndSettle();
 }
 
+/// The app's files, with [text] where its server is written — or without
+/// that file at all, when null.
+class _Files extends CachingAssetBundle {
+  _Files(this.text);
+
+  final String? text;
+
+  @override
+  Future<ByteData> load(String key) async {
+    final text = this.text;
+    if (key != serverFile || text == null) {
+      throw FlutterError('Unable to load asset: "$key".');
+    }
+    return ByteData.sublistView(utf8.encode(text));
+  }
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   setUp(() => SharedPreferences.setMockInitialValues({}));
+
+  group('the server an app was given', () {
+    test('is read from the file deploy/app.sh writes', () async {
+      for (final text in [
+        'https://shop.et/api/v1\n',
+        'https://shop.et',
+        '# a word about this file\r\n\r\n  https://shop.et/api/v1  \r\n',
+      ]) {
+        expect(await builtInServer(bundle: _Files(text)),
+            'https://shop.et/api/v1', reason: text);
+      }
+    });
+
+    test('is the one it was built for, when there was one', () async {
+      expect(
+        await builtInServer(
+          defined: 'https://built.et/api/v1',
+          bundle: _Files('https://written.et/api/v1'),
+        ),
+        'https://built.et/api/v1',
+      );
+    });
+
+    test('is none when the file is missing, empty or no address', () async {
+      for (final text in [null, '', '# only a comment\n', 'not a server']) {
+        expect(await builtInServer(bundle: _Files(text)), '', reason: '$text');
+      }
+    });
+
+    // Or every app built from here would go to one shopkeeper's server.
+    test('is none in the app as it is kept in the repository', () async {
+      expect(await rootBundle.loadString(serverFile), startsWith('#'));
+      expect(await builtInServer(), '');
+    });
+  });
 
   group('an address however it is typed', () {
     test('is the same server', () {

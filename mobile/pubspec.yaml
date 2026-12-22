@@ -1,7 +1,7 @@
 name: estock_mobile
 description: Suqe (ሱቄ) — shop management, sales, stock and credit on your phone.
 publish_to: "none"
-version: 0.3.11+14
+version: 0.3.12+15
 
 environment:
   sdk: ^3.6.0
@@ -31,6 +31,10 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+
+  # Whose app this is: see lib/core/server_address.dart.
+  assets:
+    - assets/server.txt
 
   # Fonts are bundled, not fetched from a CDN. Two reasons, both about this
   # product: shops work on intermittent connections, and Amharic needs Ethiopic

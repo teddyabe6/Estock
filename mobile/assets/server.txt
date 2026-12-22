@@ -1,0 +1,3 @@
+# The server this app talks to, on a line of its own. Empty here on purpose:
+# deploy/app.sh writes it in, on the server, when it signs the app. An app
+# with no server in it asks for one at sign-in.
