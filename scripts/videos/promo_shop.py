@@ -1,6 +1,6 @@
 """A busy Amharic shop to film the promotional videos in.
 
-    cd backend && ../.venv/bin/python ../scripts/videos/promo_shop.py [--slip receipt.png]
+    cd backend && ../.venv/bin/python ../scripts/videos/promo_shop.py [--slip receipt.png] [--language en]
 
 Creates, through the backend's own services and so by the same rules as
 the app, a wholesale-and-retail shop two weeks into using Suqe: two
@@ -11,6 +11,9 @@ stock, items running low, two weeks of expenses (rent, wages, power,
 transport, tea), the owner's own picks of what goes with teff flour, a
 logo, and an online shop with price requests waiting, a proforma sent and
 one the customer has paid for.
+
+With --language en it is the same shop with English names and notes
+(english_shop.json), for the pictures in the English guide.
 
 Each run makes a new shop with made-up phone numbers and prints how to
 sign in as its owner, as JSON.  For a demo database only.
@@ -85,9 +88,11 @@ from app.services.sales import (  # noqa: E402
 
 PASSWORD = "promo-pass-1"
 SHOP_NAME = "አበባ ጅምላና ችርቻሮ"
+#: The same shop in English, for the English guide's pictures.
+ENGLISH = json.loads(Path(__file__).with_name("english_shop.json").read_text(encoding="utf-8"))
 # The online shop's link.  An Amharic name gives a link like shop-41, which
 # means nothing to a customer reading it.
-SLUG = "abeba"
+SLUGS = {"am": "abeba", "en": "abeba-shop"}
 
 # (name, English name, kind, unit, cost, price, opening stock, warn at, online)
 CATALOGUE = [
@@ -153,19 +158,31 @@ STAFF = [
 ]
 
 
+#: What this shop says in place of its Amharic; empty for an Amharic shop.
+_english: dict[str, str] = {}
+
+
+def say(amharic: str | None) -> str | None:
+    """[amharic] in the language this shop is kept in."""
+    if amharic is None or not _english:
+        return amharic
+    return _english[amharic]
+
+
 def take_slug(db, store: OnlineStore) -> None:
     """Give the online shop its readable link, taken back from an older copy.
 
     Only from an earlier promo shop: if anybody else's shop has it, this one
     keeps the link it was given.
     """
-    holder = db.execute(select(OnlineStore).where(OnlineStore.slug == SLUG)).scalar_one_or_none()
+    slug = SLUGS[tenant_language()]
+    holder = db.execute(select(OnlineStore).where(OnlineStore.slug == slug)).scalar_one_or_none()
     if holder is not None and holder.id != store.id:
-        if db.get(Tenant, holder.tenant_id).name != SHOP_NAME:
+        if db.get(Tenant, holder.tenant_id).name not in (SHOP_NAME, ENGLISH[SHOP_NAME]):
             return
-        holder.slug = f"{SLUG}-{secrets.token_hex(3)}"
+        holder.slug = f"{slug}-{secrets.token_hex(3)}"
         db.flush()
-    store.slug = SLUG
+    store.slug = slug
 
 
 def phone(prefix: str = "09") -> str:
@@ -173,7 +190,12 @@ def phone(prefix: str = "09") -> str:
     return prefix + "".join(str(secrets.randbelow(10)) for _ in range(10 - len(prefix)))
 
 
+def tenant_language() -> str:
+    return "en" if _english else "am"
+
+
 def add_branch(db, ctx, name: str, address: str) -> tuple[Branch, StockLocation]:
+    name, address = say(name), say(address)
     branch = Branch(tenant_id=ctx.tenant_id, name=name, address=address, is_active=True)
     db.add(branch)
     db.flush()
@@ -191,8 +213,8 @@ def add_worker(db, tenant, name: str, role_name: RoleName, branch: Branch):
         select(Role).where(Role.tenant_id == tenant.id, Role.name == role_name.value)
     ).scalar_one()
     user = User(
-        full_name=name, phone="+251" + phone("9")[0:9],
-        password_hash=hash_password(PASSWORD), locale="am", is_active=True,
+        full_name=say(name), phone="+251" + phone("9")[0:9],
+        password_hash=hash_password(PASSWORD), locale=tenant_language(), is_active=True,
     )
     db.add(user)
     db.flush()
@@ -224,29 +246,33 @@ def main() -> None:
     parser.add_argument("--slip", help="a picture of a payment receipt, for the paid proforma")
     parser.add_argument("--logo", help="a picture to be the shop's logo")
     parser.add_argument("--seed", type=int, default=None, help="the same shop every time")
+    parser.add_argument("--language", choices=("am", "en"), default="am",
+                        help="the language its names and notes are in")
     args = parser.parse_args()
     random.seed(args.seed)
+    if args.language == "en":
+        _english.update(ENGLISH)
 
     owner_phone = phone("091")
     with SessionLocal() as db:
         result = register_business(
             db,
-            business_name=SHOP_NAME,
-            full_name="አበባ ተክሌ",
+            business_name=say(SHOP_NAME),
+            full_name=say("አበባ ተክሌ"),
             email=None,
             password=PASSWORD,
             phone=owner_phone,
-            branch_name="መርካቶ ዋና ቅርንጫፍ",
-            locale="am",
+            branch_name=say("መርካቶ ዋና ቅርንጫፍ"),
+            locale=tenant_language(),
         )
         db.flush()
         tenant, owner = result.tenant, result.user
         owner_ctx = build_auth_context(owner, tenant, result.membership)
-        tenant.address = "መርካቶ፣ አዲስ አበባ"
+        tenant.address = say("መርካቶ፣ አዲስ አበባ")
         tenant.tin = "0045127788"
-        tenant.business_type = "ጅምላና ችርቻሮ"
+        tenant.business_type = say("ጅምላና ችርቻሮ")
         main_branch = result.branch
-        main_branch.address = "መርካቶ፣ አዲስ አበባ"
+        main_branch.address = say("መርካቶ፣ አዲስ አበባ")
         bole, bole_location = add_branch(db, owner_ctx, "ቦሌ ቅርንጫፍ", "ቦሌ፣ አዲስ አበባ")
 
         workers = {}
@@ -262,9 +288,9 @@ def main() -> None:
                 db,
                 owner_ctx,
                 ProductInput(
-                    name=name,
-                    local_name=english,
-                    category_name=kind,
+                    name=english if _english else name,
+                    local_name=name if _english else english,
+                    category_name=say(kind),
                     unit_of_measure=unit,
                     purchase_price=Decimal(cost),
                     selling_price=Decimal(price),
@@ -278,12 +304,12 @@ def main() -> None:
         on_hand = {(row[0], "main"): Decimal(row[6]) for row in CATALOGUE}
 
         grain = Supplier(
-            tenant_id=tenant.id, name="ሀይላንድ እህል አቅራቢ", phone="+251911777888",
-            contact_person="ሙሉጌታ አሰፋ", address="አዳማ",
+            tenant_id=tenant.id, name=say("ሀይላንድ እህል አቅራቢ"), phone="+251911777888",
+            contact_person=say("ሙሉጌታ አሰፋ"), address=say("አዳማ"),
         )
         cement = Supplier(
-            tenant_id=tenant.id, name="አዲስ ሲሚንቶ ማከፋፈያ", phone="+251911555666",
-            contact_person="ተስፋዬ ደምሴ", address="ቃሊቲ፣ አዲስ አበባ",
+            tenant_id=tenant.id, name=say("አዲስ ሲሚንቶ ማከፋፈያ"), phone="+251911555666",
+            contact_person=say("ተስፋዬ ደምሴ"), address=say("ቃሊቲ፣ አዲስ አበባ"),
         )
         db.add_all([grain, cement])
         db.flush()
@@ -309,7 +335,7 @@ def main() -> None:
                 amount_paid=Decimal("0"),
                 payment_method=PaymentMethod.CASH,
                 received_at=received_at,
-                note="ለቦሌ ቅርንጫፍ",
+                note=say("ለቦሌ ቅርንጫፍ"),
             ),
         )
         for name, quantity in bole_goods.items():
@@ -339,7 +365,7 @@ def main() -> None:
         customers = []
         for name, company, limit in CUSTOMERS:
             customer = Customer(
-                tenant_id=tenant.id, name=name, company=company,
+                tenant_id=tenant.id, name=say(name), company=say(company),
                 phone="+251" + phone("9")[0:9],
                 credit_limit=Decimal(limit) if limit else None,
                 credit_limit_behaviour="warn" if limit else None,
@@ -414,7 +440,7 @@ def main() -> None:
                     customer_id=customer.id,
                     branch_id=main_branch.id,
                     due_date=due,
-                    credit_note=note,
+                    credit_note=say(note),
                     sold_at=now - timedelta(days=days_ago, hours=2),
                 ),
             )
@@ -441,7 +467,7 @@ def main() -> None:
                     lines=[ReturnLineInput(sale_line_id=line.id,
                                            quantity=min(Decimal(1), Decimal(line.quantity)),
                                            restock=False)],
-                    reason="ተቀድዶ ተመለሰ",
+                    reason=say("ተቀድዶ ተመለሰ"),
                 ),
             )
             db.flush()
@@ -457,7 +483,7 @@ def main() -> None:
                     spent_on=today - timedelta(days=days_ago),
                     branch_id=(bole if where == "bole" else main_branch).id,
                     payment_method=method,
-                    paid_to=paid_to,
+                    paid_to=say(paid_to),
                 ),
             )
         db.flush()
@@ -481,7 +507,7 @@ def main() -> None:
             from_location_id=main_location.id,
             to_location_id=bole_location.id,
             lines=[(products["ስኳር 50 ኪሎ"].default_variant.id, Decimal("5"))],
-            note="ቦሌ ውስጥ ስኳር አልቋል።",
+            note=say("ቦሌ ውስጥ ስኳር አልቋል።"),
         )
         db.flush()
 
@@ -491,10 +517,10 @@ def main() -> None:
         ).scalar_one()
         store.is_published = True
         store.list_on_marketplace = True
-        store.tagline = "እህል፣ ቅመማ ቅመምና የግንባታ ዕቃዎች በጅምላና በችርቻሮ"
-        store.about = "ከ2001 ዓ.ም ጀምሮ በመርካቶ። በአዲስ አበባ ውስጥ እናደርሳለን።"
+        store.tagline = say("እህል፣ ቅመማ ቅመምና የግንባታ ዕቃዎች በጅምላና በችርቻሮ")
+        store.about = say("ከ2001 ዓ.ም ጀምሮ በመርካቶ። በአዲስ አበባ ውስጥ እናደርሳለን።")
         store.telegram_username = "abebashop"
-        store.default_terms = "ዋጋው ለ14 ቀን ያገለግላል። ክፍያ ሲደርስ እናደርሳለን።"
+        store.default_terms = say("ዋጋው ለ14 ቀን ያገለግላል። ክፍያ ሲደርስ እናደርሳለን።")
         take_slug(db, store)
         for product in products.values():
             if product.is_published:
@@ -506,8 +532,8 @@ def main() -> None:
                 db, store, tenant,
                 items=[BasketItem(variant_id=products[p].default_variant.id,
                                   quantity=Decimal(q)) for p, q in items],
-                contact_name=name, contact_phone=phone_number,
-                delivery_location=place, message=message,
+                contact_name=say(name), contact_phone=phone_number,
+                delivery_location=say(place), message=say(message),
             )
 
         # Paid for: asked, priced, accepted, and a slip sent.
@@ -522,8 +548,8 @@ def main() -> None:
             PaymentSlipInput(
                 filename=filename, content_type=content_type, content=content,
                 amount_claimed=Decimal(paid.total_amount), method="telebirr",
-                reference="DL93K2P7QX", paid_on=today, sender_name="ቤተልሔም ካሳ",
-                sender_phone="0912000555", note="ከፍያለሁ፤ እባክዎ ያድርሱልኝ።",
+                reference="DL93K2P7QX", paid_on=today, sender_name=say("ቤተልሔም ካሳ"),
+                sender_phone="0912000555", note=say("ከፍያለሁ፤ እባክዎ ያድርሱልኝ።"),
             ),
         )
         db.flush()
@@ -533,10 +559,10 @@ def main() -> None:
             db,
             owner_ctx,
             QuotationInput(
-                customer_name="ሰላም ኮንስትራክሽን",
+                customer_name=say("ሰላም ኮንስትራክሽን"),
                 customer_phone="+251913000333",
-                customer_company="ሰላም ኮንስትራክሽን ኃ.የተ.የግ.ማ",
-                delivery_location="አያት፣ አዲስ አበባ",
+                customer_company=say("ሰላም ኮንስትራክሽን ኃ.የተ.የግ.ማ"),
+                delivery_location=say("አያት፣ አዲስ አበባ"),
                 lines=[
                     QuotationLineInput(variant_id=products["ሲሚንቶ 50 ኪሎ"].default_variant.id,
                                        quantity=Decimal("200")),
@@ -544,7 +570,7 @@ def main() -> None:
                                        quantity=Decimal("50")),
                 ],
                 delivery_charge=Decimal("3500"),
-                terms="ዋጋው ለ14 ቀን ያገለግላል። 50% ቅድሚያ ክፍያ።",
+                terms=say("ዋጋው ለ14 ቀን ያገለግላል። 50% ቅድሚያ ክፍያ።"),
             ),
         )
         send_quotation(db, owner_ctx, offer.id)

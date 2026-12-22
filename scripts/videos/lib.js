@@ -191,11 +191,16 @@ function cut(video, start, end, out) {
 // Using the app: find words on its screen, tap them, type into boxes.
 // --------------------------------------------------------------------------
 
+const AMHARIC = { home: 'መነሻ', back: 'ተመለስ' };
+const ENGLISH = { home: 'Home', back: 'Back' };
+
 class Phone {
-  constructor(page, app, { dry = false } = {}) {
+  constructor(page, app, { dry = false, words = AMHARIC } = {}) {
     this.page = page;
     this.app = app;
     this.dry = dry;
+    // The two things every screen says, in the language the app is in.
+    this.words = words;
     // Moments for the soundtrack — taps, keys — on the recording's clock.
     this.cues = [];
   }
@@ -237,7 +242,10 @@ class Phone {
         // tapped on the part that shows.
         const top = Math.max(r.top, 0);
         const bottomEdge = Math.min(r.bottom, window.innerHeight);
-        return { x: r.left + r.width / 2, y: (top + bottomEdge) / 2, area: r.width * r.height, top: r.top };
+        return {
+          x: r.left + r.width / 2, y: (top + bottomEdge) / 2, area: r.width * r.height,
+          left: r.left, top: r.top, width: r.width, height: r.height,
+        };
       });
       if (bottom) hits.sort((a, b) => b.top - a.top);
       else hits.sort((a, b) => a.area - b.area);
@@ -325,7 +333,7 @@ class Phone {
   }
 
   async back(wait = 1500) {
-    await this.tap('ተመለስ', { exact: true, wait });
+    await this.tap(this.words.back, { exact: true, wait });
   }
 
   /**
@@ -334,7 +342,7 @@ class Phone {
    */
   async backToTabs() {
     for (let i = 0; i < 5; i++) {
-      if (await this.find('መነሻ', { exact: true, bottom: true })) return;
+      if (await this.find(this.words.home, { exact: true, bottom: true })) return;
       await this.back(900);
     }
     throw new Error('Could not get back to the tabs');
@@ -343,15 +351,16 @@ class Phone {
   /**
    * Scroll until [text] sits clear of the bars at the top and the bottom:
    * something under the bottom bar is there in the page but cannot be
-   * tapped.  [direction] says which way to look when it is not on screen.
+   * tapped.  [direction] says which way to look when it is not on screen;
+   * [opts.lowest] how far down is clear, on a form with a bar of its own.
    */
   async reveal(text, opts = {}, direction = 1) {
     for (let i = 0; i < 16; i++) {
       const at = await this.find(text, opts);
       // Without the bottom tabs, the whole height can be tapped — a
       // screen's own buttons often sit in a bar along its foot.
-      const tabs = await this.find('መነሻ', { exact: true, bottom: true });
-      const lowest = tabs ? 600 : 700;
+      const tabs = await this.find(this.words.home, { exact: true, bottom: true });
+      const lowest = opts.lowest ?? (tabs ? 600 : 700);
       if (at && at.y >= 90 && at.y <= lowest) return at;
       // A long swipe while it is out of sight, without lingering on what
       // passes; short ones to settle it.
@@ -426,12 +435,13 @@ class Phone {
  * its accessibility tree switched on, so the script can read the screen
  * the way a screen reader would.
  */
-async function openStage(browser, url, { dry = false } = {}) {
+async function openStage(browser, url, { dry = false, language = 'am' } = {}) {
   const context = await browser.newContext({
     viewport: { width: 540, height: 960 },
     deviceScaleFactor: 2,
     hasTouch: true,
-    locale: 'am-ET',
+    // The app opens in the phone's own language when it is one it speaks.
+    locale: language === 'am' ? 'am-ET' : 'en-US',
     timezoneId: 'Africa/Addis_Ababa',
   });
   const page = await context.newPage();
@@ -443,7 +453,7 @@ async function openStage(browser, url, { dry = false } = {}) {
   await app.waitForSelector('flt-semantics-placeholder', { state: 'attached', timeout: 60000 });
   await sleep(4000);
   await app.evaluate(() => document.querySelector('flt-semantics-placeholder')?.click());
-  const phone = new Phone(page, app, { dry });
+  const phone = new Phone(page, app, { dry, words: language === 'am' ? AMHARIC : ENGLISH });
   await phone.init();
   return { context, page, app, phone, errors };
 }
