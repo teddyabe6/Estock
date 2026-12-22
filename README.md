@@ -21,7 +21,7 @@ business can see another's data.
 | Point of sale: search, barcode, discounts, split payment, credit, receipts | Done; part cash, part Telebirr on both tills, change from the cash |
 | Related products: what goes with an item | Done; under each product in the online shop, and at the till when the owner turns it on — the owner's own picks first, then what sells with it, then its group |
 | End of the day: the money by each way of paying, and the drawer counted | Done on the web and the phone; the count and the difference are kept per branch and day |
-| Returns and refunds | Done in the API — part returns, damaged goods written off, value against an outstanding balance before any cash; no web screen yet |
+| Returns and refunds | Done, on the sale's own page on the web and the phone — part returns, damaged goods written off, value against an outstanding balance before any cash |
 | Customers and suppliers with transaction history | Done |
 | Credit receivables and payables, partial payments, due dates, reminders, follow-up | Done |
 | Online shop: catalogue by category, product pages with photos, basket, proforma requests, secure share links | Done; a request arrives priced from the catalogue for the seller to confirm, and the customer's link tracks it through to the sale |
@@ -32,7 +32,8 @@ business can see another's data.
 | Plan limits on branches, staff and products | Done; a downgrade never takes data away, only the next addition is refused |
 | Sign-in rate limiting, password reset | Done; a forgotten password is reset with a code by SMS, or by an email link where SMTP is set |
 | Support contact, privacy policy, terms, account deletion | Done; the contact is set in the console and shown in both apps; deleting an account works in the app and on the web, and a shop's only owner gets 30 days to change their mind |
-| Amharic-ready interface, ETB, Ethiopian phone formats, business-local dates | Text renders correctly everywhere; days follow the business's timezone; UI strings not yet translated |
+| A guide for the people in the shop: how to use it, step by step, with pictures | Done; at `/guide` in Amharic and English, opened from both apps, and checked against the app in CI ([scripts/guide](scripts/guide/README.md)) |
+| Amharic and English interface, ETB, Ethiopian phone formats, business-local dates | Done; both apps and the server's messages, with a language switch; days follow the business's timezone |
 | Flutter mobile app — sales (cash or credit), stock, credit, shop | Done |
 | Offline sale capture and sync, with a stated conflict policy | Done (mobile); a queued sale keeps who made it on a shared phone, and is priced and dated when made |
 | Product photos from the phone camera | Done; they show in the online shop |

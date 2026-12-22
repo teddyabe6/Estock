@@ -36,7 +36,7 @@ node scripts/guide/shots.js --only sell,credit        # one or two scenes
 
 Each run opens new shops with made-up names on the server the app talks to,
 so point it at a demo server. Two phones for each language work side by
-side; all of them take about eight minutes. A scene that fails says what it
+side; all of them take about seven minutes. A scene that fails says what it
 was looking for and saves the screen it saw, and the others carry on.
 
 The picture of the code sent at sign-up (`open-code`) is only taken where

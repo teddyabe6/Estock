@@ -351,6 +351,17 @@ editor, whose price then carried into the sale.
 | And offline? | With the switch on, the phone keeps each product's companions with the catalogue it already keeps, so the row works with no connection. | The till works offline, so this should too. |
 | Who chooses? | Whoever may manage products: at most eight per product, in the product form on the web and the phone (*Show with this product*). Each change is in the activity log; a pick taken off sale later is dropped from the form. | The people who set the product's other details. |
 
+## The guide
+
+| Question | Decision | Why |
+| --- | --- | --- |
+| Where is it? | On the web app at `/guide`, open to anybody, signed in or not. The phone app opens it in the browser, at the topic that is asked about: from the sign-in page, *Getting started*, *More → Help* and the short helps. The server hands out its address with the other links (`GET /app/about`), so it follows the live site. | One copy to correct: a clearer sentence reaches every shop the same day, without a new app. |
+| And with no internet? | The same guide is a page to print and a PDF in each language (`scripts/guide/pdf.js`), to pass on in Telegram. | Selling works offline and must; reading how to seldom has to. A copy inside the app would stay wrong until the next version of it. |
+| Which app does it describe? | The phone app, with what is different on a computer in a note at the end of each topic. | It is what most people in a shop hold. |
+| Which language does it open in? | The one the app is in: the link carries `?lang=am`. A choice made on the page follows it into its address. | The browser it opens in is mostly set to English, whatever its owner reads. |
+| How does it stay true? | `npm run check:guide`, in CI, reads it beside the app: every button it names must be a word the app has, and the Amharic one its translation; every picture must be there in both languages; and who may do what must be what the server's roles say. The pictures are taken from the real app by a script (`scripts/guide`). | A guide that names a button that is gone does more harm than none. |
+| What is not in it? | The prices of plans, the accounts to pay into and the number for support, in words or in a picture. It says where the app shows them. | They are set in the console and change, and nobody should send money to an account they saw in an old picture. |
+
 ## Decisions made while building that the PRD did not raise
 
 | Decision | Reasoning |

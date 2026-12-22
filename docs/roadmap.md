@@ -46,7 +46,7 @@ offline), stock lookup, credit and the shop.
 ## Also built (ahead of the PRD's own schedule)
 
 Two items the PRD lists for later were built because a shop floor needs them,
-and one it does not list:
+and two it does not list:
 
 - **The Flutter app** (PRD section 18 lists it in the architecture): sign-in,
   home, point of sale, stock, online shop, credit and a pending-sync screen.
@@ -60,6 +60,9 @@ and one it does not list:
   shop, and at the till when the owner turns it on — the owner's own picks
   first, then what sells with it, then its group. See
   [decisions.md](decisions.md#what-goes-with-what).
+- **The guide** (not in the PRD): how to use Suqe, step by step, with
+  pictures of the real app, at `/guide` in Amharic and English and one tap
+  away in both apps. See [decisions.md](decisions.md#the-guide).
 
 Offline sync was scoped deliberately narrowly. What is built is offline
 **capture of sales**, because that is the operation a shop cannot postpone.

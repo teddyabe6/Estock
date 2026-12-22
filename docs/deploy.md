@@ -185,6 +185,28 @@ fill in the Data safety form from the policy: names, phone numbers, emails,
 the shop's records and photos the person chooses; nothing sold, nothing for
 advertising, everything encrypted on the way.
 
+## The guide for shops
+
+`https://YOUR-DOMAIN/guide` says how to use Suqe, step by step, with
+pictures, in Amharic and English. It is open to anybody. The phone app links
+to it from the sign-in page, *Getting started* and *More → How to use Suqe*,
+at the address in `PUBLIC_BASE_URL`; the web app from *More*, the side menu
+and the sign-in page.
+
+To send somebody to it in Amharic, whatever their phone is set to, share
+`https://YOUR-DOMAIN/guide?lang=am`, or one topic, such as
+`https://YOUR-DOMAIN/guide/sell?lang=am`. For a shop with little internet,
+make the PDFs and send those instead
+([scripts/guide/README.md](../scripts/guide/README.md)):
+
+```sh
+node scripts/guide/pdf.js --site https://YOUR-DOMAIN --out-dir guides
+```
+
+It does not name your prices, your accounts or your support number: it says
+where the app shows them, and *Support and legal* fills in the contact at the
+foot of each page.
+
 ## The phone app (Android)
 
 ### Once: make the release key
@@ -380,6 +402,7 @@ anything:
 - [ ] An uptime monitor on `/health/ready`
 - [ ] Text messages: left on `log`, or one real code received before turning on *verify phone at signup*
 - [ ] *Support and legal* filled in: who runs Suqe, a support phone at least; seen on the sign-in page
+- [ ] On a test phone, *More → How to use Suqe* opens the guide, in Amharic
 - [ ] The privacy policy and terms read by a lawyer, in English and Amharic
 - [ ] Play Console: privacy policy `https://YOUR-DOMAIN/privacy`, account deletion `https://YOUR-DOMAIN/delete-account`, Data safety form filled in
 - [ ] *This is not a tax receipt* left on until an accountant says otherwise
