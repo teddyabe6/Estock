@@ -48,8 +48,10 @@ If your provider's panel has a firewall for the server, let SSH (22), 80 and
    the administrator (it asks for a password, twice, of at least 12
    characters).
 
-   Without a domain, press Enter: Suqe starts on a temporary address, such as
-   `vmi123456.contaboserver.net`, with HTTPS all the same.
+   Without a domain, press Enter: Suqe starts on a name the server already has,
+   such as `vmi123456.contaboserver.net`. It leads to the same IP, and has the
+   HTTPS that a bare IP would not: browsers and the phone app need it. Typing
+   the IP into a browser takes you there too.
 
    If it stops, it says why and what to do. Then, or if your connection drops,
    log in and paste the same line again: it carries on from where it was.
