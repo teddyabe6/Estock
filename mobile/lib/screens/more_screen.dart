@@ -6,6 +6,7 @@ import '../core/money.dart';
 import '../core/server_address.dart';
 import '../core/theme.dart';
 import '../widgets/common.dart';
+import '../widgets/guide_link.dart';
 import '../widgets/support_contact.dart';
 import 'delete_account_screen.dart';
 import 'end_of_day_screen.dart';
@@ -264,9 +265,19 @@ class MoreScreen extends StatelessWidget {
         ),
     ];
 
-    // How to reach Suqe, and the privacy policy and terms on the web.
+    // The guide, how to reach Suqe, and the privacy policy and terms: the
+    // guide first, because it answers at any hour.
     final about = state.about;
     final help = <Widget>[
+      if (about.guideUrl != null)
+        ListTile(
+          key: const Key('moreGuide'),
+          leading: IconBadge(Icons.menu_book_outlined, colour: palette.good),
+          title: Text(tr('How to use Suqe')),
+          subtitle: Text(tr('Step by step, with pictures')),
+          trailing: const Icon(Icons.open_in_new, size: 18),
+          onTap: () => openLink(context, guidePage(about.guideUrl!)),
+        ),
       if (about.hasSupport)
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
@@ -278,7 +289,7 @@ class MoreScreen extends StatelessWidget {
           leading: IconBadge(Icons.privacy_tip_outlined, colour: palette.muted),
           title: Text(tr('Privacy policy')),
           trailing: const Icon(Icons.open_in_new, size: 18),
-          onTap: () => openLink(context, Uri.parse(about.privacyUrl!)),
+          onTap: () => openLink(context, pageInAppLanguage(about.privacyUrl!)),
         ),
       if (about.termsUrl != null)
         ListTile(
@@ -286,7 +297,7 @@ class MoreScreen extends StatelessWidget {
           leading: IconBadge(Icons.gavel_outlined, colour: palette.muted),
           title: Text(tr('Terms of use')),
           trailing: const Icon(Icons.open_in_new, size: 18),
-          onTap: () => openLink(context, Uri.parse(about.termsUrl!)),
+          onTap: () => openLink(context, pageInAppLanguage(about.termsUrl!)),
         ),
     ];
 

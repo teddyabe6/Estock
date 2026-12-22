@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../core/api_client.dart';
 import '../core/app_state.dart';
 import '../core/phone.dart';
+import '../widgets/guide_link.dart';
 import '../widgets/support_contact.dart';
 import '../l10n/strings.dart';
 import 'phone_code_screen.dart';
@@ -317,12 +318,12 @@ class _AgreeLine extends StatelessWidget {
           children: [
             TextButton(
               key: const Key('registerTerms'),
-              onPressed: () => openLink(context, Uri.parse(terms)),
+              onPressed: () => openLink(context, pageInAppLanguage(terms)),
               child: Text(tr('Terms of use')),
             ),
             TextButton(
               key: const Key('registerPrivacy'),
-              onPressed: () => openLink(context, Uri.parse(privacy)),
+              onPressed: () => openLink(context, pageInAppLanguage(privacy)),
               child: Text(tr('Privacy policy')),
             ),
           ],

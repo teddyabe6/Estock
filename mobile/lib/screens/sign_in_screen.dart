@@ -5,6 +5,7 @@ import '../core/app_state.dart';
 import '../core/server_address.dart';
 import '../core/theme.dart';
 import '../l10n/strings.dart';
+import '../widgets/guide_link.dart';
 import '../widgets/support_contact.dart';
 import 'forgot_password_screen.dart';
 import 'join_screen.dart';
@@ -280,7 +281,9 @@ class _SignInScreenState extends State<SignInScreen> {
                       icon: const Icon(Icons.add_business_outlined),
                       label: Text(tr('Open a new shop')),
                     ),
-                    const SizedBox(height: 18),
+                    const SizedBox(height: 10),
+                    const GuideLink(key: Key('signInGuide')),
+                    const SizedBox(height: 8),
                     const SupportContact(),
                     const SizedBox(height: 8),
                     Text(

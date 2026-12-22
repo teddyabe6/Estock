@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 
+import '../core/app_state.dart';
 import '../core/theme.dart';
 import '../l10n/strings.dart';
+import 'guide_link.dart';
+import 'support_contact.dart';
 
 /// A labelled figure, used across the home and credit screens.
 class StatTile extends StatelessWidget {
@@ -282,8 +285,20 @@ enum HelpTopic {
         ),
     };
 
+/// Where the guide says more about each idea: the last word of the topic's
+/// address.  `npm run check:guide` in web/ fails on one that is not there.
+const guideTopics = <HelpTopic, String>{
+  HelpTopic.creditLimit: 'customers',
+  HelpTopic.writeOff: 'count-stock',
+  HelpTopic.paymentSlip: 'orders',
+  HelpTopic.priceOffer: 'proforma',
+  HelpTopic.productGroups: 'add-goods',
+  HelpTopic.walkIn: 'sell',
+};
+
 Future<void> showHelp(BuildContext context, HelpTopic topic) {
   final (title, sentences) = helpFor(topic);
+  final guide = AppScope.maybeOf(context)?.about.guideUrl;
   return showModalBottomSheet<void>(
     context: context,
     showDragHandle: true,
@@ -308,6 +323,13 @@ Future<void> showHelp(BuildContext context, HelpTopic topic) {
                 onPressed: () => Navigator.of(sheet).pop(),
                 child: Text(tr('Got it')),
               ),
+              if (guide != null)
+                TextButton(
+                  key: const Key('helpMore'),
+                  onPressed: () =>
+                      openLink(sheet, guidePage(guide, guideTopics[topic])),
+                  child: Text(tr('Read more in the guide')),
+                ),
             ],
           ),
         ),

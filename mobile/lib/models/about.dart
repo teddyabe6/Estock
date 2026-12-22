@@ -10,6 +10,7 @@ class About {
     this.supportTelegram,
     this.supportEmail,
     this.taxNotice = true,
+    this.guideUrl,
     this.privacyUrl,
     this.termsUrl,
     this.deleteAccountUrl,
@@ -28,7 +29,10 @@ class About {
   /// until the operator, with an accountant's word, turns it off.
   final bool taxNotice;
 
-  /// The pages the web app serves, opened in the phone's browser.
+  /// The pages the web app serves, opened in the phone's browser.  The
+  /// guide says how to use Suqe, step by step; a topic of it is one more
+  /// word on the end of its address.
+  final String? guideUrl;
   final String? privacyUrl;
   final String? termsUrl;
   final String? deleteAccountUrl;
@@ -51,6 +55,7 @@ class About {
       supportTelegram: text(support['telegram']),
       supportEmail: text(support['email']),
       taxNotice: json['tax_notice'] as bool? ?? true,
+      guideUrl: text(links['guide']),
       privacyUrl: text(links['privacy']),
       termsUrl: text(links['terms']),
       deleteAccountUrl: text(links['delete_account']),
@@ -66,6 +71,7 @@ class About {
         },
         'tax_notice': taxNotice,
         'links': {
+          'guide': guideUrl,
           'privacy': privacyUrl,
           'terms': termsUrl,
           'delete_account': deleteAccountUrl,

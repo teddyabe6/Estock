@@ -5,6 +5,7 @@ import '../core/theme.dart';
 import '../l10n/strings.dart';
 import '../screens/customer_form_screen.dart';
 import 'common.dart';
+import 'guide_link.dart';
 
 /// One of the first jobs of a new shop, and in one plain sentence why it
 /// is worth doing.
@@ -217,6 +218,11 @@ class GettingStartedCard extends StatelessWidget {
             const SizedBox(height: 4),
             for (final step in steps)
               if (step != next) _row(context, step, done, skipped),
+            // Each step in full, with pictures, for whoever is stuck on one.
+            const Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: GuideLink(key: Key('gettingStartedGuide')),
+            ),
           ],
         ),
       ),

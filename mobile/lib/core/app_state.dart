@@ -838,4 +838,8 @@ class AppScope extends InheritedNotifier<AppState> {
     assert(scope != null, 'AppScope is missing from the widget tree');
     return scope!.notifier!;
   }
+
+  /// As [of], for a widget that can do without: null where there is none.
+  static AppState? maybeOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<AppScope>()?.notifier;
 }

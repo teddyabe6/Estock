@@ -2882,6 +2882,12 @@ const amharic = <String, String>{
       'ለሱቄ ድጋፍ ይደውሉ፦',
   'Help':
       'እገዛ',
+  'How to use Suqe':
+      'የአጠቃቀም መመሪያ',
+  'Step by step, with pictures':
+      'በየደረጃው፣ ከምስሎች ጋር',
+  'Read more in the guide':
+      'በመመሪያው ተጨማሪ ያንብቡ',
   'Privacy policy':
       'የግል መረጃ ፖሊሲ',
   'Terms of use':
