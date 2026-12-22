@@ -2,6 +2,7 @@ import 'package:estock_mobile/core/app_state.dart';
 import 'package:estock_mobile/core/theme.dart';
 import 'package:estock_mobile/l10n/strings.dart';
 import 'package:estock_mobile/main.dart';
+import 'package:estock_mobile/models/about.dart';
 import 'package:estock_mobile/models/customer.dart';
 import 'package:estock_mobile/models/session.dart';
 import 'package:estock_mobile/screens/sale_detail_screen.dart';
@@ -282,14 +283,26 @@ void main() {
 
     testWidgets('every help sheet fits in big text: ${language.name}',
         (tester) async {
-      currentLanguage = language;
+      final (state, _) = await sales.signedIn();
+      await state.setLanguage(language);
+      state.about = About.fromJson(const {
+        'links': {'guide': 'https://suqe.et/guide'},
+      });
       for (final topic in HelpTopic.values) {
         phone(tester, height: 640, textScale: 1.3);
-        await tester.pumpWidget(
-            opener(language, (context) => showHelp(context, topic)));
+        // From nothing each time, or the last sheet is still over the button.
+        await tester.pumpWidget(const SizedBox());
+        await tester.pumpWidget(AppScope(
+          state: state,
+          child: opener(language, (context) => showHelp(context, topic)),
+        ));
         await tester.tap(find.text('open'));
         await settle(tester);
         expect(drawingError(tester), isNull, reason: topic.name);
+        // All of it at once: nobody looks for a button below the edge.
+        expect(find.byKey(Key('help-${topic.name}')), findsOneWidget);
+        final last = tester.getRect(find.byKey(const Key('helpMore')));
+        expect(last.bottom, lessThanOrEqualTo(640), reason: topic.name);
       }
     });
 

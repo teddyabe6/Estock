@@ -302,6 +302,10 @@ Future<void> showHelp(BuildContext context, HelpTopic topic) {
   return showModalBottomSheet<void>(
     context: context,
     showDragHandle: true,
+    // As tall as its words: held to half the screen, the buttons under them
+    // are out of sight on a small phone with big text.
+    isScrollControlled: true,
+    useSafeArea: true,
     builder: (sheet) {
       final theme = Theme.of(sheet);
       return SafeArea(
