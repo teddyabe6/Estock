@@ -130,10 +130,18 @@ CLAUDE_CODE_REMOTE=true ./.claude/hooks/session-start.sh
 
 ## Putting it on a server
 
-[docs/deploy.md](docs/deploy.md) takes an empty Linux server to Suqe at your
-own domain: Docker Compose with Caddy for HTTPS, the first platform admin made
-with `python -m app.manage create-admin`, daily backups with a tested restore,
-and the release-signed phone app. The files are in [`deploy/`](deploy).
+On a new server with plain Ubuntu 24.04, log in and paste:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/teddyabe6/Estock/HEAD/deploy/setup.sh -o setup.sh && sudo bash setup.sh
+```
+
+It asks for your domain (or starts on a temporary address), then installs,
+builds, starts and checks everything: Docker Compose with Caddy for HTTPS,
+daily backups with a tested restore, and the first platform administrator.
+`deploy/update.sh` puts in a newer version. [docs/deploy.md](docs/deploy.md)
+explains it, and what comes after: the console, SMS, and the release-signed
+phone app. The files are in [`deploy/`](deploy).
 
 ## Tests
 

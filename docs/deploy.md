@@ -10,78 +10,128 @@ backup was taken and restored.
 
 ## What you need
 
-- **A server** running Ubuntu 24.04 (or any Linux that runs Docker), with at
-  least 2 CPU cores, 4 GB of memory and 40 GB of disk. One server is enough for
-  hundreds of shops.
-- **Docker Engine with the Compose plugin.** Install it as
-  [docs.docker.com/engine/install/ubuntu](https://docs.docker.com/engine/install/ubuntu/)
-  describes.
-- **A domain name**, for example `suqe.example.et`, whose DNS `A` record points
-  at the server's public IP address.
-- **Ports 80 and 443 open** to the internet. Nothing else needs to be open
-  except SSH for you.
+- **A server** (a VPS) with plain **Ubuntu 24.04**, at least 2 CPU cores, 4 GB
+  of memory and 40 GB of disk, and a public address. One is enough for
+  hundreds of shops. Choose plain Ubuntu, not an image with a control panel
+  (cPanel, Plesk): those take the ports Suqe needs.
+- **A domain name**, for example `suqe.example.et`. You can start without one
+  and add it later.
 - **A second place for backups**: another computer, or cloud storage. A backup
   kept only on the same server is lost with it.
 
+If your provider's panel has a firewall for the server, let SSH (22), 80 and
+443 in.
+
 ## First start
 
-1. Copy the repository to the server and go into `deploy/`:
+1. If you have a domain, open its DNS settings where you bought it, and add a
+   record: type `A`, the name, and the server's address as the value.
+
+2. Log in to the server, with the user name and password your provider gave
+   you:
 
    ```sh
-   git clone https://github.com/teddyabe6/Estock.git suqe
-   cd suqe/deploy
+   ssh root@YOUR-SERVER-ADDRESS
    ```
 
-2. Make the settings file and fill it in:
+3. Paste this line:
 
    ```sh
-   cp .env.example .env
-   chmod 600 .env
-   python3 -c "import secrets; print(secrets.token_urlsafe(48))"   # for SECRET_KEY
-   python3 -c "import secrets; print(secrets.token_urlsafe(24))"   # for POSTGRES_PASSWORD
-   nano .env
+   curl -fsSL https://raw.githubusercontent.com/teddyabe6/Estock/HEAD/deploy/setup.sh -o setup.sh && sudo bash setup.sh
    ```
 
-   Set `DOMAIN` (without `https://`), `ACME_EMAIL`, `SECRET_KEY` and
-   `POSTGRES_PASSWORD`. Keep a copy of `.env` somewhere safe: without
-   `POSTGRES_PASSWORD` you cannot open the database, and a new `SECRET_KEY`
-   signs everybody out.
+   It asks for your domain, your email address and your name, then works for
+   about ten minutes: it installs Docker, closes every port but SSH, 80 and
+   443, turns on the system's security updates, makes the settings with
+   secrets of its own, gets the HTTPS certificate, builds Suqe and starts it,
+   checks that it answers and that a backup can be read back, and makes you
+   the administrator (it asks for a password, twice, of at least 12
+   characters).
 
-3. Start it. The first build takes several minutes.
+   Without a domain, press Enter: Suqe starts on a temporary address, such as
+   `vmi123456.contaboserver.net`, with HTTPS all the same.
+
+   If it stops, it says why and what to do. Then, or if your connection drops,
+   log in and paste the same line again: it carries on from where it was.
+
+4. **Keep a copy of the settings** somewhere safe, off the server. Without the
+   password in them the database and its backups cannot be opened, and a new
+   `SECRET_KEY` signs everybody out:
 
    ```sh
-   docker compose up -d --build
+   sudo cat /opt/suqe/deploy/.env
    ```
 
-4. Check it. Every service should say `Up`, and `api`, `db` and `web` say
-   `healthy` within a minute:
+Suqe is in `/opt/suqe`; every command below is run in `/opt/suqe/deploy`, with
+`sudo` in front unless you are root.
 
-   ```sh
-   docker compose ps
-   curl https://YOUR-DOMAIN/health        # {"status":"ok","environment":"production"}
-   ```
+### Giving it its own domain later
 
-   Caddy gets the HTTPS certificate by itself the first time someone opens the
-   site. If it cannot, `docker compose logs caddy` says why — almost always DNS
-   that does not point at the server yet, or a closed port 80.
+Point the domain at the server (step 1), then:
 
-5. Make yourself the platform administrator. A live server has no demo data,
-   so this is the only way in to the console:
+```sh
+sudo bash /opt/suqe/deploy/setup.sh
+```
 
-   ```sh
-   docker compose exec api python -m app.manage create-admin --email you@example.et --name "Your Name"
-   ```
+Type the domain when it asks. Suqe goes on at the old address until the new
+one has its certificate and everything is rebuilt for it. After that browsers
+are sent on from the old address, and a phone whose app was built for it keeps
+working until you give it the new one.
 
-   It asks for a password twice: at least 12 characters. Then sign in at
-   `https://YOUR-DOMAIN/admin`.
+### Lock the door
 
-6. Set up the console's second step. The first sign-in shows a square: scan
-   it with an authenticator app on your phone (Google Authenticator,
-   Microsoft Authenticator, Aegis), type the six-digit code it shows, and the
-   console opens. From then on every sign-in asks for the app's code after
-   the password. You are given **eight recovery codes**, once: write them
-   down or keep them somewhere away from the phone. Each opens the console
-   once if the phone is lost.
+The server's password is guessed at from all over the world from its first
+hour. The setup shuts out whoever keeps guessing (`fail2ban`: five wrong
+passwords, ten minutes outside, and that goes for you too), but a key is far
+safer than any password. On your own computer:
+
+```sh
+ssh-keygen -t ed25519                    # Enter to every question
+ssh-copy-id root@YOUR-SERVER-ADDRESS     # asks for the password one last time
+ssh root@YOUR-SERVER-ADDRESS             # must open without a password
+```
+
+Only once that last line opens by itself, turn passwords off, on the server:
+
+```sh
+printf 'PasswordAuthentication no\nKbdInteractiveAuthentication no\n' | sudo tee /etc/ssh/sshd_config.d/00-keys-only.conf
+sudo systemctl reload ssh
+```
+
+Keep that window open and log in once more from a second one before you close
+it. If you ever lose the key, your provider's panel has a console (VNC) to get
+back in.
+
+### By hand
+
+What `setup.sh` does, for a server it does not suit: install
+[Docker](https://docs.docker.com/engine/install/) with its Compose plugin, then
+
+```sh
+git clone https://github.com/teddyabe6/Estock.git /opt/suqe && cd /opt/suqe/deploy
+install -m 600 .env.example .env
+nano .env          # DOMAIN, ACME_EMAIL, SECRET_KEY and POSTGRES_PASSWORD
+docker compose up -d --build
+docker compose ps                        # everything Up; api, db and web healthy
+curl https://YOUR-DOMAIN/health          # {"status":"ok","environment":"production"}
+docker compose exec api python -m app.manage create-admin --email you@example.et --name "Your Name"
+```
+
+Caddy gets the HTTPS certificate by itself as it starts. If it cannot,
+`docker compose logs caddy` says why: almost always DNS that does not point at
+the server yet, or a closed port 80.
+
+## The console
+
+Sign in at `https://YOUR-DOMAIN/admin`.
+
+The first sign-in sets up a second step. It shows a square: scan it with an
+authenticator app on your phone (Google Authenticator, Microsoft
+Authenticator, Aegis), type the six-digit code it shows, and the console
+opens. From then on every sign-in asks for the app's code after the password.
+You are given **eight recovery codes**, once: write them down or keep them
+somewhere away from the phone. Each opens the console once if the phone is
+lost.
 
 The demo data (`python -m app.seed`) refuses to load on a live server: its
 accounts have passwords written in this repository.
@@ -281,7 +331,7 @@ docker compose exec backup sh /backup.sh
 machine, with SSH access to the server, a line in that machine's crontab:
 
 ```sh
-30 3 * * * rsync -a --rsync-path="sudo rsync" you@YOUR-SERVER:suqe/deploy/backups/ ~/suqe-backups/
+30 3 * * * rsync -a --rsync-path="sudo rsync" you@YOUR-SERVER:/opt/suqe/deploy/backups/ ~/suqe-backups/
 ```
 
 ### Test that a backup restores
@@ -310,23 +360,18 @@ puts the database and the files back, and starts them again.
 ## Updating to a new version
 
 ```sh
-cd suqe/deploy
-docker compose exec backup sh /backup.sh     # a backup first
-git pull
-docker compose up -d --build
+sudo bash /opt/suqe/deploy/update.sh
 ```
 
-The API applies new database migrations itself as it starts. The server goes
-first; the web app is rebuilt in the same step, and phones update when you
-hand out the new APK. An older phone keeps working until you raise the
-oldest version allowed.
+It makes a backup first, fetches the newest code, builds it, starts it and
+checks that it answers. The site is away for less than a minute; a phone keeps
+any sale made in that time and sends it after. The API applies new database
+migrations itself as it starts. The server goes first; phones update when you
+hand out the new APK, and an older one keeps working until you raise the oldest
+version allowed.
 
-Once a month, even with no new version, rebuild to pick up security fixes in
-the system images:
-
-```sh
-docker compose build --pull && docker compose up -d
-```
+Run it once a month even with no new version: it also puts in the security
+fixes of the system images.
 
 ## Looking after it
 
@@ -388,7 +433,8 @@ anything:
 ## Go-live checklist
 
 - [ ] DNS for the domain points at the server; ports 80 and 443 are open
-- [ ] `deploy/.env` filled in, `chmod 600`, and a copy kept somewhere safe
+- [ ] `setup.sh` ran to "Suqe is running"; a copy of `deploy/.env` kept somewhere safe
+- [ ] SSH opens with a key, and passwords are turned off
 - [ ] `docker compose ps`: everything `Up`, and `api`, `db`, `web` `healthy`
 - [ ] `https://YOUR-DOMAIN/health` says `"environment":"production"`
 - [ ] Your platform administrator made with `python -m app.manage`, signed in at `/admin`, the authenticator app set up and the eight recovery codes kept away from the phone
