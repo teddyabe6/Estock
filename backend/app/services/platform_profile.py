@@ -47,6 +47,9 @@ def public_profile(db: Session) -> dict:
         "tax_notice": tax_notice(db),
         # The pages the web app serves, for the phone app to open.
         "links": {
+            # How to use Suqe, step by step (web/src/lib/guide).  The phone
+            # adds a topic to it: /guide/sell.
+            "guide": f"{settings.public_base_url}/guide",
             "privacy": f"{settings.public_base_url}/privacy",
             "terms": f"{settings.public_base_url}/terms",
             "delete_account": f"{settings.public_base_url}/delete-account",

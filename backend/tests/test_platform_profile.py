@@ -25,6 +25,7 @@ def test_with_nothing_set_it_says_suqe_and_shows_the_notice(client):
         "support": {"phone": None, "telegram": None, "email": None},
         "tax_notice": True,
         "links": {
+            "guide": f"{settings.public_base_url}/guide",
             "privacy": f"{settings.public_base_url}/privacy",
             "terms": f"{settings.public_base_url}/terms",
             "delete_account": f"{settings.public_base_url}/delete-account",
