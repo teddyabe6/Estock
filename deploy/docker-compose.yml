@@ -1,7 +1,9 @@
 # Suqe on one server: Docker Compose, with Caddy in front for HTTPS.
 #
+# setup.sh sets all of it up on a new server. By hand (see docs/deploy.md):
+#
 #   cd deploy
-#   cp .env.example .env        then fill it in (see docs/deploy.md)
+#   cp .env.example .env        then fill it in
 #   docker compose up -d --build
 #
 # One domain serves everything: /api/* and /health go to the API, the rest to
@@ -56,6 +58,7 @@ services:
       - "443:443/udp"
     environment:
       DOMAIN: ${DOMAIN}
+      OLD_DOMAINS: ${OLD_DOMAINS:-}
       ACME_EMAIL: ${ACME_EMAIL:?Set ACME_EMAIL in deploy/.env}
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro

@@ -32,3 +32,6 @@ next-env.d.ts
 
 # Production backups made by deploy/backup.sh — keep copies elsewhere.
 deploy/backups/
+# The settings, while setup.sh changes them.
+deploy/.env.before
+deploy/.env.new

@@ -1,12 +1,22 @@
 # Caddy gets and renews the HTTPS certificate for DOMAIN by itself, once the
-# domain's DNS points at this server and ports 80 and 443 are open.
+# domain's DNS points at this server and ports 80 and 443 are open. OLD_DOMAINS
+# are addresses Suqe had before, with spaces between them: most often none.
 
 {
 	email {$ACME_EMAIL}
 }
 
-{$DOMAIN} {
+{$DOMAIN} {$OLD_DOMAINS} {
 	encode zstd gzip
+
+	# At an address from before, a browser is sent on to the one now. The API
+	# still answers there: a phone whose app was built for it can go on
+	# selling, and sending what it holds, until it is updated.
+	@moved {
+		not host {$DOMAIN}
+		not path /api/* /health /health/*
+	}
+	redir @moved https://{$DOMAIN}{uri}
 
 	header {
 		Strict-Transport-Security "max-age=31536000"

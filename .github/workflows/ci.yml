@@ -126,16 +126,18 @@ jobs:
           FLUTTER_API_BASE_URL: http://localhost:8000/api/v1
 
   session-hook:
-    name: SessionStart hook (syntax and guard)
+    name: SessionStart hook and server scripts (syntax and guard)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - name: Shell syntax
-        run: bash -n .claude/hooks/session-start.sh
+        run: |
+          bash -n .claude/hooks/session-start.sh
+          for script in deploy/*.sh; do bash -n "$script"; done
       - name: Shellcheck
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq shellcheck
-          shellcheck --severity=warning .claude/hooks/session-start.sh
+          shellcheck --severity=warning .claude/hooks/session-start.sh deploy/*.sh
       # The hook must do nothing outside Claude Code on the web; local machines
       # use `make setup`. Unset the variable explicitly so the check does not
       # depend on whatever the runner happens to have.
