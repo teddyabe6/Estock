@@ -11,7 +11,9 @@ on:
     branches: ["**"]
     paths:
       - "mobile/**"
+      - "deploy/app-signer/**"
       - ".github/workflows/app.yml"
+      - ".github/scripts/app-starts.sh"
   workflow_dispatch:
 
 concurrency:
@@ -57,3 +59,69 @@ jobs:
         with:
           name: suqe-unsigned
           path: out
+
+  starts:
+    name: Android app starts, as a server hands it out
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: suqe-unsigned
+          path: work
+      # With the very thing a server signs with, twice, as for a first app and
+      # an update of it. KEEP_X86: the emulator is a computer.
+      - name: Sign it as a server does
+        run: |
+          docker build -q -t suqe-app-signer deploy/app-signer
+          mkdir -p key
+          for app in first update; do
+            docker run --rm --network none -e SERVER=https://suqe.example.et/api/v1 -e KEEP_X86=1 \
+              -v "$PWD/key:/key" -v "$PWD/work:/work" suqe-app-signer
+            sudo install -m 644 -o "$USER" work/suqe.apk "work/$app.apk"
+          done
+      - name: Let the emulator use the processor's help
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Install and start it on an emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          script: .github/scripts/app-starts.sh work/first.apk work/update.apk screens
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screens
+          path: screens
+          if-no-files-found: ignore
+
+  publish:
+    name: Leave it where servers fetch it
+    needs: [build, starts]
+    if: github.ref_name == github.event.repository.default_branch
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      NOTES: |
+        Not for phones. This is what a server's `deploy/app.sh` fetches: it has no server's address in it, and only a throwaway key. The app for a shop's phone is at that server's own address, `/suqe.apk`.
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: out
+          merge-multiple: true
+      - name: Put it in the release called "app"
+        run: |
+          gh release view app > /dev/null 2>&1 ||
+            gh release create app --prerelease --target "$GITHUB_SHA" --title "Phone app, for servers to sign" --notes "$NOTES"
+          # The app first: what describes it must never be ahead of it.
+          gh release upload app out/suqe-unsigned.apk out/sign-in.png --clobber
+          gh release upload app out/suqe-unsigned.json --clobber
