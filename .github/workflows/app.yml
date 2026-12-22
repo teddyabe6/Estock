@@ -64,6 +64,12 @@ jobs:
     name: Android app starts, as a server hands it out
     needs: build
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # Android 9, for the older phones many shops have, and Android 15,
+        # which draws an app behind the phone's own bars.
+        api-level: [28, 35]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -89,15 +95,15 @@ jobs:
       - name: Install and start it on an emulator
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 34
+          api-level: ${{ matrix.api-level }}
           arch: x86_64
           profile: pixel_6
           disable-animations: true
-          script: .github/scripts/app-starts.sh work/first.apk work/update.apk screens
+          script: .github/scripts/app-starts.sh work/suqe-unsigned.apk work/first.apk work/update.apk screens/android-${{ matrix.api-level }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: screens
+          name: screens-${{ matrix.api-level }}
           path: screens
           if-no-files-found: ignore
 
@@ -123,5 +129,9 @@ jobs:
           gh release view app > /dev/null 2>&1 ||
             gh release create app --prerelease --target "$GITHUB_SHA" --title "Phone app, for servers to sign" --notes "$NOTES"
           # The app first: what describes it must never be ahead of it.
-          gh release upload app out/suqe-unsigned.apk out/sign-in.png --clobber
+          for screen in out/android-*/sign-in.png; do
+            level="$(basename "$(dirname "$screen")")"
+            cp "$screen" "out/sign-in-$level.png"
+          done
+          gh release upload app out/suqe-unsigned.apk out/sign-in-*.png --clobber
           gh release upload app out/suqe-unsigned.json --clobber
