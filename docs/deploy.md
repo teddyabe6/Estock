@@ -191,16 +191,22 @@ it in a picture or a message. Then, on the server:
 sudo bash /opt/suqe/deploy/sms.sh
 ```
 
-It asks for the three and sends one real message to your own phone. Only when
-you say it has arrived does Suqe start using it: from then on a new shop
-confirms its number with a code. If AfroMessage refuses, it says why in
-AfroMessage's own words, and nothing is changed.
+It asks for the three, and sends one real message to your own phone and one to
+a phone AfroMessage does not know. Only when you say both have arrived does
+Suqe start using it: from then on a new shop confirms its number with a code.
+If AfroMessage refuses, it says why in AfroMessage's own words.
 
+- **A new account at AfroMessage is in *beta testing*.** It sends only to the
+  numbers verified there, under *CONTACTS*, and refuses everybody else's: your
+  own phone gets the message and no shop would. Ask AfroMessage what it needs
+  to open the account for every number (others report a business licence and a
+  contract). Leave text messages off until then, and afterwards run
+  `sudo bash /opt/suqe/deploy/sms.sh on`: it keeps what you typed.
 - **Keep some credit there.** When it runs out no code can be sent, and no new
   shop can sign up. Until you have topped it up, turn off *verify phone at
   signup* in the console, under *Settings*.
-- `sudo bash /opt/suqe/deploy/sms.sh off` stops all messages. Run it without
-  `off` for a new API key or sender name.
+- `sudo bash /opt/suqe/deploy/sms.sh off` stops all messages, and `on` starts
+  them again. Run it with neither for a new API key or sender name.
 - **A code that is not sent** shows in the console under *Activity*, as *SMS
   not sent*, with AfroMessage's own reason. The person signing up is only told
   to try again later.

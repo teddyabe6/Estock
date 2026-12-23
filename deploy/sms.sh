@@ -4,10 +4,12 @@
 #
 #   sudo bash /opt/suqe/deploy/sms.sh        set it up, or change it
 #   sudo bash /opt/suqe/deploy/sms.sh off    send no messages from now on
+#   sudo bash /opt/suqe/deploy/sms.sh on     send them again, with what it has
 #
-# It asks for what AfroMessage gave you and sends one real message to your own
-# phone. Only when that has arrived does Suqe start using it: a code that never
-# comes would shut every new shop out.
+# It asks for what AfroMessage gave you, and sends one real message to your own
+# phone and one to a phone AfroMessage does not know. Only when both have
+# arrived does Suqe start using it: a code that never comes would shut every
+# new shop out.
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")"
 # shellcheck source=deploy/settings.sh
@@ -78,57 +80,116 @@ if [ "${1:-}" = off ]; then
   restart
   note "${green}Text messages are off.${plain} New shops sign up without a code, and whoever"
   note "forgets a password is told to call your support number."
+  note "To turn them on again:  sudo bash $PWD/sms.sh on"
   exit 0
 fi
 
-printf '\n%sText messages, through AfroMessage%s\n\n' "$bold" "$plain"
-note "You need these from your account at afromessage.com. In the menu there:"
-note "    API KEYS → Manage API Keys     the long text under \"API KEY\""
-note "    IDENTIFIERS                    the ID of the number your messages go out from"
-note "and, once AfroMessage has approved one, your sender name: what people see"
-note "instead of that number."
-
-pasted='' token='' identifier='' sender='' phone='' arrived=''
-while true; do
-  ask pasted "API key (nothing shows: paste it once, then press Enter):" hidden
-  token="$(the_key "$pasted")"
-  if [ -z "$token" ]; then
-    note "That is not a whole API key. It is long, about 230 characters, and takes two"
-    note "lines on AfroMessage's page: select all of it, from eyJ to the very end."
-    continue
-  fi
-  note "Got it: ${#token} characters, ending in ${token: -4}."
-
-  ask identifier "Identifier ID (Enter if you have none):"
-  [[ "$identifier" =~ ^[A-Za-z0-9_-]*$ ]] || { note "An identifier has only letters, numbers and dashes."; continue; }
-  note "A name that is not approved yet makes AfroMessage refuse every message."
-  ask sender "Sender name, if it is approved (Enter if not):"
-  [[ "$sender" =~ ^[A-Za-z0-9][A-Za-z0-9\ ._-]*$ || -z "$sender" ]] || { note "A sender name has only letters, numbers and spaces."; continue; }
-  ask phone "Your own mobile number, to try it (09… or 07…):"
-
-  printf '\n'
-  if SMS_PROVIDER=afromessage AFROMESSAGE_TOKEN="$token" AFROMESSAGE_IDENTIFIER_ID="$identifier" AFROMESSAGE_SENDER_NAME="$sender" \
+# try NUMBER: one real message to it, with the settings as they were answered.
+# What came of it is shown, and kept in $said.
+said=''
+try() {
+  local took=true
+  said="$(SMS_PROVIDER=afromessage AFROMESSAGE_TOKEN="$token" AFROMESSAGE_IDENTIFIER_ID="$identifier" AFROMESSAGE_SENDER_NAME="$sender" \
     docker exec -e SMS_PROVIDER -e AFROMESSAGE_TOKEN -e AFROMESSAGE_IDENTIFIER_ID -e AFROMESSAGE_SENDER_NAME "$api" \
-    python -m app.manage test-sms --to "$phone" 2>&1 < /dev/null | sed 's/^/  /'; then
-    note "Look at your phone. It is the message a new shop gets, with the code 123456."
-    while true; do
-      ask arrived "Has the message arrived? (yes, or again to change your answers)"
-      case "$arrived" in
-        [Yy]*) break 2 ;;
-        [Aa]*) break ;;
-      esac
-      note "It can take a few minutes: answer once it is there. If it never comes, ask"
-      note "AfroMessage why."
-    done
+    python -m app.manage test-sms --to "$1" 2>&1 < /dev/null)" || took=false
+  printf '\n%s\n' "$said" | sed '2,$s/^/  /'
+  $took
+}
+
+# arrived WHERE: true once a person says the message is there, false to go back.
+arrived() {
+  local reply=''
+  while true; do
+    ask reply "Has the message arrived $1? (yes, or again to go back)"
+    case "$reply" in
+      [Yy]*) return 0 ;;
+      [Aa]*) return 1 ;;
+    esac
+    note "It can take a few minutes: answer once it is there. If it never comes, ask"
+    note "AfroMessage why."
+  done
+}
+
+pasted='' token='' identifier='' sender='' phone='' other='' anyway=''
+
+if [ "${1:-}" = on ]; then
+  token="$(setting AFROMESSAGE_TOKEN)" identifier="$(setting AFROMESSAGE_IDENTIFIER_ID)" sender="$(setting AFROMESSAGE_SENDER_NAME)"
+  [ -n "$token" ] || die "There is no API key here yet." "Set it up first:  sudo bash $PWD/sms.sh"
+else
+  printf '\n%sText messages, through AfroMessage%s\n\n' "$bold" "$plain"
+  note "You need these from your account at afromessage.com. In the menu there:"
+  note "    API KEYS → Manage API Keys     the long text under \"API KEY\""
+  note "    IDENTIFIERS                    the ID of the number your messages go out from"
+  note "and, once AfroMessage has approved one, your sender name: what people see"
+  note "instead of that number."
+
+  while true; do
+    ask pasted "API key (nothing shows: paste it once, then press Enter):" hidden
+    token="$(the_key "$pasted")"
+    if [ -z "$token" ]; then
+      note "That is not a whole API key. It is long, about 230 characters, and takes two"
+      note "lines on AfroMessage's page: select all of it, from eyJ to the very end."
+      continue
+    fi
+    note "Got it: ${#token} characters, ending in ${token: -4}."
+
+    ask identifier "Identifier ID (Enter if you have none):"
+    [[ "$identifier" =~ ^[A-Za-z0-9_-]*$ ]] || { note "An identifier has only letters, numbers and dashes."; continue; }
+    note "A name that is not approved yet makes AfroMessage refuse every message."
+    ask sender "Sender name, if it is approved (Enter if not):"
+    [[ "$sender" =~ ^[A-Za-z0-9][A-Za-z0-9\ ._-]*$ || -z "$sender" ]] || { note "A sender name has only letters, numbers and spaces."; continue; }
+    ask phone "Your own mobile number, to try it (09… or 07…):"
+
+    if try "$phone"; then
+      note "Look at your phone. It is the message a new shop gets, with the code 123456."
+      if arrived "on it"; then break; fi
+    elif [[ "$said" == *"beta testing"* ]]; then
+      note "Verify that number in AfroMessage's CONTACTS first, then try again."
+    fi
+    note "Nothing was changed. Try again, or press Ctrl and C to stop."
+  done
+  keep_setting AFROMESSAGE_TOKEN "$token"
+  keep_setting AFROMESSAGE_IDENTIFIER_ID "$identifier"
+  keep_setting AFROMESSAGE_SENDER_NAME "$sender"
+fi
+
+# Your own number proves the key, and no more: an account in beta testing sends
+# to the numbers verified there, and to nobody else.
+printf '\n'
+note "Now a phone that AfroMessage does not know, as a new shop's would be: a"
+note "friend's or a colleague's. A new account there may only reach its own numbers."
+provider=afromessage
+while true; do
+  ask other "That phone's number (Enter if there is none near):"
+  if [ -z "$other" ]; then
+    note "Then open a shop with somebody else's number before you invite anyone."
+    break
+  elif [ "$other" = "$phone" ]; then
+    note "That is your own number again."
+  elif try "$other"; then
+    if arrived "on that phone"; then break; fi
+  elif [[ "$said" == *"beta testing"* ]]; then
+    printf '\n'
+    note "${bold}Your account at AfroMessage is still in beta testing.${plain} Until AfroMessage opens"
+    note "it, only the numbers verified in its CONTACTS get a code, and no real shop could"
+    note "sign up. Ask AfroMessage what it needs to open it."
+    ask anyway "Turn text messages on all the same, to try them yourself? (yes or no)"
+    case "$anyway" in [Yy]*) ;; *) provider=log ;; esac
+    break
+  else
+    note "Try another number, or press Ctrl and C to stop."
   fi
-  note "Nothing was changed. Try again, or press Ctrl and C to stop."
 done
 
-keep_setting AFROMESSAGE_TOKEN "$token"
-keep_setting AFROMESSAGE_IDENTIFIER_ID "$identifier"
-keep_setting AFROMESSAGE_SENDER_NAME "$sender"
-keep_setting SMS_PROVIDER afromessage
+keep_setting SMS_PROVIDER "$provider"
 restart
+
+if [ "$provider" = log ]; then
+  printf '\n  %sText messages are off%s, and what you typed is kept.\n\n' "$bold" "$plain"
+  note "New shops sign up without a code. Once AfroMessage has opened your account:"
+  note "    sudo bash $PWD/sms.sh on"
+  exit 0
+fi
 
 printf '\n  %s%sText messages are on.%s\n\n' "$bold" "$green" "$plain"
 if curl -fs --max-time 10 --resolve "$domain:443:127.0.0.1" "https://$domain/api/v1/auth/register" | grep '"verify_phone": *true' > /dev/null; then
