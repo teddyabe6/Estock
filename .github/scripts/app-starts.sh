@@ -25,6 +25,21 @@ screen() {
   adb shell cat /sdcard/screen.xml 2> /dev/null | grep -o '\(text\|content-desc\)="[^"]\+"' || true
 }
 
+# An emulator's own home screen can be too slow to wake, and a box saying that
+# it isn't responding then covers the app. Close that box; never one about the
+# app, which is what this is here to find.
+close_others() {
+  local box left top right bottom
+  grep -q "isn't responding" <<< "$said" || return 0
+  ! grep -q "Suqe isn't responding" <<< "$said" || fail "The app does not respond."
+  box="$(adb shell cat /sdcard/screen.xml | tr '>' '\n' |
+    sed -n 's/.*text="Close app".*bounds="\[\([0-9]*\),\([0-9]*\)\]\[\([0-9]*\),\([0-9]*\)\]".*/\1 \2 \3 \4/p')"
+  [ -n "$box" ] || return 0
+  read -r left top right bottom <<< "$box"
+  echo "Closing a box that is not the app's: $(head -n 1 <<< "$said")"
+  adb shell input tap $(((left + right) / 2)) $(((top + bottom) / 2))
+}
+
 # open APK NAME: install it, start it, and wait for its sign-in page.
 said=''
 open() {
@@ -33,6 +48,7 @@ open() {
   for _ in $(seq 1 30); do
     said="$(screen)"
     if grep -q '"Sign in"' <<< "$said"; then break; fi
+    close_others
     sleep 2
   done
   adb exec-out screencap -p > "$screens/$2.png"
