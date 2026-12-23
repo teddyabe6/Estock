@@ -191,14 +191,13 @@ customer communications, marketplace and discovery, accounting integrations.
 - **A link's preview does not show the shop's logo.** Proformas, receipts,
   the online shop and the marketplace carry it, but the preview Telegram
   draws for a shared link needs the page's metadata built on the server.
-- **Text messages have been tried only against a stand-in.** The AfroMessage
-  sender was written without access to AfroMessage's own documentation, and
-  agrees with the client libraries published for it: `api/send` with a bearer
-  token, `to`, `message`, `from` (the identifier id) and `sender`, succeeding
-  on `"acknowledge": "success"`. `deploy/sms.sh` sends one real message and
-  switches SMS on only when a person says it has arrived. A code AfroMessage
-  refuses is in the console's Activity with the reason, but nothing alerts
-  the operator, and when the credit runs out no new shop can sign up.
+- **Text messages are new.** The first real one arrived on 23 December 2026,
+  through AfroMessage's `api/send` with a bearer token, `to`, `message` and
+  `from` (the identifier id); no approved sender name has been tried. The
+  first sign-up codes after it were refused, for a reason still to be read in
+  the server's log. A code AfroMessage refuses is in the console's Activity
+  with the reason, but nothing alerts the operator, and when the credit runs
+  out no new shop can sign up.
 - **A shop does not see how many buyers looked at its number.** The basket's
   "View contact" is not counted.
 - **A product's own discount limit** can only be set through the API. The

@@ -203,9 +203,7 @@ AfroMessage's own words, and nothing is changed.
   `off` for a new API key or sender name.
 - **A code that is not sent** shows in the console under *Activity*, as *SMS
   not sent*, with AfroMessage's own reason. The person signing up is only told
-  to try again later. A new account at AfroMessage may be held to its owner's
-  own number, or to a few messages, until AfroMessage has verified it: the
-  test message then arrives, and other people's codes do not.
+  to try again later.
 
 ## Email (optional)
 
