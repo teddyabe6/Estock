@@ -201,8 +201,11 @@ AfroMessage's own words, and nothing is changed.
   signup* in the console, under *Settings*.
 - `sudo bash /opt/suqe/deploy/sms.sh off` stops all messages. Run it without
   `off` for a new API key or sender name.
-- `sudo docker compose logs api | grep SMS` shows every message that was
-  refused, and why.
+- **A code that is not sent** shows in the console under *Activity*, as *SMS
+  not sent*, with AfroMessage's own reason. The person signing up is only told
+  to try again later. A new account at AfroMessage may be held to its owner's
+  own number, or to a few messages, until AfroMessage has verified it: the
+  test message then arrives, and other people's codes do not.
 
 ## Email (optional)
 

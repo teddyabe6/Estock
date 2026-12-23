@@ -110,7 +110,7 @@ while true; do
   if SMS_PROVIDER=afromessage AFROMESSAGE_TOKEN="$token" AFROMESSAGE_IDENTIFIER_ID="$identifier" AFROMESSAGE_SENDER_NAME="$sender" \
     docker exec -e SMS_PROVIDER -e AFROMESSAGE_TOKEN -e AFROMESSAGE_IDENTIFIER_ID -e AFROMESSAGE_SENDER_NAME "$api" \
     python -m app.manage test-sms --to "$phone" 2>&1 < /dev/null | sed 's/^/  /'; then
-    note "Look at your phone."
+    note "Look at your phone. It is the message a new shop gets, with the code 123456."
     while true; do
       ask arrived "Has the message arrived? (yes, or again to change your answers)"
       case "$arrived" in

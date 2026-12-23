@@ -196,9 +196,9 @@ customer communications, marketplace and discovery, accounting integrations.
   agrees with the client libraries published for it: `api/send` with a bearer
   token, `to`, `message`, `from` (the identifier id) and `sender`, succeeding
   on `"acknowledge": "success"`. `deploy/sms.sh` sends one real message and
-  switches SMS on only when a person says it has arrived. Nothing warns the
-  operator when the credit at AfroMessage runs out, and then no new shop can
-  sign up.
+  switches SMS on only when a person says it has arrived. A code AfroMessage
+  refuses is in the console's Activity with the reason, but nothing alerts
+  the operator, and when the credit runs out no new shop can sign up.
 - **A shop does not see how many buyers looked at its number.** The basket's
   "View contact" is not counted.
 - **A product's own discount limit** can only be set through the API. The
