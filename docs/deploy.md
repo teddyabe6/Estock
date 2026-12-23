@@ -181,9 +181,11 @@ asked for a code, and the password pages say to call support, with the number
 from the console.
 
 They go through [AfroMessage](https://afromessage.com), which reaches Ethio
-Telecom and Safaricom. From your account there you need the **API token**, the
-**identifier ID** and, once AfroMessage has approved it, the **sender name**.
-Then, on the server:
+Telecom and Safaricom. From your account there you need the **API key** (in
+its menu, *API KEYS → Manage API Keys*: the long text under *API KEY*), the
+**identifier ID** (under *IDENTIFIERS*) and, once AfroMessage has approved it,
+the **sender name**. Whoever has the API key can spend your credit: never show
+it in a picture or a message. Then, on the server:
 
 ```sh
 sudo bash /opt/suqe/deploy/sms.sh
@@ -198,7 +200,7 @@ AfroMessage's own words, and nothing is changed.
   shop can sign up. Until you have topped it up, turn off *verify phone at
   signup* in the console, under *Settings*.
 - `sudo bash /opt/suqe/deploy/sms.sh off` stops all messages. Run it without
-  `off` for a new token or sender name.
+  `off` for a new API key or sender name.
 - `sudo docker compose logs api | grep SMS` shows every message that was
   refused, and why.
 

@@ -61,15 +61,17 @@ if [ "${1:-}" = off ]; then
 fi
 
 printf '\n%sText messages, through AfroMessage%s\n\n' "$bold" "$plain"
-note "You need three things from your account at afromessage.com:"
-note "the API token, the identifier ID, and the sender name once it is approved."
+note "You need these from your account at afromessage.com. In the menu there:"
+note "    API KEYS → Manage API Keys     the long text under \"API KEY\""
+note "    IDENTIFIERS                    the identifier's ID"
+note "and your sender name, once AfroMessage has approved it."
 
 token='' identifier='' sender='' phone='' arrived=''
 while true; do
-  ask token "API token (nothing shows as you paste):" hidden
+  ask token "API key (nothing shows as you paste):" hidden
   token="${token#[Bb]earer }"
   if ! [[ "$token" =~ ^[A-Za-z0-9._~+/=-]{20,}$ ]]; then
-    note "That does not look like a token: one long line of letters and numbers. Copy it again, whole."
+    note "That does not look like an API key: one long line of letters and numbers. Copy it again, whole."
     continue
   fi
   note "Got it: ${#token} characters, ending in ${token: -4}."
