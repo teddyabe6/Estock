@@ -38,6 +38,7 @@ from app.core.phone import ethiopian_mobile
 from app.core.security import hash_password
 from app.models.platform import AppVersionPolicy, PlatformAdmin, Tenant
 from app.services.account_deletion import erase_shop
+from app.services.phone_codes import code_message
 from app.services.sms import get_sms_sender, provider_configured
 from app.services.storage import get_storage
 
@@ -46,6 +47,8 @@ MIN_ADMIN_PASSWORD = 12
 #: What the console's sign-in form and bcrypt take.
 MAX_ADMIN_PASSWORD = 72
 _ACTOR = "server command"
+#: The code in a test message.  It opens nothing.
+TEST_CODE = "123456"
 #: What deploy/app.sh calls the app it puts on the server.
 APP_FILE = "/suqe.apk"
 
@@ -222,7 +225,11 @@ def announce_app(db: Session, *, version: str, link: str) -> list[str]:
 
 
 def send_test_sms(to: str) -> str:
-    """One real message, to see the SMS account work.  Returns the number."""
+    """One real message, to see the SMS account work.  Returns the number.
+
+    The very message a new shop is sent, in Amharic, with a made-up code: an
+    account that takes other words may still refuse this.
+    """
     try:
         phone = ethiopian_mobile(to)
     except ValueError as exc:
@@ -236,7 +243,7 @@ def send_test_sms(to: str) -> str:
     # What went wrong is said once, below, and not by the log as well.
     logging.getLogger("estock.sms").addHandler(logging.NullHandler())
     sender = get_sms_sender()
-    if not sender.send(phone, "Suqe: this is a test. Text messages work."):
+    if not sender.send(phone, code_message(TEST_CODE, "am")):
         raise CommandFailed(f"AfroMessage did not take the message: {sender.refusal}")
     return phone
 

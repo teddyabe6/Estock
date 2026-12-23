@@ -15,6 +15,10 @@ import httpx
 from app.core.config import settings
 
 logger = logging.getLogger("estock.sms")
+# httpx writes every address it asks for into the log, and to AfroMessage the
+# message is part of the address, with the code in it: whoever read the log
+# could have used it.
+logging.getLogger("httpx").setLevel(logging.WARNING)
 
 
 class SmsSender:

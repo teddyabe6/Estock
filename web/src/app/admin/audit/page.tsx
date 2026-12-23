@@ -33,6 +33,7 @@ const LABELS: Record<string, string> = {
   "subscription.lapsed": "Subscription lapsed",
   "platform.support_access": "Support access granted",
   "platform.setting_changed": "Platform setting changed",
+  "platform.sms_not_sent": "SMS not sent",
   // The shop's own events show up here too, since this trail is read across
   // shops; naming them keeps the column readable rather than half raw keys.
   "sale.completed": "Sale",

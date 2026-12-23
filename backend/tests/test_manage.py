@@ -291,7 +291,7 @@ def test_a_test_message_goes_out_as_afromessage_wants_it(db, monkeypatch, capsys
     assert headers == {"Authorization": "Bearer a-token"}
     assert params == {
         "to": "+251911223344",
-        "message": "Suqe: this is a test. Text messages work.",
+        "message": "ሱቄ፦ ኮድዎ 123456 ነው። ለ10 ደቂቃ ይሰራል። ለማንም አያጋሩ።",
         "from": "an-identifier",
         "sender": "Suqe",
     }

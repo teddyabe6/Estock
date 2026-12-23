@@ -87,6 +87,8 @@ class AuditAction:
     SUBSCRIPTION_PLAN_EDITED = "subscription.plan_edited"
     PLATFORM_SUPPORT_ACCESS = "platform.support_access"
     PLATFORM_SETTING_CHANGED = "platform.setting_changed"
+    #: A code that did not go out, with the provider's reason, for the operator.
+    PLATFORM_SMS_NOT_SENT = "platform.sms_not_sent"
     #: Done on the server's command line (``python -m app.manage``).
     PLATFORM_ADMIN_CREATED = "platform.admin_created"
     PLATFORM_ADMIN_PASSWORD_SET = "platform.admin_password_set"

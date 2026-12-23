@@ -7,9 +7,11 @@ their number, sign-up needs the proof that the right code was typed.
 
 from __future__ import annotations
 
+import logging
 import re
 from datetime import timedelta
 
+import httpx
 import pytest
 
 from app.core.db import utcnow
@@ -17,6 +19,7 @@ from app.core.phone import ethiopian_mobile, masked, mobile_operator
 from app.models.access import PhoneVerification, User
 from app.models.platform import FeatureFlag
 from app.services.sms import LogSmsSender, SmsSender, set_sms_sender
+from tests.test_platform_settings import admin_headers  # noqa: F401  (fixture)
 
 PHONE = "0911 22 33 77"
 STORED = "+251911223377"
@@ -348,3 +351,80 @@ def test_codes_start_on_only_when_an_sms_can_really_leave(monkeypatch, provider,
     monkeypatch.setattr(settings, "afromessage_token", token)
 
     assert sms.provider_configured() is sends
+
+
+# --------------------------------------------------------------------------- #
+# When AfroMessage does not take a code
+# --------------------------------------------------------------------------- #
+
+
+@pytest.fixture()
+def afromessage(monkeypatch):
+    """AfroMessage as a live server has it, but answering ``answers`` in turn.
+
+    Through httpx itself, so that what httpx writes in the log is seen too.
+    """
+    from app.core.config import settings
+    from app.services import sms
+
+    answers, asked = [], []
+
+    def answer(request):
+        asked.append(request)
+        return answers.pop(0)
+
+    transport = httpx.MockTransport(answer)
+
+    def get(url, **options):
+        with httpx.Client(transport=transport) as client:
+            return client.get(url, **options)
+
+    monkeypatch.setattr(settings, "sms_provider", "afromessage")
+    monkeypatch.setattr(settings, "afromessage_token", "a-token")
+    monkeypatch.setattr(sms.httpx, "get", get)
+    return answers, asked
+
+
+def _refused(why):
+    return httpx.Response(200, json={"acknowledge": "error", "response": {"errors": [why]}})
+
+
+def _taken():
+    return httpx.Response(200, json={"acknowledge": "success", "response": {"status": "sent"}})
+
+
+def test_a_refused_code_is_explained_to_the_operator_and_costs_nothing(
+    client, db, verifying, afromessage, admin_headers  # noqa: F811
+):
+    answers, asked = afromessage
+    answers += [_refused("Your account may send to its own number only"), _taken()]
+
+    refused = _send(client)
+
+    assert refused.status_code == 503
+    assert refused.json()["code"] == "sms_not_sent"
+    assert "own number" not in refused.text, "the reason is for the operator"
+    rows = client.get("/api/v1/platform/audit-events", headers=admin_headers).json()["items"]
+    (row,) = [row for row in rows if row["action"] == "platform.sms_not_sent"]
+    assert row["summary"] == (
+        "The code for 0911 •• •• 77 was not sent: "
+        "Your account may send to its own number only (HTTP 200)"
+    )
+    # Nobody got it, so there is no minute to wait before the next one.
+    assert _send(client).status_code == 200
+    assert len(asked) == 2
+
+
+def test_a_code_never_reaches_the_log(client, verifying, afromessage, caplog):
+    answers, asked = afromessage
+    answers += [_taken(), _refused("Sender not verified")]
+    caplog.set_level(logging.DEBUG)
+
+    assert _send(client).status_code == 200
+    assert _send(client, "0711 22 33 88").status_code == 503
+
+    codes = [re.search(r"\b(\d{6})\b", request.url.params["message"]).group(1) for request in asked]
+    assert len(codes) == 2
+    for code in codes:
+        assert code not in caplog.text
+    assert "Sender not verified" in caplog.text

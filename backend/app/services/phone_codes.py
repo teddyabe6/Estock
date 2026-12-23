@@ -25,6 +25,7 @@ import jwt
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from app.core.audit import AuditAction, record_audit
 from app.core.config import settings
 from app.core.db import utcnow
 from app.core.errors import DomainError
@@ -41,6 +42,11 @@ WRONG_TRIES = 5
 TOKEN_LIFETIME = timedelta(minutes=30)
 
 SMS_TEXT = "Suqe: your code is {code}. It works for 10 minutes. Do not share it with anyone."
+
+
+def code_message(code: str, language: str) -> str:
+    """What the SMS says."""
+    return say(SMS_TEXT.format(code=code), language)
 
 
 class CodeNotSent(DomainError):
@@ -100,18 +106,32 @@ def send_code(
         raise RateLimited("Too many codes for this number today. Try again tomorrow.")
 
     code = f"{secrets.randbelow(1_000_000):06d}"
-    db.add(
-        PhoneVerification(
-            phone=phone,
-            purpose=purpose,
-            code_hash=_hash(phone, code),
-            expires_at=now + CODE_LIFETIME,
-            attempts=0,
-            ip_address=ip,
-        )
+    kept = PhoneVerification(
+        phone=phone,
+        purpose=purpose,
+        code_hash=_hash(phone, code),
+        expires_at=now + CODE_LIFETIME,
+        attempts=0,
+        ip_address=ip,
     )
+    db.add(kept)
     db.flush()
-    if not get_sms_sender().send(phone, say(SMS_TEXT.format(code=code), language)):
+    sender = get_sms_sender()
+    if not sender.send(phone, code_message(code, language)):
+        # A code nobody got counts for nothing: they may ask again at once.
+        db.delete(kept)
+        # The person cannot put it right and is only told to try later.  Whoever
+        # runs Suqe can, and reads the reason in the console's Activity.
+        reason = (sender.refusal or "no reason was given")[:300]
+        record_audit(
+            db,
+            action=AuditAction.PLATFORM_SMS_NOT_SENT,
+            actor_label="text messages",
+            entity_type="sms",
+            summary=f"The code for {masked(phone)} was not sent: {reason}",
+        )
+        # Kept, whatever the refusal does to the rest.
+        db.commit()
         raise CodeNotSent("The code could not be sent. Try again in a few minutes.")
     return Sent(phone)
 
