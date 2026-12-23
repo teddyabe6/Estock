@@ -36,6 +36,27 @@ ask() {
   printf -v "$1" '%s' "$(printf '%s' "$answer" | tr -d '\r' | sed 's/^[[:space:]]*//; s/[[:space:]]*$//')"
 }
 
+# the_key TEXT: the API key in what was pasted, or nothing when it is not whole.
+#
+# It is three parts with dots between, the first two beginning with eyJ. With
+# nothing showing it is easy to paste it twice, or to have typed something
+# before it, and AfroMessage then only says "Invalid token".
+the_key() {
+  local start signature length
+  [[ "$1" =~ .*(eyJ[A-Za-z0-9_-]+\.eyJ[A-Za-z0-9_-]+\.)([A-Za-z0-9_-]+) ]] || return 0
+  start="${BASH_REMATCH[1]}" signature="${BASH_REMATCH[2]}"
+  # How long the last part is follows from how it was signed, which the first
+  # part says: with HS256, HS384 or HS512.
+  case "$start" in
+    eyJhbGciOiJIUzI1NiJ9.*) length=43 ;;
+    eyJhbGciOiJIUzM4NCJ9.*) length=64 ;;
+    eyJhbGciOiJIUzUxMiJ9.*) length=86 ;;
+    *) length=${#signature} ;;
+  esac
+  [ "${#signature}" -ge "$length" ] || return 0
+  printf '%s' "$start${signature:0:length}"
+}
+
 [ "$(id -u)" -eq 0 ] || die "Put sudo in front:  sudo bash $0"
 domain="$(setting DOMAIN)"
 api="$(docker compose ps -q --status running api 2> /dev/null || true)"
@@ -63,15 +84,17 @@ fi
 printf '\n%sText messages, through AfroMessage%s\n\n' "$bold" "$plain"
 note "You need these from your account at afromessage.com. In the menu there:"
 note "    API KEYS → Manage API Keys     the long text under \"API KEY\""
-note "    IDENTIFIERS                    the identifier's ID"
-note "and your sender name, once AfroMessage has approved it."
+note "    IDENTIFIERS                    the ID of the number your messages go out from"
+note "and, once AfroMessage has approved one, your sender name: what people see"
+note "instead of that number."
 
-token='' identifier='' sender='' phone='' arrived=''
+pasted='' token='' identifier='' sender='' phone='' arrived=''
 while true; do
-  ask token "API key (nothing shows as you paste):" hidden
-  token="${token#[Bb]earer }"
-  if ! [[ "$token" =~ ^[A-Za-z0-9._~+/=-]{20,}$ ]]; then
-    note "That does not look like an API key: one long line of letters and numbers. Copy it again, whole."
+  ask pasted "API key (nothing shows: paste it once, then press Enter):" hidden
+  token="$(the_key "$pasted")"
+  if [ -z "$token" ]; then
+    note "That is not a whole API key. It is long, about 230 characters, and takes two"
+    note "lines on AfroMessage's page: select all of it, from eyJ to the very end."
     continue
   fi
   note "Got it: ${#token} characters, ending in ${token: -4}."
