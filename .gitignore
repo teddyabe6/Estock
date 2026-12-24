@@ -38,3 +38,6 @@ deploy/.env.new
 # The phone app as app.sh made it, and the key it is signed with.
 deploy/app/
 deploy/app-key/
+
+# The brand guide page: brand/make.js draws it again.
+brand/guide/

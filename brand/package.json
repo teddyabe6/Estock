@@ -1,0 +1,10 @@
+{
+  "name": "suqe-brand",
+  "private": true,
+  "description": "Draws the logo, the posts and the print files. See README.md.",
+  "scripts": { "make": "node make.js" },
+  "dependencies": {
+    "opentype.js": "1.3.4",
+    "qrcode-generator": "2.0.4"
+  }
+}
