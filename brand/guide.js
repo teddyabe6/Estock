@@ -90,7 +90,7 @@ module.exports = function guide(brand, out) {
   const story = `<svg viewBox="0 0 640 520" role="img" aria-label="A street seller’s wooden tray of needles, buttons and combs, hanging from its strap">${tray({ x: 60, y: 250, w: 520 })}</svg>`;
   const names = [
     [{ name: 'ሱቄ', rest: '', latin: 'Suqe' }, 'now', 'The name today', 'A shopping app for Ethiopia already has this exact name, and a shop manager is called “Suke”.'],
-    [{ name: 'ሱቄ', rest: 'በኪሴ', latin: 'Suqe Bekise' }, 'pick', 'My advice', 'Keeps ሱቄ, rhymes, and says what the app does. No app with this name turned up in the search.'],
+    [{ name: 'ሱቄ', rest: 'በኪሴ', latin: 'Suqe Bekise' }, 'pick', 'The advice', 'Keeps ሱቄ, rhymes, and says what the app does. No app with this name turned up in the search.'],
     [{ name: 'ቆጠራ', rest: '', latin: 'Kotera' }, 'spare', 'The spare', '“The count.” For the day the trademark office says ሱቄ belongs to somebody else.'],
   ];
   const fields = [
@@ -223,7 +223,7 @@ table{border-collapse:collapse;width:100%;margin-top:26px}td{padding:13px 14px 1
 
 <section class="band" id="name"><div class="in">
   <h2>Decide the name before you print</h2>
-  <p class="lead">Two other Ethiopian apps sit right beside “Suqe”. Everything here is drawn with the name I advise, and all of it can be drawn again with another one in a few seconds.</p>
+  <p class="lead">Two other Ethiopian apps sit right beside “Suqe”. Everything here is drawn with the advised name, and all of it can be drawn again with another one in a few seconds.</p>
   <div class="names">${names.map(([b, kind, head, text]) => `<div class="${kind}"><div class="logo">${picture(lockup(b, kind === 'pick' ? { tile: ON_YELLOW } : {}), `${b.name} ${b.rest}`.trim())}</div><div><h3>${head}</h3><p>${text}</p></div></div>`).join('')}</div>
 </div></section>
 
