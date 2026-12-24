@@ -14,6 +14,8 @@
  *          --app DIR          default mobile/build/web   --port 8090
  *          --sms-log FILE     the API's log, for the code sent at sign-up
  *          --keep             leave out nothing: PNGs beside the pictures
+ *          --plain            no rings, and the guide's list left as it is:
+ *                             for a poster or a post, with --out elsewhere
  */
 
 const crypto = require('crypto');
@@ -28,7 +30,8 @@ const {
 } = require('../videos/lib');
 const pictures = require('../videos/pictures');
 
-const opts = options(process.argv.slice(2), ['keep']);
+const opts = options(process.argv.slice(2), ['keep', 'plain']);
+if (opts.plain && !opts.out) throw new Error('--plain needs --out: the guide keeps its rings');
 const OUT = path.resolve(opts.out || path.join(ROOT, 'web', 'public', 'guide-shots'));
 const APP = path.resolve(opts.app || path.join(ROOT, 'mobile', 'build', 'web'));
 const PORT = Number(opts.port || 8090);
@@ -141,7 +144,7 @@ class Camera {
   async shot(name, { ring = [], from = 0, to = HEIGHT, settle = 900 } = {}) {
     await sleep(settle);
     const boxes = [];
-    for (const what of ring) boxes.push(await this.where(what));
+    if (!opts.plain) for (const what of ring) boxes.push(await this.where(what));
     const top = Math.max(0, Math.round(await this.height(from)));
     const bottom = Math.min(HEIGHT, Math.round(await this.height(to)));
     await this.page.evaluate(([rects, x, y]) => {
@@ -329,6 +332,9 @@ async function main() {
     server.close();
   }
 
+  if (failed.length) process.stderr.write(`\n${failed.length} scene(s) failed:\n${failed.join('\n')}\n`);
+  if (opts.plain) process.exit(failed.length ? 1 : 0);
+
   // The list the guide reads: each picture's size, so the page does not jump
   // as they load, and a mark of what is in it, so a new one is never hidden
   // behind an old copy the browser kept.
@@ -337,10 +343,7 @@ async function main() {
   const sorted = Object.fromEntries(Object.keys(list).sort().map((name) => [name, list[name]]));
   fs.mkdirSync(path.dirname(LIST), { recursive: true });
   fs.writeFileSync(LIST, `${JSON.stringify(sorted, null, 1).replace(/\[\n\s+(\d+),\n\s+(\d+),\n\s+("[0-9a-f]+")\n\s+\]/g, '[$1, $2, $3]')}\n`);
-  if (failed.length) {
-    process.stderr.write(`\n${failed.length} scene(s) failed:\n${failed.join('\n')}\n`);
-    process.exit(1);
-  }
+  if (failed.length) process.exit(1);
 }
 
 /** Sign in to [shop] and wait for its first page. */

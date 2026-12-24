@@ -47,6 +47,9 @@ console first, and off again after. The code is read from the API's log.
 size, and a mark of what is in it, which goes on the end of its address so
 a browser that kept the old picture fetches the new one.
 
+`--plain --out DIR` takes the same screens without the rings, for a poster or
+a post ([brand/](../../brand/README.md)), and leaves the guide's own alone.
+
 What must not be in a picture: a price of a plan, an account to pay into,
 or the number to call for support. All three are set in the console, and
 somebody would trust the picture. The scenes crop them out.
