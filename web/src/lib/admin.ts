@@ -322,7 +322,13 @@ export const adminApi = {
     }),
 
   setTrial: (tenantId: string, trialDays: number, reason?: string) =>
-    call<{ tenant_id: string; trial_ends_on: string; status: string }>(
+    call<{
+      tenant_id: string;
+      trial_ends_on: string;
+      status: string;
+      /** Bills already sent for days that are now free. */
+      voided_invoices: string[];
+    }>(
       `/platform/tenants/${tenantId}/trial`,
       { method: "PATCH", body: { trial_days: trialDays, reason } },
     ),

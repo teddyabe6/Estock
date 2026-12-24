@@ -419,6 +419,52 @@ def void_invoice(
     return invoice
 
 
+def move_free_days(
+    db: Session,
+    subscription: Subscription,
+    ends_on: date,
+    *,
+    admin_id: uuid.UUID | None = None,
+    actor_label: str | None = None,
+) -> list[SubscriptionInvoice]:
+    """End a shop's free days on another day, and start its first bill after it.
+
+    A shop is never charged for days it was given free.  So until it has paid
+    anything, the period it has been served for ends with its free days, and a
+    bill already sent for days that are now free is voided.  A shop that has
+    paid is past its free days, and keeps the period it paid for.
+
+    Returns the bills voided, for the platform owner to be told of.
+    """
+    subscription.trial_ends_on = ends_on
+    issued = db.execute(
+        select(SubscriptionInvoice)
+        .options(selectinload(SubscriptionInvoice.payments))
+        .where(
+            SubscriptionInvoice.tenant_id == subscription.tenant_id,
+            SubscriptionInvoice.issued_at.is_not(None),
+            SubscriptionInvoice.voided_at.is_(None),
+        )
+        .order_by(SubscriptionInvoice.period_start)
+    ).scalars().all()
+    if any(amount_paid(invoice) > ZERO for invoice in issued):
+        db.flush()
+        return []
+
+    subscription.current_period_ends_on = ends_on
+    return [
+        void_invoice(
+            db,
+            invoice.id,
+            reason=f"The free days now run to {ends_on}",
+            admin_id=admin_id,
+            actor_label=actor_label,
+        )
+        for invoice in issued
+        if invoice.period_start <= ends_on and balance_due(invoice) > ZERO
+    ]
+
+
 # --------------------------------------------------------------------------- #
 # Recording payment
 # --------------------------------------------------------------------------- #

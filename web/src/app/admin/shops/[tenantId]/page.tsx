@@ -151,7 +151,10 @@ export default function AdminShopPage() {
           onSet={(days, reason) =>
             act(async () => {
               const result = await adminApi.setTrial(tenantId, days, reason);
-              return `Trial now ends ${result.trial_ends_on}.`;
+              const voided = result.voided_invoices.join(", ");
+              return voided
+                ? `Trial now ends ${result.trial_ends_on}. Voided ${voided}: it was for days that are now free.`
+                : `Trial now ends ${result.trial_ends_on}.`;
             })
           }
         />

@@ -327,7 +327,13 @@ def set_trial(
     if subscription is None:
         raise NotFoundError("This business has no subscription record")
     start = subscription.trial_started_on or date.today()
-    subscription.trial_ends_on = start + timedelta(days=payload.trial_days)
+    voided = billing.move_free_days(
+        db,
+        subscription,
+        start + timedelta(days=payload.trial_days),
+        admin_id=admin.id,
+        actor_label=admin.email,
+    )
     tenant = db.get(Tenant, tenant_id)
     if tenant and tenant.status == TenantStatus.RESTRICTED and subscription.trial_ends_on >= date.today():
         tenant.status = TenantStatus.TRIAL
@@ -349,6 +355,8 @@ def set_trial(
         "tenant_id": str(tenant_id),
         "trial_ends_on": subscription.trial_ends_on.isoformat(),
         "status": str(subscription.status),
+        # Bills already sent for days that are now free.
+        "voided_invoices": [invoice.number for invoice in voided],
     }
 
 

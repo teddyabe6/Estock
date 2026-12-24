@@ -115,6 +115,61 @@ def test_a_new_shops_first_invoice_starts_when_its_trial_ends(db, business):
     assert invoice.period_start == trial_ends + timedelta(days=1)
 
 
+def test_free_days_added_later_are_not_billed(db, business):
+    """A month given for bringing another shop has to be a month free.
+
+    Adding it moved the day the shop was told, and left the first bill
+    starting on the day it would have started before.
+    """
+    _priced(business)
+    subscription = _subscription(business)
+    longer = subscription.trial_ends_on + timedelta(days=30)
+
+    assert billing.move_free_days(db, subscription, longer) == []
+
+    assert subscription.trial_ends_on == longer
+    assert _invoice(business).period_start == longer + timedelta(days=1)
+
+
+def test_a_bill_already_sent_for_days_that_become_free_is_voided(db, business):
+    """The run asks a week ahead, and the extra month is often given in that week."""
+    _priced(business)
+    subscription = _subscription(business)
+    sent = _invoice(business)
+    longer = subscription.trial_ends_on + timedelta(days=30)
+
+    assert billing.move_free_days(db, subscription, longer) == [sent]
+
+    assert sent.voided_at is not None
+    assert str(longer) in sent.void_reason
+    assert _invoice(business).period_start == longer + timedelta(days=1)
+
+
+def test_free_days_cut_short_bring_the_first_bill_forward(db, business):
+    _priced(business)
+    subscription = _subscription(business)
+    subscription.trial_started_on = TODAY - timedelta(days=5)
+    sooner = TODAY + timedelta(days=3)
+
+    billing.move_free_days(db, subscription, sooner)
+
+    assert _invoice(business).period_start == sooner + timedelta(days=1)
+
+
+def test_a_shop_that_has_paid_keeps_what_it_paid_for(db, business):
+    _priced(business, price="800.00")
+    subscription = _subscription(business)
+    _pay(business, _invoice(business), "800.00")
+    paid_until = subscription.current_period_ends_on
+    unpaid = _invoice(business)
+
+    voided = billing.move_free_days(db, subscription, paid_until + timedelta(days=60))
+
+    assert voided == []
+    assert subscription.current_period_ends_on == paid_until
+    assert unpaid.voided_at is None
+
+
 def test_an_invoice_snapshots_the_plan_so_a_price_change_cannot_rewrite_it(db, business):
     """A sale snapshots its prices; a bill has to do the same."""
     plan = _priced(business, price="800.00")
@@ -760,6 +815,28 @@ def admin_headers(client, db):
     from tests.conftest import operator_headers
 
     return operator_headers(client, db, "billing@estock.et", "admin-pw-123")
+
+
+def test_the_console_says_which_bill_the_added_free_days_voided(
+    client, db, business, admin_headers
+):
+    _priced(business)
+    subscription = _subscription(business)
+    sent = _invoice(business)
+    days = (subscription.trial_ends_on - subscription.trial_started_on).days
+
+    answer = client.patch(
+        f"/api/v1/platform/tenants/{business.tenant.id}/trial",
+        json={"trial_days": days + 30, "reason": "brought another shop"},
+        headers=admin_headers,
+    )
+
+    assert answer.status_code == 200, answer.text
+    longer = subscription.trial_started_on + timedelta(days=days + 30)
+    assert answer.json()["trial_ends_on"] == longer.isoformat()
+    assert answer.json()["voided_invoices"] == [sent.number]
+    db.refresh(subscription)
+    assert subscription.current_period_ends_on == longer
 
 
 def test_the_whole_cycle_through_the_api(client, db, business, admin_headers):
