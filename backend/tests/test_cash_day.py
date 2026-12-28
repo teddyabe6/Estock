@@ -14,13 +14,14 @@ from decimal import Decimal
 from sqlalchemy import select
 
 from app.core.clock import local_today
+from app.core.db import utcnow
 from app.core.permissions import RoleName
 from app.models.cash import CashCount
 from app.models.expenses import ExpenseCategory
 from app.models.sales import Payment, PaymentMethod
 from app.services import credit as credit_service
 from app.services.expenses import ExpenseInput, record_expense, void_expense
-from app.services.sales import PaymentInput, SaleInput, SaleLineInput, create_sale
+from app.services.sales import PaymentInput, SaleInput, SaleLineInput, create_sale, void_sale
 
 
 def _sale(business, product, quantity, *payments, customer=None):
@@ -181,6 +182,37 @@ def test_other_days_and_cancelled_money_are_left_out(client, business):
     assert _way(day, "cash")["expenses"] == "25.00"
     assert Decimal(_way(day, "telebirr")["money_in"]) < Decimal("110.00")
     assert _day(client, business, day=yesterday)["cash_out"] == "999.00"
+
+
+def test_a_voided_sale_takes_its_money_out_again(client, business):
+    """Typed twice, or brought back: the drawer is not short by it."""
+    soap = business.add_product("Soap", selling_price="100", opening_stock="50")
+    _sale(business, soap, "3", ("cash", "300"))
+    twice = _sale(business, soap, "2", ("cash", "150"), ("telebirr", "50")).sale
+    void_sale(business.db, business.ctx, twice.id, reason="Typed twice")
+
+    day = _day(client, business)
+
+    cash = _way(day, "cash")
+    assert (cash["sales"], cash["refunds"], cash["net"]) == ("450.00", "150.00", "300.00")
+    assert _way(day, "telebirr")["net"] == "0.00"
+    assert (day["cash_in"], day["cash_out"]) == ("450.00", "150.00")
+
+
+def test_a_sale_voided_another_day_was_in_the_drawer_until_then(client, business):
+    soap = business.add_product("Soap", selling_price="100", opening_stock="50")
+    sale = _sale(business, soap, "2", ("cash", "200")).sale
+    yesterday = utcnow() - timedelta(days=1)
+    sale.sold_at = yesterday
+    sale.payments[0].paid_at = yesterday
+    business.db.flush()
+    void_sale(business.db, business.ctx, sale.id, reason="Brought back")
+
+    today = local_today(business.tenant.timezone)
+    before = _day(client, business, day=today - timedelta(days=1))
+    assert (before["cash_in"], before["cash_out"]) == ("200.00", "0.00")
+    day = _day(client, business)
+    assert (day["cash_in"], day["cash_out"]) == ("0.00", "200.00")
 
 
 def test_one_branch_at_a_time_or_all_together(client, business):

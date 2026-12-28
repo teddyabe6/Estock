@@ -2,7 +2,8 @@
 
 For one day and one branch — or every branch the person sees — each way of
 paying gets what was taken at the till, what was paid back on debts, and
-what went out: refunds, suppliers, expenses.  Cash is what is in a drawer,
+what went out: refunds, suppliers, expenses.  The money of a voided sale is
+a refund on the day it was voided.  Cash is what is in a drawer,
 so what should be in it is the cash in, less the cash out, on top of what
 was in it that morning.  Somebody counts what is there; the count and the
 difference are kept (``models/cash.CashCount``).
@@ -28,7 +29,7 @@ from app.models.access import User
 from app.models.cash import CashCount
 from app.models.expenses import Expense, ExpenseStatus
 from app.models.organisation import Branch
-from app.models.sales import Payment, PaymentDirection, PaymentMethod, Sale
+from app.models.sales import Payment, PaymentDirection, PaymentMethod, Sale, SaleStatus
 from app.services.pricing import quantize_money
 
 ZERO = Decimal("0.00")
@@ -120,6 +121,24 @@ def day_money(db: Session, ctx: AuthContext, day: date, branch_id: uuid.UUID | N
         for payment, sold_at in payments:
             method = str(payment.method)
             ways.setdefault(method, _Way()).add(_part(payment, sold_at), payment.amount)
+
+        # A sale that was voided gave its money back, on the day it was voided.
+        given_back = db.execute(
+            select(Payment.method, func.sum(Payment.amount))
+            .join(Sale, Sale.id == Payment.sale_id)
+            .where(
+                Payment.tenant_id == ctx.tenant_id,
+                Payment.direction == PaymentDirection.IN,
+                Payment.is_reversed.is_(False),
+                Payment.branch_id.in_(ids),
+                Sale.status == SaleStatus.VOIDED,
+                Sale.voided_at >= start,
+                Sale.voided_at <= end,
+            )
+            .group_by(Payment.method)
+        ).all()
+        for method, amount in given_back:
+            ways.setdefault(str(method), _Way()).add("refunds", amount or ZERO)
 
         spent = db.execute(
             select(Expense.payment_method, func.sum(Expense.amount))
