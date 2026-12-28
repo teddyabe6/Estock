@@ -122,6 +122,14 @@ void main() {
     expect(opened, ['https://suqe.et/guide?lang=am']);
   });
 
+  testWidgets('a screen that needs more words opens its own topic', (tester) async {
+    final opened = _opened(tester);
+    await _show(tester, await _state(), const Scaffold(body: GuideLink(topic: 'payment-check')));
+    await tester.tap(find.text('Read more in the guide'));
+    await tester.pump();
+    expect(opened, ['https://suqe.et/guide/payment-check?lang=en']);
+  });
+
   testWidgets('it is under the first steps of a new shop', (tester) async {
     final opened = _opened(tester);
     await _show(

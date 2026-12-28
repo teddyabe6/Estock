@@ -22,7 +22,9 @@ Uri pageInAppLanguage(String url) {
 Uri guidePage(String guideUrl, [String? topic]) => pageInAppLanguage(
     topic == null ? guideUrl : '${guideUrl.replaceFirst(RegExp(r'/+$'), '')}/$topic');
 
-/// "How to use Suqe": opens the guide in the phone's browser.
+/// "How to use Suqe": opens the guide in the phone's browser.  With a
+/// [topic], "Read more in the guide", where that is explained; `npm run
+/// check:guide` in web/ fails on a topic that is not there.
 ///
 /// Nothing until the app knows where the guide is — it asks the server on
 /// start, and keeps the answer — rather than a link that goes nowhere.
@@ -38,7 +40,7 @@ class GuideLink extends StatelessWidget {
     if (guide == null) return const SizedBox.shrink();
     return TextButton.icon(
       icon: const Icon(Icons.menu_book_outlined, size: 20),
-      label: Text(tr('How to use Suqe')),
+      label: Text(topic == null ? tr('How to use Suqe') : tr('Read more in the guide')),
       onPressed: () => openLink(context, guidePage(guide, topic)),
     );
   }

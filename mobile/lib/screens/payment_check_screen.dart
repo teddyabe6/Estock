@@ -14,6 +14,7 @@ import '../core/voice.dart';
 import '../l10n/strings.dart';
 import '../models/money_in.dart';
 import '../widgets/common.dart';
+import '../widgets/guide_link.dart';
 import '../widgets/support_contact.dart';
 import '../widgets/voice_tile.dart';
 import 'money_in_screen.dart';
@@ -412,6 +413,16 @@ class _PaymentCheckScreenState extends State<PaymentCheckScreen> with WidgetsBin
                   padding: const EdgeInsets.only(bottom: 32),
                   children: [
                     _whatItIs(),
+                    const Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: Padding(
+                        padding: EdgeInsets.fromLTRB(8, 4, 20, 0),
+                        child: GuideLink(
+                          key: Key('paymentCheckGuide'),
+                          topic: 'payment-check',
+                        ),
+                      ),
+                    ),
                     SectionTitle(tr('This phone')),
                     Card(
                       margin: const EdgeInsets.symmetric(horizontal: 16),
