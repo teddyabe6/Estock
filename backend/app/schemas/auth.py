@@ -137,6 +137,10 @@ class SessionOut(BaseModel):
     default_tax_rate: Decimal | None = None
     #: Whether the till shows what goes with a product once it is added.
     related_at_till: bool = False
+    #: ``at_till``: look a payment up before its sale is saved.  ``ways``: the
+    #: ways of paying whose money a phone passes on; for the others the number
+    #: on the customer's phone is typed (``/payment-check``).
+    payment_check: dict = {"at_till": False, "ways": []}
     #: A read-only platform-support session (PRD 5.2).
     is_support: bool = False
     #: The day this shop is erased because its only owner deleted their

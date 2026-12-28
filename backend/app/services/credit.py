@@ -34,6 +34,7 @@ from app.models.credit import (
     ReminderStatus,
 )
 from app.models.sales import Payment, PaymentDirection, PaymentMethod
+from app.services import payment_check
 from app.services.numbering import next_number
 
 ZERO = Decimal("0.00")
@@ -194,6 +195,7 @@ def record_payment(
     note: str | None = None,
     idempotency_key: str | None = None,
     allow_overpayment: bool = False,
+    arrival_id: uuid.UUID | None = None,
 ) -> Payment:
     """Record a partial or final payment against a credit transaction.
 
@@ -266,6 +268,8 @@ def record_payment(
     )
     db.add(payment)
     db.flush()
+    if arrival_id is not None or reference:
+        payment_check.take_money(db, ctx, payment, arrival_id=arrival_id)
 
     recalculate(db, transaction, today=local_today(ctx.tenant.timezone))
     _cancel_reminders_if_settled(db, transaction)
@@ -340,6 +344,7 @@ def reverse_payment(
         for_update=True,
     )
 
+    payment_check.let_go(db, [payment])
     payment.is_reversed = True
     payment.reversed_at = utcnow()
     payment.reversed_by_id = ctx.user_id

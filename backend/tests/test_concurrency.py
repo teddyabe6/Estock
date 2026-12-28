@@ -624,3 +624,88 @@ def test_a_sale_cannot_be_voided_while_its_goods_are_being_taken_back(engine):
         assert stock == Decimal("10.000")
     finally:
         shop.close()
+
+
+def _money_came_in(shop, amount="500", **more):
+    """Money a phone passed on, that no sale has taken yet."""
+    from app.models.payment_check import MoneyArrival
+
+    arrival = MoneyArrival(
+        tenant_id=shop.tenant_id,
+        bank="telebirr",
+        method=PaymentMethod.TELEBIRR,
+        amount=Decimal(amount),
+        **{"arrived_at": utcnow(), **more},
+    )
+    shop.session.add(arrival)
+    shop.session.flush()
+    return arrival
+
+
+@needs_row_locks
+def test_two_tills_reaching_for_one_payment_get_it_once(engine):
+    """Both saw the same 500 birr come in, and both save their sale."""
+    shop = _Shop()
+    try:
+        product = shop.business.add_product("Rice", selling_price="500", opening_stock="10")
+        variant_id = product.default_variant.id
+        arrival_id = _money_came_in(shop).id
+        shop.session.commit()
+
+        def sell(session, ctx):
+            payment = PaymentInput(
+                method=PaymentMethod.TELEBIRR, amount=Decimal("500"), arrival_id=arrival_id
+            )
+            line = SaleLineInput(variant_id=variant_id, quantity=Decimal("1"))
+            return create_sale(session, ctx, SaleInput(lines=[line], payments=[payment])).sale.id
+
+        outcome = _one_after_the_other(shop, sell, sell)
+
+        assert isinstance(outcome["first"], uuid.UUID), outcome["first"]
+        assert getattr(outcome["second"], "code", None) == "money_used", outcome["second"]
+    finally:
+        shop.close()
+
+
+@needs_row_locks
+@pytest.mark.parametrize("matched_first", [True, False])
+def test_a_sale_voided_while_it_is_matched_keeps_no_money(engine, matched_first):
+    """The money is tied to a sale in the same moment as that sale is voided."""
+    from datetime import timedelta
+
+    from app.models.payment_check import MoneyArrival
+    from app.services.payment_check import settle
+    from app.services.sales import void_sale
+
+    shop = _Shop()
+    try:
+        product = shop.business.add_product("Rice", selling_price="500", opening_stock="10")
+        half_an_hour_ago = utcnow() - timedelta(minutes=30)
+        sale = create_sale(
+            shop.session,
+            shop.business.ctx,
+            SaleInput(
+                lines=[SaleLineInput(variant_id=product.default_variant.id, quantity=Decimal("1"))],
+                payments=[PaymentInput(method=PaymentMethod.TELEBIRR, amount=Decimal("500"))],
+                sold_at=half_an_hour_ago,
+            ),
+        ).sale
+        sale_id = sale.id
+        arrival_id = _money_came_in(shop, arrived_at=half_an_hour_ago).id
+        shop.session.commit()
+
+        def match(session, ctx):
+            return settle(session, shop.tenant_id)
+
+        def void(session, ctx):
+            return void_sale(session, ctx, sale_id, reason="Typed twice").id
+
+        order = (match, void) if matched_first else (void, match)
+        outcome = _one_after_the_other(shop, *order)
+
+        assert outcome["second" if matched_first else "first"] == sale_id, outcome
+        assert outcome["first" if matched_first else "second"] == (1 if matched_first else 0)
+        shop.session.expire_all()
+        assert shop.session.get(MoneyArrival, arrival_id).payment_id is None
+    finally:
+        shop.close()

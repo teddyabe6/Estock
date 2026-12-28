@@ -336,6 +336,7 @@ def add_payment(
         note=payload.note,
         idempotency_key=payload.idempotency_key,
         allow_overpayment=payload.allow_overpayment,
+        arrival_id=payload.arrival_id,
     )
     transaction = get_tenant_object(
         db, CreditTransaction, transaction_id, ctx.tenant_id, label="Credit transaction"

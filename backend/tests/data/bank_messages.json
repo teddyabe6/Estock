@@ -1,0 +1,355 @@
+{
+  "about": "Bank messages in the banks' own wording, with made-up names, numbers and amounts, and what must be read from each. result: money (it came in), other (anything else), unread (an amount, but no wording we know). Tried by the server's tests and by the phone's.",
+  "messages": [
+    {
+      "name": "telebirr, English, from a person",
+      "sender": "127",
+      "text": "Dear Hana \nYou have received ETB 1,250.00 from Dawit Tesfaye(2519****0017) on 15/03/2026 10:20:30. Your transaction number is DAB1C2D3E4. Your current E-Money Account balance is ETB 11,318.40. Thank you for using telebirr\nEthio telecom",
+      "result": "money", "bank": "telebirr", "amount": "1250.00", "payer": "Dawit Tesfaye", "payer_number": "0017", "reference": "DAB1C2D3E4"
+    },
+    {
+      "name": "telebirr, English, from a bank",
+      "sender": "127",
+      "text": "Dear Hana, You have received ETB 2,000.00 by transaction number DFA3B4C5D6 on 2026-02-10 09:15:42 from Wegagen Bank SC to your telebirr Account 251900000111 - Hana Girma. Your current balance is ETB 2,512.75. To download your payment information please click this link: https://transactioninfo.ethiotelecom.et/receipt/DFA3B4C5D6.",
+      "result": "money", "bank": "telebirr", "amount": "2000.00", "payer": "Wegagen Bank SC", "payer_number": null, "reference": "DFA3B4C5D6"
+    },
+    {
+      "name": "telebirr, English, with nothing but the amount",
+      "sender": "127",
+      "text": "Your telebirr account has been credited with ETB 500.00. Your current telebirr E-Money Account balance is ETB 500.44.",
+      "result": "money", "bank": "telebirr", "amount": "500.00", "payer": null, "payer_number": null, "reference": null
+    },
+    {
+      "name": "telebirr, Amharic, from a person",
+      "sender": "127",
+      "text": "ውድ Hana \nከ Selam Bekele(2519****0070) 80.00 ብር በ 18/02/2026 11:18:10 ተቀብለዋል፡፡ የሂሳብ እንቅስቃሴ ቁጥርዎ DKJ9H0I1J2 ነዉ፡፡ አሁን ያለዎት ቀሪ ሂሳብ  940.55 ብር ነዉ፡፡ \nበቴሌብር ስለተገለገሉ እናመሰግናለን \nኢትዮ ቴሌኮም",
+      "result": "money", "bank": "telebirr", "amount": "80.00", "payer": "Selam Bekele", "payer_number": "0070", "reference": "DKJ9H0I1J2"
+    },
+    {
+      "name": "telebirr, Amharic, to somebody whose name starts like the word for from",
+      "sender": "127",
+      "text": "ውድ ከበደ \nከ Abdi Kedir(2519****0088) 3,400.50 ብር በ 18/02/2026 11:18:10 ተቀብለዋል፡፡ የሂሳብ እንቅስቃሴ ቁጥርዎ DKJ9H0I1J3 ነዉ፡፡ አሁን ያለዎት ቀሪ ሂሳብ  13,940.55 ብር ነዉ፡፡",
+      "result": "money", "bank": "telebirr", "amount": "3400.50", "payer": "Abdi Kedir", "payer_number": "0088", "reference": "DKJ9H0I1J3"
+    },
+    {
+      "name": "telebirr, Amharic, from a bank",
+      "sender": "127",
+      "text": "ውድ Hana\nበግብይት ቁጥር  DKH8G9H0I1 በ2026-01-25 13:10:30,  3,000.00 ብር ከ Commercial Bank of Ethiopia ወደ ቴሌብር አካውንትዎ 251900000222 - Hana Girma ተላልፏል፡፡ አሁን ያሎት ቀሪ ሂሳብ  4,150.60 ብር ነው፡፡",
+      "result": "money", "bank": "telebirr", "amount": "3000.00", "payer": "Commercial Bank of Ethiopia", "payer_number": null, "reference": "DKH8G9H0I1"
+    },
+    {
+      "name": "telebirr, Afaan Oromo, from a person",
+      "sender": "127",
+      "text": "Kabajamoo Hana\nMeron Alemu irraa Qarshii 120.00 gaafa guyyaa 11/04/2026 16:22:10 isiniif ergamee jira. Lakkoofsi sochii maallaqaa keessan DJL1J2K3L4' dha. Hafteen herregaa amma qabdan Qarshii 260.40 dha.",
+      "result": "money", "bank": "telebirr", "amount": "120.00", "payer": "Meron Alemu", "payer_number": null, "reference": "DJL1J2K3L4"
+    },
+    {
+      "name": "CBE, from a person, with a reference",
+      "sender": "CBE",
+      "text": "Dear Hana your Account 1*****0166 has been Credited with ETB 6,000.00 from Dawit Tesfaye, on 31/03/2026 at 18:44:07 with Ref No FT26090Y2Q8F Your Current Balance is ETB 142,306.95. Thank you for Banking with CBE! https://apps.cbe.com.et:100/?id=FT26090Y2Q8F00000166",
+      "result": "money", "bank": "cbe", "amount": "6000.00", "payer": "Dawit Tesfaye", "payer_number": null, "reference": "FT26090Y2Q8F"
+    },
+    {
+      "name": "CBE, the reference hidden by stars but in the link",
+      "sender": "CBE",
+      "text": "Dear Hana your Account 1*****0166 has been Credited with ETB 750.00 from Selam Bekele, on 02/04/2026 at 08:14:07 with Ref No ********* Your Current Balance is ETB 2,306.95. Thank you for Banking with CBE! https://apps.cbe.com.et:100/?id=FT26092B7K2M00000166",
+      "result": "money", "bank": "cbe", "amount": "750.00", "payer": "Selam Bekele", "payer_number": null, "reference": "FT26092B7K2M"
+    },
+    {
+      "name": "CBE, no payer, the reference in the link",
+      "sender": "CBE",
+      "text": "Dear Hana your Account 1*****0166 has been Credited with ETB 22,000.00. Your Current Balance is ETB 802,566.16. Thank you for Banking with CBE! https://apps.cbe.com.et:100/?id=FT26093CG49C00000166",
+      "result": "money", "bank": "cbe", "amount": "22000.00", "payer": null, "payer_number": null, "reference": "FT26093CG49C"
+    },
+    {
+      "name": "CBE, by a company at a branch",
+      "sender": "CBE",
+      "text": "Dear Hana your Account 1*****0607 has been credited by SELAM TRADING PLC with ETB 44600.00. Your Current Balance is ETB 45,100.20. Thank you for Banking with CBE! https://apps.cbe.com.et:100/BranchReceipt/FT25324GLDGL&00000607",
+      "result": "money", "bank": "cbe", "amount": "44600.00", "payer": "SELAM TRADING PLC", "payer_number": null, "reference": "FT25324GLDGL"
+    },
+    {
+      "name": "CBE, received from an account",
+      "sender": "CBE",
+      "text": "Dear Hana You have received ETB 500.00 from account 1**0741 (Abdi Kedir) to your account 1**0607. Your current balance is ETB568.97. Thanks for Banking with CBE. https://Mbreciept.cbe.com.et/FT260974GL3D-00000607",
+      "result": "money", "bank": "cbe", "amount": "500.00", "payer": "Abdi Kedir", "payer_number": "0741", "reference": "FT260974GL3D"
+    },
+    {
+      "name": "CBE Birr, from a person",
+      "sender": "CBEBirr",
+      "text": "Dear Hana, you received 600.00Br. from 251900000053 - Meron Alemu on 10/07/25 19:21,Txn ID CGA8QHQB8K.Your CBE Birr account balance is 621.87Br. Thank you!",
+      "result": "money", "bank": "cbe_birr", "amount": "600.00", "payer": "Meron Alemu", "payer_number": "0053", "reference": "CGA8QHQB8K"
+    },
+    {
+      "name": "CBE Birr, credited, the sender written with a space",
+      "sender": "CBE Birr",
+      "text": "Dear Hana, your CBE Birr account has been credited with 200.00Br. on 24/05/26 14:14,Txn ID DEO31DWV8EJ. Your balance is 204.60Br. Thank you!",
+      "result": "money", "bank": "cbe_birr", "amount": "200.00", "payer": null, "payer_number": null, "reference": "DEO31DWV8EJ"
+    },
+    {
+      "name": "Abyssinia",
+      "sender": "BOA",
+      "text": "Dear Hana, your account 1*****62 was credited with ETB 400.00 by Dawit Tesfaye . Available Balance: ETB 658.67.\nReceipt: https://cs.bankofabyssinia.com/slip/?trx=FT26061AB12C00062 \nFor help call 8397",
+      "result": "money", "bank": "abyssinia", "amount": "400.00", "payer": "Dawit Tesfaye", "payer_number": null, "reference": "FT26061AB12C"
+    },
+    {
+      "name": "Abyssinia, a payer with a full stop in the name",
+      "sender": "BOA",
+      "text": "Dear Hana, your account 1*****62 was credited with ETB 1,400.00 by Dr. Selam Bekele . Available Balance: ETB 2,058.67.\nReceipt: https://cs.bankofabyssinia.com/slip/?trx=FT26061AB12D00062",
+      "result": "money", "bank": "abyssinia", "amount": "1400.00", "payer": "Dr. Selam Bekele", "payer_number": null, "reference": "FT26061AB12D"
+    },
+    {
+      "name": "Abyssinia, the older wording with no space after the payer",
+      "sender": "BOA",
+      "text": "A/C No. 1*****38 has been credited By ABDI KEDIRwith ETB 1,000.00 on 03/12/2025 @10:12. Info: Transfer. Avail. bal: ETB 1,050.00.",
+      "result": "money", "bank": "abyssinia", "amount": "1000.00", "payer": "ABDI KEDIR", "payer_number": null, "reference": null
+    },
+    {
+      "name": "Awash, a person at another bank",
+      "sender": "Awash Bank",
+      "text": "Your Account 01320******500 has been credited with 1,000.00 ETB on 2025-11-13 08:49:42 PM by MERON ALEMU via IPS from Commercial Bank of Ethiopia. Your available balance is 1,520.00 ETB. For your security, do not share your PIN or OTP with anyone.",
+      "result": "money", "bank": "awash", "amount": "1000.00", "payer": "MERON ALEMU", "payer_number": null, "reference": null
+    },
+    {
+      "name": "Awash, nobody named",
+      "sender": "AwashBank",
+      "text": "Your Account 01320******500 has been credited with 350.00 ETB on 2025-11-13 08:49:42 PM by IPS from Dashen Bank. Your available balance is 1,870.00 ETB.",
+      "result": "money", "bank": "awash", "amount": "350.00", "payer": null, "payer_number": null, "reference": null
+    },
+    {
+      "name": "Awash, the short wording",
+      "sender": "Awash Bank",
+      "text": "Dear Hana, you have received 50.00 from Awash Bank-SELAM BEKELE.Thank You! Awash Bank.",
+      "result": "money", "bank": "awash", "amount": "50.00", "payer": "SELAM BEKELE", "payer_number": null, "reference": null
+    },
+    {
+      "name": "Awash, the new wording",
+      "sender": "Awash Bank",
+      "text": "Dear Customer, ETB 200 has been credited to your account from DAWIT TESFAYE on: 2026-08-09 09:33:35 with Txn ID: 260809093335001. Your available balance is now ETB 12,269.09. Receipt Link: https://awashpay.awashbank.com:8225/-E41F2A",
+      "result": "money", "bank": "awash", "amount": "200.00", "payer": "DAWIT TESFAYE", "payer_number": null, "reference": "260809093335001"
+    },
+    {
+      "name": "Dashen, from an account",
+      "sender": "DashenBank",
+      "text": "Dear Hana, your account 5387********011 has been credited with ETB 10,000.00 from ABDI KEDIR on on 2025-08-29 at 09:57:14. Your current balance is ETB 10,345.10. Dashen Bank",
+      "result": "money", "bank": "dashen", "amount": "10000.00", "payer": "ABDI KEDIR", "payer_number": null, "reference": null
+    },
+    {
+      "name": "Dashen, from telebirr",
+      "sender": "DashenBank",
+      "text": "You have received ETB 525.00 from telebirr account number 251900000222 Ref No:2209012000164277 on 01/09/2026 11:47:11 to your bank account '5387*****9011'. Your account balance is ETB 1,525.00",
+      "result": "money", "bank": "dashen", "amount": "525.00", "payer": "telebirr", "payer_number": "0222", "reference": "2209012000164277"
+    },
+    {
+      "name": "Dashen, a person has transferred",
+      "sender": "DashenBank",
+      "text": "Dear Hana, SELAM BEKELE has transferred ETB 1,500.00 to your account '5***1234'. Your account balance is ETB 1,900.00.",
+      "result": "money", "bank": "dashen", "amount": "1500.00", "payer": "SELAM BEKELE", "payer_number": null, "reference": null
+    },
+    {
+      "name": "Dashen, a payer whose name ends in you",
+      "sender": "DashenBank",
+      "text": "EYOU has transferred ETB 1,700.00 to your account '5***1234'. Your account balance is ETB 1,900.00.",
+      "result": "money", "bank": "dashen", "amount": "1700.00", "payer": "EYOU", "payer_number": null, "reference": null
+    },
+    {
+      "name": "Dashen, a cheque",
+      "sender": "DashenBank",
+      "text": "SELAM TRADING PLC has transferred ETB 165,565.22 as check payment to your account '5***1234' on 09/10/2026 at 03:39:35 PM. Your account balance is ETB 170,000.00.",
+      "result": "money", "bank": "dashen", "amount": "165565.22", "payer": "SELAM TRADING PLC", "payer_number": null, "reference": null
+    },
+    {
+      "name": "Nib",
+      "sender": "NIBBank",
+      "text": "Dear Hana, Your Account 7000****0234 has been Credited with ETB 3,000.00. Ref: FT26123ABCDE. Current Balance: ETB 3,450.00",
+      "result": "money", "bank": "nib", "amount": "3000.00", "payer": null, "payer_number": null, "reference": "FT26123ABCDE"
+    },
+    {
+      "name": "Berhan, no with before the amount",
+      "sender": "Berhan Bank",
+      "text": "Dear Hana, A/C No. 105001XXXXX67 has been credited ETB 16,000 on 23-Mar-2026. Reference is 17742610528660003539. Balance is ETB 16,029.7. Thank you for banking with us.",
+      "result": "money", "bank": "berhan", "amount": "16000.00", "payer": null, "payer_number": null, "reference": "17742610528660003539"
+    },
+    {
+      "name": "Zemen, from telebirr",
+      "sender": "ZemenBank",
+      "text": "Dear Hana, your account 109xxxxxxxx7018 has been credited with ETB 10000 from telebirr wallet 251900000222 with reference 109TEIN260350016 on 4-Feb-2026. Your Current Balance is ETB 10,200.00",
+      "result": "money", "bank": "zemen", "amount": "10000.00", "payer": "telebirr", "payer_number": "0222", "reference": "109TEIN260350016"
+    },
+    {
+      "name": "Siket",
+      "sender": "Siket Bank",
+      "text": "Dear Hana, Your Account 1****1234 has been Credited with ETB 30,000.00. Your Current Balance is ETB 30,500.00. Thank you for banking with Siket Bank!",
+      "result": "money", "bank": "siket", "amount": "30000.00", "payer": null, "payer_number": null, "reference": null
+    },
+    {
+      "name": "ZamZam",
+      "sender": "ZamZam Bank",
+      "text": "Dear Hana, your account ****1234 has been credited by Abdi Kedir with ETB 5,000.00 on 2025-12-02. Your current balance is ETB 5,300.00.",
+      "result": "money", "bank": "zamzam", "amount": "5000.00", "payer": "Abdi Kedir", "payer_number": null, "reference": null
+    },
+    {
+      "name": "a bank whose wording has not been seen, worded like the rest",
+      "sender": "HibretBank",
+      "text": "Dear Hana, your account 1***0012 has been credited with ETB 2,300.00 on 12/10/2026. Your balance is ETB 4,000.00",
+      "result": "money", "bank": "hibret", "amount": "2300.00", "payer": null, "payer_number": null, "reference": null
+    },
+    {
+      "name": "spaces no keyboard types, and signs nobody can see",
+      "sender": "127",
+      "text": "Dear Hana\r\n\u200bYou have received ETB\u00a01,250.50 from Dawit\u202fTesfaye(2519****0017)  on 15/03/2026 10:20:30.\u2028Your transaction number is\u00a0DAB1C2D3E5.",
+      "result": "money", "bank": "telebirr", "amount": "1250.50", "payer": "Dawit Tesfaye", "payer_number": "0017", "reference": "DAB1C2D3E5"
+    },
+
+    {
+      "name": "telebirr, sent to somebody",
+      "sender": "127",
+      "text": "Dear Hana \nYou have transferred ETB 500.00 to Dawit Tesfaye (2519****0017) on 15/03/2026 10:20:30. Your transaction number is DAB1C2D3E6. The service fee is ETB 1.74 and 15% VAT on the service fee is ETB 0.26. Your current E-Money Account balance is ETB 818.40.",
+      "result": "other"
+    },
+    {
+      "name": "telebirr, paid a shop",
+      "sender": "127",
+      "text": "Dear Hana \nYou have paid ETB 85.00 for goods purchased from 512345 - SELAM MINI MARKET on 15/03/2026 10:20:30. Your transaction number is DAB1C2D3E7. Your current E-Money Account balance is ETB 733.40.",
+      "result": "other"
+    },
+    {
+      "name": "telebirr, Amharic, sent to somebody",
+      "sender": "127",
+      "text": "ውድ Hana \nወደ Dawit Tesfaye(2519****0017) 200.00 ብር በ 18/02/2026 11:18:10 ልከዋል፡፡ የሂሳብ እንቅስቃሴ ቁጥርዎ DKJ9H0I1J4 ነዉ፡፡ አሁን ያለዎት ቀሪ ሂሳብ  740.55 ብር ነዉ፡፡",
+      "result": "other"
+    },
+    {
+      "name": "telebirr, Amharic, airtime",
+      "sender": "127",
+      "text": "ውድ Hana \nለ 251900000017 የ 50.00 ብር አየር ሰዓት በ 18/02/2026 11:18:10 ሞልተዋል፡፡ የሂሳብ እንቅስቃሴ ቁጥርዎ DKJ9H0I1J5 ነዉ፡፡",
+      "result": "other"
+    },
+    {
+      "name": "telebirr, Amharic, a bill",
+      "sender": "127",
+      "text": "ውድ Hana \nየ 310.00 ብር ቢል ክፍያ ለ Ethiopian Electric Utility በ 18/02/2026 11:18:10 ፈፅመዋል፡፡ የሂሳብ እንቅስቃሴ ቁጥርዎ DKJ9H0I1J6 ነዉ፡፡",
+      "result": "other"
+    },
+    {
+      "name": "telebirr, Afaan Oromo, sent to somebody",
+      "sender": "127",
+      "text": "Kabajamoo Hana\nGara Dawit Tesfaye tti Qarshii 40.00 gaafa guyyaa 11/04/2026 16:22:10 ergitanii jirtu. Lakkoofsi sochii maallaqaa keessan DJL1J2K3L5' dha.",
+      "result": "other"
+    },
+    {
+      "name": "telebirr, a loan",
+      "sender": "127",
+      "text": "Dear Hana, Your credit request with telebirr Mela is successful. The credit amount is ETB 500.00 and it is due on 15/04/2026.",
+      "result": "other"
+    },
+    {
+      "name": "telebirr, put into their own savings",
+      "sender": "127",
+      "text": "Dear Hana, You have successfully deposited ETB 300.00 to your Saving Account on 15/03/2026. Your transaction number is DAB1C2D3E8.",
+      "result": "other"
+    },
+    {
+      "name": "telebirr, taken out of their own savings",
+      "sender": "127",
+      "text": "Dear Hana, You have received ETB 300.00 from your saving account on 15/03/2026 10:20:30. Your transaction number is DAB1C2D3E9.",
+      "result": "other"
+    },
+    {
+      "name": "telebirr, a payment of their own given back",
+      "sender": "127",
+      "text": "Dear Hana, your payment of ETB 85.00 to SELAM MINI MARKET is reversed to your account. Your current balance is ETB 818.40.",
+      "result": "other"
+    },
+    {
+      "name": "telebirr, a code",
+      "sender": "127",
+      "text": "Your telebirr verification code is 482913. Do not share it with anyone.",
+      "result": "other"
+    },
+    {
+      "name": "telebirr, not enough money",
+      "sender": "127",
+      "text": "Dear Hana, your transaction of ETB 1,000.00 was not successful because of insufficient balance.",
+      "result": "other"
+    },
+    {
+      "name": "CBE, taken out",
+      "sender": "CBE",
+      "text": "Dear Hana your Account 1*****0166 has been debited with ETB 1,000.00 including Service charge ETB 0.50 and VAT(15%) ETB 0.08. Your Current Balance is ETB 1,306.95. Thank you for Banking with CBE!",
+      "result": "other"
+    },
+    {
+      "name": "CBE, sent to somebody",
+      "sender": "CBE",
+      "text": "Dear Hana, You have transfered ETB 250.00 to Dawit Tesfaye on 31/03/2026 at 18:44:07 from your account 1*****0166. Your account has been debited with a S.charge of ETB 0.50. Your Current Balance is ETB 1,056.45.",
+      "result": "other"
+    },
+    {
+      "name": "CBE, a loan paid out",
+      "sender": "CBE",
+      "text": "Dear Hana, Your loan of ETB 400.00 has been approved and your account has been credited with ETB 400.00. Your Current Balance is ETB 1,456.45.",
+      "result": "other"
+    },
+    {
+      "name": "CBE, somebody asks for money",
+      "sender": "CBE",
+      "text": "Dear Hana, a payment request of ETB 1,200.00 from Dawit Tesfaye is pending. Open the app to approve it.",
+      "result": "other"
+    },
+    {
+      "name": "CBE Birr, sent",
+      "sender": "CBEBirr",
+      "text": "Dear Hana, you have sent 100.00Br. to 251900000053 - Meron Alemu on 10/07/25 19:25,Txn ID CGA8QHQB9K.Your CBE Birr account balance is 521.87Br. Thank you!",
+      "result": "other"
+    },
+    {
+      "name": "CBE Birr, a payment of their own given back",
+      "sender": "CBEBirr",
+      "text": "Dear Hana, reversal of transaction CGA8QHQB9K : your CBE Birr account has been credited with 100.00Br. on 10/07/25 19:30.",
+      "result": "other"
+    },
+    {
+      "name": "Awash, money that went to another bank of theirs",
+      "sender": "Awash Bank",
+      "text": "Dear Customer, DAWIT TESFAYE has transferred 5000.00 birr to your ABYSSINIA account from Awash Bank.",
+      "result": "other"
+    },
+    {
+      "name": "Dashen, their own money moved to telebirr",
+      "sender": "DashenBank",
+      "text": "Dear Hana, ETB 700.00 has been debited from your account 5387********011 and credited to the Telebirr account 251900000111 on 2026-08-29.",
+      "result": "other"
+    },
+    {
+      "name": "words only, no amount",
+      "sender": "CBE",
+      "text": "Dear customer, CBE will be closed on Timket. Happy holiday!",
+      "result": "other"
+    },
+
+    {
+      "name": "a wording nobody has taught us",
+      "sender": "CBE",
+      "text": "Dear Hana, a deposit of ETB 900.00 was made at Bole Branch to account 1*****0166. Your Current Balance is ETB 2,356.45.",
+      "result": "unread", "bank": "cbe"
+    },
+    {
+      "name": "an advert with money in it",
+      "sender": "127",
+      "text": "Win up to ETB 1,000,000! Pay with telebirr today and enter the draw.",
+      "result": "unread", "bank": "telebirr"
+    },
+    {
+      "name": "a stranger who writes like telebirr",
+      "sender": "+251900000999",
+      "text": "Dear Hana \nYou have received ETB 1,250.00 from Dawit Tesfaye(2519****0017) on 15/03/2026 10:20:30. Your transaction number is DAB1C2D3E4.",
+      "result": "other"
+    },
+    {
+      "name": "one bank's words from another bank's sender still count for the sender",
+      "sender": "Coopbank",
+      "text": "Dear Hana, Your Account 1****1234 has been Credited with ETB 700.00 from Selam Bekele on 12/10/2026. Your Current Balance is ETB 900.00.",
+      "result": "money", "bank": "coop", "amount": "700.00", "payer": "Selam Bekele", "payer_number": null, "reference": null
+    }
+  ]
+}

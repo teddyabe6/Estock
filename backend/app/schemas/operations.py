@@ -320,6 +320,8 @@ class PaymentIn(BaseModel):
     amount: Decimal = Field(gt=0)
     reference: str | None = Field(None, max_length=120)
     note: str | None = Field(None, max_length=2000)
+    #: The money the till saw come in for this, from ``/payment-check/find``.
+    arrival_id: uuid.UUID | None = None
 
 
 class SaleIn(BaseModel):
@@ -377,6 +379,8 @@ class PaymentOut(Schema):
     note: str | None = None
     is_reversed: bool = False
     reversal_reason: str | None = None
+    #: When its money was seen to come in; null for cash, and until it is.
+    money_seen_at: datetime | None = None
 
 
 class MarketplaceBasketItemIn(BaseModel):
@@ -765,6 +769,8 @@ class CreditPaymentIn(BaseModel):
     note: str | None = Field(None, max_length=2000)
     allow_overpayment: bool = False
     idempotency_key: str | None = Field(None, max_length=80)
+    #: The money that was seen to come in for this, from ``/payment-check/find``.
+    arrival_id: uuid.UUID | None = None
 
 
 class DueDateChangeIn(BaseModel):

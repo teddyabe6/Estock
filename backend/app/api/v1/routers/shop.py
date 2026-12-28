@@ -412,7 +412,9 @@ def convert(
         branch_id=payload.branch_id,
         location_id=payload.location_id,
         payments=[
-            PaymentInput(method=p.method, amount=p.amount, reference=p.reference)
+            PaymentInput(
+                method=p.method, amount=p.amount, reference=p.reference, arrival_id=p.arrival_id
+            )
             for p in payload.payments
         ],
         due_date=payload.due_date,

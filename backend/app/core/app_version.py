@@ -31,6 +31,11 @@ from app.core.errors import AuthenticationError, DomainError
 from app.models.platform import AppVersionPolicy
 
 VERSION_HEADER = "X-App-Version"
+#: The owner's app says ``owner`` here.  It is the same app, which also reads
+#: the bank's messages (docs/payment-check.md), and it updates itself from a
+#: link of its own.
+EDITION_HEADER = "X-App-Edition"
+OWNER_EDITION = "owner"
 #: How long one server process trusts what it last read.  A change made in
 #: the console reaches every phone within this.
 CACHE_SECONDS = 30
@@ -73,6 +78,13 @@ class Policy:
     latest: str | None = None
     blocked: tuple[str, ...] = ()
     download_url: str | None = None
+    owner_download_url: str | None = None
+
+    def link_for(self, edition: str | None) -> str | None:
+        """Where this kind of the app gets its next version."""
+        if edition == OWNER_EDITION and self.owner_download_url:
+            return self.owner_download_url
+        return self.download_url
 
     def refuses(self, sent: str | None) -> bool:
         """Whether an app that says ``sent`` must be updated before it is used."""
@@ -109,6 +121,7 @@ def policy_of(row: AppVersionPolicy | None) -> Policy:
         latest=row.latest_version or None,
         blocked=split_versions(row.blocked_versions),
         download_url=row.download_url or None,
+        owner_download_url=row.owner_download_url or None,
     )
 
 
@@ -134,12 +147,10 @@ def forget_policy() -> None:
     _cached = None
 
 
-def update_sentence(policy: Policy) -> str:
-    if policy.download_url:
-        return (
-            "This version of Suqe can no longer be used. "
-            f"Update it from {policy.download_url}"
-        )
+def update_sentence(policy: Policy, edition: str | None = None) -> str:
+    download_url = policy.link_for(edition)
+    if download_url:
+        return f"This version of Suqe can no longer be used. Update it from {download_url}"
     return "This version of Suqe can no longer be used. Ask Suqe support for the new one"
 
 
@@ -159,4 +170,4 @@ def require_supported_app(request: Request, db: DbSession) -> None:
         return
     if sent is None:
         raise AuthenticationError(update_sentence(policy), code=UpdateRequired.code)
-    raise UpdateRequired(update_sentence(policy))
+    raise UpdateRequired(update_sentence(policy, request.headers.get(EDITION_HEADER)))

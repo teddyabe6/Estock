@@ -246,6 +246,41 @@ def test_the_link_follows_the_server_to_its_own_domain(client, db):
     assert _told(client, "0.4.0+20") == (False, False, "https://suqe.et/suqe.apk")
 
 
+def _told_owner(client, version):
+    """What the owner's app hears, which also reads the bank's messages."""
+    headers = {"X-App-Version": version, "X-App-Edition": "owner"}
+    return client.get("/api/v1/app/version", headers=headers).json()["download_url"]
+
+
+def test_the_owners_app_updates_from_its_own_link(client, db, capsys):
+    from app.core import app_version
+    from app.models.platform import AppVersionPolicy
+
+    _announce(db, "0.4.0+20")
+    # A server that has no owner's app yet: the usual one is better than none.
+    assert _told_owner(client, "0.3.0+7") == "https://suqe.et/suqe.apk"
+
+    link = "https://suqe.et/suqe-owner.apk"
+    args = ("--link", "https://suqe.et/suqe.apk", "--owner-link", link)
+    assert _run(db, "announce-app", "--version", "0.4.0+20", *args) == 0
+    assert f"owner's link none → {link}" in capsys.readouterr().out
+    assert _told_owner(client, "0.3.0+7") == link
+    assert _told(client, "0.3.0+7") == (True, False, "https://suqe.et/suqe.apk")
+
+    # Told to update, it is told of its own link too.
+    row = db.execute(select(AppVersionPolicy)).scalar_one()
+    row.minimum_version = "0.4.0"
+    db.flush()
+    app_version.forget_policy()
+    refused = client.post(
+        "/api/v1/auth/login",
+        json={"email": "a@b.et", "password": "x"},
+        headers={"X-App-Version": "0.3.0+7", "X-App-Edition": "owner"},
+    )
+    assert refused.status_code == 426
+    assert link in refused.json()["message"]
+
+
 @pytest.mark.parametrize(
     ("version", "link"),
     [("newest", "https://suqe.et/suqe.apk"), ("0.4.0", "http://suqe.et/suqe.apk")],

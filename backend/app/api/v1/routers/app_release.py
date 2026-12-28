@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from fastapi import APIRouter, Request
 
-from app.core.app_version import VERSION_HEADER, current_policy
+from app.core.app_version import EDITION_HEADER, VERSION_HEADER, current_policy
 from app.core.deps import DbSession
 from app.services.platform_profile import public_profile
 
@@ -24,7 +24,7 @@ def app_version(request: Request, db: DbSession) -> dict:
         "your_version": sent,
         "minimum_version": policy.minimum,
         "latest_version": policy.latest,
-        "download_url": policy.download_url,
+        "download_url": policy.link_for(request.headers.get(EDITION_HEADER)),
         "update_required": policy.refuses(sent),
         "update_available": policy.behind(sent),
     }

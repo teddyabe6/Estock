@@ -1,0 +1,412 @@
+{
+  "version": 1,
+  "about": [
+    "How the banks word their messages, so that a phone can tell money that came in from everything else.",
+    "Sent to the owner's phone from this server: put a wording right here, update the server, and every phone has it within hours. Raise version by one with every change.",
+    "Each pattern has one capturing group, no named groups, and none of what Android 7, Java and Python read differently: no \\s, \\d, \\w or \\b, no lookbehind. Letters match in either case and . matches a line break.",
+    "Before a message is read its spaces of every kind become one space, a line break with the spaces around it one \\n, and what cannot be seen is dropped.",
+    "before_balance: only what comes before it is looked at for the amount, the payer and the words that refuse a message. A balance is never read, kept or sent.",
+    "seen: whether real wording of that bank was seen when these were written. A bank without it is read by the common patterns, and the app says so.",
+    "words: what may be shown of a message that could not be read. Every other word is hidden before its owner sends it to us.",
+    "Tried by tests/test_bank_messages.py and by the phone's own tests, on tests/data/bank_messages.json."
+  ],
+  "has_amount": "(?:ETB|birr|qarshii|ብር) ?[0-9]|[0-9] ?(?:ETB|birr|br[. ]|ብር)",
+  "before_balance": "bal(?:ance)?[ .:]|ቀሪ ሂሳብ|hafteen",
+  "refuse": [
+    "(?:has been|was|is) debited",
+    "(?:^|[^a-zA-Z])you (?:have )?(?:successfully )?(?:transferr?ed|paid|sent|withdrawn|withdrew|recharged|bought|purchased)",
+    "successfully (?:transferr?ed|paid|sent|withdr[ae]w|recharged)",
+    "(?:^|[^a-zA-Z])withdraw",
+    "(?:^|[^a-zA-Z])revers(?:al|ed)",
+    "your (?:[a-z]+ ){0,3}loan",
+    "(?:^|[^a-zA-Z])loan (?:of|amount|request|repay|disburs|application)",
+    "credit request",
+    "payment request",
+    "(?:is|was) pending",
+    "insufficient|not successful|unsuccessful|(?:has|is|was) (?:failed|declined|rejected|cancell?ed)",
+    "ልከዋል|ከፍለዋል|ፈፅመዋል|ፈጽመዋል|ሞልተዋል|ገዝተዋል|አውጥተዋል|አስተላልፈዋል",
+    "ብድር|ተመላሽ",
+    "ergitanii|kaffaltanii|guuttattanii|bittanii|liqii"
+  ],
+  "common": {
+    "money_in": [
+      "credited (?:by [^\\n]{2,80}? ?)?(?:with )?(?:ETB|birr) ?([0-9][0-9,]*(?:\\.[0-9]{1,2})?)",
+      "credited (?:with )?([0-9][0-9,]*(?:\\.[0-9]{1,2})?) ?(?:ETB|birr|br[. ])",
+      "(?:ETB|birr) ?([0-9][0-9,]*(?:\\.[0-9]{1,2})?) (?:has been|was|is) (?:credited|deposited) (?:to|into) your",
+      "(?:^|[^a-zA-Z])you (?:have )?received (?:(?:ETB|birr) ?)?([0-9][0-9,]*(?:\\.[0-9]{1,2})?)",
+      "has transferred (?:ETB|birr) ?([0-9][0-9,]*(?:\\.[0-9]{1,2})?) (?:as [a-z ]{2,30}? )?to your account",
+      "has transferred ([0-9][0-9,]*(?:\\.[0-9]{1,2})?) ?(?:ETB|birr) (?:as [a-z ]{2,30}? )?to your account"
+    ],
+    "payer": [
+      "credited by ([^\\n]{2,80}?) ?with (?:ETB|birr)",
+      "[0-9] from (telebirr) (?:account|wallet)",
+      "[0-9] from account [0-9*x]+ ?\\(([^\\n()]{2,60}?)\\)",
+      "[0-9] from ([^\\n]{2,60}?),? (?:on|at|with|via|ref) ",
+      "your account from ([^\\n]{2,60}?),? on[: ]",
+      "ETB on [0-9][0-9: apm/-]{7,24} by ([^\\n]{2,60}?) via ",
+      "(?:ETB|birr) ?[0-9.,]+ by ([^\\n]{2,60}?) ?(?:\\. ?(?:avail|your|current|thank|for|receipt)|,|\\n| via | on [0-9]|\\.? ?$)",
+      "(?:^|\\n|, ?|customer |\\. )([^\\n,.]{2,60}?) has transferred (?:ETB|birr|[0-9])"
+    ],
+    "payer_number": [
+      "from (?:telebirr )?(?:account|wallet)(?: number)? ?[0-9*x]*([0-9]{4})(?:[ .,(]|$)"
+    ],
+    "reference": [
+      "(FT[0-9]{5}[0-9A-Z]{5})",
+      "(?:reference|ref)(?: no| number| is)?[ .:#]{0,3}((?=[A-Z]*[0-9])[0-9A-Z]{8,24})",
+      "(?:txn|transaction)(?: id| no| number)?(?: is)?[ .:#]{0,3}((?=[A-Z]*[0-9])[0-9A-Z]{8,24})"
+    ]
+  },
+  "banks": [
+    {
+      "key": "telebirr",
+      "name": "telebirr",
+      "name_am": "ቴሌብር",
+      "method": "telebirr",
+      "senders": [
+        "127",
+        "telebirr"
+      ],
+      "seen": true,
+      "receipt": "https://transactioninfo.ethiotelecom.et/receipt/{reference}",
+      "refuse": [
+        "saving",
+        "ቁጠባ"
+      ],
+      "money_in": [
+        "you have received ETB ?([0-9][0-9,]*(?:\\.[0-9]{1,2})?)",
+        "account has been credited with ETB ?([0-9][0-9,]*(?:\\.[0-9]{1,2})?)",
+        "([0-9][0-9,]*(?:\\.[0-9]{1,2})?) ?ብር በ ?[0-9/. :-]{8,24}ተቀብለዋል",
+        "([0-9][0-9,]*(?:\\.[0-9]{1,2})?) ?ብር ከ [^\\n]{2,60}? ወደ ቴሌብር አካውንትዎ[^\\n]{0,100}?ተላልፏል",
+        "irraa qarshii ?([0-9][0-9,]*(?:\\.[0-9]{1,2})?)[^\\n]{0,60}?isiniif ergamee"
+      ],
+      "payer": [
+        "received ETB ?[0-9.,]+ from ([^\\n(]{2,60}?) ?\\(",
+        " from ([^\\n]{2,60}?) to your telebirr",
+        "(?:^|[ \\n])ከ ([^\\n(]{2,60}?) ?\\([0-9*]",
+        "ብር ከ ([^\\n]{2,60}?) ወደ ቴሌብር",
+        "(?:^|\\n)([^\\n]{2,60}?) irraa qarshii"
+      ],
+      "payer_number": [
+        "\\([0-9*+ ]{4,16}?([0-9]{4})\\)"
+      ],
+      "reference": [
+        "transaction number(?: is)?:? ?((?=[A-Z]*[0-9])[0-9A-Z]{8,14})",
+        "እንቅስቃሴ ቁጥርዎ?:? ?((?=[A-Z]*[0-9])[0-9A-Z]{8,14})",
+        "ግብይት ቁጥርዎ?:? ?((?=[A-Z]*[0-9])[0-9A-Z]{8,14})",
+        "lakkoofsi sochii maallaqaa? keessan:? ?((?=[A-Z]*[0-9])[0-9A-Z]{8,14})"
+      ]
+    },
+    {
+      "key": "cbe",
+      "name": "CBE",
+      "name_am": "ንግድ ባንክ",
+      "method": "bank_transfer",
+      "senders": [
+        "CBE"
+      ],
+      "seen": true,
+      "common": true
+    },
+    {
+      "key": "cbe_birr",
+      "name": "CBE Birr",
+      "name_am": "ሲቢኢ ብር",
+      "method": "cbe_birr",
+      "senders": [
+        "CBE Birr"
+      ],
+      "seen": true,
+      "common": true,
+      "money_in": [
+        "you (?:have )?received ([0-9][0-9,]*(?:\\.[0-9]{1,2})?) ?Br",
+        "CBE Birr account has been credited with ([0-9][0-9,]*(?:\\.[0-9]{1,2})?) ?Br"
+      ],
+      "payer": [
+        "from [0-9*+]{6,20} ?- ?([^\\n]{2,60}?) on [0-9]"
+      ],
+      "payer_number": [
+        "from [0-9*+]*([0-9]{4}) ?-"
+      ]
+    },
+    {
+      "key": "abyssinia",
+      "name": "Abyssinia",
+      "name_am": "አቢሲኒያ ባንክ",
+      "method": "bank_transfer",
+      "senders": [
+        "BOA",
+        "Abyssinia",
+        "Bank of Abyssinia",
+        "Apollo"
+      ],
+      "seen": true,
+      "common": true
+    },
+    {
+      "key": "awash",
+      "name": "Awash",
+      "name_am": "አዋሽ ባንክ",
+      "method": "bank_transfer",
+      "senders": [
+        "Awash Bank",
+        "Awash"
+      ],
+      "seen": true,
+      "common": true,
+      "refuse": [
+        "to your [a-z ]{2,30}? account from awash"
+      ],
+      "payer": [
+        "from Awash Bank ?- ?([^\\n]{2,60}?)\\. ?Thank"
+      ]
+    },
+    {
+      "key": "dashen",
+      "name": "Dashen",
+      "name_am": "ዳሸን ባንክ",
+      "method": "bank_transfer",
+      "senders": [
+        "Dashen Bank",
+        "Dashen"
+      ],
+      "seen": true,
+      "common": true
+    },
+    {
+      "key": "nib",
+      "name": "Nib",
+      "name_am": "ንብ ባንክ",
+      "method": "bank_transfer",
+      "senders": [
+        "NIB",
+        "NIB Bank"
+      ],
+      "seen": true,
+      "common": true
+    },
+    {
+      "key": "berhan",
+      "name": "Berhan",
+      "name_am": "ብርሃን ባንክ",
+      "method": "bank_transfer",
+      "senders": [
+        "Berhan Bank",
+        "Berhan"
+      ],
+      "seen": true,
+      "common": true
+    },
+    {
+      "key": "zemen",
+      "name": "Zemen",
+      "name_am": "ዘመን ባንክ",
+      "method": "bank_transfer",
+      "senders": [
+        "Zemen Bank",
+        "Zemen"
+      ],
+      "seen": true,
+      "common": true
+    },
+    {
+      "key": "siket",
+      "name": "Siket",
+      "name_am": "ስኬት ባንክ",
+      "method": "bank_transfer",
+      "senders": [
+        "Siket Bank",
+        "Siket"
+      ],
+      "seen": true,
+      "common": true
+    },
+    {
+      "key": "zamzam",
+      "name": "ZamZam",
+      "name_am": "ዘምዘም ባንክ",
+      "method": "bank_transfer",
+      "senders": [
+        "ZamZam Bank",
+        "ZamZam"
+      ],
+      "seen": true,
+      "common": true
+    },
+    {
+      "key": "hibret",
+      "name": "Hibret",
+      "name_am": "ኅብረት ባንክ",
+      "method": "bank_transfer",
+      "senders": [
+        "Hibret Bank",
+        "Hibret"
+      ],
+      "seen": false,
+      "common": true
+    },
+    {
+      "key": "coop",
+      "name": "Coopbank",
+      "name_am": "ኮፕ ባንክ",
+      "method": "bank_transfer",
+      "senders": [
+        "Coopbank",
+        "COOP"
+      ],
+      "seen": false,
+      "common": true
+    },
+    {
+      "key": "oromia",
+      "name": "Oromia",
+      "name_am": "ኦሮሚያ ባንክ",
+      "method": "bank_transfer",
+      "senders": [
+        "Oromia Bank",
+        "Oromia",
+        "OB"
+      ],
+      "seen": false,
+      "common": true
+    },
+    {
+      "key": "wegagen",
+      "name": "Wegagen",
+      "name_am": "ወጋገን ባንክ",
+      "method": "bank_transfer",
+      "senders": [
+        "Wegagen",
+        "Wegagen Bank"
+      ],
+      "seen": false,
+      "common": true
+    },
+    {
+      "key": "bunna",
+      "name": "Bunna",
+      "name_am": "ቡና ባንክ",
+      "method": "bank_transfer",
+      "senders": [
+        "Bunna Bank",
+        "Bunna"
+      ],
+      "seen": false,
+      "common": true
+    },
+    {
+      "key": "amhara",
+      "name": "Amhara",
+      "name_am": "አማራ ባንክ",
+      "method": "bank_transfer",
+      "senders": [
+        "Amhara Bank",
+        "Amhara"
+      ],
+      "seen": false,
+      "common": true
+    },
+    {
+      "key": "abay",
+      "name": "Abay",
+      "name_am": "ዓባይ ባንክ",
+      "method": "bank_transfer",
+      "senders": [
+        "Abay Bank",
+        "Abay"
+      ],
+      "seen": false,
+      "common": true
+    },
+    {
+      "key": "enat",
+      "name": "Enat",
+      "name_am": "እናት ባንክ",
+      "method": "bank_transfer",
+      "senders": [
+        "Enat Bank",
+        "Enat"
+      ],
+      "seen": false,
+      "common": true
+    },
+    {
+      "key": "addis",
+      "name": "Addis",
+      "name_am": "አዲስ ባንክ",
+      "method": "bank_transfer",
+      "senders": [
+        "AdIB",
+        "Addis Bank"
+      ],
+      "seen": false,
+      "common": true
+    },
+    {
+      "key": "tsedey",
+      "name": "Tsedey",
+      "name_am": "ፀደይ ባንክ",
+      "method": "bank_transfer",
+      "senders": [
+        "Tsedey",
+        "Tsedey Bank"
+      ],
+      "seen": false,
+      "common": true
+    },
+    {
+      "key": "siinqee",
+      "name": "Siinqee",
+      "name_am": "ሲንቄ ባንክ",
+      "method": "bank_transfer",
+      "senders": [
+        "Siinqee",
+        "Siinqee Bank"
+      ],
+      "seen": false,
+      "common": true
+    },
+    {
+      "key": "hijra",
+      "name": "Hijra",
+      "name_am": "ሂጅራ ባንክ",
+      "method": "bank_transfer",
+      "senders": [
+        "Hijra Bank",
+        "Hijra"
+      ],
+      "seen": false,
+      "common": true
+    },
+    {
+      "key": "zad",
+      "name": "Zad",
+      "name_am": "ዛድ ባንክ",
+      "method": "bank_transfer",
+      "senders": [
+        "Zad Bank",
+        "Zad"
+      ],
+      "seen": false,
+      "common": true
+    }
+  ],
+  "words": [
+    "a", "ac", "account", "acct", "am", "amma", "amount", "an", "and", "any", "app", "are", "as", "at", "atm",
+    "avail", "available", "bal", "balance", "bank", "bill", "birr", "br", "branch", "by", "call", "cash",
+    "cbe", "center", "charge", "cheque", "code", "commission", "company", "confirm", "contact", "credit",
+    "credited", "current", "customer", "date", "dear", "debit", "debited", "deposit", "deposited", "details",
+    "dha", "do", "download", "e", "enjoy", "ergamee", "et", "etb", "ethio", "ethiopia", "fee", "fees", "for",
+    "free", "from", "ft", "fund", "funds", "gaafa", "guyyaa", "hafteen", "has", "have", "hello", "here",
+    "herregaa", "id", "if", "in", "info", "ips", "irraa", "is", "isiniif", "it", "its", "jira", "kabajamoo",
+    "keessan", "lakkoofsi", "link", "loan", "maallaqaa", "message", "mobile", "money", "more", "new", "no",
+    "not", "note", "number", "of", "on", "online", "or", "otp", "our", "paid", "pay", "payment", "pin",
+    "please", "pm", "qabdan", "qarshii", "receipt", "receive", "received", "ref", "reference", "remaining",
+    "reversal", "reversed", "s", "sender", "sent", "service", "share", "smart", "sms", "sochii", "successful",
+    "successfully", "telebirr", "telecom", "thank", "thanks", "that", "the", "this", "time", "to", "total",
+    "transaction", "transfer", "transferred", "trx", "txn", "use", "using", "vat", "via", "view", "visit",
+    "wallet", "was", "we", "were", "will", "with", "withdraw", "withdrawal", "withdrawn", "you", "your",
+    "ሂሳብ", "ሂሳብዎ", "ሆኗል", "ልከዋል", "ስለተገለገሉ", "ቀሪ", "ቁጥር", "ቁጥርዎ", "በ", "በቴሌብር", "በግብይት", "ባንክ", "ብር", "ተላልፏል",
+    "ተቀብለዋል", "ተደርጓል", "ቴሌብር", "ቴሌኮም", "ነዉ", "ነው", "አሁን", "አካውንት", "አካውንትዎ", "ኢትዮ", "እናመሰግናለን", "እንቅስቃሴ", "ከ",
+    "ከፍለዋል", "ክፍያ", "ወደ", "ውድ", "የሂሳብ", "ያለዎት", "ያሎት", "ደንበኛ", "ገቢ", "ግብይት"
+  ]
+}

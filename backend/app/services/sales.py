@@ -47,6 +47,7 @@ from app.models.sales import (
     SaleStatus,
 )
 from app.services import credit as credit_service
+from app.services import payment_check
 from app.services.catalogue import pack_of
 from app.services.inventory import MovementRefs, StockPosting, post_movement
 from app.services.numbering import queue_for_number
@@ -92,6 +93,8 @@ class PaymentInput:
     amount: Decimal
     reference: str | None = None
     note: str | None = None
+    #: The money the till saw come in for this (``services/payment_check``).
+    arrival_id: uuid.UUID | None = None
 
 
 @dataclass(slots=True)
@@ -476,26 +479,34 @@ def create_sale(db: Session, ctx: AuthContext, data: SaleInput) -> SaleResult:
         if amount <= 0:
             raise ValidationError("Payment amounts must be positive")
         paid = quantize_money(paid + amount)
-        db.add(
-            Payment(
-                tenant_id=ctx.tenant_id,
-                direction=PaymentDirection.IN,
-                method=payment_input.method,
-                amount=amount,
-                currency=sale.currency,
-                paid_at=sold_at,
-                branch_id=branch.id,
-                sale_id=sale.id,
-                customer_id=sale.customer_id,
-                reference=payment_input.reference,
-                note=payment_input.note,
-                idempotency_key=(
-                    f"{data.idempotency_key}:pay:{index}" if data.idempotency_key else None
-                ),
-                # Whoever took the money, which is whoever made the sale.
-                created_by_id=maker.user_id,
-            )
+        payment = Payment(
+            tenant_id=ctx.tenant_id,
+            direction=PaymentDirection.IN,
+            method=payment_input.method,
+            amount=amount,
+            currency=sale.currency,
+            paid_at=sold_at,
+            branch_id=branch.id,
+            sale_id=sale.id,
+            customer_id=sale.customer_id,
+            reference=payment_input.reference,
+            note=payment_input.note,
+            idempotency_key=(
+                f"{data.idempotency_key}:pay:{index}" if data.idempotency_key else None
+            ),
+            # Whoever took the money, which is whoever made the sale.
+            created_by_id=maker.user_id,
         )
+        db.add(payment)
+        if payment_input.arrival_id is not None or payment_input.reference:
+            db.flush()
+            payment_check.take_money(
+                db,
+                ctx,
+                payment,
+                arrival_id=payment_input.arrival_id,
+                was_kept=utcnow() - sold_at > payment_check.KEPT_AFTER,
+            )
 
     if paid > total_amount:
         raise ValidationError(
@@ -695,6 +706,10 @@ def void_sale(db: Session, ctx: AuthContext, sale_id: uuid.UUID, *, reason: str)
         credit_service.cancel_transaction(
             db, ctx, credit_transaction.id, reason=f"Sale {sale.number} voided: {reason}"
         )
+
+    # The money is still in the owner's account: it goes back among what came
+    # in with no sale, where somebody sees that it has to be given back.
+    payment_check.let_go(db, sale.payments)
 
     sale.status = SaleStatus.VOIDED
     sale.voided_at = utcnow()

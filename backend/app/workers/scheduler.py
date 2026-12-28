@@ -28,6 +28,7 @@ from app.services.notifications import (
     run_low_stock_alerts,
     run_unanswered_request_nudges,
 )
+from app.services.payment_check import forget_payers, settle_every_shop
 from app.services.subscription import expire_lapsed_trials, warn_expiring_trials
 
 logging.basicConfig(
@@ -51,6 +52,8 @@ class DailyRunResult:
     subscriptions_lapsed: int = 0
     invoices_raised: int = 0
     shops_erased: int = 0
+    money_matched: int = 0
+    payers_forgotten: int = 0
 
 
 def run_daily_jobs(*, on: date | None = None) -> DailyRunResult:
@@ -78,7 +81,12 @@ def run_daily_jobs(*, on: date | None = None) -> DailyRunResult:
                 expire_lapsed_subscriptions(db, today=on)
             )
 
+            result.payers_forgotten = forget_payers(db)
             db.commit()
+
+            # Each shop in its own transaction, so that none waits at its
+            # till for the others.
+            result.money_matched = settle_every_shop(db)
 
             # Last, each in its own transaction: shops whose only owner
             # deleted their account, once the wait is over.

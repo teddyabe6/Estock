@@ -111,11 +111,19 @@ def _quick_passwords():
 @pytest.fixture(autouse=True)
 def _fresh_rate_limits():
     """Every test starts with empty rate-limit windows and no cached app policy."""
+    from app.api.v1.routers.payment_check import phone_limiter, wrong_key_limiter
     from app.core.app_version import forget_policy
     from app.core.deps import login_limiter, phone_code_limiter, public_limiter, signup_limiter
     from app.services.sms import LogSmsSender
 
-    limiters = (login_limiter, public_limiter, phone_code_limiter, signup_limiter)
+    limiters = (
+        login_limiter,
+        public_limiter,
+        phone_code_limiter,
+        signup_limiter,
+        phone_limiter,
+        wrong_key_limiter,
+    )
     for limiter in limiters:
         limiter.reset()
     forget_policy()

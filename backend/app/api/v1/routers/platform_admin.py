@@ -823,6 +823,8 @@ class AppVersionsIn(BaseModel):
     latest_version: str | None = Field(None, max_length=32)
     blocked_versions: str | None = Field(None, max_length=500)
     download_url: str | None = Field(None, max_length=255)
+    #: The owner's app, which reads the bank's messages.  Left out, it stays.
+    owner_download_url: str | None = Field(None, max_length=255)
     reason: str | None = Field(None, max_length=500)
 
 
@@ -833,6 +835,7 @@ def _app_versions_out(row: AppVersionPolicy | None) -> dict:
         "latest_version": policy.latest,
         "blocked_versions": list(policy.blocked),
         "download_url": policy.download_url,
+        "owner_download_url": policy.owner_download_url,
         "updated_at": row.updated_at.isoformat() if row is not None else None,
     }
 
@@ -960,9 +963,15 @@ def set_app_versions(payload: AppVersionsIn, admin: PlatformAdminUser, db: DbSes
         version("blocked version", text)
         for text in app_version.split_versions(payload.blocked_versions)
     ]
-    link = (payload.download_url or "").strip() or None
-    if link and not link.startswith(("https://", "http://")):
-        raise ValidationError("The download link must start with https://")
+
+    def address(text: str | None) -> str | None:
+        link = (text or "").strip() or None
+        if link and not link.startswith(("https://", "http://")):
+            raise ValidationError("The download link must start with https://")
+        return link
+
+    link = address(payload.download_url)
+    owner_link = address(payload.owner_download_url)
 
     row = _app_version_row(db)
     before = _app_versions_out(row)
@@ -973,6 +982,8 @@ def set_app_versions(payload: AppVersionsIn, admin: PlatformAdminUser, db: DbSes
     row.latest_version = latest
     row.blocked_versions = ", ".join(blocked) or None
     row.download_url = link
+    if "owner_download_url" in payload.model_fields_set:
+        row.owner_download_url = owner_link
     row.updated_by_admin_id = admin.id
     db.flush()
     after = _app_versions_out(row)
@@ -989,6 +1000,7 @@ def set_app_versions(payload: AppVersionsIn, admin: PlatformAdminUser, db: DbSes
             ("latest_version", "latest"),
             ("blocked_versions", "blocked"),
             ("download_url", "link"),
+            ("owner_download_url", "owner's link"),
         )
         if before[key] != after[key]
     ]

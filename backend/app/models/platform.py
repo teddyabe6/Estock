@@ -102,6 +102,13 @@ class Tenant(UUIDPrimaryKey, Timestamped, Base):
     show_related_at_till: Mapped[bool] = mapped_column(
         Boolean, default=False, server_default=false(), nullable=False
     )
+    #: Every payment that is not cash is looked up before its sale is saved
+    #: (``services/payment_check``): by the bank's message to the owner's
+    #: phone, or by the number on the customer's.  Off until the owner turns
+    #: it on.
+    check_payments_at_till: Mapped[bool] = mapped_column(
+        Boolean, default=False, server_default=false(), nullable=False
+    )
 
     onboarding_completed_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
 
@@ -281,6 +288,9 @@ class AppVersionPolicy(UUIDPrimaryKey, Timestamped, Base):
     blocked_versions: Mapped[str | None] = mapped_column(Text)
     #: Where people get the new version, shown on the app's update screen.
     download_url: Mapped[str | None] = mapped_column(MediumText)
+    #: Where the owner's app is: the same app, which also reads the bank's
+    #: messages (docs/payment-check.md).  It updates itself from here.
+    owner_download_url: Mapped[str | None] = mapped_column(MediumText)
     updated_by_admin_id: Mapped[uuid.UUID | None] = mapped_column(GUID)
 
 

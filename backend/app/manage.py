@@ -49,8 +49,9 @@ MAX_ADMIN_PASSWORD = 72
 _ACTOR = "server command"
 #: The code in a test message.  It opens nothing.
 TEST_CODE = "123456"
-#: What deploy/app.sh calls the app it puts on the server.
+#: What deploy/app.sh calls the apps it puts on the server.
 APP_FILE = "/suqe.apk"
+OWNER_APP_FILE = "/suqe-owner.apk"
 
 
 class CommandFailed(Exception):
@@ -183,7 +184,9 @@ def erase_shop_now(db: Session, *, slug: str, reason: str) -> tuple[str, list[st
     return name, files
 
 
-def announce_app(db: Session, *, version: str, link: str) -> list[str]:
+def announce_app(
+    db: Session, *, version: str, link: str, owner_link: str | None = None
+) -> list[str]:
     """Tell phones which app is the newest, and where it is.  Returns what changed.
 
     Said by deploy/app.sh each time it puts an app on the server.  It never
@@ -194,7 +197,7 @@ def announce_app(db: Session, *, version: str, link: str) -> list[str]:
     new = app_version.parse_version(version)
     if new is None:
         raise CommandFailed(f"That is not a version like 1.2.0+30: {version!r}")
-    if not link.startswith("https://"):
+    if not all(one.startswith("https://") for one in (link, owner_link or link)):
         raise CommandFailed("The link has to start with https://")
     row = db.execute(
         select(AppVersionPolicy).order_by(AppVersionPolicy.created_at).limit(1)
@@ -210,6 +213,10 @@ def announce_app(db: Session, *, version: str, link: str) -> list[str]:
     if row.download_url != link and (row.download_url or APP_FILE).endswith(APP_FILE):
         said.append(f"link {row.download_url or 'none'} → {link}")
         row.download_url = link
+    owners = row.owner_download_url
+    if owner_link and owners != owner_link and (owners or OWNER_APP_FILE).endswith(OWNER_APP_FILE):
+        said.append(f"owner's link {owners or 'none'} → {owner_link}")
+        row.owner_download_url = owner_link
     db.flush()
     if said:
         record_audit(
@@ -298,6 +305,9 @@ def main(
     )
     announce.add_argument("--version", required=True, help="as in pubspec.yaml: 0.4.0+20")
     announce.add_argument("--link", required=True, help="where phones download it")
+    announce.add_argument(
+        "--owner-link", help="where the owner's app is, which reads the bank's messages"
+    )
 
     sms = commands.add_parser("test-sms", help="send one real text message, to see that it works")
     sms.add_argument("--to", required=True, help="a mobile number: 0911223344")
@@ -352,7 +362,9 @@ def main(
                 )
                 message = f"New password set for {admin.email}; its other sessions have ended."
             elif args.command == "announce-app":
-                said = announce_app(db, version=args.version, link=args.link)
+                said = announce_app(
+                    db, version=args.version, link=args.link, owner_link=args.owner_link
+                )
                 message = "Phones are told: " + ("; ".join(said) if said else "nothing new") + "."
             elif args.command == "reset-second-step":
                 admin = reset_second_step(db, email=args.email)

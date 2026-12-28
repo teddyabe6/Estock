@@ -420,6 +420,11 @@ class Payment(UUIDPrimaryKey, Timestamped, TenantScoped, Auditable, Base):
     )
     reversal_reason: Mapped[str | None] = mapped_column(MediumText)
 
+    #: When all of it was seen to have come in: by the bank's message, or by
+    #: the owner's own eyes (``services/payment_check``).  Always empty for
+    #: cash, and for a shop that does not check.
+    money_seen_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
+
     sale: Mapped[Sale | None] = relationship(back_populates="payments", foreign_keys=[sale_id])
     credit_transaction: Mapped[CreditTransaction | None] = relationship(  # noqa: F821
         back_populates="payments", foreign_keys=[credit_transaction_id]

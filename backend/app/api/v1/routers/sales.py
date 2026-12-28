@@ -71,7 +71,11 @@ def record_sale(
             ],
             payments=[
                 PaymentInput(
-                    method=p.method, amount=p.amount, reference=p.reference, note=p.note
+                    method=p.method,
+                    amount=p.amount,
+                    reference=p.reference,
+                    note=p.note,
+                    arrival_id=p.arrival_id,
                 )
                 for p in payload.payments
             ],

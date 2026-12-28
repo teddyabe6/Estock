@@ -310,6 +310,21 @@ MESSAGES: dict[str, str] = {
     ),
     "Only a payment on a debt can be undone here.": "እዚህ መቀልበስ የሚቻለው የዱቤ ክፍያ ብቻ ነው።",
     "Payment not found": "ክፍያው አልተገኘም።",
+    # Whether the money came in (services/payment_check).
+    "This payment was already used for sale {number}.": (
+        "ይህ ክፍያ ቀድሞ ለሽያጭ {number} ተመዝግቧል።"
+    ),
+    "This payment was already used.": "ይህ ክፍያ ቀድሞ ተመዝግቧል።",
+    "Only {amount} birr came in, not {asked}.": "የገባው {amount} ብር ብቻ ነው፤ {asked} አይደለም።",
+    "That is not a payment number. It has letters and digits, like DAB1C2D3E4.": (
+        "ይህ የክፍያ ቁጥር አይደለም። ፊደልና ቁጥር አለው፤ ለምሳሌ DAB1C2D3E4።"
+    ),
+    "The money for this sale was already seen.": "የዚህ ሽያጭ ገንዘብ መግባቱ ቀድሞ ታይቷል።",
+    "Choose at least one bank.": "ቢያንስ አንድ ባንክ ይምረጡ።",
+    "This phone has already been turned off.": "ይህ ስልክ የገባ ገንዘብ ማሳወቅ ቀድሞ አቁሟል።",
+    "This phone no longer passes on payments. Turn it on again in Suqe.": (
+        "ይህ ስልክ የገባ ገንዘብ ማሳወቅ አቁሟል። ሱቄ ውስጥ እንደገና ያስጀምሩት።"
+    ),
     "A reason is required to cancel a credit transaction": "የዱቤ ሂሳብ ለመሰረዝ ምክንያት ያስፈልጋል።",
     "This transaction has been cancelled": "ይህ ሂሳብ ተሰርዟል።",
     "This transaction is already cancelled": "ይህ ሂሳብ ቀድሞ ተሰርዟል።",
