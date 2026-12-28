@@ -67,6 +67,11 @@ computer, with a USB cable:
 It ends with `Success`, and everything in the app is still there. Turn USB
 debugging off again afterwards.
 
+If it ends with `INSTALL_FAILED_VERIFICATION_FAILURE`, Play Protect said no here
+too. See that the phone is online and try once more. If it says the same, turn
+off **Verify apps over USB** on the same page of the phone, install, and turn it
+on again.
+
 From the Play Store neither this nor the next step would be needed. Google has
 to agree first that the app may read messages, and may say no.
 
