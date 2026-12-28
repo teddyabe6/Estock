@@ -73,7 +73,9 @@ to agree first that the app may read messages, and may say no.
 **When Android greys SMS out.** From Android 13, an app from a website may not
 be given SMS until its owner says so. The app shows the steps when it happens:
 the app's page in the settings, **⋮**, **Allow restricted settings**, then
-Permissions → SMS → Allow. An app put on by USB does not have this step.
+Permissions → SMS → Allow. Android 13 and 14 do not ask this of an app put on by
+USB; Android 15 and later may ask it all the same. The **⋮** line is there only
+after Android has said no once, so begin with **Turn it on**.
 
 Any number of phones may read, each for its own banks. They are listed on the
 same page and under *Settings* on the web, where a lost one can be stopped.

@@ -196,8 +196,8 @@ customer communications, marketplace and discovery, accounting integrations.
   banks we have not seen. M-Pesa is not among them.
 - **The owner's app is hard to install from a website.** Google asks owners of
   newer phones to allow it by hand, and may stop it altogether. A USB cable
-  goes round both; the Play Store would too, once Google has agreed that the
-  app may read messages.
+  goes round the second. The Play Store would go round both, once Google has
+  agreed that the app may read messages.
 - **The payment check's voice is a computer's**, made with a free program
   (`scripts/voice`). 25 recorded words would replace it in Amharic.
 - **The shop's activity log has no screen.** Prices below the shop's own,
