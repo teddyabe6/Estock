@@ -382,7 +382,8 @@ def at_the_till() -> None:
 
     # It is on the screen for two seconds, while the phone says it.
     def speaks() -> bool:
-        playing = re.findall(r"u/pid:\d+/(\d+) state:started", shell("dumpsys audio"))
+        # Android 9 has " -- " between the parts, and later ones a space.
+        playing = re.findall(r"u/pid:\d+/(\d+)(?: --)? state:started", shell("dumpsys audio"))
         return here in playing
 
     until("The phone saying it aloud", 30, speaks, pause=0.1)
@@ -399,6 +400,9 @@ def at_the_till() -> None:
 
 
 def stopped_from_the_account() -> None:
+    # The till's keyboard, back for the next sale, lies over what is at the bottom.
+    close()
+    start()
     tap("More")
     tap("Payment check", scroll=True)
     see("It reads messages from telebirr", scroll=True)
@@ -439,6 +443,7 @@ except Exception as problem:
     print(
         "\nOn the server:", *kept("select bank, amount, reference from money_arrivals"), sep="\n  "
     )
+    print("\nWhat plays sound:", shell("dumpsys audio | grep u/pid", check=False), sep="\n")
     print("\nThe phone's own log:")
     print(shell("logcat -d -t 1500", check=False)[-60_000:])
     raise
