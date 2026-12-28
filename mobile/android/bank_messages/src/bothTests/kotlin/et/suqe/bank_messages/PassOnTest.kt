@@ -129,7 +129,9 @@ class PassOnTest {
         assertEquals("0017", told.getString("payer_number"))
         assertEquals("DAB1C2D3E4", told.getString("reference"))
         assertEquals("2027-01-15T07:59:58.000Z", told.getString("sent_at"))
-        for (private in listOf("142", "306", "Hana", "Dear")) {
+        // The balance as it is written, or as a number. A shorter piece of it is in some
+        // fingerprints and secrets by chance.
+        for (private in listOf("142,306", "142306", "306.95", "Hana", "Dear")) {
             assertFalse(private, asked.body.toString().contains(private))
             assertFalse("$private is kept", file.readText().contains(private))
         }
