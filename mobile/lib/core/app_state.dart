@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -12,12 +13,14 @@ import '../models/product_group.dart';
 import '../models/session.dart';
 import '../models/stock.dart';
 import 'api_client.dart';
+import 'bank_messages.dart';
 import 'calendar.dart';
 import 'offline/catalogue_cache.dart';
 import 'offline/outbox.dart';
 import 'offline/sync_service.dart';
 import 'server_address.dart';
 import 'version.dart';
+import 'voice.dart';
 
 /// Application state: who is signed in, the cached catalogue, and the outbox.
 ///
@@ -331,6 +334,9 @@ class AppState extends ChangeNotifier {
     calendarChanges.value = chosenCalendar;
     // The server first: the saved session belongs to it.
     if (asksForServer) api.baseUrl = prefs.getString(_serverKey) ?? '';
+    // Before anything is asked of it: every request says which app this is.
+    await BankMessages.find(server: api.baseUrl);
+    await Voice.load();
     api.token = prefs.getString(_tokenKey);
 
     final cachedSession = prefs.getString(_sessionKey);
@@ -470,7 +476,30 @@ class AppState extends ChangeNotifier {
     );
   }
 
-  Future<void> signOut() async {
+  /// The owner's phone: catch up on messages missed while it was off, and
+  /// say that it is still there.  It reads for the shop it is signed in to,
+  /// and for no other.
+  Future<void> _lookForMessages() async {
+    if (!BankMessages.isHere) return;
+    try {
+      final reading = await BankMessages.state();
+      if (!reading.isOn) return;
+      if (reading.shop == session?.tenantId) {
+        await BankMessages.look();
+      } else if (session != null) {
+        await BankMessages.stop();
+      }
+    } on PlatformException {
+      // Its own screen says what is wrong; the till has nothing to do with it.
+    }
+  }
+
+  /// Sign out.  A session that only ran out ([expired]) is not the owner
+  /// leaving: money that comes in is told of all the same.
+  Future<void> signOut({bool expired = false}) async {
+    if (BankMessages.isHere && !expired) {
+      unawaited(BankMessages.stop().catchError((_) {}, test: (e) => e is PlatformException));
+    }
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove(_tokenKey);
     await prefs.remove(_sessionKey);
@@ -510,6 +539,7 @@ class AppState extends ChangeNotifier {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString(_sessionKey, jsonEncode(session!.toJson()));
       await loadTillBranch();
+      unawaited(_lookForMessages());
 
       if (session!.can('product:view')) {
         final dynamic page = await api.get('/products', query: {
@@ -546,7 +576,7 @@ class AppState extends ChangeNotifier {
       dataVersion++;
     } on ApiException catch (exception) {
       if (exception.isAuthError) {
-        await signOut();
+        await signOut(expired: true);
         error = tr('Your session expired. Please sign in again.');
       } else if (exception.isUpdateRequired) {
         // The update screen says so, in place of everything else.

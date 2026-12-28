@@ -7,6 +7,7 @@ import '../core/app_state.dart';
 import '../core/money.dart';
 import '../core/theme.dart';
 import '../widgets/common.dart';
+import '../widgets/money_wait.dart';
 import 'sale_detail_screen.dart';
 import '../l10n/strings.dart';
 
@@ -310,10 +311,8 @@ class _ShopOrderScreenState extends State<ShopOrderScreen> {
     final total = Money.parse(_order?['total_amount']) ?? 0;
     final delivery = Money.parse(_order?['delivery_charge']) ?? 0;
     // A slip the seller has already found is how it was paid.
-    final found = _slips
-        .where((slip) => slip['status'] == 'accepted')
-        .map((slip) => slip['method'] as String?)
-        .toList();
+    final found = _slips.where((slip) => slip['status'] == 'accepted').toList();
+    final method = found.firstOrNull?['method'] as String?;
     final taken = await showModalBottomSheet<Map<String, dynamic>>(
       context: context,
       isScrollControlled: true,
@@ -325,9 +324,12 @@ class _ShopOrderScreenState extends State<ShopOrderScreen> {
         currency: state.session?.currency ?? 'ETB',
         method: found.isEmpty
             ? 'cash'
-            : _methods.any((entry) => entry.$1 == found.first)
-                ? found.first!
+            : _methods.any((entry) => entry.$1 == method)
+                ? method!
                 : 'bank_transfer',
+        isFound: found.isNotEmpty,
+        // Two slips are two transfers, and neither number is for it all.
+        number: found.length == 1 ? found.single['reference'] as String? : null,
         mayCredit: state.session?.can('credit:create') ?? false,
         branches:
             state.branches.map((branch) => (branch.id, branch.name)).toList(),
@@ -1153,6 +1155,8 @@ class _SellSheet extends StatefulWidget {
     required this.delivery,
     required this.currency,
     required this.method,
+    required this.isFound,
+    required this.number,
     required this.mayCredit,
     required this.branches,
   });
@@ -1162,6 +1166,11 @@ class _SellSheet extends StatefulWidget {
   final double delivery;
   final String currency;
   final String method;
+
+  /// Whether the seller has already found the money, paid by [method], and
+  /// the number of that payment if the customer gave one.
+  final bool isFound;
+  final String? number;
 
   /// Whether this person may let goods go before they are paid for.
   final bool mayCredit;
@@ -1195,6 +1204,35 @@ class _SellSheetState extends State<_SellSheet> {
 
   String _money(double value) =>
       Money.format(value, currency: widget.currency);
+
+  /// What was paid, with the money that was seen for it.  Null when whoever
+  /// sells went back to change something.
+  Future<Map<String, String>?> _payment() async {
+    final payment = {'method': _method, 'amount': _typed.toStringAsFixed(2)};
+    final isFound = widget.isFound && _method == widget.method;
+    final number = isFound ? widget.number : null;
+    final watched = AppScope.of(context).session?.checkedWays ?? const <String>{};
+    if (!watched.contains(_method) || (isFound && number == null)) {
+      return {...payment, if (number != null) 'reference': number};
+    }
+    final seen = await waitForMoney(
+      context,
+      amount: _typed,
+      method: _method,
+      number: number,
+    );
+    return seen == null ? null : {...payment, ...seen.asPayment};
+  }
+
+  Future<void> _sell() async {
+    final payment = _typed > 0 ? await _payment() : const <String, String>{};
+    if (payment == null || !mounted) return;
+    Navigator.of(context).pop(<String, dynamic>{
+      if (_branchId != null) 'branch_id': _branchId,
+      'payments': [if (payment.isNotEmpty) payment],
+      if (_owing > 0 && _duePreset != null) 'due_date_preset': _duePreset,
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -1331,21 +1369,7 @@ class _SellSheetState extends State<_SellSheet> {
               const SizedBox(height: 16),
               FilledButton(
                 key: const Key('sellConfirm'),
-                onPressed: _over || _blocked
-                    ? null
-                    : () => Navigator.of(context).pop(<String, dynamic>{
-                          if (_branchId != null) 'branch_id': _branchId,
-                          'payments': _typed > 0
-                              ? [
-                                  {
-                                    'method': _method,
-                                    'amount': _typed.toStringAsFixed(2),
-                                  }
-                                ]
-                              : <Map<String, dynamic>>[],
-                          if (_owing > 0 && _duePreset != null)
-                            'due_date_preset': _duePreset,
-                        }),
+                onPressed: _over || _blocked ? null : _sell,
                 child: Text(
                   _over
                       ? tr('That is more than the goods')

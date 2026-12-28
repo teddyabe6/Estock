@@ -423,12 +423,28 @@ class DialogActions extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Expanded(child: back),
-        const SizedBox(width: 8),
-        Expanded(child: confirm),
-      ],
+    // Half a dialog on a small phone is narrow: the room goes to the word,
+    // so that a long one, like እስማማለሁ, is not cut in two.
+    const padding = WidgetStatePropertyAll<EdgeInsetsGeometry>(
+      EdgeInsets.symmetric(horizontal: 8),
+    );
+    final theme = Theme.of(context);
+    return Theme(
+      data: theme.copyWith(
+        filledButtonTheme: FilledButtonThemeData(
+          style: theme.filledButtonTheme.style?.copyWith(padding: padding),
+        ),
+        outlinedButtonTheme: OutlinedButtonThemeData(
+          style: theme.outlinedButtonTheme.style?.copyWith(padding: padding),
+        ),
+      ),
+      child: Row(
+        children: [
+          Expanded(child: back),
+          const SizedBox(width: 8),
+          Expanded(child: confirm),
+        ],
+      ),
     );
   }
 }

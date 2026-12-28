@@ -4,6 +4,8 @@ import 'package:flutter/services.dart';
 import '../core/api_client.dart';
 import '../core/app_state.dart';
 import '../core/money.dart';
+import '../core/theme.dart';
+import '../models/money_in.dart';
 import '../models/sale.dart';
 import '../models/session.dart';
 import '../widgets/common.dart';
@@ -222,6 +224,7 @@ class _SaleDetailScreenState extends State<SaleDetailScreen> {
                             ),
                           if (sale.isVoided) _voidedBanner(context),
                           _receiptCard(context, receipt, sale),
+                          ..._moneySeen(context, sale),
                           if (sale.hasReturns) _returnsCard(context, sale),
                           if (sale.grossProfit != null) _profitCard(context, sale),
                           if (writable && !sale.isVoided)
@@ -400,6 +403,24 @@ class _SaleDetailScreenState extends State<SaleDetailScreen> {
       ),
     );
   }
+
+  /// The transfers whose money was seen in the owner's account.  For the
+  /// shop, so not on the receipt itself.
+  List<Widget> _moneySeen(BuildContext context, Sale sale) => [
+        for (final payment in sale.payments)
+          if (payment.moneySeenAt != null && !payment.isRefund)
+            ListTile(
+              dense: true,
+              leading: Icon(
+                Icons.check_circle,
+                color: EstockTheme.statusColour('ok', Theme.of(context).colorScheme),
+              ),
+              title: Text(tr('The money came in: {amount} by {method}', {
+                'amount': Money.format(payment.amount, currency: sale.currency),
+                'method': wayOfPaying(payment.method),
+              })),
+            ),
+      ];
 
   Widget _figure(BuildContext context, String label, String value,
       {bool strong = false}) {

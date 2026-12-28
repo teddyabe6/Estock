@@ -13,6 +13,7 @@ import '../models/customer.dart';
 import '../models/product.dart';
 import '../models/session.dart';
 import '../widgets/common.dart';
+import '../widgets/money_wait.dart';
 import 'sale_detail_screen.dart';
 import 'sales_history_screen.dart';
 import '../l10n/strings.dart';
@@ -443,6 +444,30 @@ class _SaleScreenState extends State<SaleScreen> {
       .where((line) => line.variantId == variantId)
       .fold(0, (sum, line) => sum + line.quantity * line.units);
 
+  /// The payments, each with the money that was seen for it.  Where an
+  /// owner's phone reads the bank's messages, the till waits for the money
+  /// first.  Null when whoever serves went back to change something.
+  Future<List<Map<String, String>>?> _seenPayments(AppState state) async {
+    final watched = state.session?.checkedWays ?? const <String>{};
+    final payments = <Map<String, String>>[];
+    for (final payment in _paymentsBody) {
+      if (!watched.contains(payment['method'])) {
+        payments.add(payment);
+        continue;
+      }
+      final seen = await waitForMoney(
+        context,
+        // What was sent, change and all: 1,300 for a sale of 1,250 comes in
+        // as 1,300.
+        amount: _method2 == null ? _amount1 : double.parse(payment['amount']!),
+        method: payment['method']!,
+      );
+      if (seen == null || !mounted) return null;
+      payments.add({...payment, ...seen.asPayment});
+    }
+    return payments;
+  }
+
   Future<void> _complete() async {
     if (_lines.isEmpty) return;
     final state = AppScope.of(context);
@@ -472,6 +497,9 @@ class _SaleScreenState extends State<SaleScreen> {
     // its page shows the sales nobody else was named on.
     final customer = _customer ?? state.walkInCustomer;
 
+    final payments = await _seenPayments(state);
+    if (payments == null || !mounted) return;
+
     setState(() => _busy = true);
     try {
       final body = <String, dynamic>{
@@ -493,7 +521,7 @@ class _SaleScreenState extends State<SaleScreen> {
         'sold_at': DateTime.now().toUtc().toIso8601String(),
         if (state.catalogueFetchedAt != null)
           'prices_from': state.catalogueFetchedAt!.toUtc().toIso8601String(),
-        'payments': _paymentsBody,
+        'payments': payments,
         if (customer != null) 'customer_id': customer.id,
         if (_balance > 0 && _duePreset != null) 'due_date_preset': _duePreset,
         // Where the goods come off the shelf.  Without it the server takes

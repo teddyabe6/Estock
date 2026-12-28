@@ -10,6 +10,7 @@ import '../core/money.dart';
 import '../core/offline/outbox.dart';
 import '../core/theme.dart';
 import '../widgets/common.dart';
+import '../widgets/money_wait.dart';
 import 'customers_screen.dart';
 import 'suppliers_screen.dart';
 import '../l10n/strings.dart';
@@ -182,15 +183,28 @@ class _CreditDetailScreenState extends State<CreditDetailScreen> {
     // Typed again, it must carry the same key, so the server records it
     // once.  A new key each time recorded such a payment twice.
     final typed = jsonEncode(taken);
-    final unanswered = _unanswered;
-    final key = unanswered != null &&
-            unanswered.typed == typed &&
-            DateTime.now().difference(unanswered.at) < _sameTryFor
-        ? unanswered.key
-        : Outbox.newId();
+    final last = _unanswered;
+    final again = last != null &&
+            last.typed == typed &&
+            DateTime.now().difference(last.at) < _sameTryFor
+        ? last
+        : null;
+    final key = again?.key ?? Outbox.newId();
+    // Where an owner's phone reads the bank's messages, the money is seen
+    // first; the same try again brings the money it saw the first time.
+    var seen = again?.seen;
+    final method = taken['method'] as String;
+    if (seen == null && !_payable && _watched.contains(method)) {
+      seen = await waitForMoney(
+        context,
+        amount: double.parse('${taken['amount']}'),
+        method: method,
+      );
+      if (seen == null || !mounted) return;
+    }
     final answered = await _post(
       '/credit/transactions/${widget.transactionId}/payments',
-      {...taken, 'idempotency_key': key},
+      {...taken, ...?seen?.asPayment, 'idempotency_key': key},
       (body) {
         final left = Money.parse(body['balance']) ?? 0;
         if (left <= 0) return tr('Paid in full. Nothing left on this one.');
@@ -205,12 +219,14 @@ class _CreditDetailScreenState extends State<CreditDetailScreen> {
     );
     _unanswered = answered
         ? null
-        : (typed: typed, key: key, at: unanswered?.key == key ? unanswered!.at : DateTime.now());
+        : (typed: typed, key: key, at: again?.at ?? DateTime.now(), seen: seen);
   }
 
+  Set<String> get _watched => AppScope.of(context).session?.checkedWays ?? const {};
+
   /// The payment last sent that got no answer: what was typed, the key it
-  /// went with, and when it was first tried.
-  ({String typed, String key, DateTime at})? _unanswered;
+  /// went with, when it was first tried, and the money seen for it.
+  ({String typed, String key, DateTime at, MoneySeen? seen})? _unanswered;
 
   /// How long the same payment typed again counts as the same try.  Long
   /// enough to walk to where there is signal; short enough that the same

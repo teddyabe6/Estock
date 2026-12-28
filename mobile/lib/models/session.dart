@@ -50,6 +50,7 @@ class UserSession {
     this.defaultTaxRate,
     this.deletionDueOn,
     this.relatedAtTill = false,
+    this.checkedWays = const {},
   });
 
   final String userId;
@@ -82,6 +83,10 @@ class UserSession {
   /// added. Off unless turned on.
   final bool relatedAtTill;
 
+  /// The ways of paying whose money the till waits to see: those of the
+  /// banks that some owner's phone reads.  None while the check is off.
+  final Set<String> checkedWays;
+
   bool get isOwner => role == 'owner';
 
   bool can(String permission) => permissions.contains(permission);
@@ -110,6 +115,10 @@ class UserSession {
       defaultTaxRate: double.tryParse('${json['default_tax_rate']}'),
       deletionDueOn: DateTime.tryParse('${json['deletion_due_on'] ?? ''}'),
       relatedAtTill: json['related_at_till'] as bool? ?? false,
+      checkedWays: {
+        if (json['payment_check'] case {'at_till': true, 'ways': final List<dynamic> ways})
+          ...ways.cast<String>(),
+      },
     );
   }
 
@@ -133,5 +142,9 @@ class UserSession {
                 '${deletionDueOn!.month.toString().padLeft(2, '0')}-'
                 '${deletionDueOn!.day.toString().padLeft(2, '0')}',
         'related_at_till': relatedAtTill,
+        'payment_check': {
+          'at_till': checkedWays.isNotEmpty,
+          'ways': checkedWays.toList(),
+        },
       };
 }

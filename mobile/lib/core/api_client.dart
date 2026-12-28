@@ -5,6 +5,7 @@ import 'dart:typed_data';
 import 'package:http/http.dart' as http;
 
 import '../l10n/strings.dart';
+import 'bank_messages.dart';
 import 'version.dart';
 
 /// Errors the API returns, in the shape the backend uses.
@@ -73,8 +74,12 @@ class ApiClient {
   /// the server's own words, so the whole app can stop and say so.
   void Function(String message)? onUpdateRequired;
 
-  /// Who is asking: every request says which version of the app sent it.
-  static const _version = {'X-App-Version': appVersion};
+  /// Who is asking: every request says which version of the app sent it, and
+  /// the owner's app that it is that one, so an update leads to it again.
+  static Map<String, String> get _version => {
+        'X-App-Version': appVersion,
+        if (BankMessages.isHere) 'X-App-Edition': 'owner',
+      };
 
   static const _timeout = Duration(seconds: 20);
 

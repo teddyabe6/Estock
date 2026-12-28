@@ -5,6 +5,8 @@ import '../core/app_state.dart';
 import '../core/money.dart';
 import '../l10n/strings.dart';
 import '../widgets/common.dart';
+import '../widgets/day_and_branch.dart';
+import 'money_in_screen.dart';
 
 /// The ways of paying, in a shopkeeper's words.
 const _methods = <String, String>{
@@ -18,6 +20,9 @@ const _methods = <String, String>{
   'credit_note': 'Credit note',
   'other': 'Other',
 };
+
+/// The ways that end in a message from the bank.
+const _transfers = {'telebirr', 'cbe_birr', 'bank_transfer'};
 
 /// What each way of paying is split into, and whether it went out.
 const _parts = <(String, String, bool)>[
@@ -49,6 +54,13 @@ class _EndOfDayScreenState extends State<EndOfDayScreen> {
   bool _offline = false;
   String? _error;
   bool _saving = false;
+
+  /// How often the figures came in, for the card below them to come in anew.
+  int _shown = 0;
+
+  /// Which question the answer on its way belongs to: a slow one about
+  /// another day is not this day's.
+  int _asked = 0;
   final _float = TextEditingController();
   final _counted = TextEditingController();
   final _note = TextEditingController();
@@ -77,6 +89,7 @@ class _EndOfDayScreenState extends State<EndOfDayScreen> {
   String get _dayText => _day.toIso8601String().substring(0, 10);
 
   Future<void> _load() async {
+    final asked = ++_asked;
     setState(() => _loading = true);
     final state = AppScope.of(context);
     try {
@@ -84,10 +97,10 @@ class _EndOfDayScreenState extends State<EndOfDayScreen> {
         'day': _dayText,
         if (_branchId != null) 'branch_id': _branchId!,
       });
-      if (!mounted) return;
+      if (!mounted || asked != _asked) return;
       _show(Map<String, dynamic>.from(answer as Map));
     } on ApiException catch (error) {
-      if (!mounted) return;
+      if (!mounted || asked != _asked) return;
       setState(() {
         _loading = false;
         _offline = error.isNetworkError;
@@ -96,10 +109,23 @@ class _EndOfDayScreenState extends State<EndOfDayScreen> {
     }
   }
 
+  /// Another day or branch.  What is on the screen is not its, and a count
+  /// must not be saved against it.
+  void _turnTo(VoidCallback change) {
+    setState(() {
+      change();
+      _data = null;
+      _offline = false;
+      _error = null;
+    });
+    _load();
+  }
+
   void _show(Map<String, dynamic> data) {
     final count = data['count'] as Map?;
     setState(() {
       _data = data;
+      _shown++;
       _loading = false;
       _offline = false;
       _error = null;
@@ -107,19 +133,6 @@ class _EndOfDayScreenState extends State<EndOfDayScreen> {
       _note.text = (count?['note'] as String?) ?? '';
       _counted.clear();
     });
-  }
-
-  Future<void> _pickDay() async {
-    final now = DateTime.now();
-    final picked = await showDatePicker(
-      context: context,
-      initialDate: _day,
-      firstDate: now.subtract(const Duration(days: 365)),
-      lastDate: now,
-    );
-    if (picked == null || !mounted) return;
-    setState(() => _day = picked);
-    await _load();
   }
 
   double get _expected {
@@ -161,73 +174,42 @@ class _EndOfDayScreenState extends State<EndOfDayScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final state = AppScope.of(context);
-    final branches = state.session?.branches ?? const [];
     final data = _data;
     return Scaffold(
       appBar: AppBar(title: Text(tr('End of day'))),
       body: SafeArea(
-        child: _loading && data == null
-            ? const Center(child: CircularProgressIndicator())
-            : _offline && data == null
-                ? EmptyState(
-                    icon: Icons.cloud_off_outlined,
-                    title: tr('This needs a connection'),
-                    message: tr("The day's money is added up on the server."),
-                  )
-                : RefreshIndicator(
-                    onRefresh: _load,
-                    child: ListView(
-                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
-                      children: [
-                        Wrap(
-                          spacing: 8,
-                          runSpacing: 8,
-                          crossAxisAlignment: WrapCrossAlignment.center,
-                          children: [
-                            ActionChip(
-                              key: const Key('cashDay'),
-                              avatar: const Icon(Icons.event_outlined, size: 18),
-                              label: Text(Money.date(_day)),
-                              onPressed: _pickDay,
-                            ),
-                            if (branches.length > 1)
-                              DropdownButton<String?>(
-                                key: const Key('cashBranch'),
-                                value: _branchId,
-                                underline: const SizedBox.shrink(),
-                                items: [
-                                  DropdownMenuItem(
-                                    value: null,
-                                    child: Text(tr('All branches')),
-                                  ),
-                                  for (final branch in branches)
-                                    DropdownMenuItem(
-                                      value: branch.id,
-                                      child: Text(branch.name),
-                                    ),
-                                ],
-                                onChanged: (value) {
-                                  setState(() => _branchId = value);
-                                  _load();
-                                },
-                              ),
-                          ],
-                        ),
-                        if (_error != null)
-                          Padding(
-                            padding: const EdgeInsets.only(top: 12),
-                            child: Text(
-                              _error!,
-                              style: TextStyle(
-                                color: Theme.of(context).colorScheme.error,
-                              ),
-                            ),
-                          ),
-                        if (data != null) ..._figures(context, data),
-                      ],
-                    ),
+        child: RefreshIndicator(
+          onRefresh: _load,
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+            children: [
+              DayAndBranch(
+                name: 'cash',
+                day: _day,
+                branchId: _branchId,
+                onDay: (day) => _turnTo(() => _day = day),
+                onBranch: (branch) => _turnTo(() => _branchId = branch),
+              ),
+              if (_error != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: 12),
+                  child: Text(
+                    _error!,
+                    style: TextStyle(color: Theme.of(context).colorScheme.error),
                   ),
+                ),
+              if (data != null)
+                ..._figures(context, data)
+              else if (_offline)
+                NeedsConnection(onRetry: _load)
+              else if (_loading)
+                const Padding(
+                  padding: EdgeInsets.all(48),
+                  child: Center(child: CircularProgressIndicator()),
+                ),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -268,6 +250,13 @@ class _EndOfDayScreenState extends State<EndOfDayScreen> {
               ),
           ],
         ),
+      ),
+      MoneyInCard(
+        key: ValueKey('moneyIn-$_shown'),
+        day: DateTime.parse(data['day'] as String),
+        branchId: data['branch_id'] as String?,
+        hasTransfers: ways.any((way) =>
+            _transfers.contains(way['method']) && (Money.parse(way['money_in']) ?? 0) > 0),
       ),
       if (data['branch_id'] == null)
         Padding(

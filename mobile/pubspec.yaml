@@ -35,6 +35,10 @@ flutter:
   # Whose app this is: see lib/core/server_address.dart.
   assets:
     - assets/server.txt
+    # Each word of "… birr came in", by scripts/voice/make.py.
+    - assets/voice/
+    - assets/voice/am/
+    - assets/voice/en/
 
   # Fonts are bundled, not fetched from a CDN. Two reasons, both about this
   # product: shops work on intermittent connections, and Amharic needs Ethiopic

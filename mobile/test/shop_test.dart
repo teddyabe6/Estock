@@ -11,12 +11,16 @@ import 'package:estock_mobile/models/session.dart';
 import 'package:estock_mobile/screens/notifications_screen.dart';
 import 'package:estock_mobile/screens/shop_order_screen.dart';
 import 'package:estock_mobile/screens/shop_screen.dart';
+import 'package:estock_mobile/widgets/money_wait.dart';
 import 'package:estock_mobile/widgets/nav_bar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import 'support/fake_server.dart' show json;
+import 'support/payment_check.dart' show arrival, look;
 
 Map<String, dynamic> _line(
   String variant,
@@ -97,13 +101,14 @@ Map<String, dynamic> _slip({
   String id = 's1',
   String status = 'submitted',
   String amount = '1200.00',
+  String reference = 'TX123',
 }) =>
     {
       'id': id,
       'status': status,
       'amount_claimed': amount,
       'method': 'telebirr',
-      'reference': 'TX123',
+      'reference': reference,
       'paid_on': '2026-11-10',
       'note': null,
       'sender_name': 'Hana Tesfaye',
@@ -154,6 +159,9 @@ class ShopServer {
   String? contactPhone = '+251911223344';
   String? telegram;
 
+  /// What the payment check answers, by what is asked of it.
+  Map<String, http.Response Function()> check = {};
+
   /// Everything the phone asked to have done, in order.
   final done = <(String, String, Object?)>[];
 
@@ -177,6 +185,7 @@ class ShopServer {
       done.add((method, path, sent ?? request.url.queryParameters));
     }
     final parts = path.split('/').where((part) => part.isNotEmpty).toList();
+    if (check[path] case final answer?) return answer();
     for (final order in orders) {
       _recount(order);
     }
@@ -333,6 +342,7 @@ Future<AppState> signedIn(
   ShopServer server, {
   List<String> permissions = _seller,
   List<Product> products = const [],
+  Set<String> checkedWays = const {},
 }) async {
   final prefs = await SharedPreferences.getInstance();
   final state = AppState(
@@ -355,6 +365,7 @@ Future<AppState> signedIn(
     role: 'owner',
     permissions: permissions,
     branches: const [Branch(id: 'b1', name: 'Merkato Main', isDefault: true)],
+    checkedWays: checkedWays,
   );
   return state;
 }
@@ -915,6 +926,125 @@ void main() {
       });
       expect(find.textContaining('Sold. The goods are off the shelf'),
           findsOneWidget);
+    });
+
+    testWidgets('sold by transfer, it waits for the money', (tester) async {
+      final server = ShopServer(orders: [_order(status: 'accepted')])
+        ..check['/payment-check/find'] = () => json(look());
+      await openOrder(tester, await signedIn(server, checkedWays: {'telebirr'}));
+
+      await tester.tap(find.byKey(const Key('orderSell')));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const Key('sellPaid')), '1000');
+      await tester.tap(find.byKey(const Key('sellMethod')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Telebirr').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('sellConfirm')));
+      await settle(tester);
+      expect(find.text('Waiting for the money'), findsOneWidget);
+
+      // Going back leaves what was typed as it was, and sells nothing.
+      await tester.tap(find.byKey(const Key('moneyWaitBack')));
+      await tester.pumpAndSettle();
+      expect(find.text('Sell it · 200.00 ETB on credit'), findsOneWidget);
+      expect(server.done, isEmpty);
+
+      server.check['/payment-check/find'] = () => json(
+            look(taken: 'a1', arrivals: [arrival('a1', amount: '1000.00')]),
+          );
+      await tester.tap(find.byKey(const Key('sellConfirm')));
+      await settle(tester);
+      expect(find.text('The money is in'), findsOneWidget);
+      await tester.pump(MoneyWait.shownFor);
+      await tester.pumpAndSettle();
+      expect(server.done.single.$2, '/shop/quotations/q1/convert');
+      expect((server.done.single.$3! as Map)['payments'], [
+        {'method': 'telebirr', 'amount': '1000.00', 'arrival_id': 'a1'},
+      ]);
+    });
+
+    testWidgets('the number on the slip the seller found is checked', (tester) async {
+      final server = ShopServer(
+        orders: [_order(status: 'accepted')],
+        slips: {
+          'q1': [_slip(status: 'accepted', reference: 'DAB1C2D3E4')],
+        },
+      )
+        ..check['/payment-check/find'] = (() => json(look()))
+        ..check['/payment-check/number'] = () => json({
+              'code': 'money_used',
+              'message': 'This payment was already used for sale S-2026-000012.',
+            }, 409);
+      await openOrder(tester, await signedIn(server, checkedWays: {'telebirr'}));
+
+      // The same screenshot sent for a second order.
+      await tester.tap(find.byKey(const Key('orderSell')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('sellConfirm')));
+      await settle(tester);
+      expect(find.byKey(const Key('moneyNumberRefused')), findsOneWidget);
+      expect(find.text('This payment was already used for sale S-2026-000012.'), findsOneWidget);
+      final (_, path, body) = server.done.single;
+      expect(path, '/payment-check/number');
+      expect(body, {'number': 'DAB1C2D3E4', 'amount': '1200.00', 'method': 'telebirr'});
+
+      await tester.tap(find.byKey(const Key('moneyWaitBack')));
+      await tester.pumpAndSettle();
+      server.check['/payment-check/number'] = () => json({
+            'reference': 'DAB1C2D3E4',
+            'arrival': arrival('a1', amount: '1200.00'),
+            'receipt_url': null,
+          });
+      await tester.tap(find.byKey(const Key('sellConfirm')));
+      await settle(tester);
+      expect(find.text('The money is in'), findsOneWidget);
+      await tester.pump(MoneyWait.shownFor);
+      await tester.pumpAndSettle();
+      expect((server.done.last.$3! as Map)['payments'], [
+        {'method': 'telebirr', 'amount': '1200.00', 'arrival_id': 'a1'},
+      ]);
+    });
+
+    testWidgets('money the seller has found is not waited for again', (tester) async {
+      // Two transfers: neither number is for the whole of it.
+      final server = ShopServer(
+        orders: [_order(status: 'accepted')],
+        slips: {
+          'q1': [
+            _slip(status: 'accepted', amount: '700.00', reference: 'DAB1C2D3E4'),
+            _slip(id: 's2', status: 'accepted', amount: '500.00', reference: 'DAB1C2D3E5'),
+          ],
+        },
+      );
+      await openOrder(tester, await signedIn(server, checkedWays: {'telebirr'}));
+      await tester.tap(find.byKey(const Key('orderSell')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('sellConfirm')));
+      await settle(tester);
+      await tester.pumpAndSettle();
+      expect((server.done.single.$3! as Map)['payments'], [
+        {'method': 'telebirr', 'amount': '1200.00'},
+      ]);
+    });
+
+    testWidgets('where nothing is checked, the slip’s number is kept with the payment',
+        (tester) async {
+      final server = ShopServer(
+        orders: [_order(status: 'accepted')],
+        slips: {
+          'q1': [_slip(status: 'accepted', reference: 'DAB1C2D3E4')],
+        },
+      );
+      await openOrder(tester, await signedIn(server));
+      await tester.tap(find.byKey(const Key('orderSell')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('sellConfirm')));
+      await settle(tester);
+      await tester.pumpAndSettle();
+      expect((server.done.single.$3! as Map)['payments'], [
+        {'method': 'telebirr', 'amount': '1200.00', 'reference': 'DAB1C2D3E4'},
+      ]);
     });
 
     testWidgets('a seller who may not give credit is asked for it all',

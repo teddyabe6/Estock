@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../core/app_state.dart';
+import '../core/bank_messages.dart';
 import '../core/calendar.dart';
 import '../core/money.dart';
 import '../core/server_address.dart';
@@ -8,9 +10,11 @@ import '../core/theme.dart';
 import '../widgets/common.dart';
 import '../widgets/guide_link.dart';
 import '../widgets/support_contact.dart';
+import '../widgets/voice_tile.dart';
 import 'delete_account_screen.dart';
 import 'end_of_day_screen.dart';
 import 'getting_started_screen.dart';
+import 'payment_check_screen.dart';
 import 'product_groups_screen.dart';
 import 'sales_history_screen.dart';
 import '../l10n/strings.dart';
@@ -136,6 +140,18 @@ class MoreScreen extends StatelessWidget {
             MaterialPageRoute(builder: (_) => const EndOfDayScreen()),
           ),
         ),
+      // Whether transfers really came in, out of the bank's own messages.
+      if (may('settings:manage'))
+        ListTile(
+          key: const Key('morePaymentCheck'),
+          leading: IconBadge(Icons.sms_outlined, colour: palette.info),
+          title: Text(tr('Payment check')),
+          subtitle: Text(tr('See that the money really came in')),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => Navigator.of(context).push(
+            MaterialPageRoute(builder: (_) => const PaymentCheckScreen()),
+          ),
+        ),
       if (may('report:sales') || may('report:inventory') || may('report:credit'))
         ListTile(
           key: const Key('moreReports'),
@@ -210,6 +226,8 @@ class MoreScreen extends StatelessWidget {
         trailing: const Icon(Icons.chevron_right),
         onTap: () => _chooseCalendar(context, state),
       ),
+      // On the phones of a shop whose till waits for the money.
+      if (session?.checkedWays.isNotEmpty ?? false) const VoiceTile(),
       ListTile(
         leading: IconBadge(
           state.sync.isOnline ? Icons.cloud_done_outlined : Icons.cloud_off,
@@ -483,15 +501,26 @@ class MoreScreen extends StatelessWidget {
 
   Future<void> _confirmSignOut(BuildContext context, AppState state) async {
     final unsynced = state.sync.hasUnsyncedWork;
+    var reads = false;
+    if (BankMessages.isHere) {
+      try {
+        reads = (await BankMessages.state()).isOn;
+      } on PlatformException {
+        reads = false;
+      }
+      if (!context.mounted) return;
+    }
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
         title: Text(tr('Sign out?')),
-        content: Text(
+        content: Text([
           unsynced
               ? tr('You have work that has not synced yet. It stays on this device and will sync after you sign in again.')
               : tr('You will need a connection to sign back in.'),
-        ),
+          if (reads)
+            tr('This phone also stops reading the bank’s messages, and the till no longer sees the money come in.'),
+        ].join('\n\n')),
         actions: [
           DialogActions(
             back: OutlinedButton(

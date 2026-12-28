@@ -3028,8 +3028,6 @@ const amharic = <String, String>{
       'አንድ ሰው',
   'Saving the count needs a connection.':
       'ቆጠራውን ለማስቀመጥ ኢንተርኔት ያስፈልጋል።',
-  'The day\'s money is added up on the server.':
-      'የቀኑ ገንዘብ የሚደመረው በሰርቨሩ ላይ ነው።',
   'Credit note':
       'የተመላሽ ደረሰኝ',
   'Other':
@@ -3047,4 +3045,286 @@ const amharic = <String, String>{
       'ከዚህ ዕቃ ጋር የሚታዩ',
   'Optional. Shown first, in this order, in the online shop and at the till.':
       'ግዴታ አይደለም። በዚህ ቅደም ተከተል መጀመሪያ ይታያሉ። በኦንላይን ሱቁ እና በሽያጭ ገጹ ይታያሉ።',
+
+  // The payment check: the till waits until the money is seen to come in
+  'Waiting for the money':
+      'ገንዘቡን በመጠበቅ ላይ',
+  'Ask the customer to pay now. It shows here when the bank’s message comes.':
+      'ደንበኛው አሁን እንዲከፍሉ ይጠይቁ። የባንኩ መልዕክት ሲመጣ እዚህ ይታያል።',
+  'The money is in':
+      'ገንዘቡ ገብቷል',
+  '{amount} came in: more than asked.':
+      '{amount} ገብቷል፤ ከተጠየቀው ይበልጣል።',
+  'It cannot be checked just now':
+      'አሁን ማረጋገጥ አልተቻለም',
+  'There is no connection. Look at the message on the customer’s phone.':
+      'ኢንተርኔት የለም። በደንበኛው ስልክ ላይ ያለውን መልዕክት ይመልከቱ።',
+  'The owner’s phone is not heard from':
+      'ከባለቤቱ ስልክ መረጃ አልመጣም',
+  'Type the number from the customer’s phone.':
+      'የክፍያውን ቁጥር ከደንበኛው ስልክ አይተው ይጻፉ።',
+  'Last heard from: {when}. Type the number from the customer’s phone.':
+      'መጨረሻ የመጣው {when} ነው። የክፍያውን ቁጥር ከደንበኛው ስልክ አይተው ይጻፉ።',
+  'Is it one of these?':
+      'ከእነዚህ አንዱ ነው?',
+  'just now':
+      'አሁን',
+  '{minutes} min ago':
+      'ከ{minutes} ደቂቃ በፊት',
+  'This one':
+      'ይህ ነው',
+  'Type the number':
+      'ቁጥሩን ይጻፉ',
+  'Save without checking':
+      'ሳያረጋግጡ ያስቀምጡ',
+  'Payment number':
+      'የክፍያ ቁጥር',
+  'In the message on the customer’s phone, like DAB1C2D3E4.':
+      'በደንበኛው ስልክ በመጣው መልዕክት ላይ አለ፤ ለምሳሌ DAB1C2D3E4።',
+  'Checking…':
+      'በማረጋገጥ ላይ…',
+  'Check the number':
+      'ቁጥሩን ያረጋግጡ',
+  'Not used before, but its money is not seen yet':
+      'ቁጥሩ አዲስ ነው፤ ገንዘቡ ግን ገና አልታየም',
+  'The number could not be checked':
+      'ቁጥሩን ማረጋገጥ አልተቻለም',
+  'Wait a little, or look at the bank’s own page.':
+      'ጥቂት ይጠብቁ፣ ወይም የባንኩን ገጽ ይመልከቱ።',
+  'Wait a little for the bank’s message.':
+      'የባንኩን መልዕክት ጥቂት ይጠብቁ።',
+  'It is kept with the payment and checked later.':
+      'ከክፍያው ጋር ይቀመጣል፤ በኋላ ይረጋገጣል።',
+  'See the bank’s page':
+      'የባንኩን ገጽ ይመልከቱ',
+  'Do not hand over the goods for this number.':
+      'በዚህ ቁጥር ዕቃውን አይስጡ።',
+  'Save with this number':
+      'በዚህ ቁጥር ያስቀምጡ',
+  'No name':
+      'ስሙ አልተገለጸም',
+  'The money came in: {amount} by {method}':
+      'ገንዘቡ ገብቷል፦ {amount} በ{method}',
+  'Say it aloud':
+      'በድምጽ ይናገር',
+  'When money comes in, this phone says how much.':
+      'ገንዘብ ሲገባ ይህ ስልክ ስንት እንደሆነ ይናገራል።',
+  'Hear how it sounds':
+      'እንዴት እንደሚናገር ይስሙ',
+
+  // The payment check: the owner's settings
+  'Payment check':
+      'የገባ ገንዘብ ማረጋገጫ',
+  'See that the money really came in':
+      'ገንዘቡ በእርግጥ መግባቱን ይዩ',
+  'This phone also stops reading the bank’s messages, and the till no longer sees the money come in.':
+      'ይህ ስልክ የባንክ መልዕክቶችን ማንበብም ያቆማል። ገንዘብ ሲገባ በሽያጭ ገጹ ላይ ከእንግዲህ አይታይም።',
+  'Know that the money came in before the goods go out.':
+      'ዕቃው ከመውጣቱ በፊት ገንዘቡ መግባቱን ይወቁ።',
+  'The bank’s message comes to your phone, as it does today.':
+      'የባንኩ መልዕክት እንደ ዛሬው ወደ ስልክዎ ይመጣል።',
+  'The till shows how much came in and from whom, and says it aloud.':
+      'የሽያጭ ገጹ ምን ያህል ከማን እንደገባ ያሳያል፤ በድምጽም ይናገራል።',
+  'In the evening you see money without a sale, and sales without money.':
+      'ማታ ላይ ሽያጭ የሌለውን ገንዘብ እና ገንዘባቸው ያልገባ ሽያጮችን ያያሉ።',
+  'Your balance and your other messages are never passed on.':
+      'ቀሪ ሂሳብዎ እና ሌሎች መልዕክቶችዎ በፍጹም አይተላለፉም።',
+  'This phone':
+      'ይህ ስልክ',
+  'Phone':
+      'ስልክ',
+  'Which bank’s messages come to this phone?':
+      'ወደዚህ ስልክ የየትኛው ባንክ መልዕክት ይመጣል?',
+  'More banks':
+      'ሌሎች ባንኮች',
+  'We have not seen a message from {banks} yet. Turned on, this page shows whether yours are read.':
+      'ከ{banks} የሚመጣ መልዕክት ገና አላየንም። ሲያበሩት የእርስዎ መልዕክቶች መነበባቸው በዚህ ገጽ ይታያል።',
+  'Turn it on':
+      'ያብሩት',
+  'Turn it off':
+      'ያጥፉት',
+  'What this phone reads':
+      'ይህ ስልክ የሚያነበው',
+  'Suqe reads the messages that come from {banks}, also while the app is closed.':
+      'ሱቄ ከ{banks} የሚመጡ መልዕክቶችን ያነባል፤ መተግበሪያው ተዘግቶም ያነባል።',
+  'It passes on the amount, who paid and the payment number, to your shop and to nobody else.':
+      'የሚያስተላልፈው የገንዘቡን መጠን፣ የከፋዩን ስም እና የክፍያውን ቁጥር ነው። የሚያስተላልፈው ለሱቅዎ ብቻ ነው።',
+  'Your balance and all your other messages stay on this phone.':
+      'ቀሪ ሂሳብዎ እና ሌሎች መልዕክቶችዎ ሁሉ ከዚህ ስልክ አይወጡም።',
+  'I agree':
+      'እስማማለሁ',
+  'Without that, this app cannot read the bank’s messages.':
+      'ያለዚያ መተግበሪያው የባንክ መልዕክቶችን ማንበብ አይችልም።',
+  'Allow it in the phone’s settings':
+      'በስልኩ ማስተካከያ (Settings) ይፍቀዱ',
+  'Tap the button below. This app’s page opens.':
+      'ከታች ያለውን ይንኩ። የዚህ መተግበሪያ ገጽ ይከፈታል።',
+  'Tap ⋮ at the top, then “Allow restricted settings”. If it is not there, go on.':
+      'ከላይ ያለውን ⋮ ይንኩ፤ ከዚያ “Allow restricted settings” የሚለውን ይንኩ። ከሌለ ይለፉት።',
+  'Tap Permissions, then SMS, then Allow.':
+      '“Permissions”፣ ከዚያ “SMS”፣ ከዚያ “Allow” የሚለውን ይንኩ።',
+  'Come back here.':
+      'ወደዚህ ይመለሱ።',
+  'Open the settings':
+      'ማስተካከያውን ይክፈቱ',
+  'It reads messages from {banks}':
+      'ከ{banks} የሚመጡ መልዕክቶችን ያነባል',
+  'Nothing passed on yet':
+      'ገና ምንም አላስተላለፈም',
+  'Last in touch: {when}':
+      'መጨረሻ የተገናኘው፦ {when}',
+  'Android does not let this app read messages any more, so nothing is passed on.':
+      'ስልኩ ይህ መተግበሪያ መልዕክት እንዲያነብ አይፈቅድም፤ ስለዚህ ምንም አይተላለፍም።',
+  'No connection. It passes on what came in when the connection is back.':
+      'ኢንተርኔት የለም። የገባውን ኢንተርኔት ሲመለስ ያስተላልፋል።',
+  'No connection just now. It goes on by itself.':
+      'አሁን ኢንተርኔት የለም። በራሱ ይቀጥላል።',
+  'Suqe did not answer. It tries again by itself.':
+      'ሱቄ አልመለሰም። በራሱ እንደገና ይሞክራል።',
+  'This app is too old. Get the new one, and it goes on.':
+      'ይህ መተግበሪያ አርጅቷል። አዲሱን ይጫኑ፤ ከዚያ ይቀጥላል።',
+  'Get the new one':
+      'አዲሱን ያውርዱ',
+  'To save its battery the phone may hold this app back, and the money shows late at the till.':
+      'ስልኩ ባትሪ ለመቆጠብ ይህን መተግበሪያ ሊያዘገየው ይችላል፤ ገንዘቡም በሽያጭ ገጹ ዘግይቶ ይታያል።',
+  'Let it work always':
+      'ሁልጊዜ እንዲሠራ ይፍቀዱ',
+  'Change the banks':
+      'ባንኮቹን ይቀይሩ',
+  'Stop reading the bank’s messages?':
+      'የባንክ መልዕክቶችን ማንበብ ይቁም?',
+  'The till no longer sees the money come in from this phone.':
+      'በዚህ ስልክ በኩል የሚገባው ገንዘብ በሽያጭ ገጹ ላይ ከእንግዲህ አይታይም።',
+  'Stop':
+      'ያቁሙ',
+  'Stop {phone}?':
+      '{phone} ይቁም?',
+  'It passes nothing on any more. To begin again, turn it on on that phone.':
+      'ከእንግዲህ ምንም አያስተላልፍም። እንደገና ለመጀመር በዚያው ስልክ ላይ ያብሩት።',
+  'This phone was stopped from the list below. Turn it on again if it should go on.':
+      'ይህ ስልክ ከታች ካለው ዝርዝር እንዲቆም ተደርጓል። እንዲቀጥል ከፈለጉ እንደገና ያብሩት።',
+  'An iPhone lets no app read messages. Turn it on on the Android phone that gets them.':
+      'አይፎን ላይ መተግበሪያዎች መልዕክት ማንበብ አይችሉም። መልዕክቱ በሚመጣበት የአንድሮይድ ስልክ ላይ ያብሩት።',
+  'This app cannot read messages. The owner’s app can: put it on the one phone that gets the bank’s messages. It takes the place of this app, and everything in it stays.':
+      'ይህ መተግበሪያ መልዕክት ማንበብ አይችልም፤ የባለቤቱ መተግበሪያ ግን ይችላል። የባንክ መልዕክት በሚመጣበት አንድ ስልክ ላይ ብቻ ይጫኑት። ይህን መተግበሪያ ይተካል፤ ያለው መረጃ ሁሉ ይቆያል።',
+  'Get the owner’s app':
+      'የባለቤቱን መተግበሪያ ያውርዱ',
+  'Ask Suqe support for the owner’s app:':
+      'የባለቤቱን መተግበሪያ ከሱቄ ድጋፍ ይጠይቁ፦',
+  'Your messages of the last 30 days':
+      'ያለፉት 30 ቀናት መልዕክቶችዎ',
+  'No message about money coming in was found.':
+      'ገንዘብ መግባቱን የሚናገር መልዕክት አልተገኘም።',
+  'Messages read: {count}. The last:':
+      'የተነበቡ መልዕክቶች፦ {count}። የመጨረሻዎቹ፦',
+  'Not read: {count}. They speak of money, in words we do not know yet.':
+      'ያልተነበቡ፦ {count}። ስለ ገንዘብ ናቸው፤ አጻጻፋቸውን ግን ገና አናውቅም።',
+  'Help us read them':
+      'እንድናነባቸው ይርዱን',
+  'This look back stays on this phone.':
+      'ይህ መረጃ ከዚህ ስልክ አይወጣም።',
+  'Names, numbers and amounts are hidden already. Send this to Suqe support, and we teach the app to read them.':
+      'ስሞች፣ ቁጥሮች እና የገንዘብ መጠኖች ተደብቀዋል። ይህን ለሱቄ ድጋፍ ይላኩ፤ መተግበሪያው እንዲያነባቸው እናደርጋለን።',
+  'At the till':
+      'በሽያጭ ገጹ',
+  'Wait for the money':
+      'ገንዘቡን ይጠብቁ',
+  'First turn it on on the phone that gets the bank’s messages.':
+      'መጀመሪያ የባንክ መልዕክት በሚመጣበት ስልክ ላይ ያብሩት።',
+  'Before a sale paid to {banks} is saved. Whoever sells can always go on without it.':
+      'በ{banks} የተከፈለ ሽያጭ ከመቀመጡ በፊት። የሚሸጠው ሰው ሁልጊዜ ሳይጠብቅ መቀጠል ይችላል።',
+  'Phones that read messages':
+      'መልዕክት የሚያነቡ ስልኮች',
+  '{phone} (this phone)':
+      '{phone} (ይህ ስልክ)',
+  'not heard from yet':
+      'ገና መረጃ አልመጣም',
+  'heard from {when}':
+      'መጨረሻ የተገናኘው {when}',
+  'quiet for too long':
+      'ለረጅም ጊዜ ዝም ብሏል',
+  'Something went wrong.':
+      'የሆነ ችግር ተፈጥሯል።',
+
+  // The payment check: the day's money against its sales
+  'Money that came in':
+      'የገባ ገንዘብ',
+  'Today’s, beside today’s sales':
+      'የዛሬው፣ ከዛሬ ሽያጮች ጎን',
+  'Did this money really come in?':
+      'ይህ ገንዘብ በእርግጥ ገብቷል?',
+  'Let the bank’s messages on your phone tell you.':
+      'ወደ ስልክዎ የሚመጡ የባንክ መልዕክቶች ይንገሩዎት።',
+  'No phone reads the bank’s messages yet':
+      'የባንክ መልዕክቶችን የሚያነብ ስልክ ገና የለም',
+  'Turn it on, and the money that comes in shows here beside your sales.':
+      'ያብሩት፤ የሚገባው ገንዘብ ከሽያጮችዎ ጎን እዚህ ይታያል።',
+  'The owner of the shop can turn it on.':
+      'የሱቁ ባለቤት ሊያበሩት ይችላሉ።',
+  '{phone} was last heard from {when}. Money may have come in that is not shown here.':
+      'ከ{phone} መጨረሻ መረጃ የመጣው {when} ነው። እዚህ ያልታየ የገባ ገንዘብ ሊኖር ይችላል።',
+  'Came in · {count}':
+      'የገባ · {count}',
+  'With a sale':
+      'ሽያጭ ያለው',
+  'Without a sale':
+      'ሽያጭ የሌለው',
+  'Money without a sale':
+      'ሽያጭ የሌለው ገንዘብ',
+  'Sales without money':
+      'ገንዘባቸው ያልገባ ሽያጮች',
+  'Seen by the owner':
+      'ባለቤቱ ያዩት',
+  'Not the shop’s money':
+      'የሱቁ ያልሆነ ገንዘብ',
+  'Every payment has its money.':
+      'የሁሉም ክፍያ ገንዘብ ገብቷል።',
+  '{amount} came in without a sale':
+      '{amount} ያለ ሽያጭ ገብቷል',
+  '{amount} of sales without money':
+      'የ{amount} ሽያጭ ገንዘብ አልገባም',
+  'No money came in on this day, and no sale is waiting for any.':
+      'በዚህ ቀን የገባ ገንዘብ የለም፤ ገንዘብ የሚጠብቅ ሽያጭም የለም።',
+  'just came, still looking':
+      'አሁን የገባ፤ ሽያጩ እየተፈለገ ነው',
+  'just now, may still come':
+      'አሁን የተሸጠ፤ ገንዘቡ ሊመጣ ይችላል',
+  'only {amount} came in':
+      'የገባው {amount} ብቻ ነው',
+  '{amount} too much':
+      'ከሽያጩ {amount} ይበልጣል',
+  'Debt paid · {number}':
+      'የተከፈለ ዱቤ · {number}',
+  'Which sale was it for?':
+      'የየትኛው ሽያጭ ነው?',
+  'No sale of this day is waiting for its money.':
+      'በዚህ ቀን ገንዘብ የሚጠብቅ ሽያጭ የለም።',
+  'Which money was for it?':
+      'ለዚህ የተከፈለው የትኛው ነው?',
+  'No money of this day is left without a sale.':
+      'በዚህ ቀን ሽያጭ የሌለው ገንዘብ የለም።',
+  'It is not the shop’s money':
+      'የሱቁ ገንዘብ አይደለም',
+  'It is the shop’s money':
+      'የሱቁ ገንዘብ ነው',
+  'I saw this money in the account':
+      'ይህን ገንዘብ በባንክ ሂሳቤ አይቼዋለሁ',
+  'It was not for this sale':
+      'የዚህ ሽያጭ አይደለም',
+  'Open {what}':
+      '{what} ይክፈቱ',
+  'Put together: {what}.':
+      'ከ{what} ጋር ተያይዟል።',
+  'Taken apart.':
+      'ተለያይቷል።',
+  'Left out of the shop’s money.':
+      'ከሱቁ ገንዘብ ውጪ ተደርጓል።',
+  'Counted with the shop’s money again.':
+      'እንደገና ከሱቁ ገንዘብ ጋር ተቆጥሯል።',
+  'Kept: you saw it yourself.':
+      'ተመዝግቧል፦ እርስዎ ራስዎ አይተዋል።',
+  'Undone.':
+      'ተመልሷል።',
+  'The last payments are still being looked for.':
+      'የመጨረሻዎቹ ክፍያዎች ገና እየተፈለጉ ነው።',
 };

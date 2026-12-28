@@ -71,6 +71,7 @@ class SalePayment {
     required this.method,
     required this.amount,
     this.isRefund = false,
+    this.moneySeenAt,
   });
 
   final String method;
@@ -80,12 +81,17 @@ class SalePayment {
   /// receipt that lists it as money taken reads as if the customer paid twice.
   final bool isRefund;
 
+  /// When the money itself was seen to come in, in the bank's message or by
+  /// the owner's own eyes; null for cash, and for money nobody saw.
+  final DateTime? moneySeenAt;
+
   String get label => tr(method.replaceAll('_', ' '));
 
   factory SalePayment.fromJson(Map<String, dynamic> json) => SalePayment(
         method: json['method'] as String? ?? '',
         amount: double.tryParse('${json['amount']}') ?? 0,
         isRefund: json['direction'] == 'out',
+        moneySeenAt: DateTime.tryParse('${json['money_seen_at'] ?? ''}'),
       );
 }
 
