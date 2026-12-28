@@ -16,6 +16,9 @@ if (keystorePropertiesFile.exists()) {
     keystoreProperties.load(new FileInputStream(keystorePropertiesFile))
 }
 
+// The owner's app: this one, and the part that reads the bank's messages.
+def ownersApp = findProject(":bank_messages") != null
+
 android {
     namespace = "et.estock.estock_mobile"
     compileSdk = flutter.compileSdkVersion
@@ -28,6 +31,10 @@ android {
 
     kotlinOptions {
         jvmTarget = JavaVersion.VERSION_1_8
+    }
+
+    sourceSets {
+        main.java.srcDirs += ownersApp ? "src/owner/kotlin" : "src/shop/kotlin"
     }
 
     defaultConfig {
@@ -56,6 +63,12 @@ android {
         release {
             signingConfig = keystorePropertiesFile.exists() ? signingConfigs.release : signingConfigs.debug
         }
+    }
+}
+
+dependencies {
+    if (ownersApp) {
+        implementation project(":bank_messages")
     }
 }
 

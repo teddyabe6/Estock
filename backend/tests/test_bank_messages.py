@@ -1,6 +1,6 @@
 """The banks' wording: what is money that came in, and what is not.
 
-``tests/data/bank_messages.json`` holds the messages.  The phone's own tests
+``tests/data/bank_message_examples.json`` holds the messages.  The phone's own tests
 read the same file with the same rules, so the two can never disagree.
 """
 
@@ -17,7 +17,7 @@ from app.models.sales import PaymentMethod
 from app.services import bank_messages
 
 MESSAGES = json.loads(
-    (Path(__file__).parent / "data" / "bank_messages.json").read_text(encoding="utf-8")
+    (Path(__file__).parent / "data" / "bank_message_examples.json").read_text(encoding="utf-8")
 )["messages"]
 
 

@@ -1,0 +1,35 @@
+<!-- In the owner's app and in no other: see docs/payment-check.md. Google's Play Protect stops an
+     app from outside the Play Store that asks for messages, so the app every shop uses must never
+     have a line of this in it. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- The bank's message as it comes, and in the inbox when the phone was off or asleep. -->
+    <uses-permission android:name="android.permission.RECEIVE_SMS"/>
+    <uses-permission android:name="android.permission.READ_SMS"/>
+    <!-- The hourly look goes on after the phone was restarted. -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
+    <!-- To ask its owner to let it work while the phone sleeps. -->
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS"/>
+    <!-- It goes on a tablet without a SIM as well, and does nothing there. -->
+    <uses-feature android:name="android.hardware.telephony" android:required="false"/>
+
+    <!-- As the rest of the app, whose own connections Android does not look at: http:// is for trying
+         it against a computer near by. A shop's server is https://. -->
+    <application android:usesCleartextTraffic="true">
+        <!-- Off until the owner turns it on, and only Android itself can call it. -->
+        <receiver
+            android:name=".MessageReceiver"
+            android:enabled="false"
+            android:exported="true"
+            android:permission="android.permission.BROADCAST_SMS">
+            <intent-filter>
+                <action android:name="android.provider.Telephony.SMS_RECEIVED"/>
+            </intent-filter>
+        </receiver>
+        <service
+            android:name=".PassOnJob"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE"/>
+    </application>
+</manifest>

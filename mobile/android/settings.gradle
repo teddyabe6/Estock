@@ -23,3 +23,9 @@ plugins {
 }
 
 include ":app"
+
+// The part that reads the bank's messages is in the owner's app and in no other
+// (docs/payment-check.md):  flutter build apk --android-project-arg ownersApp=true
+if (providers.gradleProperty("ownersApp").getOrNull() == "true") {
+    include ":bank_messages"
+}

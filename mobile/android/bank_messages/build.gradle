@@ -1,0 +1,41 @@
+// The part of the app that reads the bank's messages. In the owner's app only: see
+// docs/payment-check.md and ../settings.gradle.
+plugins {
+    id "com.android.library"
+    id "kotlin-android"
+}
+
+android {
+    namespace = "et.suqe.bank_messages"
+    // The same as the app's, which Flutter chooses.
+    compileSdk = project(":app").android.compileSdk
+
+    defaultConfig {
+        minSdk = project(":app").android.defaultConfig.minSdk
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_1_8
+        targetCompatibility = JavaVersion.VERSION_1_8
+    }
+
+    kotlinOptions {
+        jvmTarget = JavaVersion.VERSION_1_8
+    }
+
+    // The same tests on a computer and on a phone, whose JSON and patterns are not Java's own.
+    sourceSets {
+        test.java.srcDirs += "src/bothTests/kotlin"
+        androidTest.java.srcDirs += "src/bothTests/kotlin"
+        // The server's wording and its list of messages, which the phone is held to.
+        androidTest.assets.srcDirs += ["../../../backend/app/data", "../../../backend/tests/data"]
+    }
+}
+
+dependencies {
+    testImplementation "junit:junit:4.13.2"
+    testImplementation "org.json:json:20231013"
+    androidTestImplementation "junit:junit:4.13.2"
+    androidTestImplementation "androidx.test:runner:1.5.2"
+}
