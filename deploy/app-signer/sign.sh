@@ -3,13 +3,17 @@
 # Run by ../app.sh, in a container of its own.
 #
 #   SERVER    the API the app talks to: https://suqe.et/api/v1
+#   APP       suqe, or suqe-owner: the owner's app, which reads the bank's
+#             messages. Both get the same key, so that a phone takes one over
+#             the other.
 #   /key      this server's key for the app; made here the first time
-#   /work     suqe-unsigned.apk goes in, suqe.apk comes out
+#   /work     APP-unsigned.apk goes in, APP.apk comes out
 #
 # KEEP_X86=1 leaves in the code for a computer's processor, for an emulator.
 # What was done is said in a line or two; what the tools say goes to stderr.
 set -eu
 umask 077
+app="${APP:-suqe}"
 key=/key/suqe-release.jks
 
 if [ ! -f "$key" ]; then
@@ -31,7 +35,7 @@ KEYPASS="$(sed -n 's/^storePassword=//p' /key/key.properties)"
 export KEYPASS
 
 cd "$(mktemp -d)"
-cp /work/suqe-unsigned.apk app.apk
+cp "/work/$app-unsigned.apk" app.apk
 
 # Whose app it is: see mobile/lib/core/server_address.dart.
 place=assets/flutter_assets/assets/server.txt
@@ -47,12 +51,12 @@ zip -q -X app.apk "$place"
 if [ -z "${KEEP_X86:-}" ]; then zip -q -d app.apk 'lib/x86_64/*' 'lib/x86/*' >&2; fi
 
 zipalign -p 4 app.apk aligned.apk
-rm -f /work/suqe.apk
+rm -f "/work/$app.apk"
 apksigner sign --ks "$key" --ks-key-alias suqe --ks-pass env:KEYPASS --key-pass env:KEYPASS \
-  --v4-signing-enabled false --out /work/suqe.apk aligned.apk
+  --v4-signing-enabled false --out "/work/$app.apk" aligned.apk
 
 # As a phone would look at it before installing it.
-zipalign -c -p 4 /work/suqe.apk >&2
-apksigner verify --print-certs /work/suqe.apk >&2
-[ "$(unzip -p /work/suqe.apk "$place")" = "$SERVER" ]
-echo "Signed the app for $SERVER."
+zipalign -c -p 4 "/work/$app.apk" >&2
+apksigner verify --print-certs "/work/$app.apk" >&2
+[ "$(unzip -p "/work/$app.apk" "$place")" = "$SERVER" ]
+echo "Signed $app.apk for $SERVER."

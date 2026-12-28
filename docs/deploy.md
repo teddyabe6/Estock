@@ -296,7 +296,20 @@ Open that on an Android phone, or send it to a shop on Telegram. The phone
 asks to allow installing from there the first time: that is normal for an app
 that does not come from the Play Store.
 
-`setup.sh` and `update.sh` make it by themselves, and `sudo bash
+There is a second one beside it, for a shop's owner alone:
+
+```
+https://YOUR-DOMAIN/suqe-owner.apk
+```
+
+It is the same app, and it can also read the bank's messages for the
+[payment check](payment-check.md). Do not send it to everybody: Google's Play
+Protect may stop an app from a website that asks to read messages. Owners who
+want it find it in the app, under **More → Payment check**, and install it
+over the usual one. [payment-check.md](payment-check.md#turning-it-on) says
+what to do when a phone refuses.
+
+`setup.sh` and `update.sh` make both by themselves, and `sudo bash
 /opt/suqe/deploy/app.sh` does only that. GitHub builds the app whenever it
 changes, starts it on an emulator, and leaves it for servers to fetch
 (`.github/workflows/app.yml`). What it leaves belongs to nobody: your server
@@ -325,11 +338,12 @@ If you made a key before, put it there yourself, as `suqe-release.jks`, with a
 
 `update.sh` puts the new app at the same address. Phones that have an older one
 say that a new one is ready, with a button that fetches it; people install it
-over the old one and nothing on the phone is lost. An older app keeps working
-until you raise the *Minimum version* in the console, under *Settings*.
+over the old one and nothing on the phone is lost. An owner's phone fetches the
+new owner's app. An older app keeps working until you raise the *Minimum
+version* in the console, under *Settings*.
 
 A link you set there yourself as *Download link*, to the Play Store for
-example, is left alone.
+example, is left alone, and so is one for the owner's app.
 
 ### On the Play Store later
 
@@ -486,6 +500,7 @@ anything:
 - [ ] A test shop signed up, sold something, sent a slip, and you approved it (keep it as yours, or suspend it in the console)
 - [ ] `https://YOUR-DOMAIN/suqe.apk` installed on a phone, and signed in; a copy of `deploy/app-key` kept off the server
 - [ ] Test phones: waiting sales sent, old app uninstalled, the new one installed
+- [ ] The payment check, before you offer it: `https://YOUR-DOMAIN/suqe-owner.apk` on the phone that gets your own bank's messages, turned on, and a real transfer of a few birr seen at a till
 - [ ] `docker compose exec backup sh /backup.sh`, then `sudo ./restore.sh --check` on that backup
 - [ ] Backups copied to another machine every day
 - [ ] An uptime monitor on `/health/ready`

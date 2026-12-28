@@ -1,10 +1,12 @@
 #!/usr/bin/env bash
-# The phone app for this server's shops, at https://YOUR-DOMAIN/suqe.apk.
+# The phone app for this server's shops, at https://YOUR-DOMAIN/suqe.apk, and
+# the owner's app, which reads the bank's messages as well, at /suqe-owner.apk
+# (docs/payment-check.md).
 #
 #   sudo bash /opt/suqe/deploy/app.sh
 #
-# setup.sh and update.sh do this too. The app is built by GitHub whenever it
-# changes, for nobody in particular (.github/workflows/app.yml). Here it is
+# setup.sh and update.sh do this too. The apps are built by GitHub whenever they
+# change, for nobody in particular (.github/workflows/app.yml). Here they are
 # fetched, given this server's address, and signed with this server's own key;
 # and phones that have an older one are told that a new one is ready.
 #
@@ -46,37 +48,58 @@ from_json() { sed -n "s/.*\"$1\": *\"\([^\"]*\)\".*/\1/p" "$work/suqe-unsigned.j
 say "Looking for the newest app…"
 fetch suqe-unsigned.json || die "The app could not be fetched from GitHub. Try again in a few minutes."
 version="$(from_json version)"
-sum="$(from_json sha256)"
-[ -n "$version" ] && [ -n "$sum" ] || die "What GitHub sent does not say which app it is."
+[ -n "$version" ] && [ -n "$(from_json sha256)" ] || die "What GitHub sent does not say which app it is."
+apps=(suqe)
+# Not there when what GitHub has is from before there was one.
+[ -z "$(from_json owner_sha256)" ] || apps+=(suqe-owner)
 
 # What the app here was made from, not to make the same one again.
-made="$sum $server"
-if [ -f app/suqe.apk ] && [ "$(cat app/made-from 2> /dev/null)" = "$made" ]; then
+sum_of() { if [ "$1" = suqe ]; then from_json sha256; else from_json owner_sha256; fi; }
+made_from() { if [ "$1" = suqe ]; then echo app/made-from; else echo app/owner-made-from; fi; }
+is_here() { [ -f "app/$1.apk" ] && [ "$(cat "$(made_from "$1")" 2> /dev/null)" = "$(sum_of "$1") $server" ]; }
+
+new=()
+for app in "${apps[@]}"; do is_here "$app" || new+=("$app"); done
+if [ ${#new[@]} -eq 0 ]; then
   say "Version $version is here already."
 else
   say "Fetching version $version…"
-  fetch suqe-unsigned.apk || die "The app could not be fetched from GitHub. Try again in a few minutes."
-  echo "$sum  $work/suqe-unsigned.apk" | sha256sum -c --quiet - > /dev/null ||
-    die "The app did not arrive whole. Run this again."
+  for app in "${new[@]}"; do
+    fetch "$app-unsigned.apk" || die "The app could not be fetched from GitHub. Try again in a few minutes."
+    echo "$(sum_of "$app")  $work/$app-unsigned.apk" | sha256sum -c --quiet - > /dev/null 2>&1 ||
+      die "The app did not arrive whole. Run this again."
+  done
 
   say "Signing it for $domain…"
   install -d -m 700 app-key
   docker build -q -t suqe-app-signer app-signer > /dev/null
-  docker run --rm --network none -e SERVER="$server" -v "$PWD/app-key:/key" -v "$work:/work" suqe-app-signer \
-    > "$work/said" 2> "$work/tools" || die "$(cat "$work/tools")" "The app could not be signed."
-  $quiet || cat "$work/said"
+  for app in "${new[@]}"; do
+    docker run --rm --network none -e SERVER="$server" -e APP="$app" \
+      -v "$PWD/app-key:/key" -v "$work:/work" suqe-app-signer \
+      > "$work/said" 2> "$work/tools" || die "$(cat "$work/tools")" "The app could not be signed."
+    $quiet || cat "$work/said"
+  done
 
+  # Both, or neither: phones are told of one version.
   install -d -m 755 app
-  install -m 644 "$work/suqe.apk" app/suqe.apk.new
-  mv app/suqe.apk.new app/suqe.apk
-  echo "$made" > app/made-from
+  for app in "${new[@]}"; do install -m 644 "$work/$app.apk" "app/$app.apk.new"; done
+  for app in "${new[@]}"; do
+    mv "app/$app.apk.new" "app/$app.apk"
+    echo "$(sum_of "$app") $server" > "$(made_from "$app")"
+  done
 fi
 
-docker compose exec -T api python -m app.manage announce-app --version "$version" --link "https://$domain/suqe.apk" \
+link=(--link "https://$domain/suqe.apk")
+[ ! -f app/suqe-owner.apk ] || link+=(--owner-link "https://$domain/suqe-owner.apk")
+docker compose exec -T api python -m app.manage announce-app --version "$version" "${link[@]}" \
   < /dev/null > "$work/said" 2>&1 || die "$(cat "$work/said")" "The app is there, but phones could not be told of it."
 $quiet || cat "$work/said"
 
 if ! $quiet; then
   printf '\nThe phone app (version %s) is at:\n\n    https://%s/suqe.apk\n\n' "$version" "$domain"
-  printf 'Keep a copy of its key off this server. On your own computer:\n\n    scp -r root@%s:%s/app-key suqe-app-key\n\n' "$domain" "$PWD"
+  if [ -f app/suqe-owner.apk ]; then
+    printf 'The one that reads the bank'"'"'s messages, for the phone of a shop'"'"'s owner, is at:\n\n'
+    printf '    https://%s/suqe-owner.apk\n\nOwners find it in the app, under More, Payment check.\n\n' "$domain"
+  fi
+  printf 'Keep a copy of the key off this server. On your own computer:\n\n    scp -r root@%s:%s/app-key suqe-app-key\n\n' "$domain" "$PWD"
 fi

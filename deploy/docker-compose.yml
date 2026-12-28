@@ -62,7 +62,7 @@ services:
       ACME_EMAIL: ${ACME_EMAIL:?Set ACME_EMAIL in deploy/.env}
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
-      # The phone app, made here by app.sh.
+      # The phone app and the owner's, made here by app.sh.
       - ./app:/srv/app:ro
       - caddy_data:/data
       - caddy_config:/config
