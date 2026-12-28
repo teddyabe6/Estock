@@ -519,6 +519,33 @@ The file itself is a private `FileAsset`, served only through the shop's
 authenticated session. It is a stranger's banking document, and the only
 people with a reason to see it are the ones who can act on it.
 
+## Whether the money came in
+
+At the counter there is no time to look into an account, so the bank's own
+message is asked instead ([payment-check.md](payment-check.md)). Two tables:
+`payment_phones`, a phone its owner lets pass on what those messages say, and
+`money_arrivals`, one row for each amount that came in.
+
+An arrival is **evidence**, not money, as a slip is a claim. It never changes a
+sale, a debt or a total. It points at the `payments` row it was for, and that
+is all: once what points there is enough, the payment has a `money_seen_at`.
+Take the tie apart, and the books are what they were.
+
+What decides which arrival belongs to which payment, in this order: somebody
+at the till who saw it (`arrival_id` with the sale), the bank's number, and
+last the amount, the way of paying and the time. An arrival points at one
+payment at most, and the tie is made under a lock on it, so two tills cannot
+take one transfer. Two transfers may make up one payment.
+
+The phone is not a person signed in. It holds a key that opens three routes and
+nothing else, and it is only as good as whoever turned it on: a phone whose
+owner may no longer change the shop's settings is refused at its next word.
+
+The wording of the banks is data (`backend/app/data/bank_messages.json`), read
+by two readers, one in Python and one in Kotlin. One file of examples holds
+both to the same answers. The phone fetches the wording, so a bank that changes
+a sentence costs an update of the server and not a new app on every phone.
+
 ## Trial expiry
 
 When a trial lapses the business becomes read-only: existing data stays visible

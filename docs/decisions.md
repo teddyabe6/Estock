@@ -351,6 +351,24 @@ editor, whose price then carried into the sale.
 | And offline? | With the switch on, the phone keeps each product's companions with the catalogue it already keeps, so the row works with no connection. | The till works offline, so this should too. |
 | Who chooses? | Whoever may manage products: at most eight per product, in the product form on the web and the phone (*Show with this product*). Each change is in the activity log; a pick taken off sale later is dropped from the form. | The people who set the product's other details. |
 
+## The payment check
+
+What it does, and what leaves the phone, is in
+[payment-check.md](payment-check.md).
+
+| Question | Decision | Why |
+| --- | --- | --- |
+| Where does the news come from? | The bank's own message on the owner's phone. | telebirr and the banks offer a small shop no way to be told by a computer. The message comes already, free and within seconds. |
+| Why a second app? | The app every shop has never asks for messages. The owner's app is the same app with that one part more. | Google's Play Protect stops an app from a website that asks for messages: with one app for all, no shop could install it. |
+| Must the money be there to sell? | No. *Save without checking* always works, and the sale is on the evening's list. | Messages come late and phones run out of power. A till that cannot sell is worse than a payment looked for in the evening. |
+| Whose money is it? | Alone in its amount and no older than 5 minutes, it is the customer's. Otherwise somebody taps the payer's name. | Asking each time would slow every sale; guessing between two would be wrong half the time. |
+| What does a cashier see? | Money of the amount they ask for, by the name of who paid, from the last hour. | What else comes into the owner's account is the owner's business. |
+| And with an iPhone? | The till asks for the number on the customer's phone, and refuses one this shop has taken before. | No app may read messages on an iPhone. An old message shown again is the commonest trick, and a number catches it. |
+| Is the bank's receipt page asked? | Only by the cashier's own phone, by tapping a link. | telebirr's page answers only connections in Ethiopia, and a server that reads it for every sale would soon be shut out. |
+| What is kept of a payer? | The name and the last four digits, with the sale. Without a sale, 90 days. | Enough to know a customer again; no more than the shop needs. |
+| Is a stranger's message a risk? | A sender's name can be made up on some networks. The guide says to look in the account for a large amount. | It is no worse than a made-up picture held up at the counter, and much more work. |
+| What says it aloud? | Clips of single words, put together on the phone, in Amharic and English. | Few phones have an Amharic voice, and most shops have no connection to spare for one. |
+
 ## The guide
 
 | Question | Decision | Why |

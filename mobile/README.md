@@ -32,6 +32,12 @@ tool/layout_audit.sh  # every test again on a small phone: keyboard up, big text
 flutter build apk --release --dart-define=API_BASE_URL=https://api.yourshop.et/api/v1
 ```
 
+That is the app every shop has, and it never asks to read messages. With
+`--android-project-arg ownersApp=true` it is the owner's app, which reads the
+bank's messages as well: the part in `android/bank_messages`, left out of every
+other build. [docs/payment-check.md](../docs/payment-check.md) says why there
+are two.
+
 `tool/layout_audit.sh` (`make test-mobile-layout` from the top) runs the
 tests on a 360-wide phone with the keyboard up, then with the phone's text
 set bigger, and lists every line of code whose screen runs off the bottom or
@@ -104,6 +110,8 @@ lib/
     app_state.dart              session, cached catalogue, outbox wiring
     money.dart                  ETB, quantities, dates, due-date wording
     theme.dart                  colour and shape
+    bank_messages.dart          the owner's app: what its Android part does
+    voice.dart                  says aloud that money came in
     offline/
       outbox.dart               durable queue of captured operations
       sync_service.dart         replay, and the conflict policy above

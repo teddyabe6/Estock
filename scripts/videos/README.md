@@ -159,6 +159,10 @@ also be run on its own to look around such a shop:
 cd backend && ../.venv/bin/python ../scripts/videos/promo_shop.py
 ```
 
+With `--payment-check` its owner's phone has read the bank's messages for ten
+days ([docs/payment-check.md](../../docs/payment-check.md)), and today has one
+transfer without a sale and one sale without its money.
+
 `promo-stage.html` is the frame: the feature's name and the headline over
 the phone, and the full-screen cards for the opening question, the list and
 the close. Headlines are short, in everyday Amharic, and say what the shop

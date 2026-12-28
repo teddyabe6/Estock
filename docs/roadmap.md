@@ -46,7 +46,7 @@ offline), stock lookup, credit and the shop.
 ## Also built (ahead of the PRD's own schedule)
 
 Two items the PRD lists for later were built because a shop floor needs them,
-and two it does not list:
+and three it does not list:
 
 - **The Flutter app** (PRD section 18 lists it in the architecture): sign-in,
   home, point of sale, stock, online shop, credit and a pending-sync screen.
@@ -60,6 +60,10 @@ and two it does not list:
   shop, and at the till when the owner turns it on — the owner's own picks
   first, then what sells with it, then its group. See
   [decisions.md](decisions.md#what-goes-with-what).
+- **The payment check** (not in the PRD): whether a telebirr or bank transfer
+  really came in, out of the bank's message on the owner's phone — at the
+  till, aloud, and in the evening beside the day's sales. See
+  [payment-check.md](payment-check.md).
 - **The guide** (not in the PRD): how to use Suqe, step by step, with
   pictures of the real app, at `/guide` in Amharic and English and one tap
   away in both apps. See [decisions.md](decisions.md#the-guide).
@@ -184,6 +188,18 @@ customer communications, marketplace and discovery, accounting integrations.
   (`et.estock.estock_mobile`, debug-signed) must send its waiting sales,
   uninstall it and install the new one once. The Play Store asks for newer
   Android build tools than Flutter 3.27 brings: check that before listing it.
+- **The payment check has not met real messages yet.** It reads the banks'
+  wording as other people's projects show it, with names and numbers made up,
+  and it runs on emulators with messages through the phone's modem. Before
+  offering it, turn it on with your own bank's phone and send a few birr. The
+  owner's page counts how many of their messages it can read, and says which
+  banks we have not seen. M-Pesa is not among them.
+- **The owner's app is hard to install from a website.** Google asks owners of
+  newer phones to allow it by hand, and may stop it altogether. A USB cable
+  goes round both; the Play Store would too, once Google has agreed that the
+  app may read messages.
+- **The payment check's voice is a computer's**, made with a free program
+  (`scripts/voice`). 25 recorded words would replace it in Amharic.
 - **The shop's activity log has no screen.** Prices below the shop's own,
   limit changes and the rest are recorded and the API lists them
   (`GET /audit-events`), and the platform console shows them, but neither

@@ -8,7 +8,7 @@
     "before_balance: only what comes before it is looked at for the amount, the payer and the words that refuse a message. A balance is never read, kept or sent.",
     "seen: whether real wording of that bank was seen when these were written. A bank without it is read by the common patterns, and the app says so.",
     "words: what may be shown of a message that could not be read. Every other word is hidden before its owner sends it to us.",
-    "Tried by tests/test_bank_messages.py and by the phone's own tests, on tests/data/bank_messages.json."
+    "Tried by tests/test_bank_messages.py and by the phone's own tests, on tests/data/bank_message_examples.json."
   ],
   "has_amount": "(?:ETB|birr|qarshii|ብር) ?[0-9]|[0-9] ?(?:ETB|birr|br[. ]|ብር)",
   "before_balance": "bal(?:ance)?[ .:]|ቀሪ ሂሳብ|hafteen",
