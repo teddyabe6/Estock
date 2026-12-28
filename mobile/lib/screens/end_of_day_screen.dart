@@ -4,6 +4,7 @@ import '../core/api_client.dart';
 import '../core/app_state.dart';
 import '../core/money.dart';
 import '../l10n/strings.dart';
+import '../models/money_in.dart' show transfers;
 import '../widgets/common.dart';
 import '../widgets/day_and_branch.dart';
 import 'money_in_screen.dart';
@@ -20,9 +21,6 @@ const _methods = <String, String>{
   'credit_note': 'Credit note',
   'other': 'Other',
 };
-
-/// The ways that end in a message from the bank.
-const _transfers = {'telebirr', 'cbe_birr', 'bank_transfer'};
 
 /// What each way of paying is split into, and whether it went out.
 const _parts = <(String, String, bool)>[
@@ -256,7 +254,7 @@ class _EndOfDayScreenState extends State<EndOfDayScreen> {
         day: DateTime.parse(data['day'] as String),
         branchId: data['branch_id'] as String?,
         hasTransfers: ways.any((way) =>
-            _transfers.contains(way['method']) && (Money.parse(way['money_in']) ?? 0) > 0),
+            transfers.contains(way['method']) && (Money.parse(way['money_in']) ?? 0) > 0),
       ),
       if (data['branch_id'] == null)
         Padding(

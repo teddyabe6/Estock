@@ -3095,6 +3095,16 @@ const amharic = <String, String>{
       'የባንኩን መልዕክት ጥቂት ይጠብቁ።',
   'It is kept with the payment and checked later.':
       'ከክፍያው ጋር ይቀመጣል፤ በኋላ ይረጋገጣል።',
+  'Ask the customer to pay now, then type the payment number.':
+      'ደንበኛው አሁን እንዲከፍሉ ይጠይቁ፤ ከዚያ የክፍያውን ቁጥር ይጻፉ።',
+  'This number was not used before':
+      'ይህ ቁጥር ከዚህ በፊት አልተመዘገበም',
+  'See the amount on the bank’s own page.':
+      'የብሩን መጠን በባንኩ ገጽ ላይ ይመልከቱ።',
+  'Look at the amount and the time on the customer’s phone.':
+      'የብሩን መጠንና ሰዓቱን በደንበኛው ስልክ ላይ ይመልከቱ።',
+  'It is kept with the payment.':
+      'ከክፍያው ጋር ይቀመጣል።',
   'See the bank’s page':
       'የባንኩን ገጽ ይመልከቱ',
   'Do not hand over the goods for this number.':
@@ -3203,8 +3213,8 @@ const amharic = <String, String>{
       'ከእንግዲህ ምንም አያስተላልፍም። እንደገና ለመጀመር በዚያው ስልክ ላይ ያብሩት።',
   'This phone was stopped from the list below. Turn it on again if it should go on.':
       'ይህ ስልክ ከታች ካለው ዝርዝር እንዲቆም ተደርጓል። እንዲቀጥል ከፈለጉ እንደገና ያብሩት።',
-  'An iPhone lets no app read messages. Turn it on on the Android phone that gets them.':
-      'አይፎን ላይ መተግበሪያዎች መልዕክት ማንበብ አይችሉም። መልዕክቱ በሚመጣበት የአንድሮይድ ስልክ ላይ ያብሩት።',
+  'An iPhone lets no app read messages. Turn it on on the Android phone that gets them, or let the till ask for the payment number.':
+      'አይፎን ላይ መተግበሪያዎች መልዕክት ማንበብ አይችሉም። መልዕክቱ በሚመጣበት የአንድሮይድ ስልክ ላይ ያብሩት። እሱ ከሌለ የሽያጭ ገጹ የክፍያ ቁጥር ይጠይቅ።',
   'This app cannot read messages. The owner’s app can: put it on the one phone that gets the bank’s messages. It takes the place of this app, and everything in it stays.':
       'ይህ መተግበሪያ መልዕክት ማንበብ አይችልም፤ የባለቤቱ መተግበሪያ ግን ይችላል። የባንክ መልዕክት በሚመጣበት አንድ ስልክ ላይ ብቻ ይጫኑት። ይህን መተግበሪያ ይተካል፤ ያለው መረጃ ሁሉ ይቆያል።',
   'Get the owner’s app':
@@ -3229,8 +3239,10 @@ const amharic = <String, String>{
       'በሽያጭ ገጹ',
   'Wait for the money':
       'ገንዘቡን ይጠብቁ',
-  'First turn it on on the phone that gets the bank’s messages.':
-      'መጀመሪያ የባንክ መልዕክት በሚመጣበት ስልክ ላይ ያብሩት።',
+  'Ask for the payment number':
+      'የክፍያ ቁጥር ይጠይቁ',
+  'When no phone reads the messages. A number that was used before is refused.':
+      'መልዕክቱን የሚያነብ ስልክ በማይኖርበት ጊዜ። ቀድሞ የተመዘገበ ቁጥር አይቀበልም።',
   'Before a sale paid to {banks} is saved. Whoever sells can always go on without it.':
       'በ{banks} የተከፈለ ሽያጭ ከመቀመጡ በፊት። የሚሸጠው ሰው ሁልጊዜ ሳይጠብቅ መቀጠል ይችላል።',
   'Phones that read messages':

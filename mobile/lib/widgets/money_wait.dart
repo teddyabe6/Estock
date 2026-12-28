@@ -34,6 +34,9 @@ class MoneySeen {
 ///
 /// With a [number] the customer already sent, that is what is looked for.
 ///
+/// In a shop where no phone reads the bank's messages there is nothing to
+/// wait for: the number on the customer's phone is asked for instead.
+///
 /// Null when whoever serves goes back to change something.  They may always
 /// go on without: a till that cannot sell is worse than a payment looked for
 /// in the evening.
@@ -55,6 +58,7 @@ Future<MoneySeen?> waitForMoney(
       method: method,
       currency: state.session?.currency ?? 'ETB',
       number: number,
+      byNumber: state.session?.asksForNumber ?? false,
     ),
   );
 }
@@ -67,6 +71,7 @@ class MoneyWait extends StatefulWidget {
     required this.method,
     required this.currency,
     this.number,
+    this.byNumber = false,
   });
 
   final ApiClient api;
@@ -74,6 +79,9 @@ class MoneyWait extends StatefulWidget {
   final String method;
   final String currency;
   final String? number;
+
+  /// No message will come: only the number can be looked up.
+  final bool byNumber;
 
   /// How long the good news stays on the screen before the till goes on:
   /// long enough to read who paid.
@@ -129,9 +137,9 @@ class _MoneyWaitState extends State<MoneyWait> {
   @override
   void initState() {
     super.initState();
-    unawaited(_ask());
+    _isTyping = widget.byNumber || widget.number != null;
+    if (!widget.byNumber) unawaited(_ask());
     if (widget.number case final number?) {
-      _isTyping = true;
       _number.text = number;
       unawaited(_check());
     }
@@ -322,7 +330,10 @@ class _MoneyWaitState extends State<MoneyWait> {
     final quiet = theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant);
     final look = _look;
     return [
-      if (_isCut)
+      if (widget.byNumber) ...[
+        if (widget.number == null)
+          Text(tr('Ask the customer to pay now, then type the payment number.'), style: quiet),
+      ] else if (_isCut)
         _Said(
           key: const Key('moneyWaitCut'),
           icon: Icons.cloud_off,
@@ -463,15 +474,21 @@ class _MoneyWaitState extends State<MoneyWait> {
       else ...[
         _Said(
           key: const Key('moneyNumberNew'),
-          icon: Icons.hourglass_empty,
-          title: fresh.isChecked
-              ? tr('Not used before, but its money is not seen yet')
-              : tr('The number could not be checked'),
-          text: !fresh.isChecked
-              ? tr('It is kept with the payment and checked later.')
-              : fresh.page == null
-                  ? tr('Wait a little for the bank’s message.')
-                  : tr('Wait a little, or look at the bank’s own page.'),
+          icon: widget.byNumber ? Icons.info_outline : Icons.hourglass_empty,
+          title: !fresh.isChecked
+              ? tr('The number could not be checked')
+              : widget.byNumber
+                  ? tr('This number was not used before')
+                  : tr('Not used before, but its money is not seen yet'),
+          text: switch ((fresh.isChecked, widget.byNumber, fresh.page)) {
+            (false, true, _) => tr('It is kept with the payment.'),
+            (false, false, _) => tr('It is kept with the payment and checked later.'),
+            (true, true, null) =>
+              tr('Look at the amount and the time on the customer’s phone.'),
+            (true, true, _) => tr('See the amount on the bank’s own page.'),
+            (true, false, null) => tr('Wait a little for the bank’s message.'),
+            (true, false, _) => tr('Wait a little, or look at the bank’s own page.'),
+          },
         ),
         const SizedBox(height: 8),
         if (fresh.page != null)

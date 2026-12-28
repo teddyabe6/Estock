@@ -45,19 +45,39 @@ void main() {
       });
 
   /// One coffee at 1,250, paid by telebirr, and the button that saves.
-  Future<void> sellByTelebirr(WidgetTester tester, FakeServer server) async {
-    await show(tester, await shopPhone(server), const Scaffold(body: SaleScreen()));
+  Future<void> sellByTelebirr(
+    WidgetTester tester,
+    FakeServer server, {
+    bool asksForNumber = false,
+    String method = 'Telebirr',
+  }) async {
+    final state = await shopPhone(server, asksForNumber: asksForNumber);
+    await show(tester, state, const Scaffold(body: SaleScreen()));
     await tester.enterText(find.byKey(const Key('productSearch')), 'coffee');
     await tester.pump();
     await tester.tap(find.text('Coffee beans 1kg').last);
     await tester.pump();
     await tester.tap(find.text('Cash').first);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Telebirr').last);
+    await tester.tap(find.text(method).last);
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('completeSale')));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
+  }
+
+  /// The number put in the box, and the button that asks about it.
+  Future<void> type(WidgetTester tester, String number) async {
+    if (find.byKey(const Key('moneyNumber')).evaluate().isEmpty) {
+      await tester.tap(find.byKey(const Key('moneyWaitType')));
+      await tester.pump();
+    }
+    await tester.enterText(find.byKey(const Key('moneyNumber')), number);
+    await tester.pump();
+    await tester.ensureVisible(find.byKey(const Key('moneyNumberCheck')));
+    await tester.tap(find.byKey(const Key('moneyNumberCheck')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
   }
 
   Map<String, dynamic> paid(FakeServer server) =>
@@ -234,19 +254,6 @@ void main() {
   });
 
   group('the number on the customer’s phone', () {
-    Future<void> type(WidgetTester tester, String number) async {
-      if (find.byKey(const Key('moneyNumber')).evaluate().isEmpty) {
-        await tester.tap(find.byKey(const Key('moneyWaitType')));
-        await tester.pump();
-      }
-      await tester.enterText(find.byKey(const Key('moneyNumber')), number);
-      await tester.pump();
-      await tester.ensureVisible(find.byKey(const Key('moneyNumberCheck')));
-      await tester.tap(find.byKey(const Key('moneyNumberCheck')));
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 50));
-    }
-
     testWidgets('one that was used before is refused, in the server’s words', (tester) async {
       final server = till((_) => look(), number: (_) => json({
             'code': 'money_used',
@@ -402,6 +409,97 @@ void main() {
     });
   });
 
+  group('where no phone reads the messages', () {
+    Map<String, Object?> newNumber({String? page}) =>
+        {'reference': 'DAB1C2D3E4', 'arrival': null, 'receipt_url': page};
+
+    testWidgets('the number is asked for at once, and goes with the sale', (tester) async {
+      final server = till(
+        (_) => fail('there is nothing to wait for'),
+        number: (_) => newNumber(page: 'https://bank.test/receipt/DAB1C2D3E4'),
+      );
+      await sellByTelebirr(tester, server, asksForNumber: true);
+      expect(find.text('Waiting for the money'), findsNothing);
+      expect(find.text('Ask the customer to pay now, then type the payment number.'), findsOneWidget);
+      expect(server.asked('POST', '/sales'), isFalse);
+
+      await type(tester, 'dab1 c2d3 e4');
+      expect(find.text('This number was not used before'), findsOneWidget);
+      expect(find.text('See the amount on the bank’s own page.'), findsOneWidget);
+      expect(find.byKey(const Key('moneyNumberPage')), findsOneWidget);
+      await tester.ensureVisible(find.byKey(const Key('moneyNumberSave')));
+      await tester.tap(find.byKey(const Key('moneyNumberSave')));
+      await tester.pumpAndSettle();
+      expect(paid(server), {'method': 'telebirr', 'amount': '1250.00', 'reference': 'DAB1C2D3E4'});
+      expect(server.asked('GET', '/payment-check/find'), isFalse);
+      expect(spoken, 0, reason: 'nobody has seen any money');
+    });
+
+    testWidgets('one that was used before is refused', (tester) async {
+      final server = till((_) => look(), number: (_) => json({
+            'code': 'money_used',
+            'message': 'This payment was already used for sale S-2026-000009.',
+          }, 409));
+      await sellByTelebirr(tester, server, asksForNumber: true);
+      await type(tester, 'DAB1C2D3E4');
+      expect(find.byKey(const Key('moneyNumberRefused')), findsOneWidget);
+      expect(find.byKey(const Key('moneyNumberSave')), findsNothing);
+      await tester.ensureVisible(find.byKey(const Key('moneyWaitBack')));
+      await tester.tap(find.byKey(const Key('moneyWaitBack')));
+      await tester.pumpAndSettle();
+      expect(server.asked('POST', '/sales'), isFalse);
+    });
+
+    testWidgets('a bank with no page of its own: the customer’s phone is what there is',
+        (tester) async {
+      final server = till((_) => look(), number: (_) => newNumber());
+      await sellByTelebirr(tester, server, asksForNumber: true, method: 'Bank transfer');
+      await type(tester, 'DAB1C2D3E4');
+      expect(server.bodyOf('POST', '/payment-check/number')['method'], 'bank_transfer');
+      expect(find.text('Look at the amount and the time on the customer’s phone.'), findsOneWidget);
+      expect(find.byKey(const Key('moneyNumberPage')), findsNothing);
+      await tester.ensureVisible(find.byKey(const Key('moneyWaitSkip')));
+      await tester.tap(find.byKey(const Key('moneyWaitSkip')));
+      await tester.pumpAndSettle();
+      expect(paid(server), {'method': 'bank_transfer', 'amount': '1250.00'},
+          reason: 'it can always be saved without');
+    });
+
+    testWidgets('with no connection it promises no later look', (tester) async {
+      final server =
+          till((_) => look(), number: (_) => throw http.ClientException('no signal'));
+      await sellByTelebirr(tester, server, asksForNumber: true);
+      await type(tester, 'DAB1C2D3E4');
+      expect(find.text('The number could not be checked'), findsOneWidget);
+      expect(find.text('It is kept with the payment.'), findsOneWidget);
+      await tester.ensureVisible(find.byKey(const Key('moneyNumberSave')));
+      await tester.tap(find.byKey(const Key('moneyNumberSave')));
+      await tester.pumpAndSettle();
+      expect(paid(server)['reference'], 'DAB1C2D3E4');
+    });
+
+    testWidgets('its message came after all: the money is in', (tester) async {
+      final server = till((_) => look(), number: (_) => {
+            'reference': 'DAB1C2D3E4',
+            'arrival': arrival('a1'),
+            'receipt_url': null,
+          });
+      await sellByTelebirr(tester, server, asksForNumber: true);
+      await type(tester, 'DAB1C2D3E4');
+      expect(find.byKey(const Key('moneyIsIn')), findsOneWidget);
+      await tester.pump(MoneyWait.shownFor);
+      await tester.pumpAndSettle();
+      expect(paid(server)['arrival_id'], 'a1');
+    });
+
+    testWidgets('cash is not asked about', (tester) async {
+      final server = till((_) => look());
+      await sellByTelebirr(tester, server, asksForNumber: true, method: 'Cash');
+      await tester.pumpAndSettle();
+      expect(paid(server), {'method': 'cash', 'amount': '1250.00'});
+    });
+  });
+
   group('a debt paid back', () {
     const debt = {
       'id': 'c1',
@@ -466,6 +564,28 @@ void main() {
       expect(asks, 1, reason: 'the money may be tied to the first try already');
       final second = server.bodyOf('POST', '/credit/transactions/c1/payments');
       expect(jsonEncode(second), jsonEncode(first), reason: 'one payment, sent twice');
+    });
+
+    testWidgets('brings its number where no phone reads the messages', (tester) async {
+      final server = FakeServer({
+        'GET /credit/transactions': (_) => {'items': [debt], 'total': 1},
+        'GET /credit/transactions/c1': (_) => debt,
+        'GET /credit/transactions/c1/payments': (_) => <Object>[],
+        'GET /credit/transactions/c1/activities': (_) => <Object>[],
+        'POST /payment-check/number': (_) =>
+            {'reference': 'DAB1C2D3E4', 'arrival': null, 'receipt_url': null},
+        'POST /credit/transactions/c1/payments': (_) =>
+            {...debt, 'balance': '0.00', 'amount_paid': '8200.00', 'status': 'paid'},
+      });
+      await show(tester, await shopPhone(server, asksForNumber: true),
+          const CreditDetailScreen(transactionId: 'c1'));
+      await tester.pumpAndSettle();
+      await take(tester);
+      await type(tester, 'DAB1C2D3E4');
+      await tester.ensureVisible(find.byKey(const Key('moneyNumberSave')));
+      await tester.tap(find.byKey(const Key('moneyNumberSave')));
+      await tester.pumpAndSettle();
+      expect(server.bodyOf('POST', '/credit/transactions/c1/payments')['reference'], 'DAB1C2D3E4');
     });
   });
 }

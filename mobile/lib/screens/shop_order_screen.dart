@@ -1211,8 +1211,8 @@ class _SellSheetState extends State<_SellSheet> {
     final payment = {'method': _method, 'amount': _typed.toStringAsFixed(2)};
     final isFound = widget.isFound && _method == widget.method;
     final number = isFound ? widget.number : null;
-    final watched = AppScope.of(context).session?.checkedWays ?? const <String>{};
-    if (!watched.contains(_method) || (isFound && number == null)) {
+    final checks = AppScope.of(context).session?.checks(_method) ?? false;
+    if (!checks || (isFound && number == null)) {
       return {...payment, if (number != null) 'reference': number};
     }
     final seen = await waitForMoney(

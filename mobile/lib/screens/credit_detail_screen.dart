@@ -190,11 +190,12 @@ class _CreditDetailScreenState extends State<CreditDetailScreen> {
         ? last
         : null;
     final key = again?.key ?? Outbox.newId();
-    // Where an owner's phone reads the bank's messages, the money is seen
-    // first; the same try again brings the money it saw the first time.
+    // Where the shop checks its payments, the money is seen first, or its
+    // number asked for; the same try again brings what it saw before.
     var seen = again?.seen;
     final method = taken['method'] as String;
-    if (seen == null && !_payable && _watched.contains(method)) {
+    final checks = AppScope.of(context).session?.checks(method) ?? false;
+    if (seen == null && !_payable && checks) {
       seen = await waitForMoney(
         context,
         amount: double.parse('${taken['amount']}'),
@@ -221,8 +222,6 @@ class _CreditDetailScreenState extends State<CreditDetailScreen> {
         ? null
         : (typed: typed, key: key, at: again?.at ?? DateTime.now(), seen: seen);
   }
-
-  Set<String> get _watched => AppScope.of(context).session?.checkedWays ?? const {};
 
   /// The payment last sent that got no answer: what was typed, the key it
   /// went with, when it was first tried, and the money seen for it.

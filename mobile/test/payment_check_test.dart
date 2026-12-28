@@ -3,6 +3,7 @@ import 'package:estock_mobile/core/app_state.dart';
 import 'package:estock_mobile/core/bank_messages.dart';
 import 'package:estock_mobile/core/version.dart';
 import 'package:estock_mobile/l10n/strings.dart';
+import 'package:estock_mobile/models/session.dart';
 import 'package:estock_mobile/screens/end_of_day_screen.dart';
 import 'package:estock_mobile/screens/money_in_screen.dart';
 import 'package:estock_mobile/screens/more_screen.dart';
@@ -324,6 +325,9 @@ void main() {
         await show(tester, await shopPhone(server), const PaymentCheckScreen());
         expect(find.textContaining('An iPhone lets no app read messages'), findsOneWidget);
         expect(find.byKey(const Key('ownersApp')), findsNothing);
+        // What an iPhone's owner can have: the number asked for at the till.
+        await see(tester, const Key('atTill'));
+        expect(find.text('Ask for the payment number'), findsOneWidget);
       } finally {
         debugDefaultTargetPlatformOverride = null;
       }
@@ -350,8 +354,49 @@ void main() {
       expect(server.asked('DELETE', '/payment-check/phones/ph7'), isTrue);
       expect(find.byKey(const Key('phone-ph7')), findsNothing);
       await see(tester, const Key('atTill'));
-      expect(tester.widget<SwitchListTile>(find.byKey(const Key('atTill'))).onChanged, isNull,
-          reason: 'with no phone there is nothing to wait for');
+      expect(find.text('Wait for the money'), findsNothing, reason: 'no phone would see it');
+      expect(tester.widget<SwitchListTile>(find.byKey(const Key('atTill'))).value, isFalse);
+    });
+
+    testWidgets('with no phone that reads, the till can still ask for the number', (tester) async {
+      var isOn = false;
+      final server = FakeServer({
+        ..._session,
+        'GET /payment-check': (_) => checkSettings(atTill: isOn),
+        'PATCH /payment-check': (_) => checkSettings(atTill: isOn = true),
+      });
+      await show(tester, await shopPhone(server), const PaymentCheckScreen());
+      await see(tester, const Key('atTill'));
+      expect(find.text('Ask for the payment number'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('atTill')));
+      await tester.pumpAndSettle();
+      expect(server.bodyOf('PATCH', '/payment-check'), {'at_till': true});
+      expect(tester.widget<SwitchListTile>(find.byKey(const Key('atTill'))).value, isTrue);
+    });
+
+    test('what the till checks, as the server says it and as it is kept', () {
+      UserSession session(Object? check) => UserSession.fromJson({
+            'user': {'id': 'u1', 'full_name': 'Tigist Bekele'},
+            'tenant_id': 't1',
+            'tenant_name': 'Merkato Wholesale',
+            'payment_check': check,
+          });
+      for (final (check, telebirr, bank, byNumber) in [
+        (null, false, false, false),
+        ({'at_till': false, 'ways': ['telebirr']}, false, false, false),
+        ({'at_till': false, 'ways': <String>[]}, false, false, false),
+        ({'at_till': true, 'ways': ['telebirr']}, true, false, false),
+        ({'at_till': true, 'ways': <String>[]}, true, true, true),
+      ]) {
+        final said = session(check);
+        for (final one in [said, UserSession.fromJson(said.toJson())]) {
+          expect(one.checks('telebirr'), telebirr, reason: '$check');
+          expect(one.checks('bank_transfer'), bank, reason: '$check');
+          expect(one.checks('cash'), isFalse, reason: '$check');
+          expect(one.checks(null), isFalse, reason: '$check');
+          expect(one.asksForNumber, byNumber, reason: '$check');
+        }
+      }
     });
   });
 

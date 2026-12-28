@@ -27,9 +27,10 @@ Future<void> _show(
   WidgetTester tester,
   AppLanguage language,
   Map<String, Object? Function(http.Request)> routes,
-  Widget screen,
-) async {
-  final state = await shopPhone(FakeServer(routes));
+  Widget screen, {
+  bool asksForNumber = false,
+}) async {
+  final state = await shopPhone(FakeServer(routes), asksForNumber: asksForNumber);
   await state.setLanguage(language);
   await tester.pumpWidget(AppScope(
     state: state,
@@ -49,6 +50,7 @@ Future<void> _wait(
   AppLanguage language,
   Object? Function(http.Request) found, {
   Object? Function(http.Request)? number,
+  bool asksForNumber = false,
 }) async {
   await _show(
     tester,
@@ -68,15 +70,18 @@ Future<void> _wait(
         ),
       ),
     ),
+    asksForNumber: asksForNumber,
   );
   await tester.tap(find.byKey(const Key('open')));
   await settle(tester);
 }
 
 Future<void> _type(WidgetTester tester) async {
-  await tester.ensureVisible(find.byKey(const Key('moneyWaitType')));
-  await tester.tap(find.byKey(const Key('moneyWaitType')));
-  await settle(tester);
+  if (find.byKey(const Key('moneyNumber')).evaluate().isEmpty) {
+    await tester.ensureVisible(find.byKey(const Key('moneyWaitType')));
+    await tester.tap(find.byKey(const Key('moneyWaitType')));
+    await settle(tester);
+  }
   await tester.enterText(find.byKey(const Key('moneyNumber')), 'DAB1C2D3E4');
   await tester.pump();
   await tester.ensureVisible(find.byKey(const Key('moneyNumberCheck')));
@@ -135,6 +140,30 @@ final looks = <Look>[
     },
   ),
   (
+    name: 'only the number, before it is typed',
+    hasKeyboard: true,
+    open: (tester, language) =>
+        _wait(tester, language, (_) => look(), asksForNumber: true),
+  ),
+  (
+    name: 'only the number, and it is new',
+    hasKeyboard: true,
+    open: (tester, language) async {
+      await _wait(
+        tester,
+        language,
+        (_) => look(),
+        number: (_) => {
+          'reference': 'DAB1C2D3E4',
+          'arrival': null,
+          'receipt_url': 'https://bank.test/receipt/DAB1C2D3E4',
+        },
+        asksForNumber: true,
+      );
+      await _type(tester);
+    },
+  ),
+  (
     name: 'a number that was used',
     hasKeyboard: true,
     open: (tester, language) async {
@@ -169,6 +198,22 @@ final looks = <Look>[
           },
           const PaymentCheckScreen(),
         ),
+  ),
+  (
+    name: 'the shop’s app, with no phone that reads',
+    hasKeyboard: false,
+    open: (tester, language) async {
+      await _show(
+        tester,
+        language,
+        {'GET /payment-check': (_) => checkSettings(atTill: true)},
+        const PaymentCheckScreen(),
+        asksForNumber: true,
+      );
+      await tester.scrollUntilVisible(find.byKey(const Key('atTill')), 120,
+          scrollable: find.byType(Scrollable).first);
+      await settle(tester);
+    },
   ),
   (
     name: 'the owner’s app, off',

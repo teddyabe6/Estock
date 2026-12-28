@@ -8,6 +8,9 @@ List<Map<String, dynamic>> _rows(Object? list) => [
       for (final row in (list as List?) ?? const []) Map<String, dynamic>.from(row as Map),
     ];
 
+/// The ways that end in a message from the bank.
+const transfers = {'telebirr', 'cbe_birr', 'bank_transfer'};
+
 /// The ways of paying, in a shopkeeper's words.
 String wayOfPaying(String? method) => switch (method) {
       'telebirr' => tr('Telebirr'),

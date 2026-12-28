@@ -187,7 +187,11 @@ def _ways_of(phones: Iterable[PaymentPhone]) -> list[str]:
 
 
 def for_session(db: Session, tenant: Tenant) -> dict:
-    """What a till has to know: whether to check, and which ways are watched."""
+    """What a till has to know: whether to check, and which ways are watched.
+
+    Checking with no way watched, it asks for the number on the customer's
+    phone: what is left to an owner whose only phone is an iPhone.
+    """
     return {
         "at_till": tenant.check_payments_at_till,
         "ways": _ways_of(working_phones(db, tenant.id)),

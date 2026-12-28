@@ -446,12 +446,12 @@ class _SaleScreenState extends State<SaleScreen> {
 
   /// The payments, each with the money that was seen for it.  Where an
   /// owner's phone reads the bank's messages, the till waits for the money
-  /// first.  Null when whoever serves went back to change something.
+  /// first; where none can, it asks for the payment's number.  Null when
+  /// whoever serves went back to change something.
   Future<List<Map<String, String>>?> _seenPayments(AppState state) async {
-    final watched = state.session?.checkedWays ?? const <String>{};
     final payments = <Map<String, String>>[];
     for (final payment in _paymentsBody) {
-      if (!watched.contains(payment['method'])) {
+      if (!(state.session?.checks(payment['method']) ?? false)) {
         payments.add(payment);
         continue;
       }

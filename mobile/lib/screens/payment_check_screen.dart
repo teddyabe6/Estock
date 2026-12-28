@@ -660,7 +660,7 @@ class _PaymentCheckScreenState extends State<PaymentCheckScreen> with WidgetsBin
         children: [
           Text(
             isApple
-                ? tr('An iPhone lets no app read messages. Turn it on on the Android phone that gets them.')
+                ? tr('An iPhone lets no app read messages. Turn it on on the Android phone that gets them, or let the till ask for the payment number.')
                 : tr('This app cannot read messages. The owner’s app can: put it on the one phone that gets the bank’s messages. It takes the place of this app, and everything in it stays.'),
           ),
           if (!isApple) ...[
@@ -792,16 +792,18 @@ class _PaymentCheckScreenState extends State<PaymentCheckScreen> with WidgetsBin
         SwitchListTile(
           key: const Key('atTill'),
           secondary: IconBadge(Icons.hourglass_top, colour: palette.info),
-          title: Text(tr('Wait for the money')),
+          title: Text(
+            check.phones.isEmpty ? tr('Ask for the payment number') : tr('Wait for the money'),
+          ),
           subtitle: Text(
             check.phones.isEmpty
-                ? tr('First turn it on on the phone that gets the bank’s messages.')
+                ? tr('When no phone reads the messages. A number that was used before is refused.')
                 : tr('Before a sale paid to {banks} is saved. Whoever sells can always go on without it.', {
                     'banks': watched,
                   }),
           ),
-          value: check.atTill && check.phones.isNotEmpty,
-          onChanged: _busy || check.phones.isEmpty ? null : _switchTill,
+          value: check.atTill,
+          onChanged: _busy ? null : _switchTill,
         ),
         const VoiceTile(),
         ListTile(

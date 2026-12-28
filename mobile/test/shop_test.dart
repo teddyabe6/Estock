@@ -343,6 +343,7 @@ Future<AppState> signedIn(
   List<String> permissions = _seller,
   List<Product> products = const [],
   Set<String> checkedWays = const {},
+  bool asksForNumber = false,
 }) async {
   final prefs = await SharedPreferences.getInstance();
   final state = AppState(
@@ -366,6 +367,7 @@ Future<AppState> signedIn(
     permissions: permissions,
     branches: const [Branch(id: 'b1', name: 'Merkato Main', isDefault: true)],
     checkedWays: checkedWays,
+    asksForNumber: asksForNumber,
   );
   return state;
 }
@@ -1003,6 +1005,34 @@ void main() {
       await tester.pumpAndSettle();
       expect((server.done.last.$3! as Map)['payments'], [
         {'method': 'telebirr', 'amount': '1200.00', 'arrival_id': 'a1'},
+      ]);
+    });
+
+    testWidgets('where no phone reads the messages, the slip’s number is still looked up',
+        (tester) async {
+      final server = ShopServer(
+        orders: [_order(status: 'accepted')],
+        slips: {
+          'q1': [_slip(status: 'accepted', reference: 'DAB1C2D3E4')],
+        },
+      )..check['/payment-check/number'] = () => json({
+            'reference': 'DAB1C2D3E4',
+            'arrival': null,
+            'receipt_url': 'https://bank.test/receipt/DAB1C2D3E4',
+          });
+      await openOrder(tester, await signedIn(server, asksForNumber: true));
+      await tester.tap(find.byKey(const Key('orderSell')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('sellConfirm')));
+      await settle(tester);
+      expect(find.text('This number was not used before'), findsOneWidget);
+      expect(find.textContaining('Ask the customer to pay now'), findsNothing,
+          reason: 'they have paid already');
+      await tester.ensureVisible(find.byKey(const Key('moneyNumberSave')));
+      await tester.tap(find.byKey(const Key('moneyNumberSave')));
+      await tester.pumpAndSettle();
+      expect((server.done.last.$3! as Map)['payments'], [
+        {'method': 'telebirr', 'amount': '1200.00', 'reference': 'DAB1C2D3E4'},
       ]);
     });
 

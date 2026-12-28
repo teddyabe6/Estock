@@ -1,3 +1,5 @@
+import 'money_in.dart' show transfers;
+
 class Branch {
   const Branch({
     required this.id,
@@ -51,6 +53,7 @@ class UserSession {
     this.deletionDueOn,
     this.relatedAtTill = false,
     this.checkedWays = const {},
+    this.asksForNumber = false,
   });
 
   final String userId;
@@ -87,6 +90,15 @@ class UserSession {
   /// banks that some owner's phone reads.  None while the check is off.
   final Set<String> checkedWays;
 
+  /// The owner has the till check, and no phone of theirs reads messages
+  /// (an iPhone cannot): whoever serves types the number of the payment,
+  /// and one that was used before is refused.
+  final bool asksForNumber;
+
+  /// Whether the till stops for money paid by [method] before it saves.
+  bool checks(String? method) =>
+      asksForNumber ? transfers.contains(method) : checkedWays.contains(method);
+
   bool get isOwner => role == 'owner';
 
   bool can(String permission) => permissions.contains(permission);
@@ -119,6 +131,10 @@ class UserSession {
         if (json['payment_check'] case {'at_till': true, 'ways': final List<dynamic> ways})
           ...ways.cast<String>(),
       },
+      asksForNumber: switch (json['payment_check']) {
+        {'at_till': true, 'ways': final List<dynamic> ways} => ways.isEmpty,
+        _ => false,
+      },
     );
   }
 
@@ -143,7 +159,7 @@ class UserSession {
                 '${deletionDueOn!.day.toString().padLeft(2, '0')}',
         'related_at_till': relatedAtTill,
         'payment_check': {
-          'at_till': checkedWays.isNotEmpty,
+          'at_till': asksForNumber || checkedWays.isNotEmpty,
           'ways': checkedWays.toList(),
         },
       };

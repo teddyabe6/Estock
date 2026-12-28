@@ -54,10 +54,12 @@ Map<String, Object?> look({
       'arrivals': arrivals,
     };
 
-/// A phone of a shop whose till waits for telebirr and bank transfers.
+/// A phone of a shop whose till waits for telebirr and bank transfers, or,
+/// with [asksForNumber], of one where no phone reads the messages.
 Future<AppState> shopPhone(
   FakeServer server, {
   Set<String> watched = const {'telebirr', 'bank_transfer'},
+  bool asksForNumber = false,
   List<String> permissions = const [
     'sale:create',
     'sale:view',
@@ -83,7 +85,8 @@ Future<AppState> shopPhone(
     role: 'owner',
     permissions: permissions,
     branches: const [Branch(id: 'b1', name: 'Merkato Main', isDefault: true)],
-    checkedWays: watched,
+    checkedWays: asksForNumber ? const {} : watched,
+    asksForNumber: asksForNumber,
   );
   state.products = [
     Product.fromJson(const {
