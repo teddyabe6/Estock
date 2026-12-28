@@ -673,6 +673,11 @@ void main() {
       await open(tester, moneyDay());
       await see(tester, const Key('cashMoneyIn'));
       expect(find.textContaining('No money came in on this day'), findsOneWidget);
+
+      // Money that is not the shop's is no money of the shop's day.
+      await open(tester, moneyDay(arrivals: [cameIn('a1', 'aside')]));
+      await see(tester, const Key('cashMoneyIn'));
+      expect(find.textContaining('No money came in on this day'), findsOneWidget);
     });
 
     testWidgets('a shop that does not check is told that it can, when it takes transfers',

@@ -443,8 +443,11 @@ class MoneyDay {
   /// Payments whose money was not seen.
   final List<BookedPayment> payments;
 
-  /// Nothing came in, and nothing was waited for.
-  bool get isEmpty => arrivals.isEmpty && payments.isEmpty && seenByHand.count == 0;
+  /// Nothing came in for the shop, and nothing was waited for.
+  bool get isEmpty =>
+      payments.isEmpty &&
+      seenByHand.count == 0 &&
+      arrivals.every((one) => one.state == 'aside');
 
   /// Every payment has its money and all money its sale, with nothing still
   /// being looked for.

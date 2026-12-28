@@ -285,6 +285,41 @@ void main() {
       await tester.pumpAndSettle();
     });
 
+    testWidgets('the bank’s whole message can be pasted, and its lines stay apart', (tester) async {
+      const message = 'Dear customer\nYour transaction number is DAB1C2D3E4\nThank you for using telebirr';
+      final server = till((_) => look(), number: (_) => {
+            'reference': 'DAB1C2D3E4',
+            'arrival': arrival('a1'),
+            'receipt_url': null,
+          });
+      await sellByTelebirr(tester, server);
+      await type(tester, message);
+      // Joined without a space, the number would be DAB1C2D3E4THANK.
+      expect(server.bodyOf('POST', '/payment-check/number')['number'], message);
+      expect(find.byKey(const Key('moneyIsIn')), findsOneWidget);
+      await tester.pump(MoneyWait.shownFor);
+      await tester.pumpAndSettle();
+      expect(paid(server)['reference'], anyOf(isNull, 'DAB1C2D3E4'));
+    });
+
+    testWidgets('the keyboard’s search key checks the number, as the button does', (tester) async {
+      final server = till((_) => look(), number: (_) => json({
+            'code': 'not_a_number',
+            'message': 'That does not look like a payment number.',
+          }, 422));
+      await sellByTelebirr(tester, server);
+      await tester.tap(find.byKey(const Key('moneyWaitType')));
+      await tester.pump();
+      await tester.enterText(find.byKey(const Key('moneyNumber')), 'hello');
+      await tester.testTextInput.receiveAction(TextInputAction.search);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(find.text('That does not look like a payment number.'), findsOneWidget);
+      await tester.ensureVisible(find.byKey(const Key('moneyWaitSkip')));
+      await tester.tap(find.byKey(const Key('moneyWaitSkip')));
+      await tester.pumpAndSettle();
+    });
+
     testWidgets('one whose money is in is as good as seeing it', (tester) async {
       final server = till((_) => look(), number: (_) => {
             'reference': 'DAB1C2D3E4',

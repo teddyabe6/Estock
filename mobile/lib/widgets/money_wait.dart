@@ -417,9 +417,14 @@ class _MoneyWaitState extends State<MoneyWait> {
         autocorrect: false,
         enableSuggestions: false,
         textCapitalization: TextCapitalization.characters,
-        textInputAction: TextInputAction.search,
-        // Room for the bank's whole message, pasted.
+        // Room for the bank's whole message, pasted. A box of one line drops
+        // the line breaks, and the number would run into the next word.
+        minLines: 1,
+        maxLines: 3,
         inputFormatters: [LengthLimitingTextInputFormatter(1000)],
+        // Still the keyboard of one line, whose key asks.
+        keyboardType: TextInputType.text,
+        textInputAction: TextInputAction.search,
         decoration: InputDecoration(
           labelText: tr('Payment number'),
           helperText: tr('In the message on the customer’s phone, like DAB1C2D3E4.'),
