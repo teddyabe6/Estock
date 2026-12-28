@@ -263,10 +263,12 @@ def tie(arrival_id: uuid.UUID, payment_id: uuid.UUID, ctx: WritableCtx, db: DbSe
     return Response(status_code=_DONE)
 
 
-@router.delete("/arrivals/{arrival_id}/payment", status_code=_DONE)
-def untie(arrival_id: uuid.UUID, ctx: WritableCtx, db: DbSession) -> Response:
+@router.delete("/arrivals/{arrival_id}/payment/{payment_id}", status_code=_DONE)
+def untie(
+    arrival_id: uuid.UUID, payment_id: uuid.UUID, ctx: WritableCtx, db: DbSession
+) -> Response:
     """It was not for that sale."""
-    service.untie_by_hand(db, ctx, arrival_id)
+    service.untie_by_hand(db, ctx, arrival_id, payment_id)
     return Response(status_code=_DONE)
 
 

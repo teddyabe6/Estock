@@ -773,17 +773,29 @@ def test_a_person_ties_money_to_its_sale_and_unties_it(till):
     arrival = till.comes_in(500)
     till.clock.on(minutes=20)
     payment = sale["payments"][0]["id"]
-    done = till.client.put(f"{API}/arrivals/{arrival}/payment/{payment}", headers=till.owner)
-    assert done.status_code == 204
+    url = f"{API}/arrivals/{arrival}/payment/{payment}"
+    assert till.client.put(url, headers=till.owner).status_code == 204
     day = till.evening()
     assert day["payments"] == []
     assert day["arrivals"][0]["how"] == "person"
 
-    undone = till.client.delete(f"{API}/arrivals/{arrival}/payment", headers=till.owner)
-    assert undone.status_code == 204
+    assert till.client.delete(url, headers=till.owner).status_code == 204
     day = till.evening()
     assert day["no_sale"]["count"] == 1
     assert day["no_money"]["count"] == 1
+
+
+def test_an_old_page_does_not_untie_what_was_put_right_since(till):
+    wrong = till.sold(500, "bank_transfer")["payments"][0]["id"]
+    right = till.sold(500, "bank_transfer")["payments"][0]["id"]
+    arrival = till.comes_in(500)
+    till.clock.on(minutes=20)
+    tied = f"{API}/arrivals/{arrival}/payment"
+    till.client.put(f"{tied}/{wrong}", headers=till.owner)
+    till.client.delete(f"{tied}/{wrong}", headers=till.owner)
+    till.client.put(f"{tied}/{right}", headers=till.owner)
+    assert till.client.delete(f"{tied}/{wrong}", headers=till.owner).status_code == 204
+    assert till.evening()["arrivals"][0]["payment"]["payment_id"] == right
 
 
 def test_one_sale_paid_in_two_transfers_is_seen_when_both_are(till):
@@ -905,7 +917,7 @@ def test_another_shops_money_does_not_exist_here(client, business, other_busines
     payment = sale["payments"][0]["id"]
     for method, url in (
         ("PUT", f"{API}/arrivals/{arrival}/payment/{payment}"),
-        ("DELETE", f"{API}/arrivals/{arrival}/payment"),
+        ("DELETE", f"{API}/arrivals/{arrival}/payment/{payment}"),
         ("PUT", f"{API}/arrivals/{arrival}/aside"),
         ("DELETE", f"{API}/phones/{theirs.phone_id}"),
         ("PATCH", f"{API}/phones/{theirs.phone_id}"),

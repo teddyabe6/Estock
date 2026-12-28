@@ -1336,16 +1336,22 @@ def tie_by_hand(
     )
 
 
-def untie_by_hand(db: Session, ctx: AuthContext, arrival_id: uuid.UUID) -> None:
-    """It was not for that sale after all."""
+def untie_by_hand(
+    db: Session, ctx: AuthContext, arrival_id: uuid.UUID, payment_id: uuid.UUID
+) -> None:
+    """It was not for that sale after all.
+
+    Nothing to do when it is not tied to that one: a page opened before
+    somebody put it right must not undo what they did.
+    """
     ctx.require(Permission.REPORT_SALES)
     _one_at_a_time(db, ctx.tenant_id)
     arrival = get_tenant_object(
         db, MoneyArrival, arrival_id, ctx.tenant_id, label="Payment", for_update=True
     )
-    if arrival.payment_id is None:
+    if arrival.payment_id != payment_id:
         return
-    payment = get_tenant_object(db, Payment, arrival.payment_id, ctx.tenant_id, label="Payment")
+    payment = get_tenant_object(db, Payment, payment_id, ctx.tenant_id, label="Payment")
     ctx.require_branch(payment.branch_id)
     record_audit(
         db,
