@@ -12,6 +12,8 @@ android {
 
     defaultConfig {
         minSdk = project(":app").android.defaultConfig.minSdk
+        // For the tests' own app: a new Android will not install one made for an old one.
+        targetSdk = project(":app").android.defaultConfig.targetSdk
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
