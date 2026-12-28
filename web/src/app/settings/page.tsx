@@ -9,12 +9,14 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 
 import { AppShell } from "@/components/AppShell";
+import { SupportContact } from "@/components/SupportContact";
 import { Alert, Badge, Empty, Field, FilePick, PageHead, Toggle } from "@/components/ui";
 import {
   api,
   type Branch,
   type Business,
   type Membership,
+  type PaymentCheck,
   type PricingRule,
   type Role,
   type Subscription,
@@ -40,6 +42,7 @@ function Settings() {
       {can("business:view") && <BusinessSection />}
       {can("branch:view") && <BranchesSection />}
       {can("user:view") && <TeamSection />}
+      {can("settings:manage") && <PaymentCheckSection />}
       {can("pricing:manage") && <PricingSection />}
       {can("business:view") && <SubscriptionSection />}
     </>
@@ -787,6 +790,144 @@ function PricingSection() {
           </p>
         )}
       </form>
+    </section>
+  );
+}
+
+// --------------------------------------------------------------------------- //
+// Whether transferred money came in (docs/payment-check.md)
+// --------------------------------------------------------------------------- //
+
+/**
+ * The phone that gets the bank's messages is turned on at that phone, and
+ * nowhere else: only there can its owner see what it will read. Here is how,
+ * which phones do it, and whether the till waits for the money.
+ */
+function PaymentCheckSection() {
+  const { canWrite, refresh } = useSession();
+  const [check, setCheck] = useState<PaymentCheck | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    api
+      .paymentCheck()
+      .then(setCheck)
+      .catch((cause) => setError(describeError(cause)));
+  }, []);
+
+  async function change(ask: () => Promise<PaymentCheck>) {
+    setBusy(true);
+    setError(null);
+    try {
+      setCheck(await ask());
+      // The till in this browser waits, or not, from now on.
+      await refresh();
+    } catch (cause) {
+      setError(describeError(cause, tr("Could not save")));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const banks = [...new Set((check?.phones ?? []).flatMap((phone) => phone.banks.map((bank) => bank.name)))];
+
+  return (
+    <section id="payment-check" className="section-anchor card">
+      <div className="card-title">{tr("Payment check")}</div>
+      <Alert>{error}</Alert>
+      <p style={{ marginTop: 0 }}>{tr("Know that the money came in before the goods go out.")}</p>
+      <p className="muted" style={{ fontSize: "0.9rem" }}>
+        {tr("The bank's message comes to your phone, as it does today.")}{" "}
+        {tr("The till shows how much came in and from whom.")}{" "}
+        {tr("In the evening you see money without a sale, and sales without money.")}{" "}
+        {tr("Your balance and your other messages are never passed on.")}
+      </p>
+
+      {check && check.phones.length === 0 && (
+        <ol className="steps">
+          <li>
+            {tr("Take the Android phone that gets the bank's messages.")}{" "}
+            {check.owner_app_url ? (
+              <a href={check.owner_app_url}>{tr("Get the owner's app")}</a>
+            ) : (
+              <SupportContact className="steps-support" lead={tr("Ask Suqe support for the owner's app:")} />
+            )}
+          </li>
+          <li>{tr("Sign in there. Tap More, then Payment check.")}</li>
+          <li>{tr("Choose your banks and turn it on.")}</li>
+        </ol>
+      )}
+
+      {check && check.phones.length > 0 && (
+        <div className="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th data-fold="title">{tr("Phones that read messages")}</th>
+                <th data-fold="meta">{tr("Bank")}</th>
+                <th data-fold="meta">{tr("Last heard from")}</th>
+                {canWrite && <th data-fold="actions" />}
+              </tr>
+            </thead>
+            <tbody>
+              {check.phones.map((phone) => (
+                <tr key={phone.id}>
+                  <td>{[phone.name, phone.owner_name].filter(Boolean).join(" · ")}</td>
+                  <td>{phone.banks.map((bank) => bank.name).join(", ")}</td>
+                  <td>
+                    {phone.last_seen_at ? dateTime(phone.last_seen_at) : tr("not heard from yet")}
+                    {phone.is_quiet && (
+                      <div style={{ color: "var(--warn)" }}>{tr("quiet for too long")}</div>
+                    )}
+                  </td>
+                  {canWrite && (
+                    <td className="num">
+                      <button
+                        type="button"
+                        className="link"
+                        disabled={busy}
+                        onClick={() => {
+                          const sure = window.confirm(
+                            `${tr("Stop {phone}?", { phone: phone.name })} ${tr(
+                              "It passes nothing on any more. To begin again, turn it on on that phone.",
+                            )}`,
+                          );
+                          if (sure) void change(() => api.stopPaymentPhone(phone.id));
+                        }}
+                      >
+                        {tr("Stop")}
+                      </button>
+                    </td>
+                  )}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {check && (
+        <Toggle
+          label={tr("Wait for the money")}
+          hint={
+            banks.length > 0
+              ? tr(
+                  "Before a sale paid to {banks} is saved. Whoever sells can always go on without it.",
+                  { banks: banks.join(", ") },
+                )
+              : tr("First turn it on on the phone that gets the bank's messages.")
+          }
+          checked={check.at_till}
+          disabled={!canWrite || busy || banks.length === 0}
+          onChange={(on) => void change(() => api.waitAtTill(on))}
+        />
+      )}
+      {check && check.phones.length > 0 && (
+        <p style={{ marginBottom: 0 }}>
+          <Link href="/cash/money-in">{tr("Money that came in")} →</Link>
+        </p>
+      )}
     </section>
   );
 }

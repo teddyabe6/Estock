@@ -731,6 +731,8 @@ tfoot th {
   table[data-stacked] tfoot th {
     display: table;
     width: 100%;
+    /* Inherited from the table as "collapse", which has no padding at all. */
+    border-collapse: separate;
     border-spacing: 0;
     padding: 4px 12px;
     border-bottom: none;
@@ -1439,6 +1441,176 @@ button.link:hover:not(:disabled) {
 
 .drawer-body .card {
   box-shadow: none;
+}
+
+/* Waiting for a customer's transfer: over everything else, until it is in or
+   whoever serves goes on without it.  From the bottom of a phone's screen,
+   where the thumb is. */
+.money-wait {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: block;
+  width: min(440px, calc(100% - 24px));
+  height: fit-content;
+  max-height: calc(100% - 24px);
+  margin: auto;
+  padding: 16px 20px 20px;
+  overflow-y: auto;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 20px 60px rgba(16, 24, 40, 0.35);
+}
+
+.money-wait:focus {
+  outline: none;
+}
+
+.money-wait::backdrop {
+  background: rgba(16, 24, 40, 0.5);
+}
+
+@media (max-width: 560px) {
+  .money-wait {
+    width: 100%;
+    max-width: 100%;
+    margin: auto 0 0;
+    border-width: 1px 0 0;
+    border-radius: 16px 16px 0 0;
+  }
+}
+
+.money-wait-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.money-wait-way {
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+.money-wait-sum {
+  font-size: 1.9rem;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.money-wait-now {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 1.05rem;
+}
+
+.money-wait p {
+  margin: 6px 0 14px;
+}
+
+.money-wait .picks {
+  margin-bottom: 14px;
+}
+
+.money-wait-number {
+  padding-top: 2px;
+}
+
+/* A plain word under the buttons: always there, and never in the way of the
+   one that checks. */
+.money-wait-skip {
+  display: block;
+  min-height: 40px;
+  margin: 10px auto 0;
+}
+
+.money-wait-in {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 0 6px;
+  text-align: center;
+  color: var(--text);
+}
+
+.money-wait-in svg {
+  color: var(--ok);
+}
+
+.money-wait-in strong {
+  font-size: 1.35rem;
+  color: var(--ok);
+}
+
+.money-wait-in button {
+  align-self: stretch;
+  margin-top: 14px;
+}
+
+.spinner {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border: 3px solid var(--brand-tint);
+  border-top-color: var(--brand);
+  border-radius: 50%;
+  animation: spinner-turn 0.9s linear infinite;
+}
+
+@keyframes spinner-turn {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spinner {
+    animation-duration: 4s;
+  }
+}
+
+/* What to know about a row, under its name. */
+.cell-note {
+  color: var(--text-muted);
+  font-size: calc(0.8rem * var(--small-text));
+}
+
+/* A list nobody has to look at, folded away under its name. */
+.fold-card > summary {
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.fold-card[open] > summary {
+  margin-bottom: 10px;
+}
+
+.money-seen {
+  margin: 0 0 14px;
+  color: var(--ok);
+  font-weight: 600;
+  text-align: center;
+}
+
+.steps {
+  margin: 0 0 12px;
+  padding-left: 1.4em;
+}
+
+.steps li {
+  padding: 3px 0;
+}
+
+.steps-support {
+  display: inline;
+  margin: 0;
 }
 
 .menu-list {

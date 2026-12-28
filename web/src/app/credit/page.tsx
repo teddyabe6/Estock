@@ -4,6 +4,7 @@ import { useSearchParams } from "next/navigation";
 import { Fragment, Suspense, useCallback, useEffect, useRef, useState } from "react";
 
 import { AppShell } from "@/components/AppShell";
+import { isPaymentNumber, useMoneyWait, type MoneySeen } from "@/components/MoneyWait";
 import {
   Alert,
   Badge,
@@ -24,6 +25,7 @@ import {
 } from "@/components/ui";
 import {
   api,
+  ApiError,
   type CreditSort,
   type CreditSummary,
   type CreditTransaction,
@@ -415,14 +417,18 @@ function TransactionDrawer({
     void load();
   }, [load]);
 
-  async function run(action: () => Promise<unknown>, fallback: string) {
+  /** Does it and shows the balance again. Answers with what went wrong, if
+   *  anything, which is on the page already. */
+  async function run(action: () => Promise<unknown>, fallback: string): Promise<unknown> {
     try {
       await action();
       setPanel("none");
       await load();
       onChanged();
+      return null;
     } catch (cause) {
       setError(describeError(cause, fallback));
+      return cause;
     }
   }
 
@@ -508,6 +514,7 @@ function TransactionDrawer({
             <PaymentForm
               balance={transaction.balance}
               currency={currency}
+              comesIn={transaction.kind === "receivable"}
               onSubmit={(body) =>
                 run(() => api.recordCreditPayment(id, body), tr("Could not record the payment"))
               }
@@ -651,18 +658,23 @@ function TransactionDrawer({
 function PaymentForm({
   balance,
   currency,
+  comesIn,
   onSubmit,
   onCancel,
 }: {
   balance: string;
   currency: string;
+  /** A customer pays the shop, and not the shop its supplier. */
+  comesIn: boolean;
+  /** Answers with what went wrong, if anything. */
   onSubmit: (body: {
     amount: string;
     method: string;
     reference?: string;
     note?: string;
     idempotency_key: string;
-  }) => Promise<void>;
+    arrival_id?: string;
+  }) => Promise<unknown>;
   onCancel: () => void;
 }) {
   const [amountValue, setAmountValue] = useState(balance);
@@ -673,28 +685,43 @@ function PaymentForm({
   // One key for one payment, however many times it is sent. A request can
   // reach the server and its answer be lost; sent again with the same key
   // the payment is recorded once. Change what is typed and it is another
-  // payment, with a key of its own.
-  const attempt = useRef<{ typed: string; key: string } | null>(null);
+  // payment, with a key of its own. The money seen for it goes with it: it
+  // may be tied to this payment already, and would be waited for in vain.
+  const attempt = useRef<{ typed: string; key: string; seen?: MoneySeen } | null>(null);
+  const { seeMoney, moneyWait } = useMoneyWait();
+
+  async function submit() {
+    const body = {
+      amount: amountValue,
+      method,
+      reference: reference || undefined,
+      note: note || undefined,
+    };
+    const typed = JSON.stringify(body);
+    if (attempt.current?.typed !== typed) {
+      attempt.current = { typed, key: crypto.randomUUID() };
+    }
+    const mine = attempt.current;
+    if (!mine.seen && comesIn && Number(amountValue) > 0) {
+      const seen = await seeMoney(
+        { amount: Number(amountValue).toFixed(2), method },
+        isPaymentNumber(reference) ? reference : undefined,
+      );
+      if (!seen) return;
+      mine.seen = seen;
+    }
+    const problem = await onSubmit({ ...body, ...mine.seen, idempotency_key: mine.key });
+    // Refused, it was not saved, and the money is there to be seen again.
+    if (problem instanceof ApiError && problem.isRefusal) mine.seen = undefined;
+  }
 
   return (
     <form
       className="card"
       onSubmit={(event) => {
         event.preventDefault();
-        const body = {
-          amount: amountValue,
-          method,
-          reference: reference || undefined,
-          note: note || undefined,
-        };
-        const typed = JSON.stringify(body);
-        if (attempt.current?.typed !== typed) {
-          attempt.current = { typed, key: crypto.randomUUID() };
-        }
         setBusy(true);
-        void onSubmit({ ...body, idempotency_key: attempt.current.key }).finally(() =>
-          setBusy(false),
-        );
+        void submit().finally(() => setBusy(false));
       }}
     >
       <div className="card-title">{tr("Record a payment")}</div>
@@ -731,6 +758,7 @@ function PaymentForm({
           {tr("Cancel")}
         </button>
       </div>
+      {moneyWait}
     </form>
   );
 }
@@ -739,7 +767,7 @@ function FollowUpForm({
   onSubmit,
   onCancel,
 }: {
-  onSubmit: (body: Record<string, unknown>) => Promise<void>;
+  onSubmit: (body: Record<string, unknown>) => Promise<unknown>;
   onCancel: () => void;
 }) {
   const [kind, setKind] = useState("called");
@@ -806,7 +834,7 @@ function DueDateForm({
   onCancel,
 }: {
   current: string | null;
-  onSubmit: (body: { due_date?: string | null; due_date_preset?: string; note?: string }) => Promise<void>;
+  onSubmit: (body: { due_date?: string | null; due_date_preset?: string; note?: string }) => Promise<unknown>;
   onCancel: () => void;
 }) {
   const [choice, setChoice] = useState<string>(current ? "custom" : "none");

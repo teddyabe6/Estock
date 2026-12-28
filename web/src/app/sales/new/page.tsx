@@ -4,8 +4,9 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { AppShell } from "@/components/AppShell";
+import { useMoneyWait, type MoneySeen } from "@/components/MoneyWait";
 import { Alert, Empty, Field, PageHead, Pick, PickList, Stat } from "@/components/ui";
-import { api, type Customer, type Pack, type Product, type Variant } from "@/lib/api";
+import { api, ApiError, type Customer, type Pack, type Product, type Variant } from "@/lib/api";
 import { customerName, money, quantity, unitLabel } from "@/lib/format";
 import { describeError, useSession } from "@/lib/session";
 import { english, tr, trRich } from "@/lib/i18n";
@@ -76,12 +77,14 @@ function fillRest(rows: PaymentRow[], total: number): PaymentRow[] {
   return [...rows.slice(0, -1), { ...rows[rows.length - 1], amount: text(total - others) }];
 }
 
+type Paid = { method: string; amount: string };
+
 /**
  * What goes in the books: the amounts as typed, less the change, which comes
  * off the cash. A sale is worth its total however big the note was, and the
  * server refuses payments above it.
  */
-function recordedPayments(rows: PaymentRow[], change: number): { method: string; amount: string }[] {
+function recordedPayments(rows: PaymentRow[], change: number): Paid[] {
   let left = Math.round(change * 100);
   const cents = rows.map((row) => Math.round(Number(row.amount || 0) * 100));
   // Paid one way, what was handed over less the change, whatever the way.
@@ -165,6 +168,10 @@ function NewSale() {
   const [busy, setBusy] = useState(false);
   // Generated once per cart, so a retried submission cannot post twice.
   const [idempotencyKey, setIdempotencyKey] = useState(() => crypto.randomUUID());
+  const { seeMoney, moneyWait } = useMoneyWait();
+  // The money seen for a sale whose answer was lost. It may be saved already
+  // with that money, which would then be waited for in vain.
+  const seenBefore = useRef<{ sale: string; payments: Array<Paid & MoneySeen> } | null>(null);
   // The item last found by name or barcode, and what goes with it. Picking
   // a suggestion leaves them be, so two or three can be picked in a row.
   const [suggestFor, setSuggestFor] = useState<{ id: string; name: string } | null>(null);
@@ -457,6 +464,27 @@ function NewSale() {
   /** The customer every new shop starts with: the "nobody chosen" choice. */
   const walkIn = customers.find((customer) => customer.is_walk_in);
 
+  /** The payments, each with the money seen for it, where the shop's own phone
+   *  reads the bank's messages; null when somebody went back to change one. */
+  async function seenPayments(): Promise<Array<Paid & MoneySeen> | null> {
+    const recorded = recordedPayments(payments, change);
+    const sale = JSON.stringify([idempotencyKey, recorded]);
+    if (seenBefore.current?.sale === sale) return seenBefore.current.payments;
+    const seen: Array<Paid & MoneySeen> = [];
+    for (const payment of recorded) {
+      const theirs = await seeMoney({
+        method: payment.method,
+        // What was sent, change and all: 1,300 for a sale of 1,250 comes in
+        // as 1,300.
+        amount: payments.length === 1 ? Number(payments[0].amount).toFixed(2) : payment.amount,
+      });
+      if (!theirs) return null;
+      seen.push({ ...payment, ...theirs });
+    }
+    seenBefore.current = { sale, payments: seen };
+    return seen;
+  }
+
   async function submit(event: React.FormEvent) {
     event.preventDefault();
     if (cart.length === 0) return;
@@ -469,13 +497,15 @@ function NewSale() {
         setError(tr("Change can only be given from cash. Lower the other amounts."));
         return;
       }
+      const paid = await seenPayments();
+      if (!paid) return;
       const result = await api.createSale({
         lines: cart.map((line) => ({
           variant_id: line.variantId,
           ...(line.pack ? { pack_id: line.pack.id } : {}),
           quantity: String(roundQuantity(line.quantity)),
         })),
-        payments: recordedPayments(payments, change),
+        payments: paid,
         branch_id: branchId || undefined,
         // Nobody chosen is the walk-in customer, where the shop has one.
         customer_id: customerId || walkIn?.id || undefined,
@@ -497,7 +527,10 @@ function NewSale() {
       setCreditNote("");
       setSuggestFor(null);
       setIdempotencyKey(crypto.randomUUID());
+      seenBefore.current = null;
     } catch (cause) {
+      // Refused, it was not saved, and the money is there to be seen again.
+      if (cause instanceof ApiError && cause.isRefusal) seenBefore.current = null;
       setError(describeError(cause, tr("Could not complete the sale")));
     } finally {
       setBusy(false);
@@ -885,6 +918,7 @@ function NewSale() {
           )}
         </form>
         </div>
+        {moneyWait}
       </>
     );
   }

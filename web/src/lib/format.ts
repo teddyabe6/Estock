@@ -89,6 +89,14 @@ export function dateTime(value: string | null | undefined): string {
   });
 }
 
+/** The time alone, for a page about one day: "ጠዋት 3:56" in Amharic, "09:56" in English. */
+export function timeOfDay(value: string | null | undefined): string {
+  const date = parseDate(value);
+  if (!date) return "—";
+  if (currentLanguage() === "am") return ethiopianClock(date);
+  return date.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+}
+
 const ISO_DAY = /\b(\d{4})-(\d{2})-(\d{2})\b/g;
 
 /**

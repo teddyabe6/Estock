@@ -255,6 +255,18 @@ function SaleDetail({ id }: { id: string }) {
         )}
       </div>
 
+      {/* Below the receipt and not on it: it is the shop's to know. */}
+      {sale.payments
+        .filter((payment) => payment.money_seen_at && !payment.is_reversed)
+        .map((payment) => (
+          <p key={payment.id} className="money-seen no-print">
+            {tr("The money came in: {amount} by {method}", {
+              amount: money(payment.amount, currency),
+              method: paymentMethodLabel(payment.method),
+            })}
+          </p>
+        ))}
+
       {sale.gross_profit !== undefined && sale.gross_profit !== null && (
         <div className="card no-print">
           <div className="card-title">{tr("For the books")}</div>

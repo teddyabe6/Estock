@@ -43,6 +43,7 @@ export default function AdminSettingsPage() {
     latest_version: "",
     blocked_versions: "",
     download_url: "",
+    owner_download_url: "",
     reason: "",
   });
 
@@ -79,6 +80,7 @@ export default function AdminSettingsPage() {
         latest_version: apps.latest_version ?? "",
         blocked_versions: apps.blocked_versions.join(", "),
         download_url: apps.download_url ?? "",
+        owner_download_url: apps.owner_download_url ?? "",
         reason: "",
       });
       setError(null);
@@ -340,6 +342,17 @@ export default function AdminSettingsPage() {
                 placeholder="https://"
                 inputMode="url"
                 onChange={(e) => setDraft({ ...draft, download_url: e.target.value })}
+              />
+            </Field>
+            <Field
+              label="Owner's app link"
+              hint="the app that reads the bank's messages, for the payment check; Settings shows it to shop owners"
+            >
+              <input
+                value={draft.owner_download_url}
+                placeholder="https://"
+                inputMode="url"
+                onChange={(e) => setDraft({ ...draft, owner_download_url: e.target.value })}
               />
             </Field>
             <Field label="Why" hint="kept in the activity log">

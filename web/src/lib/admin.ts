@@ -241,6 +241,8 @@ export type AppVersions = {
   latest_version: string | null;
   blocked_versions: string[];
   download_url: string | null;
+  /** The app for the one phone that reads the bank's messages. */
+  owner_download_url: string | null;
   updated_at: string | null;
 };
 
@@ -446,6 +448,7 @@ export const adminApi = {
     latest_version: string;
     blocked_versions: string;
     download_url: string;
+    owner_download_url: string;
     reason?: string;
   }) => call<AppVersions>("/platform/app-versions", { method: "PUT", body }),
 

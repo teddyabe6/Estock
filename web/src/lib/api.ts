@@ -60,6 +60,12 @@ export class ApiError extends Error {
   get isAuthError(): boolean {
     return this.status === 401;
   }
+
+  /** True when the server looked at it and said no, so nothing was saved.
+   *  With no answer at all, it may have been. */
+  get isRefusal(): boolean {
+    return this.status >= 400 && this.status < 500;
+  }
 }
 
 export function getToken(): string | null {
@@ -257,6 +263,11 @@ export type Session = {
   deletion_due_on?: string | null;
   /** The owner chose to show related products at the till. */
   related_at_till?: boolean;
+  /**
+   * Whether the till waits for transferred money before it saves a sale, and
+   * the ways of paying some phone of the shop reads the bank's messages for.
+   */
+  payment_check?: { at_till: boolean; ways: string[] };
   subscription: {
     tenant_status: string;
     subscription_status: string | null;
@@ -441,6 +452,8 @@ export type Payment = {
   note: string | null;
   is_reversed: boolean;
   reversal_reason?: string | null;
+  /** When the money itself was seen: by a bank's message, or by the owner. */
+  money_seen_at?: string | null;
 };
 
 export type FollowUp = {
@@ -924,6 +937,114 @@ export type CashDay = {
   cash_out: string;
   usual_float: string;
   count: CashCount | null;
+};
+
+/** Money that came into the shop's account, as the bank's message told it. */
+export type MoneyArrival = {
+  id: string;
+  bank: string | null;
+  bank_name: string | null;
+  method: string;
+  amount: string;
+  payer_name: string | null;
+  /** The last four digits of the payer's phone. */
+  payer_number: string | null;
+  /** The number the bank gave the payment. */
+  reference: string | null;
+  arrived_at: string;
+};
+
+/** What is known of an amount the till is waiting for. */
+export type MoneyLook = {
+  /** Whether any phone reads that bank's messages at all. */
+  is_watched: boolean;
+  /** The phones that do have not been heard from for hours. */
+  is_quiet: boolean;
+  last_seen_at: string | null;
+  /** The one of `arrivals` that is this customer's beyond asking. */
+  taken: string | null;
+  arrivals: Array<MoneyArrival & { minutes_ago: number; is_other_way: boolean }>;
+};
+
+/** What is known of the payment number on a customer's phone. */
+export type MoneyNumber = {
+  /** The number as the bank writes it. */
+  reference: string;
+  /** Its money, when the bank's message has come. */
+  arrival: MoneyArrival | null;
+  /** The bank's own page about this payment. */
+  receipt_url: string | null;
+};
+
+/** A payment written in the books, on a sale or on a debt. */
+export type BookedPayment = {
+  payment_id: string;
+  sale_id: string | null;
+  sale_number: string | null;
+  is_debt: boolean;
+  debt_reference: string | null;
+  customer_name: string | null;
+  taken_by: string | null;
+  branch_id: string | null;
+  branch_name: string | null;
+  method: string;
+  amount: string;
+  at: string;
+  reference: string | null;
+};
+
+export type CountAndTotal = { count: number; total: string };
+
+/** One day's money that came in, against that day's sales. */
+export type MoneyDay = {
+  /** Whether any phone was ever reading the bank's messages. */
+  is_on: boolean;
+  day: string;
+  today: string;
+  currency: string;
+  branch_id: string | null;
+  ways: string[];
+  phones: Array<{ name: string; last_seen_at: string | null; is_quiet: boolean }>;
+  came_in: CountAndTotal;
+  with_sale: CountAndTotal;
+  no_sale: CountAndTotal;
+  no_money: CountAndTotal;
+  waiting: CountAndTotal;
+  set_aside: CountAndTotal;
+  seen_by_hand: CountAndTotal;
+  /** The owner: may say that money is not the shop's, or that they saw it. */
+  may_decide: boolean;
+  arrivals: Array<
+    MoneyArrival & {
+      /** Tied to a sale, new and still looked for, alone, or not the shop's. */
+      state: "tied" | "new" | "alone" | "aside";
+      how: string | null;
+      payment: BookedPayment | null;
+      /** So much more came in than the sale was for. */
+      over: string | null;
+    }
+  >;
+  /** Payments whose money was not seen; part of it when `came_in` is told. */
+  payments: Array<BookedPayment & { is_new: boolean; came_in: string | null }>;
+};
+
+/** The owner's settings: the switch, and the phones that read the messages. */
+export type PaymentCheck = {
+  at_till: boolean;
+  ways: string[];
+  phones: Array<{
+    id: string;
+    name: string;
+    owner_name: string | null;
+    is_mine: boolean;
+    banks: Array<{ key: string; name: string }>;
+    started_at: string;
+    last_seen_at: string | null;
+    is_quiet: boolean;
+  }>;
+  banks: Array<{ key: string; name: string; method: string; is_known: boolean }>;
+  /** Where the owner's own app is, the one that can read messages. */
+  owner_app_url: string | null;
 };
 
 export type ImportUpload = {
@@ -1731,6 +1852,8 @@ export const api = {
       note?: string;
       paid_on?: string;
       idempotency_key?: string;
+      /** The money that came in for it, when the bank's message was seen. */
+      arrival_id?: string;
     },
   ) =>
     request<CreditTransaction>(`/credit/transactions/${id}/payments`, { method: "POST", body }),
@@ -1828,6 +1951,29 @@ export const api = {
     counted: string;
     note?: string;
   }) => request<CashDay>("/reports/cash-day/count", { method: "PUT", body }),
+
+  // Did the money come in?
+  paymentCheck: () => request<PaymentCheck>("/payment-check"),
+  waitAtTill: (on: boolean) =>
+    request<PaymentCheck>("/payment-check", { method: "PATCH", body: { at_till: on } }),
+  stopPaymentPhone: (id: string) =>
+    request<PaymentCheck>(`/payment-check/phones/${id}`, { method: "DELETE" }),
+  findMoney: (amount: string, method: string) =>
+    request<MoneyLook>(`/payment-check/find${toQuery({ amount, method })}`),
+  checkPaymentNumber: (body: { number: string; amount: string; method: string }) =>
+    request<MoneyNumber>("/payment-check/number", { method: "POST", body }),
+  moneyDay: (day?: string, branchId?: string) =>
+    request<MoneyDay>(`/payment-check/day${toQuery({ day, branch_id: branchId })}`),
+  tieMoney: (arrivalId: string, paymentId: string) =>
+    request<void>(`/payment-check/arrivals/${arrivalId}/payment/${paymentId}`, { method: "PUT" }),
+  untieMoney: (arrivalId: string, paymentId: string) =>
+    request<void>(`/payment-check/arrivals/${arrivalId}/payment/${paymentId}`, {
+      method: "DELETE",
+    }),
+  setMoneyAside: (arrivalId: string, on: boolean) =>
+    request<void>(`/payment-check/arrivals/${arrivalId}/aside`, { method: on ? "PUT" : "DELETE" }),
+  saySeen: (paymentId: string, on: boolean) =>
+    request<void>(`/payment-check/payments/${paymentId}/seen`, { method: on ? "PUT" : "DELETE" }),
 };
 
 function toQuery(params: Record<string, unknown>): string {

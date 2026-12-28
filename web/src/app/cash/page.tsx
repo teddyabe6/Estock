@@ -7,19 +7,24 @@
  * difference are kept, and a recount replaces it.
  */
 
-import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
+import { Suspense, useEffect, useState } from "react";
 
 import { AppShell } from "@/components/AppShell";
-import { Alert, EthiopianDay, Field, PageHead, Stat } from "@/components/ui";
-import { api, type CashDay, type CashWay } from "@/lib/api";
+import { DayAndBranch, useDayAndBranch } from "@/components/DayAndBranch";
+import { Alert, Field, PageHead, Stat } from "@/components/ui";
+import { api, type CashDay, type CashWay, type MoneyDay } from "@/lib/api";
 import { money, paymentMethodLabel, shortDate } from "@/lib/format";
+import { howItStands } from "@/lib/money-in";
 import { describeError, useSession } from "@/lib/session";
 import { english, tr } from "@/lib/i18n";
 
 export default function CashPage() {
   return (
     <AppShell>
-      <EndOfDay />
+      <Suspense fallback={<p className="muted">{tr("Loading…")}</p>}>
+        <EndOfDay />
+      </Suspense>
     </AppShell>
   );
 }
@@ -32,40 +37,17 @@ const PARTS: Array<{ key: keyof CashWay; label: string; out?: boolean }> = [
   { key: "expenses", label: english("Expenses"), out: true },
 ];
 
+/** What a day's answer says of the shop, whatever the day. */
+type Shop = { today: string; branches: Array<{ id: string; name: string }> };
+
 function EndOfDay() {
   const { can } = useSession();
-  const [day, setDay] = useState("");
-  const [branchId, setBranchId] = useState("");
-  const [data, setData] = useState<CashDay | null>(null);
-  const [branches, setBranches] = useState<Array<{ id: string; name: string }>>([]);
-  const [error, setError] = useState<string | null>(null);
-
-  const load = useCallback(async () => {
-    try {
-      const answer = await api.cashDay(day || undefined, branchId || undefined);
-      setData(answer);
-      setError(null);
-      if (answer.branches) setBranches(answer.branches);
-      if (!day) setDay(answer.day);
-    } catch (problem) {
-      setError(describeError(problem));
-    }
-  }, [day, branchId]);
-
-  useEffect(() => {
-    if (can("report:sales")) void load();
-  }, [load, can]);
+  const { day, branchId, asked, turnTo } = useDayAndBranch();
+  const [shop, setShop] = useState<Shop>({ today: "", branches: [] });
 
   if (!can("report:sales")) {
     return <Alert kind="warn">{tr("Only the owner or a manager sees the day's money.")}</Alert>;
   }
-
-  const currency = data?.currency ?? "ETB";
-  // Only the ways that had money, but cash always: it is what is counted.
-  const ways = (data?.methods ?? []).filter(
-    (way) => way.method === "cash" || Number(way.money_in) !== 0 || Number(way.money_out) !== 0,
-  );
-  const shown = PARTS.filter((part) => ways.some((way) => Number(way[part.key]) !== 0));
 
   return (
     <>
@@ -73,86 +55,188 @@ function EndOfDay() {
         title={tr("End of day")}
         subtitle={tr("The day's money by each way of paying, and what should be in the drawer.")}
       />
+      <DayAndBranch
+        day={day || shop.today}
+        today={shop.today}
+        branchId={branchId}
+        branches={shop.branches}
+        onTurn={turnTo}
+      />
+      {/* Begun again for another day or branch, so that no figure of one ever
+          stands under the date of another, however slow the answer. */}
+      <Figures key={`${day}:${branchId}`} day={day} branchId={branchId} asked={asked} onShop={setShop} />
+    </>
+  );
+}
+
+function Figures({
+  day,
+  branchId,
+  asked,
+  onShop,
+}: {
+  day: string;
+  branchId: string;
+  asked: string;
+  onShop: (change: (was: Shop) => Shop) => void;
+}) {
+  const [data, setData] = useState<CashDay | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let gone = false;
+    api
+      .cashDay(day || undefined, branchId || undefined)
+      .then((answer) => {
+        if (gone) return;
+        setData(answer);
+        onShop((was) => ({ today: answer.today, branches: answer.branches ?? was.branches }));
+      })
+      .catch((problem) => {
+        if (!gone) setError(describeError(problem));
+      });
+    return () => {
+      gone = true;
+    };
+  }, [day, branchId, onShop]);
+
+  if (error) return <Alert>{error}</Alert>;
+  if (!data) return <p className="muted">{tr("Loading…")}</p>;
+
+  const currency = data.currency;
+  // Only the ways that had money, but cash always: it is what is counted.
+  const ways = data.methods.filter(
+    (way) => way.method === "cash" || Number(way.money_in) !== 0 || Number(way.money_out) !== 0,
+  );
+  const shown = PARTS.filter((part) => ways.some((way) => Number(way[part.key]) !== 0));
+
+  return (
+    <>
       <div className="card">
-        <div className="grid">
-          <Field label={tr("Day")}>
-            <input
-              type="date"
-              value={day}
-              max={data?.today}
-              onChange={(event) => setDay(event.target.value)}
-              aria-label={tr("Day")}
-            />
-            <EthiopianDay value={day} />
-          </Field>
-          {branches.length > 1 && (
-            <Field label={tr("Branch")}>
-              <select value={branchId} onChange={(event) => setBranchId(event.target.value)}>
-                <option value="">{tr("All branches")}</option>
-                {branches.map((branch) => (
-                  <option key={branch.id} value={branch.id}>
-                    {branch.name}
-                  </option>
+        <div className="card-title">{tr("Money by each way of paying")}</div>
+        <div className="table-wrap">
+          <table className="cash-ways">
+            <thead>
+              <tr>
+                <th>{tr("Way")}</th>
+                {shown.map((part) => (
+                  <th key={part.key} className="num">
+                    {tr(part.label)}
+                  </th>
                 ))}
-              </select>
-            </Field>
-          )}
+                <th className="num">{tr("Left")}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {ways.map((way) => (
+                <tr key={way.method}>
+                  <td>{paymentMethodLabel(way.method)}</td>
+                  {shown.map((part) => (
+                    <td key={part.key} className="num">
+                      {Number(way[part.key]) === 0
+                        ? "—"
+                        : `${part.out ? "− " : ""}${money(way[part.key], currency)}`}
+                    </td>
+                  ))}
+                  <td className="num">
+                    <strong>{money(way.net, currency)}</strong>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
+        {shown.length === 0 && (
+          <p className="muted" style={{ margin: "10px 0 0" }}>
+            {tr("No money came in or went out on this day.")}
+          </p>
+        )}
       </div>
 
-      {error && <Alert>{error}</Alert>}
+      <MoneyInCard
+        day={data.day}
+        branchId={branchId}
+        href={asked ? `/cash/money-in?${asked}` : "/cash/money-in"}
+        hasTransfers={ways.some(
+          (way) => TRANSFERS.includes(way.method) && Number(way.money_in) > 0,
+        )}
+      />
 
-      {data && (
-        <>
-          <div className="card">
-            <div className="card-title">{tr("Money by each way of paying")}</div>
-            <div className="table-wrap">
-              <table className="cash-ways">
-                <thead>
-                  <tr>
-                    <th>{tr("Way")}</th>
-                    {shown.map((part) => (
-                      <th key={part.key} className="num">
-                        {tr(part.label)}
-                      </th>
-                    ))}
-                    <th className="num">{tr("Left")}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {ways.map((way) => (
-                    <tr key={way.method}>
-                      <td>{paymentMethodLabel(way.method)}</td>
-                      {shown.map((part) => (
-                        <td key={part.key} className="num">
-                          {Number(way[part.key]) === 0
-                            ? "—"
-                            : `${part.out ? "− " : ""}${money(way[part.key], currency)}`}
-                        </td>
-                      ))}
-                      <td className="num">
-                        <strong>{money(way.net, currency)}</strong>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-            {shown.length === 0 && (
-              <p className="muted" style={{ margin: "10px 0 0" }}>
-                {tr("No money came in or went out on this day.")}
-              </p>
-            )}
-          </div>
-
-          {data.branch_id ? (
-            <Drawer key={`${data.day}:${data.branch_id}`} data={data} onCounted={setData} />
-          ) : (
-            <p className="muted">{tr("Choose a branch to count its drawer.")}</p>
-          )}
-        </>
+      {data.branch_id ? (
+        <Drawer data={data} onCounted={setData} />
+      ) : (
+        <p className="muted">{tr("Choose a branch to count its drawer.")}</p>
       )}
     </>
+  );
+}
+
+/** The ways of paying that a bank's message can show. */
+const TRANSFERS = ["telebirr", "cbe_birr", "bank_transfer"];
+
+/**
+ * Whether the day's transfers really came in. Nothing at all for a shop that
+ * does not check and has nothing to check, or while it cannot be asked: the
+ * day's figures stand without it.
+ */
+function MoneyInCard({
+  day,
+  branchId,
+  href,
+  hasTransfers,
+}: {
+  day: string;
+  branchId: string;
+  href: string;
+  hasTransfers: boolean;
+}) {
+  const [data, setData] = useState<MoneyDay | null>(null);
+
+  useEffect(() => {
+    let gone = false;
+    api
+      .moneyDay(day, branchId || undefined)
+      .then((answer) => {
+        if (!gone) setData(answer);
+      })
+      .catch(() => undefined);
+    return () => {
+      gone = true;
+    };
+  }, [day, branchId]);
+
+  if (!data) return null;
+  if (!data.is_on) {
+    if (!data.may_decide || !hasTransfers) return null;
+    return (
+      <div className="card">
+        <div className="card-title">{tr("Did this money really come in?")}</div>
+        <p className="muted" style={{ margin: 0 }}>
+          {tr("Let the bank's messages on your phone tell you.")}{" "}
+          <Link href="/settings#payment-check">{tr("Payment check")} →</Link>
+        </p>
+      </div>
+    );
+  }
+
+  const wrong = [
+    data.no_sale.count > 0
+      ? tr("{amount} came in without a sale", { amount: money(data.no_sale.total, data.currency) })
+      : null,
+    data.no_money.count > 0
+      ? tr("{amount} of sales without money", { amount: money(data.no_money.total, data.currency) })
+      : null,
+  ].filter(Boolean);
+  return (
+    <div className="grid" style={{ margin: "14px 0 16px" }}>
+      <Stat
+        label={tr("Money that came in")}
+        value={money(data.came_in.total, data.currency)}
+        note={wrong.length > 0 ? wrong.join(" · ") : howItStands(data)}
+        tone={wrong.length > 0 ? "warn" : "muted"}
+        href={href}
+      />
+    </div>
   );
 }
 
