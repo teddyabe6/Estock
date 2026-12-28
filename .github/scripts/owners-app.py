@@ -376,17 +376,23 @@ def at_the_till() -> None:
     tap("Complete sale", scroll=True)
     see("Waiting for the money")
     picture("payment-check-waiting")
-    words = MESSAGES["telebirr, English, from a person"]["text"]
-    message(TELEBIRR, words.replace("1,250.00", "320.00").replace("DAB1C2D3E4", "DAB1C2D4G5"))
     here = process()
 
     # It is on the screen for two seconds, while the phone says it.
     def speaks() -> bool:
         # Android 9 has " -- " between the parts, and later ones a space.
-        playing = re.findall(r"u/pid:\d+/(\d+)(?: --)? state:started", shell("dumpsys audio"))
-        return here in playing
+        ours = rf"u/pid:\d+/{here}(?: --)? state:started.*CONTENT_TYPE_SPEECH"
+        return re.search(ours, shell("dumpsys audio")) is not None
 
+    if speaks():
+        raise Wrong("The phone speaks before any money came in.")
+    words = MESSAGES["telebirr, English, from a person"]["text"]
+    message(TELEBIRR, words.replace("1,250.00", "320.00").replace("DAB1C2D3E4", "DAB1C2D4G5"))
+    came = time.monotonic()
     until("The phone saying it aloud", 30, speaks, pause=0.1)
+    after = time.monotonic() - came
+    # An emulator draws the screen a little after it begins to speak.
+    time.sleep(0.7)
     picture("payment-check-came-in")
 
     def sold() -> dict | None:
@@ -396,7 +402,7 @@ def at_the_till() -> None:
 
     paid = until("The sale", 30, sold)
     same("The sale's payment", (paid["amount"], bool(paid["money_seen_at"])), ("320.00", True))
-    say("At the till it waited for the money, said it aloud, and saved the sale.")
+    say(f"At the till: said aloud {after:.1f} seconds after the message, and the sale saved.")
 
 
 def stopped_from_the_account() -> None:
