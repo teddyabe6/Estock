@@ -74,6 +74,7 @@ const MORE = {
   Expenses: 'Rent, wages, transport: where the money goes.',
   Receivables: 'What customers owe you',
   'End of day': "The day's money, and counting the drawer",
+  'Payment check': 'See that the money really came in',
   Reports: 'Sales, profit, stock and money owed',
   Staff: 'Add a worker, or give a code for a forgotten password',
   'Price rule': 'How much to add to the cost',
@@ -96,6 +97,10 @@ class Camera {
     this.t = t;
     this.names = NAMES[language];
     this.taken = {};
+    // Where its server is, from what the app asks of it.
+    this.context.on('request', (request) => {
+      this.api = request.url().match(/^.*\/api\/v1(?=\/)/)?.[0] ?? this.api;
+    });
   }
 
   /** Nothing but the app in the frame: no phone, no captions, no round corners. */
@@ -246,11 +251,15 @@ async function slip(browser, url, language, file) {
   </div>`, file);
 }
 
-/** A busy shop in [language], as its owner signs in. */
-function buildShop(language, files) {
+/**
+ * A busy shop in [language], as its owner signs in.  When it is [watched]
+ * the owner's phone reads the bank's messages, and `phone_key` is that
+ * phone's own.
+ */
+function buildShop(language, files, { watched = false } = {}) {
   const out = execFileSync(path.join(ROOT, '.venv', 'bin', 'python'), [
     path.join(ROOT, 'scripts', 'videos', 'promo_shop.py'), '--seed', '7', '--language', language,
-    '--slip', files.slip, '--logo', files.logo,
+    '--slip', files.slip, '--logo', files.logo, ...(watched ? ['--payment-check'] : []),
   ], {
     cwd: path.join(ROOT, 'backend'),
     encoding: 'utf8',
@@ -288,7 +297,7 @@ async function main() {
       const stage = await openStage(browser, url, { language });
       const camera = new Camera(language, stage, t);
       await camera.bare();
-      const files = { sugar, smsLog: SMS_LOG, url };
+      const files = { sugar, smsLog: SMS_LOG, url, shop };
       if (shop) await signIn(camera, shop);
       for (const name of scenes) {
         try {
@@ -313,12 +322,16 @@ async function main() {
 
     await Promise.all(languages.map(async (language) => {
       const fresh = only.filter((name) => SCENES[name].newShop);
-      const busy = only.filter((name) => !SCENES[name].newShop);
+      const watched = only.filter((name) => SCENES[name].watched);
+      const busy = only.filter((name) => !SCENES[name].newShop && !SCENES[name].watched);
       const work = [];
       if (fresh.length) work.push(go(language, fresh, null));
+      const receipt = path.join(WORK, `slip-${language}.png`);
+      if (watched.length || busy.length) await slip(browser, url, language, receipt);
+      if (watched.length) {
+        work.push(go(language, watched, buildShop(language, { slip: receipt, logo }, { watched: true })));
+      }
       if (busy.length) {
-        const receipt = path.join(WORK, `slip-${language}.png`);
-        await slip(browser, url, language, receipt);
         const shop = buildShop(language, { slip: receipt, logo });
         // Two phones at the counter, so the pictures take half as long.
         const half = Math.ceil(busy.length / 2);

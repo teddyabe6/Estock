@@ -3,8 +3,12 @@
  *
  * A scene starts from the bottom tabs and is written in the app's English;
  * t() turns each word into the language the phone is speaking.  A scene with
- * `newShop` starts from the sign-in page instead, and opens its own shop.
+ * `newShop` starts from the sign-in page instead, and opens its own shop; one
+ * that is `watched` has a shop of its own, whose owner's phone reads the
+ * bank's messages.
  */
+
+const crypto = require('crypto');
 
 const { sleep, phoneNumber, smsCode } = require('../videos/lib');
 
@@ -332,6 +336,62 @@ const closing = {
   },
 };
 
+/** What the owner's phone does, from here: ask the server with its own key. */
+async function ownersPhone(c, shop, method, what, body) {
+  const answer = await fetch(`${c.api}/payment-check/phone${what}`, {
+    method,
+    headers: { 'Content-Type': 'application/json', 'X-Phone-Key': shop.phone_key },
+    body: body && JSON.stringify(body),
+  });
+  if (!answer.ok) throw new Error(`The owner's phone was told ${answer.status}: ${await answer.text()}`);
+}
+
+/**
+ * The till waiting for the money, the money coming in, and the evening; then
+ * the owner's phone is stopped, for the page as a new owner finds it.
+ */
+const paycheck = {
+  watched: true,
+  async take(c, { shop }) {
+    const { phone, t, names } = c;
+    await c.till();
+    await c.add(names.teff);
+    await phone.tap(t('Cash'), { role: 'button', wait: 900 });
+    await phone.tap(t('Telebirr'), { wait: 900 });
+    await phone.tap(t('Complete sale · {total}').split(' · ')[0], { role: 'button', wait: 1500 });
+    await phone.waitFor(t('Waiting for the money'));
+    // Its first line; the bank of whoever paid may be called the same.
+    const sheet = { above: [t('Telebirr'), { exact: true }], by: 20 };
+    await c.shot('paycheck-wait', { from: sheet });
+    await ownersPhone(c, shop, 'POST', '/arrivals', {
+      arrivals: [{
+        bank: 'telebirr', amount: 2800, payer_name: 'MARTA BEKELE', payer_number: '7730',
+        reference: 'DLS6K2P7QX', received_at: new Date().toISOString(),
+        fingerprint: crypto.randomBytes(16).toString('hex'),
+      }],
+    });
+    // It is there for two seconds, then the sale is saved.
+    await phone.waitFor(t('The money is in'));
+    await c.shot('paycheck-in', { from: sheet, settle: 250 });
+    await phone.waitFor(t('Nothing added yet'));
+
+    await c.more('End of day', 2500);
+    await phone.reveal(t('Money that came in'));
+    await phone.tap(t('Money that came in'), { wait: 2500 });
+    await c.shot('paycheck-evening', { ring: ['SAMUEL GIRMA'], to: { below: [t('With a sale'), { bottom: true }], by: 26 } });
+    await phone.backToTabs();
+
+    await ownersPhone(c, shop, 'DELETE', '');
+    await c.more('Payment check', 2500);
+    await phone.reveal(t('Get the owner’s app'));
+    const get = [t('Get the owner’s app'), { role: 'button' }];
+    await c.shot('paycheck-app', { ring: [get], to: { below: get, by: 26 } });
+    await phone.scroll(500);
+    await c.shot('paycheck-number', { ring: [t('Ask for the payment number')], from: { above: [t('At the till'), { exact: true }], by: 14 }, to: { below: t('Ask for the payment number'), by: 16 } });
+    await phone.backToTabs();
+  },
+};
+
 /** This month's figures. */
 const reports = {
   async take(c) {
@@ -461,6 +521,6 @@ const more = {
 
 module.exports = {
   open, home, goods, packs, prices, buying, stock, counting, selling, receipts, offline,
-  customers, credit, suppliers, expenses, closing, reports, online, orders, proforma,
+  customers, credit, suppliers, expenses, closing, paycheck, reports, online, orders, proforma,
   workers, branches, details, plan, more,
 };

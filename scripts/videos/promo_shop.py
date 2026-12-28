@@ -13,7 +13,9 @@ logo, and an online shop with price requests waiting, a proforma sent and
 one the customer has paid for.
 
 With --language en it is the same shop with English names and notes
-(english_shop.json), for the pictures in the English guide.
+(english_shop.json), for the pictures in the English guide.  With
+--payment-check the owner's phone has read the bank's messages for ten
+days, and today one transfer has no sale and one sale has no money.
 
 Each run makes a new shop with made-up phone numbers and prints how to
 sign in as its owner, as JSON.  For a demo database only.
@@ -52,8 +54,9 @@ from app.models.commerce import OnlineStore  # noqa: E402
 from app.models.contacts import Customer, Supplier  # noqa: E402
 from app.models.expenses import ExpenseCategory  # noqa: E402
 from app.models.organisation import Branch, LocationKind, StockLocation  # noqa: E402
-from app.models.platform import Tenant  # noqa: E402
+from app.models.platform import AppVersionPolicy, Tenant  # noqa: E402
 from app.models.sales import PaymentMethod  # noqa: E402
+from app.services import payment_check  # noqa: E402
 from app.services.branding import set_logo  # noqa: E402
 from app.services.catalogue import ProductInput, create_product  # noqa: E402
 from app.services.commerce import (  # noqa: E402
@@ -241,6 +244,65 @@ def slip_bytes(path: str | None) -> tuple[str, str, bytes]:
     )
 
 
+#: Today's transfers with the payment check on: (minutes ago, what was sold and
+#: how many, birr, how it was paid, who paid, the bank).  No goods: money that
+#: came in for something else.  Nobody who paid: money that never came.
+TRANSFERS = [
+    (171, ("ስኳር 50 ኪሎ", 1), "4750", PaymentMethod.TELEBIRR, ("HANA TESFAYE", "4521"), "telebirr"),
+    (128, None, "1500", None, ("SAMUEL GIRMA", "9034"), "telebirr"),
+    (94, ("በርበሬ 1 ኪሎ", 2), "900", PaymentMethod.BANK_TRANSFER, ("DAWIT HAILE", None), "cbe"),
+    (47, ("ሽሮ 1 ኪሎ", 2), "640", PaymentMethod.TELEBIRR, None, None),
+]
+
+
+def watch_the_money(db, owner_ctx, seller, branch, products) -> str:
+    """Have the owner's phone read the bank's messages; returns the phone's key."""
+    # The button that gets the owner's app is only there where a server has one.
+    policy = db.execute(select(AppVersionPolicy).limit(1)).scalar_one_or_none()
+    if policy is None:
+        policy = AppVersionPolicy()
+        db.add(policy)
+    policy.owner_download_url = policy.owner_download_url or "https://suqe.example/suqe-owner.apk"
+
+    now = utcnow()
+    since = now - timedelta(days=10)
+    reader, key = payment_check.start_phone(
+        db, owner_ctx, name="Tecno Spark 10", banks=["telebirr", "cbe"]
+    )
+    reader.created_at = since
+    payment_check._keep_spans(reader, {bank: [(since, None)] for bank in ("telebirr", "cbe")})
+    came_in = []
+    for minutes, goods, birr, method, payer, bank in TRANSFERS:
+        at = now - timedelta(minutes=minutes)
+        if goods is not None:
+            name, quantity = goods
+            create_sale(
+                db,
+                seller,
+                SaleInput(
+                    lines=[SaleLineInput(variant_id=products[name].default_variant.id,
+                                         quantity=Decimal(quantity))],
+                    payments=[PaymentInput(method=method, amount=Decimal(birr))],
+                    branch_id=branch.id,
+                    sold_at=at,
+                ),
+            )
+        if payer is not None:
+            came_in.append(payment_check.ArrivalInput(
+                bank=bank,
+                amount=Decimal(birr),
+                received_at=at,
+                fingerprint=secrets.token_hex(16),
+                payer_name=payer[0],
+                payer_number=payer[1],
+                reference=f"DL{random.randint(10, 99)}K{random.randint(1, 9)}P"
+                          f"{random.randint(1, 9)}QX",
+            ))
+    db.flush()
+    payment_check.take_in(db, reader, came_in)
+    return key
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--slip", help="a picture of a payment receipt, for the paid proforma")
@@ -248,6 +310,8 @@ def main() -> None:
     parser.add_argument("--seed", type=int, default=None, help="the same shop every time")
     parser.add_argument("--language", choices=("am", "en"), default="am",
                         help="the language its names and notes are in")
+    parser.add_argument("--payment-check", action="store_true",
+                        help="the owner's phone reads the bank's messages")
     args = parser.parse_args()
     random.seed(args.seed)
     if args.language == "en":
@@ -584,11 +648,16 @@ def main() -> None:
             "ቦሌ፣ ኤድና ሞል አጠገብ", "ቅዳሜ ጠዋት ቢደርስ ደስ ይለኛል።")
         db.flush()
 
+        phone_key = None
+        if args.payment_check:
+            phone_key = watch_the_money(db, owner_ctx, cashier, main_branch, products)
+
         db.commit()
         print(json.dumps({
             "shop": tenant.name,
             "phone": owner.phone,
             "password": PASSWORD,
+            **({"phone_key": phone_key} if phone_key else {}),
         }, ensure_ascii=False))
 
 
