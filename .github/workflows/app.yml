@@ -11,9 +11,13 @@ on:
     branches: ["**"]
     paths:
       - "mobile/**"
+      # How the banks word their messages, which the owner's app is held to.
+      - "backend/app/data/bank_messages.json"
+      - "backend/tests/data/bank_message_examples.json"
       - "deploy/app-signer/**"
       - ".github/workflows/app.yml"
       - ".github/scripts/app-starts.sh"
+      - ".github/scripts/bank-messages.sh"
   workflow_dispatch:
 
 concurrency:
@@ -42,23 +46,49 @@ jobs:
           cache: true
       - name: Build
         working-directory: mobile
-        run: flutter build apk --release
+        run: |
+          mkdir -p ../out
+          flutter build apk --release
+          mv build/app/outputs/flutter-apk/app-release.apk ../out/suqe-unsigned.apk
+      # The same app with the part that reads the bank's messages in it, for the
+      # owner's phone alone (docs/payment-check.md).
+      - name: Build the owner's
+        working-directory: mobile
+        run: |
+          flutter build apk --release --android-project-arg ownersApp=true
+          mv build/app/outputs/flutter-apk/app-release.apk ../out/suqe-owner-unsigned.apk
+      - name: Does a phone read the bank's messages as the server does?
+        working-directory: mobile/android
+        run: |
+          ./gradlew -PownersApp=true :bank_messages:testReleaseUnitTest :bank_messages:assembleDebugAndroidTest
+          # The same tests, for the emulators below to run.
+          mkdir -p ../../tests
+          cp ../build/bank_messages/outputs/apk/androidTest/debug/bank_messages-debug-androidTest.apk ../../tests/bank-messages-tests.apk
       - name: What was built
         run: |
-          mkdir -p out
-          cp mobile/build/app/outputs/flutter-apk/app-release.apk out/suqe-unsigned.apk
           version="$(sed -n 's/^version: *//p' mobile/pubspec.yaml)"
           printf '{"version": "%s", "commit": "%s", "sha256": "%s"}\n' \
             "$version" "$GITHUB_SHA" "$(sha256sum out/suqe-unsigned.apk | cut -d' ' -f1)" > out/suqe-unsigned.json
           cat out/suqe-unsigned.json
           ls -l out
           unzip -lv out/suqe-unsigned.apk | sort -k3 -n -r | head -20
-          "$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)/aapt2" dump badging out/suqe-unsigned.apk |
-            grep -E "^package|^sdkVersion|^targetSdkVersion|^application-label|uses-permission|native-code"
+          aapt2="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)/aapt2"
+          for app in suqe suqe-owner; do
+            "$aapt2" dump badging "out/$app-unsigned.apk" |
+              grep -E "^package|^sdkVersion|^targetSdkVersion|^application-label|uses-permission|native-code" | tee "$app.txt"
+          done
+          # Google's Play Protect stops an app from a website that asks for
+          # messages: were every shop's app to ask, no shop could install it.
+          ! grep SMS suqe.txt || { echo "The app for every shop must not ask for messages."; exit 1; }
+          grep -q RECEIVE_SMS suqe-owner.txt
       - uses: actions/upload-artifact@v4
         with:
           name: suqe-unsigned
           path: out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bank-messages-tests
+          path: tests
 
   starts:
     name: Android app starts, as a server hands it out
@@ -76,6 +106,10 @@ jobs:
         with:
           name: suqe-unsigned
           path: work
+      - uses: actions/download-artifact@v4
+        with:
+          name: bank-messages-tests
+          path: tests
       # With the very thing a server signs with, twice, as for a first app and
       # an update of it. KEEP_X86: the emulator is a computer.
       - name: Sign it as a server does
@@ -99,7 +133,9 @@ jobs:
           arch: x86_64
           profile: pixel_6
           disable-animations: true
-          script: .github/scripts/app-starts.sh work/suqe-unsigned.apk work/first.apk work/update.apk screens/android-${{ matrix.api-level }}
+          script: |
+            .github/scripts/app-starts.sh work/suqe-unsigned.apk work/first.apk work/update.apk screens/android-${{ matrix.api-level }}
+            .github/scripts/bank-messages.sh tests/bank-messages-tests.apk
       - uses: actions/upload-artifact@v4
         if: always()
         with:
