@@ -93,6 +93,21 @@ def db(engine) -> Session:
     connection.close()
 
 
+@pytest.fixture(scope="session", autouse=True)
+def _quick_passwords():
+    """Passwords are hashed the same way, only not made slow to guess.
+
+    Every test makes people with passwords, and at full strength each one
+    takes a third of a second: most of the time the suite would take.
+    """
+    from app.core import security
+
+    full_strength = security.bcrypt.gensalt
+    security.bcrypt.gensalt = lambda: full_strength(rounds=4)
+    yield
+    security.bcrypt.gensalt = full_strength
+
+
 @pytest.fixture(autouse=True)
 def _fresh_rate_limits():
     """Every test starts with empty rate-limit windows and no cached app policy."""
@@ -120,8 +135,11 @@ def client(db) -> TestClient:
         yield db
 
     fastapi_app.dependency_overrides[get_db] = override_get_db
-    with TestClient(fastapi_app) as test_client:
-        yield test_client
+    # Not ``with``: that starts the app up afresh, which has nothing to start
+    # and takes FastAPI a second of looking through every route.
+    test_client = TestClient(fastapi_app)
+    yield test_client
+    test_client.close()
     fastapi_app.dependency_overrides.clear()
 
 
