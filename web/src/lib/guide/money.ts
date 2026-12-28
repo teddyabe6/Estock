@@ -38,8 +38,8 @@ export const money: Topic[] = [
           },
         ],
         tip: {
-          en: "If Android refuses, Suqe shows you which settings to open, one step at a time.",
-          am: "አንድሮይድ ከከለከለ፣ የትኛውን ማስተካከያ እንደሚከፍቱ ሱቄ ደረጃ በደረጃ ያሳይዎታል።",
+          en: "If the phone will not install it, call Suqe support. If Android refuses the SMS, Suqe shows you which settings to open, one step at a time.",
+          am: "ስልኩ አልጭንም ካለ ለሱቄ ድጋፍ ይደውሉ። አንድሮይድ ኤስኤምኤስ ከከለከለ፣ የትኛውን ማስተካከያ እንደሚከፍቱ ሱቄ ደረጃ በደረጃ ያሳይዎታል።",
         },
       },
       {
