@@ -700,6 +700,9 @@ note "Your console                         https://$domain/admin"
 note "The guide for shops                  https://$domain/guide?lang=am"
 if [ -f app/suqe.apk ]; then
   note "The phone app, for Android           https://$domain/suqe.apk"
+  if [ -f app/suqe-owner.apk ]; then
+    note "The owner's, for the payment check   https://$domain/suqe-owner.apk"
+  fi
   if $tty; then
     printf '\n'
     note "Point a phone's camera at this to get the app:"
