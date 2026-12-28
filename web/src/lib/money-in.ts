@@ -7,6 +7,9 @@ import type { BookedPayment, MoneyArrival, MoneyDay } from "@/lib/api";
 import { paymentMethodLabel } from "@/lib/format";
 import { tr } from "@/lib/i18n";
 
+/** The ways of paying that a bank's message can show. */
+export const TRANSFERS = ["telebirr", "cbe_birr", "bank_transfer"];
+
 /** Who paid, as well as the bank said it. */
 export function payerOf(arrival: MoneyArrival): string {
   const number = arrival.payer_number ? `…${arrival.payer_number}` : null;

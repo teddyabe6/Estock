@@ -801,7 +801,8 @@ function PricingSection() {
 /**
  * The phone that gets the bank's messages is turned on at that phone, and
  * nowhere else: only there can its owner see what it will read. Here is how,
- * which phones do it, and whether the till waits for the money.
+ * which phones do it, and whether the till waits for the money, or, with no
+ * such phone, asks for the payment's number.
  */
 function PaymentCheckSection() {
   const { canWrite, refresh } = useSession();
@@ -909,17 +910,17 @@ function PaymentCheckSection() {
 
       {check && (
         <Toggle
-          label={tr("Wait for the money")}
+          label={banks.length > 0 ? tr("Wait for the money") : tr("Ask for the payment number")}
           hint={
             banks.length > 0
               ? tr(
                   "Before a sale paid to {banks} is saved. Whoever sells can always go on without it.",
                   { banks: banks.join(", ") },
                 )
-              : tr("First turn it on on the phone that gets the bank's messages.")
+              : tr("When no phone reads the messages. A number that was used before is refused.")
           }
           checked={check.at_till}
-          disabled={!canWrite || busy || banks.length === 0}
+          disabled={!canWrite || busy}
           onChange={(on) => void change(() => api.waitAtTill(on))}
         />
       )}

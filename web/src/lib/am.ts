@@ -1721,7 +1721,16 @@ export const amharic: Record<string, string> = {
   "Stop": "ያቁሙ",
   "Wait for the money": "ገንዘቡን ይጠብቁ",
   "Before a sale paid to {banks} is saved. Whoever sells can always go on without it.": "በ{banks} የተከፈለ ሽያጭ ከመቀመጡ በፊት። የሚሸጠው ሰው ሁልጊዜ ሳይጠብቅ መቀጠል ይችላል።",
-  "First turn it on on the phone that gets the bank's messages.": "መጀመሪያ የባንክ መልዕክት በሚመጣበት ስልክ ላይ ያብሩት።",
+  "Ask for the payment number": "የክፍያ ቁጥር ይጠይቁ",
+  "When no phone reads the messages. A number that was used before is refused.":
+    "መልዕክቱን የሚያነብ ስልክ በማይኖርበት ጊዜ። ቀድሞ የተመዘገበ ቁጥር አይቀበልም።",
+  "Ask the customer to pay now, then type the payment number.":
+    "ደንበኛው አሁን እንዲከፍሉ ይጠይቁ፤ ከዚያ የክፍያውን ቁጥር ይጻፉ።",
+  "This number was not used before": "ይህ ቁጥር ከዚህ በፊት አልተመዘገበም",
+  "See the amount on the bank's own page.": "የብሩን መጠን በባንኩ ገጽ ላይ ይመልከቱ።",
+  "Look at the amount and the time on the customer's phone.":
+    "የብሩን መጠንና ሰዓቱን በደንበኛው ስልክ ላይ ይመልከቱ።",
+  "It is kept with the payment.": "ከክፍያው ጋር ይቀመጣል።",
   "The money is in": "ገንዘቡ ገብቷል",
   "{amount} came in: more than asked.": "{amount} ገብቷል፤ ከተጠየቀው ይበልጣል።",
   "Continue": "ይቀጥሉ",

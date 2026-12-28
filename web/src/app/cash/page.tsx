@@ -15,7 +15,7 @@ import { DayAndBranch, useDayAndBranch } from "@/components/DayAndBranch";
 import { Alert, Field, PageHead, Stat } from "@/components/ui";
 import { api, type CashDay, type CashWay, type MoneyDay } from "@/lib/api";
 import { money, paymentMethodLabel, shortDate } from "@/lib/format";
-import { howItStands } from "@/lib/money-in";
+import { howItStands, TRANSFERS } from "@/lib/money-in";
 import { describeError, useSession } from "@/lib/session";
 import { english, tr } from "@/lib/i18n";
 
@@ -170,9 +170,6 @@ function Figures({
     </>
   );
 }
-
-/** The ways of paying that a bank's message can show. */
-const TRANSFERS = ["telebirr", "cbe_birr", "bank_transfer"];
 
 /**
  * Whether the day's transfers really came in. Nothing at all for a shop that

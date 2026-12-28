@@ -8,6 +8,10 @@
  * telebirr or into the bank is seen to come in before its sale is saved.
  * Whoever serves can always go on without: a till that cannot sell is worse
  * than a payment that is looked for in the evening.
+ *
+ * Where no phone can read them (an iPhone lets no app), the owner may still
+ * have the till ask for the number on the customer's phone, which is refused
+ * when it was used before.
  */
 
 import {
@@ -25,7 +29,7 @@ import { Alert, Field, Pick, PickList } from "@/components/ui";
 import { api, ApiError, type MoneyArrival, type MoneyLook } from "@/lib/api";
 import { dateTime, money, paymentMethodLabel } from "@/lib/format";
 import { tr } from "@/lib/i18n";
-import { bankOf, payerOf } from "@/lib/money-in";
+import { bankOf, payerOf, TRANSFERS } from "@/lib/money-in";
 import { useSession } from "@/lib/session";
 
 /**
@@ -66,6 +70,8 @@ type Asked = {
   amount: string;
   method: string;
   number?: string;
+  /** No message will come: only the number can be looked up. */
+  byNumber: boolean;
   done: (seen: MoneySeen | null) => void;
 };
 
@@ -74,8 +80,8 @@ type Asked = {
  * it waits in, for the page to hold.
  *
  * It answers at once, with nothing seen, for a payment that nobody checks: in
- * cash, or by a way whose messages no phone of the shop reads. Null is
- * somebody who went back to change something.
+ * cash, in a shop that does not check, or by a way whose messages none of its
+ * phones reads. Null is somebody who went back to change something.
  */
 export function useMoneyWait(): {
   seeMoney: (
@@ -91,7 +97,8 @@ export function useMoneyWait(): {
 
   const seeMoney = useCallback(
     (payment: { amount: string; method: string }, number?: string) => {
-      if (!check?.at_till || !check.ways.includes(payment.method)) {
+      const byNumber = check?.ways.length === 0;
+      if (!check?.at_till || !(byNumber ? TRANSFERS : check.ways).includes(payment.method)) {
         return Promise.resolve<MoneySeen | null>({});
       }
       return new Promise<MoneySeen | null>((resolve) => {
@@ -100,6 +107,7 @@ export function useMoneyWait(): {
           amount: payment.amount,
           method: payment.method,
           number,
+          byNumber,
           done: (seen) => {
             setAsked(null);
             resolve(seen);
@@ -123,6 +131,7 @@ function MoneyWait({
   amount,
   method,
   number: sent,
+  byNumber,
   currency,
   done,
 }: Omit<Asked, "id"> & { currency: string }) {
@@ -134,6 +143,8 @@ function MoneyWait({
   const [fresh, setFresh] = useState<string | null>(null);
   const began = useRef(Date.now());
   const box = useRef<HTMLDialogElement>(null);
+  /** The number is the first thing to do here, so it is ready to be typed. */
+  const asksFirst = useRef(byNumber && !sent);
   const title = useId();
 
   // Closed before it is taken off the page, so that the page has its place back.
@@ -145,12 +156,13 @@ function MoneyWait({
     else dialog.setAttribute("open", "");
     // The box and not one of its buttons: a barcode scanner ends with Enter,
     // and that must neither save the sale nor send it back.
-    dialog.focus();
+    const toType = asksFirst.current ? dialog.querySelector("input") : null;
+    (toType ?? dialog).focus();
     return () => dialog.close?.();
   }, []);
 
   useEffect(() => {
-    if (found) return;
+    if (found || byNumber) return;
     let gone = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
     async function ask() {
@@ -183,7 +195,7 @@ function MoneyWait({
       gone = true;
       clearTimeout(timer);
     };
-  }, [amount, method, found, fresh, done]);
+  }, [amount, method, byNumber, found, fresh, done]);
 
   useEffect(() => {
     if (!found) return;
@@ -244,7 +256,15 @@ function MoneyWait({
         </div>
       ) : (
         <>
-          <Waiting look={look} isCut={isCut} hasNumber={Boolean(sent)} />
+          {byNumber ? (
+            !sent && (
+              <p className="muted">
+                {tr("Ask the customer to pay now, then type the payment number.")}
+              </p>
+            )
+          ) : (
+            <Waiting look={look} isCut={isCut} hasNumber={Boolean(sent)} />
+          )}
           {look && look.arrivals.length > 0 && (
             <>
               <div className="card-title">{tr("Is it one of these?")}</div>
@@ -273,6 +293,7 @@ function MoneyWait({
             amount={amount}
             method={method}
             sent={sent}
+            byNumber={byNumber}
             onFound={(money) => setFound((was) => was ?? money)}
             onFresh={setFresh}
             onSave={(number) => done({ reference: number })}
@@ -341,6 +362,7 @@ function NumberCheck({
   amount,
   method,
   sent,
+  byNumber,
   onFound,
   onFresh,
   onSave,
@@ -348,11 +370,12 @@ function NumberCheck({
   amount: string;
   method: string;
   sent?: string;
+  byNumber: boolean;
   onFound: (money: MoneyArrival) => void;
   onFresh: (number: string | null) => void;
   onSave: (number: string) => void;
 }) {
-  const [isTyping, setIsTyping] = useState(Boolean(sent));
+  const [isTyping, setIsTyping] = useState(Boolean(sent) || byNumber);
   const [typed, setTyped] = useState(sent ?? "");
   const [isChecking, setIsChecking] = useState(false);
   const [refused, setRefused] = useState<{ why: string; isWarning: boolean } | null>(null);
@@ -466,16 +489,24 @@ function NumberCheck({
         <>
           <Alert kind="warn">
             <strong>
-              {answer.isChecked
-                ? tr("Not used before, but its money is not seen yet")
-                : tr("The number could not be checked")}
+              {!answer.isChecked
+                ? tr("The number could not be checked")
+                : byNumber
+                  ? tr("This number was not used before")
+                  : tr("Not used before, but its money is not seen yet")}
             </strong>
             <br />
-            {!answer.isChecked
-              ? tr("It is kept with the payment and checked later.")
-              : answer.page
-                ? tr("Wait a little, or look at the bank's own page.")
-                : tr("Wait a little for the bank's message.")}
+            {byNumber
+              ? !answer.isChecked
+                ? tr("It is kept with the payment.")
+                : answer.page
+                  ? tr("See the amount on the bank's own page.")
+                  : tr("Look at the amount and the time on the customer's phone.")
+              : !answer.isChecked
+                ? tr("It is kept with the payment and checked later.")
+                : answer.page
+                  ? tr("Wait a little, or look at the bank's own page.")
+                  : tr("Wait a little for the bank's message.")}
           </Alert>
           <div className="row">
             <button type="button" onClick={() => onSave(answer.number)}>

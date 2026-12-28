@@ -266,6 +266,7 @@ export type Session = {
   /**
    * Whether the till waits for transferred money before it saves a sale, and
    * the ways of paying some phone of the shop reads the bank's messages for.
+   * With none, it asks for the number on the customer's phone.
    */
   payment_check?: { at_till: boolean; ways: string[] };
   subscription: {
