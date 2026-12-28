@@ -3221,6 +3221,8 @@ const amharic = <String, String>{
       'የባለቤቱን መተግበሪያ ያውርዱ',
   'Ask Suqe support for the owner’s app:':
       'የባለቤቱን መተግበሪያ ከሱቄ ድጋፍ ይጠይቁ፦',
+  'If the phone will not install it, Suqe support can help:':
+      'ስልኩ አልጭንም ካለ የሱቄ ድጋፍ ይረዳዎታል፦',
   'Your messages of the last 30 days':
       'ያለፉት 30 ቀናት መልዕክቶችዎ',
   'No message about money coming in was found.':

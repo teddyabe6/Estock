@@ -318,6 +318,18 @@ void main() {
       expect(find.byKey(const Key('paymentCheckOn')), findsNothing);
     });
 
+    testWidgets('and whom to ask when the phone will not install it', (tester) async {
+      final server = FakeServer({
+        'GET /app/about': (_) => {'support': {'phone': '+251911000001'}},
+        'GET /payment-check': (_) => checkSettings(ownerApp: 'https://shop.test/o.apk'),
+      });
+      final state = await shopPhone(server);
+      await state.loadAbout();
+      await show(tester, state, const PaymentCheckScreen());
+      await see(tester, const Key('supportCall'));
+      expect(find.text('If the phone will not install it, Suqe support can help:'), findsOneWidget);
+    });
+
     testWidgets('an iPhone is told that it cannot be the one', (tester) async {
       debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
       try {

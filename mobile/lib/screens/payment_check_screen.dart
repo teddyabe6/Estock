@@ -676,14 +676,18 @@ class _PaymentCheckScreenState extends State<PaymentCheckScreen> with WidgetsBin
           ),
           if (!isApple) ...[
             const SizedBox(height: 12),
-            if (check.ownerAppUrl != null)
+            if (check.ownerAppUrl != null) ...[
               FilledButton.icon(
                 key: const Key('ownersApp'),
                 onPressed: () => openLink(context, Uri.parse(check.ownerAppUrl!)),
                 icon: const Icon(Icons.download_outlined),
                 label: Text(tr('Get the owner’s app')),
-              )
-            else
+              ),
+              // Google's Play Protect may stop it: it asks for messages, and
+              // comes from a website. A cable gets round that.
+              const SizedBox(height: 12),
+              SupportContact(lead: tr('If the phone will not install it, Suqe support can help:')),
+            ] else
               SupportContact(lead: tr('Ask Suqe support for the owner’s app:')),
           ],
         ],
