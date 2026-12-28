@@ -195,6 +195,14 @@ const dart = fs.readFileSync(path.join(root, "mobile", "lib", "widgets", "common
 const opened = [...(/const guideTopics = [^{]*\{([^}]*)\}/.exec(dart)?.[1] ?? "").matchAll(/HelpTopic\.\w+: '([^']+)'/g)].map((m) => m[1]);
 if (!opened.length) problems.push("common.dart: guideTopics was not found");
 for (const slug of opened) if (!slugs.has(slug)) problems.push(`the phone's short help opens "${slug}", which is not a topic`);
+// And those a screen of it links to: GuideLink(topic: 'payment-check').
+const screens = path.join(root, "mobile", "lib", "screens");
+for (const file of fs.readdirSync(screens).filter((name) => name.endsWith(".dart"))) {
+  const source = fs.readFileSync(path.join(screens, file), "utf8");
+  for (const [, slug] of source.matchAll(/GuideLink\([\s\S]{0,160}?topic: '([^']+)'/g)) {
+    if (!slugs.has(slug)) problems.push(`${file} opens "${slug}", which is not a topic`);
+  }
+}
 
 // Who may do what, against the roles the server gives.
 const python = fs.readFileSync(path.join(root, "backend", "app", "core", "permissions.py"), "utf8");

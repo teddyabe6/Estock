@@ -1,7 +1,159 @@
 import type { Topic } from "./types";
 
-/** Where the money went, what is in the drawer, and what is earned. */
+/** Whether the money came in, where it went, what is in the drawer, and what is earned. */
 export const money: Topic[] = [
+  {
+    slug: "payment-check",
+    icon: "message",
+    title: { en: "Know that the money came in", am: "ገንዘቡ መግባቱን ማወቅ" },
+    lead: {
+      en: "Paid by telebirr or the bank? The till waits for the bank's own message before the goods go.",
+      am: "በቴሌብር ወይም በባንክ ሲከፈል፣ ዕቃው ከመውጣቱ በፊት የሽያጭ ገጹ የባንኩን መልዕክት ይጠብቃል።",
+    },
+    who: "sells",
+    parts: [
+      {
+        title: { en: "Turn it on, once", am: "አንድ ጊዜ ማብራት" },
+        intro: {
+          en: "The owner does this, on the Android phone that gets the bank's messages.",
+          am: "ይህን የሚያደርገው ባለቤቱ ነው፤ የባንክ መልዕክት በሚመጣበት የአንድሮይድ ስልክ ላይ።",
+        },
+        steps: [
+          {
+            en: "Open [[More]], then [[Payment check]].",
+            am: "[[ተጨማሪ]]ን፣ ከዚያ [[የገባ ገንዘብ ማረጋገጫ]]ን ይክፈቱ።",
+          },
+          {
+            en: "Tap [[Get the owner’s app]] and install it. It takes the place of this app, and everything stays.",
+            am: "[[የባለቤቱን መተግበሪያ ያውርዱ]]ን ነክተው ይጫኑት። ይህን መተግበሪያ ይተካል፤ መረጃዎ ሁሉ ይቆያል።",
+            shot: "paycheck-app",
+          },
+          {
+            en: "Open the same page again. Choose the banks that send you messages, and tap [[Turn it on]].",
+            am: "ይህንኑ ገጽ እንደገና ይክፈቱ። መልዕክት የሚልኩልዎትን ባንኮች መርጠው [[ያብሩት]]ን ይንኩ።",
+          },
+          {
+            en: "Read what the phone will read, and tap [[I agree]]. When Android asks about SMS, allow it.",
+            am: "ስልኩ ምን እንደሚያነብ አይተው [[እስማማለሁ]]ን ይንኩ። አንድሮይድ ስለ ኤስኤምኤስ ሲጠይቅ ይፍቀዱ።",
+          },
+        ],
+        tip: {
+          en: "If Android refuses, Suqe shows you which settings to open, one step at a time.",
+          am: "አንድሮይድ ከከለከለ፣ የትኛውን ማስተካከያ እንደሚከፍቱ ሱቄ ደረጃ በደረጃ ያሳይዎታል።",
+        },
+      },
+      {
+        title: { en: "At the till", am: "በሽያጭ ገጹ" },
+        steps: [
+          {
+            en: "Sell as always. Under [[Payment]] choose telebirr or the bank, then tap [[Complete sale]].",
+            am: "እንደ ሁልጊዜው ይሽጡ። [[ክፍያ]] ላይ ቴሌብር ወይም ባንክ መርጠው [[ሽያጩን ይጨርሱ]]ን ይንኩ።",
+          },
+          {
+            en: "The till waits. Ask the customer to pay now.",
+            am: "የሽያጭ ገጹ ይጠብቃል። ደንበኛው አሁን እንዲከፍሉ ይጠይቁ።",
+            shot: "paycheck-wait",
+          },
+          {
+            en: "When the bank's message comes, Suqe says the amount aloud and saves the sale by itself.",
+            am: "የባንኩ መልዕክት ሲመጣ ሱቄ የብሩን መጠን በድምጽ ይናገራል። ሽያጩንም ራሱ ያስቀምጣል።",
+            shot: "paycheck-in",
+          },
+        ],
+      },
+      {
+        title: { en: "When it does not go like that", am: "እንደዚህ ካልሆነ" },
+        points: [
+          {
+            en: "Two people sent the same amount? Tap your customer's name.",
+            am: "ሁለት ሰው እኩል ገንዘብ ልኳል? የደንበኛዎን ስም ይንኩ።",
+          },
+          {
+            en: "No message yet? Tap [[Type the number]], and write the payment number from the customer's phone.",
+            am: "መልዕክቱ ገና አልመጣም? [[ቁጥሩን ይጻፉ]]ን ነክተው በደንበኛው ስልክ ያለውን የክፍያ ቁጥር ይጻፉ።",
+          },
+          {
+            en: "[[Save without checking]] always works. That sale is on the list in the evening.",
+            am: "[[ሳያረጋግጡ ያስቀምጡ]] ሁልጊዜ ይሠራል። ያ ሽያጭ ማታ በዝርዝሩ ላይ ይታያል።",
+          },
+        ],
+        careful: {
+          en: "Suqe says the number was used already? Do not hand over the goods. That is an old payment.",
+          am: "ሱቄ ቁጥሩ ቀድሞ ተመዝግቧል ካለ ዕቃውን አይስጡ። የቆየ ክፍያ ነው።",
+        },
+      },
+      {
+        title: { en: "In the evening", am: "ማታ" },
+        steps: [
+          {
+            en: "Open [[More]], then [[End of day]], and tap [[Money that came in]].",
+            am: "[[ተጨማሪ]]ን፣ ከዚያ [[የቀኑ መዝጊያ]]ን ከፍተው [[የገባ ገንዘብ]]ን ይንኩ።",
+          },
+          {
+            en: "Money without a sale? Tap it, and choose the sale it was for.",
+            am: "ሽያጭ የሌለው ገንዘብ አለ? ነክተው የየትኛው ሽያጭ እንደሆነ ይምረጡ።",
+            shot: "paycheck-evening",
+          },
+          {
+            en: "A sale without money? Ask whoever sold it, and look in your account.",
+            am: "ገንዘቡ ያልገባ ሽያጭ አለ? የሸጠውን ሰው ይጠይቁ፤ የባንክ ሂሳብዎንም ይመልከቱ።",
+          },
+        ],
+        tip: {
+          en: "Money from a friend came in too? The owner taps it, then [[It is not the shop’s money]].",
+          am: "ከጓደኛ የተላከ ገንዘብም ገብቷል? ባለቤቱ ነክቶ [[የሱቁ ገንዘብ አይደለም]]ን ይምረጥ።",
+        },
+        careful: {
+          en: "A message can be made up too. For a large amount, look in the account itself.",
+          am: "ሐሰተኛ መልዕክትም ሊላክ ይችላል። ገንዘቡ ብዙ ከሆነ የባንክ ሂሳብዎን ይመልከቱ።",
+        },
+      },
+      {
+        title: { en: "Only an iPhone?", am: "አይፎን ብቻ ካለዎት" },
+        points: [
+          {
+            en: "An iPhone lets no app read messages. Turn on [[Ask for the payment number]] on the same page.",
+            am: "አይፎን ላይ መተግበሪያ መልዕክት ማንበብ አይችልም። በዚያው ገጽ [[የክፍያ ቁጥር ይጠይቁ]]ን ያብሩ።",
+            shot: "paycheck-number",
+          },
+          {
+            en: "The till then asks for the number on the customer's phone, and refuses one used before.",
+            am: "የሽያጭ ገጹ በደንበኛው ስልክ ያለውን ቁጥር ይጠይቃል። ቀድሞ የተመዘገበ ቁጥር አይቀበልም።",
+          },
+        ],
+      },
+      {
+        title: { en: "What Suqe reads, and what it does not", am: "ሱቄ የሚያነበውና የማያነበው" },
+        points: [
+          {
+            en: "Only messages from the banks you chose. It passes on the amount, who paid, the number and the time.",
+            am: "የሚያነበው እርስዎ የመረጧቸውን ባንኮች መልዕክት ብቻ ነው። መጠኑን፣ ከፋዩን፣ ቁጥሩንና ሰዓቱን ያስተላልፋል።",
+          },
+          {
+            en: "Your balance and your other messages stay on that phone.",
+            am: "ቀሪ ሂሳብዎና ሌሎች መልዕክቶችዎ ከዚያ ስልክ አይወጡም።",
+          },
+          {
+            en: "[[Turn it off]] on the same page ends it at any time.",
+            am: "በፈለጉ ጊዜ በዚያው ገጽ [[ያጥፉት]]ን ነክተው ማቆም ይችላሉ።",
+          },
+        ],
+      },
+    ],
+    computer: [
+      {
+        en: "The till on a computer waits for the money too, but it does not speak.",
+        am: "የኮምፒውተር የሽያጭ ገጽም ገንዘቡን ይጠብቃል፤ በድምጽ ግን አይናገርም።",
+      },
+      {
+        en: "[[Payment check]] in [[Settings]] shows which phones read messages, and can stop one that is lost.",
+        am: "[[ቅንብሮች]] ውስጥ [[የገባ ገንዘብ ማረጋገጫ]] መልዕክት የሚያነቡ ስልኮችን ያሳያል። የጠፋ ስልክ ካለ ከዚያ ያቁሙት።",
+      },
+    ],
+    next: ["sell", "end-of-day"],
+    words:
+      "telebirr sms message bank transfer cbe birr fake false screenshot fraud arrived voice iphone ቴሌብር ኤስኤምኤስ መልዕክት ሐሰተኛ ማጭበርበር ፎቶ ድምጽ አይፎን",
+  },
   {
     slug: "expenses",
     icon: "expenses",
@@ -122,7 +274,7 @@ export const money: Topic[] = [
         ],
       },
     ],
-    next: ["expenses", "reports"],
+    next: ["payment-check", "expenses", "reports"],
     words: "cash drawer count closing shortage till balance ካሽ መሳቢያ ጉድለት ቆጠራ ማታ",
   },
   {

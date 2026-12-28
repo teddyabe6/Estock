@@ -51,8 +51,8 @@ export const selling: Topic[] = [
             am: "[[ክፍያ]] ላይ ደንበኛው በምን እንደሚከፍል ይምረጡ።",
           },
           {
-            en: "Check that the money reached your account before you complete the sale.",
-            am: "ሽያጩን ከመጨረስዎ በፊት ገንዘቡ ሂሳብዎ መግባቱን ያረጋግጡ።",
+            en: "Check that the money reached your account before the goods go. Suqe can ((payment-check|wait for the money)) for you.",
+            am: "ዕቃው ከመውጣቱ በፊት ገንዘቡ ሂሳብዎ መግባቱን ያረጋግጡ። ሱቄ ((payment-check|ገንዘቡን ሊጠብቅልዎት)) ይችላል።",
           },
         ],
       },

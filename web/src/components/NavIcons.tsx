@@ -30,6 +30,7 @@ export type NavIconName =
   | "guide"
   | "computer"
   | "phone"
+  | "message"
   | "offline"
   | "lock"
   | "team"
@@ -149,6 +150,13 @@ const PATHS: Record<NavIconName, ReactNode> = {
     <>
       <path d="M7.2 2.8h9.6v18.4H7.2Z" />
       <path d="M10.8 18.2h2.4" />
+    </>
+  ),
+  // The bank's message, that the money is in.
+  message: (
+    <>
+      <path d="M3.6 4.8h16.8v11.6h-9.2L6.8 20.4v-4H3.6Z" />
+      <path d="m8.6 10.8 2.4 2.4 4.4-4.8" />
     </>
   ),
   // A cloud, crossed out: no internet.

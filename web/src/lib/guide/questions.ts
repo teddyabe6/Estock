@@ -82,6 +82,40 @@ export const questions: Question[] = [
     topic: "prices",
   },
   {
+    ask: {
+      en: "The customer shows me a picture of the payment. Is that enough?",
+      am: "ደንበኛው የክፍያውን ፎቶ አሳየኝ። ይበቃል?",
+    },
+    answer: [
+      {
+        en: "No. A picture can be made up, or be of an old payment.",
+        am: "አይበቃም። ፎቶው የተቀነባበረ ወይም የቆየ ክፍያ ሊሆን ይችላል።",
+      },
+      {
+        en: "Wait for the bank's message, or have Suqe check the payment number.",
+        am: "የባንኩን መልዕክት ይጠብቁ፣ ወይም የክፍያ ቁጥሩን በሱቄ ያረጋግጡ።",
+      },
+    ],
+    topic: "payment-check",
+  },
+  {
+    ask: {
+      en: "Why does the payment check need another app?",
+      am: "የገባ ገንዘብ ማረጋገጫ ለምን ሌላ መተግበሪያ ይፈልጋል?",
+    },
+    answer: [
+      {
+        en: "It reads the bank's messages. The app your workers use can never read a message.",
+        am: "የባንክ መልዕክት ስለሚያነብ ነው። ሰራተኞችዎ የሚጠቀሙበት መተግበሪያ መልዕክት ማንበብ አይችልም።",
+      },
+      {
+        en: "Put it on one phone only: the owner's, where those messages come.",
+        am: "በአንድ ስልክ ብቻ ይጫኑት፦ መልዕክቶቹ በሚመጡበት የባለቤቱ ስልክ።",
+      },
+    ],
+    topic: "payment-check",
+  },
+  {
     ask: { en: "The SMS code did not come.", am: "የኤስኤምኤስ ኮዱ አልመጣም።" },
     answer: [
       {
