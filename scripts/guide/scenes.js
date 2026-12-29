@@ -3,9 +3,9 @@
  *
  * A scene starts from the bottom tabs and is written in the app's English;
  * t() turns each word into the language the phone is speaking.  A scene with
- * `newShop` starts from the sign-in page instead, and opens its own shop; one
- * that is `watched` has a shop of its own, whose owner's phone reads the
- * bank's messages.
+ * `newShop` starts from the sign-in page instead, and opens its own shop; the
+ * ones that are `watched` share a shop whose owner's phone reads the bank's
+ * messages.
  */
 
 const crypto = require('crypto');
@@ -363,6 +363,7 @@ async function ownerOf(c, shop) {
       method,
       headers: {
         'Content-Type': 'application/json',
+        'Accept-Language': c.language,
         ...(token && { Authorization: `Bearer ${token}` }),
       },
       body: body && JSON.stringify(body),
@@ -429,6 +430,72 @@ async function ownersPhone(c, shop, method, what, body) {
   });
   if (!answer.ok) throw new Error(`The owner's phone was told ${answer.status}: ${await answer.text()}`);
 }
+
+/**
+ * How the day went, in one answer, and having it come on Telegram.  Before
+ * the till's scene: that one stops the owner's phone.
+ */
+const evening = {
+  watched: true,
+  async take(c, { shop, telegram }) {
+    const { phone, t, names } = c;
+    if (!telegram) {
+      process.stdout.write('  (no --telegram: the evening message was not taken)\n');
+      return;
+    }
+    const ask = await ownerOf(c, shop);
+    // Past the hour it comes at, the day is over: "sold today", not "so far".
+    await ask('PATCH', '/evening-message', { send_at: 17 * 60 });
+    // The drawer is counted, a hundred birr short.
+    const { today } = await ask('GET', '/evening-message/day');
+    const main = (await ask('GET', '/auth/session')).branches.find((branch) => branch.name === names.main);
+    const drawer = await ask('GET', `/reports/cash-day?day=${today}&branch_id=${main.id}`);
+    await ask('PUT', '/reports/cash-day/count', {
+      day: today, branch_id: main.id, opening_float: '1000',
+      counted: String(1000 + Number(drawer.cash_in) - Number(drawer.cash_out) - 100),
+    });
+
+    await c.more('Evening message', 2500);
+    const connect = [t('Connect Telegram'), { role: 'button' }];
+    await phone.reveal(...connect);
+    const answered = c.context.waitForEvent('response', (one) => one.url().endsWith('/evening-message/code'));
+    await phone.tap(connect[0], { ...connect[1], wait: 2500 });
+    const { code } = await (await answered).json();
+    await c.shot('evening-connect', {
+      ring: [[t('Open Telegram'), { role: 'button' }]],
+      from: { above: t('Tap the button below. Telegram opens.'), by: 66 },
+      to: { below: t('Is Telegram on another phone?'), by: 14 },
+    });
+
+    // What that button does on a phone with Telegram on it.
+    const chat = `${telegram}/chat/${crypto.randomInt(1e6, 1e9)}`;
+    await fetch(chat, { method: 'POST', body: JSON.stringify({ text: `/start ${code}`, name: names.boss }) });
+    await phone.waitFor(t('Telegram is connected'), {}, 12000);
+    await phone.tap(t('Got it'), { role: 'button', wait: 2500 });
+
+    const page = `${chat.replace('/chat/', '/?chat=')}&last=1&clock=20:00`;
+    await c.webShot('evening-telegram', page, { to: '.said:not(.mine)', tall: 1400 });
+
+    // Opened anew, it begins at the top, with the answer.
+    await phone.backToTabs();
+    await c.more('Evening message', 2500);
+    const { lines } = await ask('GET', '/evening-message/day');
+    await c.shot('evening-answer', {
+      ring: [lines.find((line) => line.place === 'cash' && line.kind === 'look').text],
+    });
+    await phone.backToTabs();
+
+    await ask('PATCH', '/evening-message', { send_at: 20 * 60 });
+    await c.more('Evening message', 2500);
+    await phone.reveal(t('Its language'));
+    await c.shot('evening-when', {
+      ring: [t('When it comes')],
+      from: { above: t('On Telegram every evening'), by: 12 },
+      to: { below: t('Its language'), by: 60 },
+    });
+    await phone.backToTabs();
+  },
+};
 
 /**
  * The till waiting for the money, the money coming in, and the evening; then
@@ -605,6 +672,6 @@ const more = {
 
 module.exports = {
   open, home, goods, packs, prices, buying, stock, counting, selling, receipts, offline,
-  customers, credit, suppliers, expenses, closing, paycheck, reports, online, orders, proforma,
+  customers, credit, suppliers, expenses, closing, evening, paycheck, reports, online, orders, proforma,
   workers, branches, details, plan, more,
 };

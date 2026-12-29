@@ -50,7 +50,8 @@ PAGE = """<!doctype html>
   main { flex: 1; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
   .said { max-width: min(88%, 420px); }
   .said p { background: #fff; border-radius: 4px 16px 16px 16px; padding: 8px 12px;
-            white-space: pre-wrap; overflow-wrap: anywhere; box-shadow: 0 1px 1px #0001; }
+            white-space: pre-wrap; overflow-wrap: anywhere; box-shadow: 0 1px 1px #0001;
+            display: flow-root; }
   .said time { float: right; margin: 8px 0 0 12px; font-size: 12px; color: #8b99a2; }
   .said a.key { display: block; margin-top: 4px; padding: 9px; border-radius: 10px; text-align: center;
             background: #4f7a4480; color: #fff; font-weight: 600; text-decoration: none; }
@@ -70,6 +71,8 @@ PAGE = """<!doctype html>
 <script>
   const at = new URLSearchParams(location.search);
   const chat = "/chat/" + (at.get("chat") || 777), name = at.get("name") || "Abebe";
+  // For a picture: only so many of the newest, at a time that suits it.
+  const last = Number(at.get("last")) || 0, clock = at.get("clock");
   const write = (text) => fetch(chat, { method: "POST", body: JSON.stringify({ text, name }) }).then(look);
   let shown = -1;
   async function look() {
@@ -77,12 +80,12 @@ PAGE = """<!doctype html>
     if (said.length === shown) return;
     shown = said.length;
     const main = document.querySelector("main"), keys = document.querySelector("#keys");
-    main.replaceChildren(...said.map((one) => {
+    main.replaceChildren(...said.slice(-last).map((one) => {
       const box = document.createElement("div"), p = document.createElement("p");
       box.className = one.mine ? "said mine" : "said";
       if (one.mine) p.textContent = one.text; else p.innerHTML = one.text;
       const time = document.createElement("time");
-      time.textContent = one.at; p.append(time); box.append(p);
+      time.textContent = clock || one.at; p.append(time); box.append(p);
       for (const row of one.keys?.inline_keyboard ?? []) for (const key of row) {
         const a = document.createElement("a");
         a.className = "key"; a.href = key.url; a.textContent = key.text; box.append(a);

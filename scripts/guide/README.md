@@ -39,6 +39,10 @@ picture that is not of the phone app: the page a customer sees (`their-page`).
 Start the API with `PUBLIC_BASE_URL=https://suqe.example.et`, so the link in the
 picture of a reminder looks as it will.
 
+The evening message needs a Telegram. `scripts/pretend-telegram.py` plays it;
+start it first, then the API and the worker with the two settings it names, and
+add `--telegram http://localhost:8200`. Nothing leaves your computer.
+
 Each run opens new shops with made-up names on the server the app talks to,
 so point it at a demo server. Two phones for each language work side by
 side; all of them take about seven minutes. A scene that fails says what it

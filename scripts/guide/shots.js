@@ -15,6 +15,8 @@
  *          --sms-log FILE     the API's log, for the code sent at sign-up
  *          --web ADDRESS      the website beside the same server, for the
  *                             page a customer sees (http://localhost:3000)
+ *          --telegram ADDRESS scripts/pretend-telegram.py, for the evening
+ *                             message (http://localhost:8200)
  *          --keep             leave out nothing: PNGs beside the pictures
  *          --plain            no rings, and the guide's list left as it is:
  *                             for a poster or a post, with --out elsewhere
@@ -41,6 +43,7 @@ const LIST = path.join(ROOT, 'web', 'src', 'lib', 'guide', 'shots.json');
 const WORK = fs.mkdtempSync(path.join(os.tmpdir(), 'suqe-guide-'));
 const SMS_LOG = opts['sms-log'];
 const WEB = opts.web?.replace(/\/+$/, '');
+const TELEGRAM = opts.telegram?.replace(/\/+$/, '');
 
 /** The app's screen, in its own points: a common small phone. */
 const WIDTH = 360;
@@ -55,7 +58,7 @@ const NAMES = {
     grain: 'ሀይላንድ እህል አቅራቢ', hana: 'ሀና ተስፋዬ', yonas: 'ዮናስ አለሙ', betelhem: 'ቤተልሔም ካሳ',
     hotel: 'ዳና ሆቴል', worker: 'ማርታ በቀለ', customer: 'አለማየሁ ደስታ', main: 'መርካቶ ዋና ቅርንጫፍ',
     why: 'የተሳሳተ ዕቃ', slip: ['የገንዘብ ማስተላለፊያ ደረሰኝ', 'ተሳክቷል', 'ከ', 'ለ', 'ቀን', 'ዛሬ፣ ጠዋት 4:20', 'መለያ ቁጥር'],
-    shopName: 'አበባ ጅምላና ችርቻሮ', whatFor: 'ስኳርና ዘይት',
+    shopName: 'አበባ ጅምላና ችርቻሮ', boss: 'አበባ ተክሌ', whatFor: 'ስኳርና ዘይት',
   },
   en: {
     shop: 'Selam Mini Market', owner: 'Selam Gebru', tea: 'Tea leaves 100g', carton: 'Carton',
@@ -64,7 +67,7 @@ const NAMES = {
     grain: 'Highland Grain Suppliers', hana: 'Hana Tesfaye', yonas: 'Yonas Alemu', betelhem: 'Betelhem Kassa',
     hotel: 'Dana Hotel', worker: 'Marta Bekele', customer: 'Alemayehu Desta', main: 'Merkato main branch',
     why: 'Wrong item', slip: ['Money transfer receipt', 'Successful', 'From', 'To', 'Date', 'Today, 10:20', 'Reference'],
-    shopName: 'Abeba Wholesale & Retail', whatFor: 'Sugar and oil',
+    shopName: 'Abeba Wholesale & Retail', boss: 'Abeba Tekle', whatFor: 'Sugar and oil',
   },
 };
 
@@ -78,6 +81,7 @@ const MORE = {
   Receivables: 'What customers owe you',
   'Where customers pay': 'Your telebirr and bank account numbers',
   'End of day': "The day's money, and counting the drawer",
+  'Evening message': 'All is good, or where to look',
   'Payment check': 'See that the money really came in',
   Reports: 'Sales, profit, stock and money owed',
   Staff: 'Add a worker, or give a code for a forgotten password',
@@ -178,17 +182,20 @@ class Camera {
   }
 
   /**
-   * A page of the website as a phone's browser shows it, which is all a
-   * customer of the shop ever sees: down to the foot of the first [to].
+   * A page as a phone's browser shows it, on a screen [tall] high: down to
+   * the foot of the first [to].  Of the website it is all that a customer of
+   * the shop ever sees.
    */
-  async webShot(name, address, { to }) {
+  async webShot(name, address, { to, tall = HEIGHT }) {
     const context = await this.context.browser().newContext({
-      viewport: { width: WIDTH, height: HEIGHT }, deviceScaleFactor: 2, isMobile: true, hasTouch: true,
+      viewport: { width: WIDTH, height: tall }, deviceScaleFactor: 2, isMobile: true, hasTouch: true,
       timezoneId: 'Africa/Addis_Ababa',
     });
     try {
       const page = await context.newPage();
-      await page.goto(`${address}?lang=${this.language}`);
+      const url = new URL(address);
+      url.searchParams.set('lang', this.language);
+      await page.goto(url.href);
       const foot = page.locator(to).first();
       await foot.waitFor({ timeout: 30000 });
       await page.evaluate(() => document.fonts.ready);
@@ -332,7 +339,7 @@ async function main() {
       const stage = await openStage(browser, url, { language });
       const camera = new Camera(language, stage, t);
       await camera.bare();
-      const files = { sugar, smsLog: SMS_LOG, url, shop, web: WEB };
+      const files = { sugar, smsLog: SMS_LOG, url, shop, web: WEB, telegram: TELEGRAM };
       if (shop) await signIn(camera, shop);
       for (const name of scenes) {
         try {
