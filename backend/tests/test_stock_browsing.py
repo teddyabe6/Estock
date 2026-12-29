@@ -14,6 +14,7 @@ from decimal import Decimal
 
 from app.models.inventory import MovementReason
 from app.services.inventory import adjust_stock, stock_overview
+from app.services.sales import ReturnLineInput, SaleReturnInput, create_sale_return
 
 
 def names(body) -> list[str]:
@@ -283,6 +284,47 @@ def test_the_ledger_can_be_narrowed_to_one_reason(client, business):
 
     assert body["total"] == 1
     assert body["items"][0]["note"] == "Torn sack"
+
+
+def test_the_ledger_can_be_narrowed_to_what_was_changed_by_hand(client, business):
+    """What the evening message calls taken off by hand: no sale, no delivery,
+    and not the goods a customer brought back broken."""
+    product = business.add_product("Teff flour", opening_stock="40")
+    sale = business.sell(product, quantity="2").sale
+    create_sale_return(
+        business.db,
+        business.ctx,
+        sale.id,
+        SaleReturnInput(
+            lines=[
+                ReturnLineInput(
+                    sale_line_id=sale.lines[0].id, quantity=Decimal("1"), restock=False
+                )
+            ],
+            reason="Torn sack",
+        ),
+    )
+    for quantity, reason, note in (
+        ("-2", MovementReason.LOSS, "Not on the shelf"),
+        ("-1", MovementReason.DAMAGE, "Wet"),
+        ("3", MovementReason.ADJUSTMENT, "Found it"),
+    ):
+        adjust_stock(
+            business.db,
+            business.ctx,
+            variant_id=product.default_variant.id,
+            location_id=business.location.id,
+            quantity=Decimal(quantity),
+            reason=reason,
+            note=note,
+        )
+
+    body = client.get(
+        "/api/v1/stock/movements?by_hand=true", headers=business.headers()
+    ).json()
+
+    assert body["total"] == 3
+    assert {row["note"] for row in body["items"]} == {"Not on the shelf", "Wet", "Found it"}
 
 
 def test_the_ledger_can_be_narrowed_to_a_stretch_of_days(client, business):

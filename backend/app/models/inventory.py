@@ -66,6 +66,17 @@ STOCK_OUT_REASONS = frozenset(
     }
 )
 
+#: Changed because somebody said so, rather than by a sale, a delivery or a
+#: transfer.
+BY_HAND_REASONS = frozenset(
+    {
+        MovementReason.ADJUSTMENT,
+        MovementReason.COUNT_ADJUSTMENT,
+        MovementReason.DAMAGE,
+        MovementReason.LOSS,
+    }
+)
+
 
 class TransferStatus(StrEnum):
     """One ladder for both ways stock moves between branches (PRD 9).

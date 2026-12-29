@@ -207,6 +207,7 @@ def sale_out(
     *,
     customer_name: str | None = None,
     salesperson_name: str | None = None,
+    voided_by_name: str | None = None,
 ) -> SaleOut:
     show_cost = ctx.has(Permission.COST_VIEW)
     return SaleOut(
@@ -252,6 +253,9 @@ def sale_out(
         returned_total=sale.returned_total,
         effective_total=sale.effective_total,
         returns=[sale_return_out(ctx, r) for r in sale.returns],
+        voided_at=sale.voided_at,
+        voided_by_name=voided_by_name,
+        void_reason=sale.void_reason,
     )
 
 

@@ -30,6 +30,7 @@ from app.core.tenancy import AuthContext, get_tenant_object, tenant_query
 from app.core.wording import count_of, plain_quantity
 from app.models.catalogue import Category, Product, ProductVariant
 from app.models.inventory import (
+    BY_HAND_REASONS,
     OPEN_TRANSFER_STATUSES,
     STOCK_IN_REASONS,
     STOCK_OUT_REASONS,
@@ -1277,6 +1278,19 @@ def classify_stock_level(
     if reorder_level is not None and quantity <= reorder_level:
         return "warning"
     return "ok"
+
+
+def changed_by_hand():
+    """Movements that are there because somebody said so: a correction, a
+    count, goods that broke or went missing.
+
+    Goods a customer brought back broken are written off with the return, and
+    that says why.
+    """
+    return and_(
+        StockMovement.reason.in_(BY_HAND_REASONS),
+        or_(StockMovement.source_type.is_(None), StockMovement.source_type != "sale_return"),
+    )
 
 
 # --------------------------------------------------------------------------- #

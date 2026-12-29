@@ -477,6 +477,10 @@ class SaleOut(Schema):
     returned_total: Decimal = Decimal("0.00")
     effective_total: Decimal | None = None
     returns: list[SaleReturnOut] = []
+    #: Of a sale that was cancelled: when, by whom, and what they gave as why.
+    voided_at: datetime | None = None
+    voided_by_name: str | None = None
+    void_reason: str | None = None
 
 
 class SaleResponse(BaseModel):

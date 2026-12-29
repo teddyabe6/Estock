@@ -8,12 +8,14 @@ group that only holds together inside one page is not a group.
 
 from __future__ import annotations
 
-from datetime import date, timedelta
+from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 
+from app.core.clock import local_today
 from app.models.credit import CreditKind
 from app.models.inventory import MovementReason
 from app.services.credit import create_credit_transaction
+from app.services.sales import void_sale
 
 
 def numbers(body) -> list[str]:
@@ -77,8 +79,6 @@ def test_a_voided_sale_is_kept_out_of_the_way_but_not_out_of_reach(
     cement = business.add_product("Cement", opening_stock="100")
     kept = business.sell(cement).sale
     gone = business.sell(cement).sale
-    from app.services.sales import void_sale
-
     void_sale(db, business.ctx, sale_id=gone.id, reason="Rung up twice")
     db.flush()
 
@@ -97,6 +97,50 @@ def test_a_voided_sale_is_kept_out_of_the_way_but_not_out_of_reach(
         "/api/v1/sales?include_voided=true", headers=business.headers()
     ).json()
     assert older["total"] == 2
+
+
+def test_a_cancelled_sale_says_who_when_and_why(client, business, db):
+    cement = business.add_product("Cement", opening_stock="100")
+    sale = business.sell(cement).sale
+    before = client.get(f"/api/v1/sales/{sale.id}", headers=business.headers()).json()
+    assert (before["voided_at"], before["voided_by_name"], before["void_reason"]) == (
+        None, None, None,
+    )
+
+    void_sale(db, business.ctx, sale_id=sale.id, reason="Rung up twice")
+    db.flush()
+
+    alone = client.get(f"/api/v1/sales/{sale.id}", headers=business.headers()).json()
+    listed = client.get("/api/v1/sales?status=voided", headers=business.headers()).json()
+    for row in (alone, listed["items"][0]):
+        assert row["voided_by_name"] == business.owner.full_name
+        assert row["void_reason"] == "Rung up twice"
+        assert row["voided_at"] is not None
+
+
+def test_what_was_cancelled_today_is_found_whenever_it_was_sold(client, business, db):
+    """The evening message counts what was cancelled that day.  Looking it up by
+    the day it was sold would show nothing."""
+    cement = business.add_product("Cement", opening_stock="100")
+    now = datetime.now(UTC)
+    last_week = business.sell(cement).sale
+    last_week.sold_at = now - timedelta(days=7)
+    long_gone = business.sell(cement).sale
+    business.sell(cement)
+    for sale in (last_week, long_gone):
+        void_sale(db, business.ctx, sale_id=sale.id, reason="Wrong customer")
+    long_gone.voided_at = now - timedelta(days=3)
+    db.flush()
+
+    def cancelled(day: date) -> list[str]:
+        return numbers(
+            client.get(f"/api/v1/sales?cancelled_on={day}", headers=business.headers()).json()
+        )
+
+    today = local_today(business.tenant.timezone)
+    assert cancelled(today) == [last_week.number]
+    assert cancelled(today - timedelta(days=3)) == [long_gone.number]
+    assert cancelled(today - timedelta(days=1)) == []
 
 
 def test_sales_can_lead_with_the_biggest(client, business):

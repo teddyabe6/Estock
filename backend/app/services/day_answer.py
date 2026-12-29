@@ -34,7 +34,7 @@ from app.core.tenancy import AuthContext, tenant_query
 from app.core.wording import plain_money, plain_quantity, say_amount
 from app.models.cash import CashCount
 from app.models.catalogue import Product, ProductVariant
-from app.models.inventory import MovementReason, StockMovement
+from app.models.inventory import StockMovement
 from app.models.organisation import Branch
 from app.models.payment_check import PaymentClaim
 from app.models.sales import (
@@ -46,7 +46,7 @@ from app.models.sales import (
     SaleStatus,
 )
 from app.services import cash, commerce, debt_closing, payment_check, reports
-from app.services.inventory import low_stock_items
+from app.services.inventory import changed_by_hand, low_stock_items
 
 ZERO = Decimal("0.00")
 
@@ -61,14 +61,6 @@ MOST_LISTED = 8
 MOST_NAMED = 3
 #: A name is cut here: the message is read on a phone.
 LONGEST_NAME = 40
-
-#: Stock that went down with no sale, purchase or transfer to say why.
-LOWERED_BY_HAND = (
-    MovementReason.ADJUSTMENT,
-    MovementReason.COUNT_ADJUSTMENT,
-    MovementReason.DAMAGE,
-    MovementReason.LOSS,
-)
 
 
 class State(StrEnum):
@@ -105,6 +97,9 @@ class Place(StrEnum):
     CASH = "cash"
     MONEY_IN = "money_in"
     SALES = "sales"
+    #: The sales that somebody cancelled that day, whenever they were made.
+    CANCELLED = "cancelled"
+    #: What somebody took off the stock, or put on it, by hand that day.
     STOCK = "stock"
     DEBTS = "debts"
     ORDERS = "orders"
@@ -619,9 +614,7 @@ def _changes(
         .join(Product, Product.id == StockMovement.product_id)
         .where(
             StockMovement.tenant_id == ctx.tenant_id,
-            StockMovement.reason.in_(LOWERED_BY_HAND),
-            # Goods brought back broken were counted with the return.
-            or_(StockMovement.source_type.is_(None), StockMovement.source_type != "sale_return"),
+            changed_by_hand(),
             StockMovement.occurred_at >= start,
             StockMovement.occurred_at <= end,
             StockMovement.branch_id.in_(branch_ids),
@@ -816,7 +809,7 @@ def _say_changes(voice: Voice, found: _Changes) -> list[Line]:
         said = voice.some(
             "cancelled", found.cancelled.count, amount=voice.money(found.cancelled.total)
         )
-        lines.append(Line(Kind.LOOK, said, Place.SALES))
+        lines.append(Line(Kind.LOOK, said, Place.CANCELLED))
     if found.lowered:
         goods = [
             f"{name} {plain_quantity(quantity)}" + ("" if unit in _PIECES else f" {unit}")

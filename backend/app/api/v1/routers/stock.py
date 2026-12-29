@@ -56,6 +56,7 @@ from app.services.inventory import (
     approve_transfer,
     branches_awaiting_opening_stock,
     cancel_transfer,
+    changed_by_hand,
     classify_stock_level,
     create_transfer,
     dispatch_transfer,
@@ -416,6 +417,9 @@ def movements(
     variant_id: uuid.UUID | None = None,
     branch_id: uuid.UUID | None = None,
     reason: MovementReason | None = None,
+    by_hand: bool = Query(
+        False, description="Only what somebody corrected, counted, broke or lost."
+    ),
     since: date | None = Query(None, description="On or after this day, the shop's time."),
     until: date | None = Query(None, description="On or before this day, the shop's time."),
     limit: int = Query(50, ge=1, le=200),
@@ -437,6 +441,8 @@ def movements(
         stmt = stmt.where(StockMovement.variant_id == variant_id)
     if reason is not None:
         stmt = stmt.where(StockMovement.reason == reason)
+    if by_hand:
+        stmt = stmt.where(changed_by_hand())
     # A day named by the shop is a day in the shop's own time, not UTC's.
     zone = ZoneInfo(ctx.tenant.timezone or "UTC")
     if since is not None:

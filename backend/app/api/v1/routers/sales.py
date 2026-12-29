@@ -124,15 +124,21 @@ def _customer_names(
     }
 
 
-def _salesperson_names(
+def _staff_names(
     db: DbSession, ctx: Ctx, sales: list[Sale]
 ) -> dict[uuid.UUID, str]:
-    """Who made each of these sales, in one query rather than per row.
+    """Who made each of these sales, and who cancelled it, in one query
+    rather than per row.
 
     Only people who belong to this business: a sale's salesperson always
     does, and the join makes sure no other account's name is ever read.
     """
-    wanted = {sale.salesperson_id for sale in sales if sale.salesperson_id is not None}
+    wanted = {
+        person
+        for sale in sales
+        for person in (sale.salesperson_id, sale.voided_by_id)
+        if person is not None
+    }
     if not wanted:
         return {}
     return {
@@ -148,12 +154,13 @@ def _salesperson_names(
 def _named(db: DbSession, ctx: Ctx, sale: Sale) -> SaleOut:
     """One sale, with whose it was and who sold it."""
     names = _customer_names(db, ctx, [sale])
-    sellers = _salesperson_names(db, ctx, [sale])
+    staff = _staff_names(db, ctx, [sale])
     return sale_out(
         ctx,
         sale,
         customer_name=names.get(sale.customer_id),
-        salesperson_name=sellers.get(sale.salesperson_id),
+        salesperson_name=staff.get(sale.salesperson_id),
+        voided_by_name=staff.get(sale.voided_by_id),
     )
 
 
@@ -166,6 +173,11 @@ def list_sales(
     q: str | None = Query(None, description="A sale number, or part of a customer's name."),
     date_from: date | None = None,
     date_to: date | None = None,
+    cancelled_on: date | None = Query(
+        None,
+        description="Only sales cancelled on this day, whenever they were made. "
+        "It takes the place of status.",
+    ),
     status_is: str | None = Query(
         None, alias="status", pattern="^(completed|voided|all)$"
     ),
@@ -200,7 +212,14 @@ def list_sales(
     # A voided sale is kept, not deleted, so it has to be findable — but it
     # is not what somebody opening the list is usually looking for.
     wanted = status_is or ("all" if include_voided else "completed")
-    if wanted == "completed":
+    if cancelled_on is not None:
+        # A sale of last week that was cancelled today is today's news.
+        stmt = stmt.where(
+            Sale.status == SaleStatus.VOIDED,
+            Sale.voided_at >= day_start(cancelled_on, ctx.tenant.timezone),
+            Sale.voided_at <= day_end(cancelled_on, ctx.tenant.timezone),
+        )
+    elif wanted == "completed":
         stmt = stmt.where(Sale.status == SaleStatus.COMPLETED)
     elif wanted == "voided":
         stmt = stmt.where(Sale.status == SaleStatus.VOIDED)
@@ -244,14 +263,15 @@ def list_sales(
     ).scalars()
     sales = list(rows)
     names = _customer_names(db, ctx, sales)
-    sellers = _salesperson_names(db, ctx, sales)
+    staff = _staff_names(db, ctx, sales)
     return Page(
         items=[
             sale_out(
                 ctx,
                 sale,
                 customer_name=names.get(sale.customer_id),
-                salesperson_name=sellers.get(sale.salesperson_id),
+                salesperson_name=staff.get(sale.salesperson_id),
+                voided_by_name=staff.get(sale.voided_by_id),
             )
             for sale in sales
         ],
@@ -342,7 +362,7 @@ def receipt(sale_id: uuid.UUID, ctx: Ctx, db: DbSession) -> dict:
 
     branch = db.get(Branch, sale.branch_id)
     customer = db.get(Customer, sale.customer_id) if sale.customer_id else None
-    seller = _salesperson_names(db, ctx, [sale]).get(sale.salesperson_id)
+    seller = _staff_names(db, ctx, [sale]).get(sale.salesperson_id)
     # What each line was counted in — kg, litre — so "1.5 kg" prints as such.
     units = dict(
         db.execute(

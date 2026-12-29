@@ -319,6 +319,7 @@ def test_what_others_cancelled_is_said_and_what_you_did_yourself_is_not(shop):
     shop.cancels(another, ctx=manager)
     answer = shop.answer()
     assert _kinds(answer, Kind.LOOK) == ["2 sales were cancelled: 1,200 birr."]
+    assert [line.place for line in answer.lines if line.kind == Kind.LOOK] == [Place.CANCELLED]
     assert _kinds(shop.answer("am"), Kind.LOOK) == ["2 ሽያጭ ተሰርዟል፦ 1,200 ብር።"]
     # The manager reads of the owner's, and not of their own.
     assert _kinds(shop.answer(ctx=manager), Kind.LOOK) == ["1 sale was cancelled: 100 birr."]
@@ -344,6 +345,7 @@ def test_goods_taken_off_by_hand_are_named_the_most_first(shop):
     _adjusts(shop, cable, "-12.5", manager, MovementReason.DAMAGE)
     answer = shop.answer()
     assert _kinds(answer, Kind.LOOK) == ["Taken off the stock by hand: Cable 12.5 m, Socket 2."]
+    assert [line.place for line in answer.lines if line.kind == Kind.LOOK] == [Place.STOCK]
     assert _kinds(shop.answer("am"), Kind.LOOK) == ["በእጅ የተቀነሰ ዕቃ፦ Cable 12.5 m፣ ሶኬት 2።"]
     assert not answer.is_empty
 
