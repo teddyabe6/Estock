@@ -7,6 +7,7 @@ import '../core/theme.dart';
 import '../l10n/strings.dart';
 import '../models/debt_page.dart';
 import '../widgets/common.dart';
+import '../widgets/guide_link.dart';
 
 /// Where this shop's customers pay: the accounts on each customer's own page
 /// (docs/debt-page.md), and for whoever serves to read out to one.
@@ -143,6 +144,13 @@ class _PayToScreenState extends State<PayToScreen> {
           child: Text(
             tr('Your accounts show on each customer’s own page, with a button to copy the number.'),
             style: muted,
+          ),
+        ),
+        const Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: Padding(
+            padding: EdgeInsets.fromLTRB(8, 4, 20, 0),
+            child: GuideLink(key: Key('payToGuide'), topic: 'remind'),
           ),
         ),
         if (_error != null)
