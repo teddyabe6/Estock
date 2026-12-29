@@ -241,6 +241,7 @@ const OWNER: Role[] = ["owner"];
 export const ROLE_JOBS: RoleJob[] = [
   { en: "Sell, and take payments on credit", am: "መሸጥና የዱቤ ክፍያ መቀበል", roles: SELLING, needs: ["sale:create", "credit:payment"] },
   { en: "Save customers", am: "ደንበኛ መመዝገብ", roles: SELLING, needs: ["customer:manage"] },
+  { en: "Remind customers who owe, write down old debts", am: "ዕዳ ያለባቸውን ማስታወስና የቆየ ዱቤ መጻፍ", roles: SELLING, needs: ["credit:followup", "credit:create"] },
   { en: "See how much stock is left", am: "የቀረውን ክምችት ማየት", roles: ALL, needs: ["stock:view"] },
   { en: "Write down an expense", am: "ወጪ መመዝገብ", roles: ALL, needs: ["expense:create"] },
   { en: "Count stock, move it, write off broken goods", am: "ክምችት መቁጠር፣ ማዘዋወርና የተበላሸውን መመዝገብ", roles: STOCK, needs: ["stock:adjust", "stock:count", "stock:transfer"] },
@@ -250,5 +251,6 @@ export const ROLE_JOBS: RoleJob[] = [
   { en: "Online shop, orders and proformas", am: "ኦንላይን ሱቅ፣ ትዕዛዝና ፕሮፎርማ", roles: RUNNING, needs: ["shop:view", "quotation:manage"] },
   { en: "Close the day, see sales and profit", am: "ቀኑን መዝጋት፣ ሽያጭና ትርፍ ማየት", roles: RUNNING, needs: ["report:sales", "report:profit"] },
   { en: "Allow goods to leave for another branch", am: "ዕቃ ወደ ሌላ ቅርንጫፍ እንዲሄድ መፍቀድ", roles: OWNER, needs: ["stock:transfer_approve"] },
+  { en: "Say which accounts customers pay into", am: "ደንበኞች የሚከፍሉበትን ሂሳብ መጻፍ", roles: OWNER, needs: ["settings:manage"] },
   { en: "Add workers and branches, set the rules, pay for Suqe", am: "ሰራተኛና ቅርንጫፍ መጨመር፣ ደንብ መወሰን፣ ለሱቄ መክፈል", roles: OWNER, needs: ["user:manage", "branch:manage", "business:manage"] },
 ];

@@ -28,8 +28,8 @@ export const GRACE_DAYS = 30;
 export const BACKUP_DAYS = 14;
 
 const UPDATED: Record<Language, string> = {
-  en: "Last updated: 28 December 2026",
-  am: "ለመጨረሻ ጊዜ የተሻሻለው፦ ታኅሣሥ 19 ቀን 2019 ዓ.ም.",
+  en: "Last updated: 29 December 2026",
+  am: "ለመጨረሻ ጊዜ የተሻሻለው፦ ታኅሣሥ 20 ቀን 2019 ዓ.ም.",
 };
 
 function operator(about: About | null): string {
@@ -91,6 +91,7 @@ const PRIVACY: Record<Language, LegalDocument> = {
           "Your account: your name, your phone number, your email if you gave one, and your password. We keep the password only in a scrambled form that cannot be read back.",
           "Your shop's records: products, prices, stock, sales, purchases, expenses, customers, suppliers, credit, proformas, and the files you add, such as your logo and product photos.",
           "From buyers who use an online shop or the marketplace: the name, phone number, delivery place and message they type in.",
+          "From a customer who opens the page a shop sent them about their credit: when they last opened it, and what they type there, which is the number of a payment and how much it was.",
           "To keep accounts safe: the internet address (IP) that signs in, the codes we send by SMS (kept scrambled), and a record of important actions, such as a price change or a cancelled sale.",
           "Apart from the payment check below, we take nothing from your phone: not your location, and not your contacts. We see a photo only when you choose one and send it.",
         ],
@@ -102,7 +103,7 @@ const PRIVACY: Record<Language, LegalDocument> = {
           "A shop's owner can let the owner's app read the messages that the banks they choose send to their phone. It is off until the owner turns it on, and one switch turns it off.",
           "The app opens a message only if one of those banks sent it. When the message says that money came in, the app sends us how much, the bank, the payer's name and the last four digits of their number, the payment number and the time.",
           "Your balance, the message itself and messages from anybody else stay on your phone. If the app cannot read one of the bank's messages, you may choose to show it to our support. Its names and numbers are hidden first.",
-          "The shop sees this money beside its sales. When a sale is found for it, the payer's name stays with the sale. When none is found, we forget who paid after 90 days. When the owner says the money is not the shop's, we forget who paid at once.",
+          "The shop sees this money beside its sales. When it was for a sale, or for what a customer owes, the payer's name stays with that payment, and the shop can know the next one from the same person. When nobody finds what it was for, we forget who paid after 90 days. When the owner says the money is not the shop's, we forget who paid at once.",
         ],
       },
       {
@@ -121,6 +122,7 @@ const PRIVACY: Record<Language, LegalDocument> = {
           "Your team sees what their role allows. The owner decides who joins and what each person may do.",
           "Suqe support looks at a shop only to help it. They can look but cannot change anything, and every visit is written in the shop's own history.",
           "Buyers see only what a shop puts in its online shop, and the proformas sent to them.",
+          "A customer who buys on credit sees a page of their own, if the shop sends them its link: what they took, what they paid, what is left and where to pay. Whoever has the link can open that page. The shop can close it at any time.",
           "Companies that help us run the service: the computers (servers) we rent, and the SMS company that delivers codes, which receives the phone number and the message. When we send email, it goes through an email company.",
           "Government authorities, only when Ethiopian law requires it.",
         ],
@@ -130,6 +132,8 @@ const PRIVACY: Record<Language, LegalDocument> = {
         paragraphs: [
           "A shop's records about its own customers and suppliers belong to the shop. The shop decides what to keep, and must have the right to keep it.",
           "We keep those records for the shop, and use them only to give the shop the service.",
+          "A shop writes to its customers from its own phone. The app prepares the words. We send a shop's customers nothing ourselves.",
+          "Are you a shop's customer? To see, correct or delete what it keeps about you, ask the shop first. If that does not help, ask us: {contact}.",
         ],
       },
       {
@@ -188,6 +192,7 @@ const PRIVACY: Record<Language, LegalDocument> = {
           "መለያዎ፦ ስምዎ፣ ስልክ ቁጥርዎ፣ ከሰጡ ኢሜይልዎ እና የይለፍ ቃልዎ። የይለፍ ቃሉን የምናስቀምጠው ተመልሶ በማይነበብ መልኩ ብቻ ነው።",
           "የሱቅዎ መዝገቦች፦ ዕቃዎች፣ ዋጋዎች፣ ክምችት፣ ሽያጮች፣ ግዢዎች፣ ወጪዎች፣ ደንበኞች፣ አቅራቢዎች፣ ዱቤ፣ ፕሮፎርማዎች፣ እና የሚጨምሩት ፋይል፤ ለምሳሌ አርማ እና የዕቃ ፎቶ።",
           "በኦንላይን ሱቅ ወይም በገበያው ከሚገዙ ሰዎች፦ የሚጽፉት ስም፣ ስልክ ቁጥር፣ የማድረሻ ቦታ እና መልእክት።",
+          "ሱቁ ስለ ዱቤያቸው የላከላቸውን ገጽ ከሚከፍቱ ደንበኞች፦ ለመጨረሻ ጊዜ የከፈቱበት ጊዜ፣ እና እዚያ የሚጽፉት የክፍያ ቁጥር እና የከፈሉት መጠን።",
           "መለያዎችን ለመጠበቅ፦ የገቡበት የኢንተርኔት አድራሻ (IP)፣ በኤስኤምኤስ የምንልካቸው ኮዶች (ተመልሰው በማይነበብ መልኩ)፣ እና የአስፈላጊ ተግባራት ታሪክ፤ ለምሳሌ የዋጋ ለውጥ ወይም የተሰረዘ ሽያጭ።",
           "ከታች ካለው የገባ ገንዘብ ማረጋገጫ በስተቀር ከስልክዎ ምንም አንወስድም፤ ያሉበትን ቦታም ሆነ የስልክዎን ዕውቂያዎች። ፎቶ የምናየው እርስዎ መርጠው ሲልኩ ብቻ ነው።",
         ],
@@ -198,7 +203,7 @@ const PRIVACY: Record<Language, LegalDocument> = {
           "የሱቅ ባለቤት የመረጧቸው ባንኮች ወደ ስልካቸው የሚልኩትን መልእክት የባለቤቱ መተግበሪያ እንዲያነብ መፍቀድ ይችላሉ። ባለቤቱ እስኪያበሩት ድረስ ጠፍቶ ይቆያል፤ በአንድ ቁልፍም ይጠፋል።",
           "መተግበሪያው የሚከፍተው ከእነዚህ ባንኮች የመጣ መልእክት ብቻ ነው። መልእክቱ ገንዘብ መግባቱን ከተናገረ፣ የሚልክልን ይህን ነው፦ ምን ያህል እንደገባ፣ ባንኩን፣ የከፋዩን ስም እና የቁጥሩን የመጨረሻ አራት አሃዞች፣ የክፍያ ቁጥሩን እና ሰዓቱን።",
           "ቀሪ ሂሳብዎ፣ መልእክቱ ራሱ እና የሌሎች ሰዎች መልእክቶች ከስልክዎ አይወጡም። መተግበሪያው ማንበብ ያልቻለው የባንክ መልእክት ካለ፣ ከፈለጉ ለድጋፋችን ማሳየት ይችላሉ። ስሞች እና ቁጥሮች አስቀድመው ይደበቃሉ።",
-          "ሱቁ ይህን ገንዘብ ከሽያጮቹ ጎን ያያል። ሽያጩ ከተገኘ የከፋዩ ስም ከሽያጩ ጋር ይቆያል። ካልተገኘ ከ90 ቀን በኋላ ማን እንደከፈለ እንረሳለን። ባለቤቱ የሱቁ ገንዘብ አይደለም ካሉ ወዲያውኑ እንረሳለን።",
+          "ሱቁ ይህን ገንዘብ ከሽያጮቹ ጎን ያያል። ገንዘቡ የሽያጭ ወይም የደንበኛ ዕዳ ክፍያ ከሆነ፣ የከፋዩ ስም ከክፍያው ጋር ይቆያል፤ ያው ሰው እንደገና ሲከፍል ሱቁ ያውቀዋል። ለምን እንደተከፈለ ካልታወቀ፣ ከ90 ቀን በኋላ ማን እንደከፈለ እንረሳለን። ባለቤቱ የሱቁ ገንዘብ አይደለም ካሉ ወዲያውኑ እንረሳለን።",
         ],
       },
       {
@@ -217,6 +222,7 @@ const PRIVACY: Record<Language, LegalDocument> = {
           "ቡድንዎ ሥራው የሚፈቅደውን ያያል። ማን እንደሚቀላቀል እና እያንዳንዱ ምን እንደሚሰራ የሚወስነው ባለቤቱ ነው።",
           "የሱቄ ድጋፍ ሱቅን የሚያየው ለመርዳት ብቻ ነው። ማየት ይችላል እንጂ ምንም መቀየር አይችልም። እያንዳንዱ ጉብኝት በሱቁ ታሪክ ውስጥ ይጻፋል።",
           "ገዢዎች የሚያዩት ሱቁ በኦንላይን ሱቁ ያስቀመጠውን እና የተላከላቸውን ፕሮፎርማ ብቻ ነው።",
+          "በዱቤ የሚገዛ ደንበኛ፣ ሱቁ ሊንኩን ከላከለት የራሱን ገጽ ያያል፦ የወሰደውን፣ የከፈለውን፣ የቀረውን እና የት እንደሚከፍል። ሊንኩ ያለው ሰው ሁሉ ገጹን መክፈት ይችላል። ሱቁ በማንኛውም ጊዜ ሊዘጋው ይችላል።",
           "አገልግሎቱን እንድንሰጥ የሚረዱን ድርጅቶች፦ የምንከራያቸው ኮምፒውተሮች (ሰርቨሮች)፣ እና ኮዶችን የሚያደርሰው የኤስኤምኤስ ድርጅት፤ ስልክ ቁጥሩን እና መልእክቱን ይቀበላል። ኢሜይል ስንልክ በኢሜይል ድርጅት በኩል ይሄዳል።",
           "የመንግሥት አካላት፤ የኢትዮጵያ ሕግ ሲያዝ ብቻ።",
         ],
@@ -226,6 +232,8 @@ const PRIVACY: Record<Language, LegalDocument> = {
         paragraphs: [
           "አንድ ሱቅ ስለ ደንበኞቹ እና አቅራቢዎቹ የያዘው መዝገብ የሱቁ ነው። ምን እንደሚይዝ የሚወስነው ሱቁ ነው፤ ለመያዝም መብት ሊኖረው ይገባል።",
           "እነዚህን መዝገቦች የምንይዘው ለሱቁ ነው። የምንጠቀምባቸውም አገልግሎቱን ለሱቁ ለመስጠት ብቻ ነው።",
+          "ሱቅ ለደንበኞቹ የሚጽፈው ከራሱ ስልክ ነው። መተግበሪያው ቃላቱን ያዘጋጃል። እኛ ራሳችን ለሱቅ ደንበኞች ምንም አንልክም።",
+          "የአንድ ሱቅ ደንበኛ ነዎት? ሱቁ ስለ እርስዎ የያዘውን ለማየት፣ ለማስተካከል ወይም ለማሰረዝ መጀመሪያ ሱቁን ይጠይቁ። ካልሆነ እኛን ያግኙን፦ {contact}።",
         ],
       },
       {
@@ -320,6 +328,14 @@ const TERMS: Record<Language, LegalDocument> = {
         paragraphs: [
           "The payment check shows what your bank's messages say. A message can come late, not come at all, or be a false one that only looks like the bank's.",
           "It helps you to notice. It does not take the place of your bank. For a large amount, look in your account before you hand over the goods.",
+          "It can also take a payment off what a customer owes, by itself. It may be wrong about who paid. You are told each time, and can undo it.",
+        ],
+      },
+      {
+        heading: "Writing to customers who owe you",
+        paragraphs: [
+          "Suqe prepares the message, and you send it. What you send, to whom and how often is your responsibility.",
+          "Write politely, and only to the person who owes you. Do not threaten or shame anybody, and do not show their page to others.",
         ],
       },
       {
@@ -410,6 +426,14 @@ const TERMS: Record<Language, LegalDocument> = {
         paragraphs: [
           "የገባ ገንዘብ ማረጋገጫ የሚያሳየው የባንክዎ መልእክት የሚናገረውን ነው። መልእክት ሊዘገይ፣ ላይመጣ ወይም የባንኩን መስሎ የተላከ ሐሰተኛ ሊሆን ይችላል።",
           "ነገሩን እንዲያስተውሉ ይረዳዎታል እንጂ ባንክዎን አይተካም። ገንዘቡ ብዙ ከሆነ፣ ዕቃውን ከመስጠትዎ በፊት ሂሳብዎን ይመልከቱ።",
+          "ክፍያን በራሱ ከደንበኛ ዕዳ ላይ መቀነስም ይችላል። ማን እንደከፈለ ሊሳሳት ይችላል። በእያንዳንዱ ጊዜ ይነግርዎታል፤ መቀልበስም ይችላሉ።",
+        ],
+      },
+      {
+        heading: "ዕዳ ላለባቸው ደንበኞች መጻፍ",
+        paragraphs: [
+          "ሱቄ መልእክቱን ያዘጋጃል፤ የሚልኩት እርስዎ ነዎት። ምን፣ ለማን እና ምን ያህል ጊዜ እንደሚልኩ ኃላፊነቱ የእርስዎ ነው።",
+          "በትህትና ይጻፉ፤ ዕዳ ላለበት ሰው ብቻ ይላኩ። ማንንም አያስፈራሩ ወይም አያሳፍሩ። ገጻቸውንም ለሌሎች አያሳዩ።",
         ],
       },
       {

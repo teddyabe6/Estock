@@ -90,8 +90,8 @@ export const money: Topic[] = [
             am: "[[ተጨማሪ]]ን፣ ከዚያ [[የቀኑ መዝጊያ]]ን ከፍተው [[የገባ ገንዘብ]]ን ይንኩ።",
           },
           {
-            en: "Money without a sale? Tap it, and choose the sale it was for.",
-            am: "ሽያጭ የሌለው ገንዘብ አለ? ነክተው የየትኛው ሽያጭ እንደሆነ ይምረጡ።",
+            en: "Money without a sale? Tap it, and choose the sale it was for, or whose debt.",
+            am: "ሽያጭ የሌለው ገንዘብ አለ? ነክተው ሽያጩን ወይም የማን ዱቤ እንደሆነ ይምረጡ።",
             shot: "paycheck-evening",
           },
           {
@@ -106,6 +106,31 @@ export const money: Topic[] = [
         careful: {
           en: "A message can be made up too. For a large amount, look in the account itself.",
           am: "ሐሰተኛ መልዕክትም ሊላክ ይችላል። ገንዘቡ ብዙ ከሆነ የባንክ ሂሳብዎን ይመልከቱ።",
+        },
+      },
+      {
+        title: { en: "When a customer pays what they owe", am: "ደንበኛ ዕዳቸውን ሲከፍሉ" },
+        points: [
+          {
+            en: "They send it by telebirr or the bank. When Suqe knows who paid, it comes off their debt by itself, and you are told.",
+            am: "በቴሌብር ወይም በባንክ ይልካሉ። ሱቄ ከፋዩን ካወቀ፣ ገንዘቡ በራሱ ከዕዳቸው ይቀነሳል። ለእርስዎም ይነግርዎታል።",
+          },
+          {
+            en: "It knows them when they paid this way before, or when the name and the phone are theirs.",
+            am: "የሚያውቃቸው ከዚህ በፊትም እንዲህ ከከፈሉ፣ ወይም ስሙና ስልኩ የእነሱ ሲሆን ነው።",
+          },
+          {
+            en: "It can take an hour or two: first Suqe makes sure the money was not for a sale.",
+            am: "አንድ ወይም ሁለት ሰዓት ሊቆይ ይችላል። ሱቄ መጀመሪያ የሽያጭ ገንዘብ አለመሆኑን ያረጋግጣል።",
+          },
+          {
+            en: "Not sure who it was? Then it waits in the evening's list, and you say whose debt it was.",
+            am: "ከፋዩን ካላወቀ ገንዘቡ በማታው ዝርዝር ይጠብቃል። የማን ዱቤ እንደሆነ እርስዎ ይመርጣሉ።",
+          },
+        ],
+        tip: {
+          en: "Ask customers to tap “I have paid” on ((remind|their own page)). With the payment's number, Suqe need not guess.",
+          am: "ደንበኞች ((remind|በራሳቸው ገጽ)) ላይ “ከፍያለሁ”ን እንዲነኩ ይንገሯቸው። የክፍያ ቁጥሩ ካለ ሱቄ ወዲያው ያገኘዋል።",
         },
       },
       {
@@ -150,7 +175,7 @@ export const money: Topic[] = [
         am: "[[ቅንብሮች]] ውስጥ [[የገባ ገንዘብ ማረጋገጫ]] መልዕክት የሚያነቡ ስልኮችን ያሳያል። የጠፋ ስልክ ካለ ከዚያ ያቁሙት።",
       },
     ],
-    next: ["sell", "end-of-day"],
+    next: ["sell", "remind", "end-of-day"],
     words:
       "telebirr sms message bank transfer cbe birr fake false screenshot fraud arrived voice iphone ቴሌብር ኤስኤምኤስ መልዕክት ሐሰተኛ ማጭበርበር ፎቶ ድምጽ አይፎን",
   },

@@ -58,6 +58,37 @@ export const questions: Question[] = [
     topic: "sell-on-credit",
   },
   {
+    ask: { en: "Does Suqe send messages to my customers?", am: "ሱቄ ለደንበኞቼ መልዕክት ይልካል?" },
+    answer: [
+      {
+        en: "No. Suqe only writes the message. You read it and send it from your own phone.",
+        am: "አይልክም። ሱቄ መልዕክቱን ይጽፋል ብቻ። እርስዎ አንብበው ከስልክዎ ይልኩታል።",
+      },
+      {
+        en: "An SMS costs what your phone company takes. Telegram uses only the internet.",
+        am: "ኤስኤምኤስ የሚያስከፍለው የስልክዎን የተለመደ ሂሳብ ነው። ቴሌግራም ኢንተርኔት ብቻ ይጠቀማል።",
+      },
+    ],
+    topic: "remind",
+  },
+  {
+    ask: {
+      en: "Can other people see what my customer owes?",
+      am: "የደንበኛዬን ዕዳ ሌላ ሰው ማየት ይችላል?",
+    },
+    answer: [
+      {
+        en: "Only somebody who has the link. It cannot be guessed, and no search finds it.",
+        am: "የሚያየው ሊንኩ ያለው ሰው ብቻ ነው። ገምቶ ወይም በኢንተርኔት ፈልጎ የሚያገኘው የለም።",
+      },
+      {
+        en: "Close the link on the customer's page, and it opens nothing any more.",
+        am: "በደንበኛው ገጽ ላይ ሊንኩን ከዘጉት፣ ከእንግዲህ ምንም አይከፍትም።",
+      },
+    ],
+    topic: "remind",
+  },
+  {
     ask: { en: "I typed the wrong price for an item.", am: "የዕቃውን ዋጋ ተሳስቼ አስገባሁ።" },
     answer: [
       {
