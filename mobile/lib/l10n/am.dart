@@ -717,7 +717,7 @@ const amharic = <String, String>{
   '{quantity} {unit} at other branches':
       'በሌሎች ቅርንጫፎች {quantity} {unit}',
   'Nothing in {category}':
-      'በ{category} ውስጥ ምንም የለም',
+      '{category} ውስጥ ምንም የለም',
   'Add “{name}” as a new product':
       '“{name}”ን እንደ አዲስ ዕቃ ይጨምሩ',
   'Figures from {time}':
@@ -2730,7 +2730,7 @@ const amharic = <String, String>{
   'Expenses':
       'ወጪዎች',
   'Expense {number} saved: {amount} for {what}.':
-      'ወጪ {number} ተቀምጧል፦ {amount} ለ{what}።',
+      'ወጪ {number} ተቀምጧል፦ {amount} · {what}።',
   'Expenses need a connection':
       'ወጪዎች ኢንተርኔት ያስፈልጋቸዋል',
   'Connect to the internet, then pull down to try again.':
@@ -3036,7 +3036,7 @@ const amharic = <String, String>{
   // Related items: at the till when the owner turns it on, and the owner's
   // own picks in the product form.
   'Goes well with {name}':
-      'ከ{name} ጋር የሚሄዱ',
+      'ከዚህ ጋር የሚሄዱ፦ {name}',
   'Show related items at the till':
       'አብረው የሚሄዱ ዕቃዎችን በሽያጭ ገጹ ያሳዩ',
   'After an item is added, what goes with it. The online shop always shows them.':
@@ -3114,7 +3114,7 @@ const amharic = <String, String>{
   'No name':
       'ስሙ አልተገለጸም',
   'The money came in: {amount} by {method}':
-      'ገንዘቡ ገብቷል፦ {amount} በ{method}',
+      'ገንዘቡ ገብቷል፦ {amount} · {method}',
   'Say it aloud':
       'በድምጽ ይናገር',
   'When money comes in, this phone says how much.':
@@ -3328,7 +3328,7 @@ const amharic = <String, String>{
   'Open {what}':
       '{what} ይክፈቱ',
   'Put together: {what}.':
-      'ከ{what} ጋር ተያይዟል።',
+      'ተያይዟል፦ {what}።',
   'Taken apart.':
       'ተለያይቷል።',
   'Left out of the shop’s money.':
