@@ -421,6 +421,82 @@ export type Dashboard = {
   setup_complete?: boolean;
 };
 
+/** Where customers pay a shop, as it is told to them. */
+export type ShopAccount = {
+  /** A bank's key ("telebirr", "cbe"), or its name when it is none we know. */
+  bank: string;
+  bank_name: string;
+  account_name: string | null;
+  account_number: string;
+};
+
+/** Where this shop's customers pay, and what there is to choose from. */
+export type PayTo = {
+  accounts: ShopAccount[];
+  banks: Array<{ key: string; name: string }>;
+  may_change: boolean;
+};
+
+/** A customer said on their page that they paid, and nobody has looked yet. */
+export type PaymentClaim = {
+  id: string;
+  customer_id: string;
+  customer_name?: string;
+  amount: string;
+  method: string;
+  number: string;
+  state: "waiting" | "taken" | "refused";
+  at: string;
+  /** The bank's own page about this payment. */
+  receipt_url: string | null;
+};
+
+/** What the shop's own screen of a customer says of that customer's page. */
+export type CustomerPage = {
+  /** Null until the first message is written, or after it was closed. */
+  link: string | null;
+  has_accounts: boolean;
+  last_message_at: string | null;
+  opened_at: string | null;
+  claims: PaymentClaim[];
+};
+
+/** Why a customer is written to: what they owe, what they took, what they paid. */
+export type MessageKind = "reminder" | "taken" | "thanks";
+
+/** What to send a customer. The shop's own phone sends it; the server never does. */
+export type DebtMessage = {
+  kind: MessageKind;
+  language: "am" | "en";
+  link: string;
+  texts: Record<"am" | "en", { opening: string; words: string | null; our_words: string | null }>;
+  /** May keep other words at its end for every reminder from now on. */
+  may_keep_words: boolean;
+  phone: string | null;
+  telegram_username: string | null;
+  has_accounts: boolean;
+  last_message_at: string | null;
+  opened_at: string | null;
+};
+
+/** A payment for whatever a customer owes, however many debts it went to. */
+export type CustomerPaid = {
+  payment_id: string;
+  amount: string;
+  method: string;
+  debts_paid: number;
+  left: string;
+};
+
+/** Somebody who owes, and why it may be them who sent some money. */
+export type LikelyPayer = {
+  customer_id: string;
+  name: string;
+  phone: string | null;
+  owed: string;
+  why: Array<"paid_before" | "phone" | "name" | "amount">;
+};
+
 export type CreditTransaction = {
   id: string;
   reference: string;
@@ -442,6 +518,10 @@ export type CreditTransaction = {
   agreement_note?: string | null;
   is_overdue: boolean;
   days_overdue: number | null;
+  /** What a debt written down by hand was for; null for a sale's. */
+  what_for?: string | null;
+  /** Written down by hand a moment ago, by whoever asks: they may take it back. */
+  may_take_back?: boolean;
 };
 
 export type Payment = {
@@ -455,6 +535,10 @@ export type Payment = {
   reversal_reason?: string | null;
   /** When the money itself was seen: by a bank's message, or by the owner. */
   money_seen_at?: string | null;
+  /** All that was handed over at once, when this is only one debt's part of it. */
+  handover_amount?: string | null;
+  /** Written by the bank's message, with nobody at the till. */
+  by_itself?: boolean;
 };
 
 export type FollowUp = {
@@ -657,6 +741,8 @@ export type CustomerHistory = {
   outstanding_balance: string | null;
   sales: Array<{ id: string; number: string; sold_at: string; total_amount: string; balance_due: string }>;
   credit_transactions: CreditTransaction[];
+  /** Null for the customer nobody is named by, and for who may not see credit. */
+  debt_page?: CustomerPage | null;
 };
 
 export type StockLevel = {
@@ -983,8 +1069,11 @@ export type BookedPayment = {
   sale_id: string | null;
   sale_number: string | null;
   is_debt: boolean;
+  /** Null for one that went to several debts at once. */
   debt_reference: string | null;
   customer_name: string | null;
+  customer_id?: string | null;
+  /** Null when nobody took it: the bank's message wrote it down. */
   taken_by: string | null;
   branch_id: string | null;
   branch_name: string | null;
@@ -1855,6 +1944,8 @@ export const api = {
       idempotency_key?: string;
       /** The money that came in for it, when the bank's message was seen. */
       arrival_id?: string;
+      /** Said yes to "is this another payment?" (the refusal `already_down`). */
+      is_another?: boolean;
     },
   ) =>
     request<CreditTransaction>(`/credit/transactions/${id}/payments`, { method: "POST", body }),
@@ -1866,6 +1957,53 @@ export const api = {
     request<CreditTransaction>(`/credit/transactions/${id}/cancel`, { method: "POST", body: { reason } }),
   addFollowUp: (id: string, body: Record<string, unknown>) =>
     request<FollowUp>(`/credit/transactions/${id}/activities`, { method: "POST", body }),
+  /** Money for whatever they owe, off the debts that come first. */
+  payForCustomer: (
+    id: string,
+    body: {
+      amount: string;
+      method: string;
+      reference?: string;
+      note?: string;
+      idempotency_key?: string;
+      arrival_id?: string;
+      is_another?: boolean;
+    },
+  ) => request<CustomerPaid>(`/customers/${id}/payments`, { method: "POST", body }),
+  /** A debt from the paper notebook: no sale, and no goods leave the shelf. */
+  writeDownDebt: (
+    id: string,
+    body: {
+      amount: string;
+      issued_on?: string;
+      due_date?: string;
+      what_for?: string;
+      idempotency_key?: string;
+    },
+  ) => request<CreditTransaction>(`/customers/${id}/debts`, { method: "POST", body }),
+
+  // A customer's own page (docs/debt-page.md)
+  openCustomerPage: (id: string) =>
+    request<{ link: string }>(`/customers/${id}/page`, { method: "POST" }),
+  closeCustomerPage: (id: string) => request<void>(`/customers/${id}/page`, { method: "DELETE" }),
+  messageFor: (id: string, body: { kind: MessageKind; credit_id?: string; payment_id?: string }) =>
+    request<DebtMessage>(`/customers/${id}/message`, { method: "POST", body }),
+  /** It was handed to this phone's SMS, or to Telegram. */
+  messageSent: (id: string, body: { language: "am" | "en"; payment_id?: string }) =>
+    request<{ id: string | null }>(`/customers/${id}/message/sent`, { method: "POST", body }),
+  messageNotSent: (id: string, noted: string) =>
+    request<void>(`/customers/${id}/message/sent/${noted}`, { method: "DELETE" }),
+  keepReminderWords: (language: "am" | "en", words: string) =>
+    request<{ words: string }>("/credit/reminder-words", { method: "PUT", body: { language, words } }),
+  claims: () => request<PaymentClaim[]>("/credit/claims"),
+  answerClaim: (claim: PaymentClaim, came: boolean) =>
+    request<PaymentClaim>(`/customers/${claim.customer_id}/claims/${claim.id}`, {
+      method: "POST",
+      body: { came },
+    }),
+  payTo: () => request<PayTo>("/business/pay-to"),
+  setPayTo: (accounts: Array<{ bank: string; account_name: string; account_number: string }>) =>
+    request<PayTo>("/business/pay-to", { method: "PUT", body: { accounts } }),
   exportCredit: (kind: string, view: string, q?: string) =>
     download(
       `/credit/transactions/export${toQuery({ kind, view, q })}`,
@@ -1973,6 +2111,15 @@ export const api = {
     }),
   setMoneyAside: (arrivalId: string, on: boolean) =>
     request<void>(`/payment-check/arrivals/${arrivalId}/aside`, { method: on ? "PUT" : "DELETE" }),
+  /** Who may have sent this money, of everybody who owes: the likeliest first. */
+  likelyPayers: (arrivalId: string) =>
+    request<LikelyPayer[]>(`/payment-check/arrivals/${arrivalId}/customers`),
+  /** It was for what this customer owes. */
+  moneyForDebt: (arrivalId: string, customerId: string) =>
+    request<void>(`/payment-check/arrivals/${arrivalId}/debt`, {
+      method: "POST",
+      body: { customer_id: customerId },
+    }),
   saySeen: (paymentId: string, on: boolean) =>
     request<void>(`/payment-check/payments/${paymentId}/seen`, { method: on ? "PUT" : "DELETE" }),
 };

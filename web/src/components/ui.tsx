@@ -3,7 +3,16 @@
 /** Small presentational pieces shared across screens. */
 
 import Link from "next/link";
-import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import {
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+} from "react";
+import { createPortal } from "react-dom";
 
 import { shortDate, statusLabel, statusTone } from "@/lib/format";
 import { tr, useLanguage } from "@/lib/i18n";
@@ -296,6 +305,59 @@ export function Drawer({
         <div className="drawer-body">{children}</div>
       </aside>
     </div>
+  );
+}
+
+/**
+ * A box over the page, a drawer or anything else, for one thing to be done
+ * and then gone: from the bottom of a phone's screen, where the thumb is, and
+ * in the middle of a wide one.
+ */
+export function Box({
+  title,
+  onClose,
+  children,
+}: {
+  title: ReactNode;
+  onClose: () => void;
+  children: ReactNode;
+}) {
+  const box = useRef<HTMLDialogElement>(null);
+  const id = useId();
+  // Closed before it is taken off the page, so that the page has its place back.
+  useLayoutEffect(() => {
+    const dialog = box.current;
+    if (!dialog) return;
+    if (typeof dialog.showModal === "function") dialog.showModal();
+    // A browser from before there were dialogs still shows what is in one.
+    else dialog.setAttribute("open", "");
+    dialog.focus();
+    return () => dialog.close?.();
+  }, []);
+  return createPortal(
+    <dialog
+      ref={box}
+      className="over-box"
+      tabIndex={-1}
+      aria-labelledby={id}
+      onCancel={(event) => {
+        event.preventDefault();
+        onClose();
+      }}
+      // Drawn over the page, but in React it stands inside whatever asked for
+      // it: nothing pressed or sent here is meant for that.
+      onClick={(event) => event.stopPropagation()}
+      onSubmit={(event) => event.stopPropagation()}
+    >
+      <div className="over-box-head">
+        <h2 id={id}>{title}</h2>
+        <button type="button" className="secondary" onClick={onClose}>
+          {tr("Close")}
+        </button>
+      </div>
+      {children}
+    </dialog>,
+    document.body,
   );
 }
 

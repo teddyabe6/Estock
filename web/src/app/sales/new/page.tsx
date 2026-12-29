@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { AppShell } from "@/components/AppShell";
+import { WriteToCustomer } from "@/components/CustomerDebt";
 import { useMoneyWait, type MoneySeen } from "@/components/MoneyWait";
 import { Alert, Empty, Field, PageHead, Pick, PickList, Stat } from "@/components/ui";
 import { api, ApiError, type Customer, type Pack, type Product, type Variant } from "@/lib/api";
@@ -164,7 +165,14 @@ function NewSale() {
   const [creditNote, setCreditNote] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [warnings, setWarnings] = useState<string[]>([]);
-  const [lastSale, setLastSale] = useState<{ id: string; number: string; balance: string } | null>(null);
+  const [lastSale, setLastSale] = useState<{
+    id: string;
+    number: string;
+    balance: string;
+    /** What a customer with a name took on credit, to be sent to them. */
+    debt: { id: string; customerId: string; name: string } | null;
+  } | null>(null);
+  const [isWriting, setIsWriting] = useState(false);
   const [busy, setBusy] = useState(false);
   // Generated once per cart, so a retried submission cannot post twice.
   const [idempotencyKey, setIdempotencyKey] = useState(() => crypto.randomUUID());
@@ -518,6 +526,16 @@ function NewSale() {
         id: result.sale.id,
         number: result.sale.number,
         balance: result.sale.balance_due,
+        // Bought on credit by somebody with a name, who can be sent what
+        // they took.
+        debt:
+          result.credit_transaction_id && result.sale.customer_id && can("credit:followup")
+            ? {
+                id: result.credit_transaction_id,
+                customerId: result.sale.customer_id,
+                name: result.sale.customer_name ?? "",
+              }
+            : null,
       });
       // Straight on to the next customer: the cart clears, the screen stays.
       setCart([]);
@@ -560,7 +578,24 @@ function NewSale() {
               })
             : tr("Sale {number} recorded.", { number: lastSale.number })}{" "}
           <Link href={`/sales/${lastSale.id}`}>{tr("Receipt →")}</Link>
+          {lastSale.debt && (
+            <>
+              {" "}
+              <button type="button" className="link" onClick={() => setIsWriting(true)}>
+                {tr("Send it to {name}", { name: lastSale.debt.name })}
+              </button>
+            </>
+          )}
         </Alert>
+      )}
+      {isWriting && lastSale?.debt && (
+        <WriteToCustomer
+          customerId={lastSale.debt.customerId}
+          name={lastSale.debt.name}
+          kind="taken"
+          creditId={lastSale.debt.id}
+          onClose={() => setIsWriting(false)}
+        />
       )}
       {warnings.map((warning) => (
         <Alert key={warning} kind="warn">

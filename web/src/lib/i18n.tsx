@@ -124,6 +124,16 @@ function remember(language: Language) {
   document.cookie = `${LANGUAGE_COOKIE}=${language}; path=/; max-age=31536000; samesite=lax`;
 }
 
+/** Whether somebody chose a language on this computer, whichever it was. */
+export function hasChosenLanguage(): boolean {
+  if (document.cookie.split("; ").some((one) => one.startsWith(`${LANGUAGE_COOKIE}=`))) return true;
+  try {
+    return isLanguage(window.localStorage.getItem(STORAGE_KEY));
+  } catch {
+    return false;
+  }
+}
+
 /** The language this page's own address asks for, if it asks for one. */
 function askedInAddress(): Language | null {
   const asked = new URLSearchParams(window.location.search).get(LANGUAGE_PARAM);

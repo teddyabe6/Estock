@@ -7,8 +7,16 @@ import { useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useState } from "react";
 
 import { AppShell } from "@/components/AppShell";
+import { Claims, OldDebtForm, TheirPage, WriteToCustomer } from "@/components/CustomerDebt";
+import { PaymentForm } from "@/components/PaymentForm";
 import { Alert, Badge, Drawer, Empty, Field, PageHead, Tabs } from "@/components/ui";
-import { api, type Customer, type CustomerHistory, type Supplier } from "@/lib/api";
+import {
+  api,
+  type Customer,
+  type CustomerHistory,
+  type CustomerPaid,
+  type Supplier,
+} from "@/lib/api";
 import { currencySymbol, customerName, dateTime, dueLabel, limitBehaviourLabel, money } from "@/lib/format";
 import { describeError, useSession } from "@/lib/session";
 import { tr } from "@/lib/i18n";
@@ -60,7 +68,12 @@ function Customers() {
   useEffect(() => {
     if (wantsNew && manage) setEditing((current) => current ?? "new");
   }, [wantsNew, manage]);
-  const [history, setHistory] = useState<CustomerHistory | null>(null);
+  // ?customer=… — a notice about one of them — opens that one.
+  const asked = params.get("customer");
+  const [openId, setOpenId] = useState<string | null>(asked);
+  useEffect(() => {
+    if (asked) setOpenId(asked);
+  }, [asked]);
   // A new shop has only the walk-in customer it started with.
   const onlyWalkIn = items.length > 0 && items.every((c) => c.is_walk_in) && !search;
 
@@ -77,14 +90,6 @@ function Customers() {
     const timer = setTimeout(() => void load(search), 250);
     return () => clearTimeout(timer);
   }, [search, load]);
-
-  async function openHistory(customer: Customer) {
-    try {
-      setHistory(await api.customerHistory(customer.id));
-    } catch (cause) {
-      setError(describeError(cause, tr("Could not load the history")));
-    }
-  }
 
   return (
     <>
@@ -125,7 +130,7 @@ function Customers() {
                 {items.map((customer) => (
                   <tr key={customer.id}>
                     <td>
-                      <button type="button" className="link row-link" onClick={() => void openHistory(customer)}>
+                      <button type="button" className="link row-link" onClick={() => setOpenId(customer.id)}>
                         {customerName(customer.name)}
                       </button>
                       {customer.is_walk_in && (
@@ -179,67 +184,230 @@ function Customers() {
         />
       )}
 
-      {history && (
-        <Drawer title={customerName(history.customer.name)} onClose={() => setHistory(null)}>
-          <p className="muted">
-            {[history.customer.phone, history.customer.email, history.customer.address].filter(Boolean).join(" · ") || tr("No contact details")}
-          </p>
-          {history.outstanding_balance !== null && (
-            <div className="stat" style={{ marginBottom: 14 }}>
-              <div className="label">{tr("Outstanding balance")}</div>
-              <div className="value">{money(history.outstanding_balance, currency)}</div>
-              {history.customer.credit_limit && (
-                <div className="note">
-                  {tr("Credit limit {amount}", { amount: money(history.customer.credit_limit, currency) })} ·{" "}
-                  {limitBehaviourLabel(history.customer.credit_limit_behaviour ?? "warn")}
-                </div>
-              )}
-            </div>
-          )}
-          <div className="card">
-            <div className="card-title">{tr("Credit")}</div>
-            {history.credit_transactions.length === 0 ? (
-              <p className="muted" style={{ margin: 0 }}>{tr("No credit history.")}</p>
-            ) : (
-              <ul className="checklist">
-                {history.credit_transactions.map((t) => (
-                  <li key={t.id}>
-                    <div style={{ width: "100%" }} className="row">
-                      <span style={{ flex: 1 }}>
-                        <Link href={`/credit?open=${t.id}`}>{t.reference}</Link>{" "}
-                        <span className="muted">{dueLabel(t.due_date, t.is_overdue, t.days_overdue)}</span>
-                      </span>
-                      <span>{money(t.balance, currency)}</span>
-                      <Badge status={t.status} />
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
-          <div className="card">
-            <div className="card-title">{tr("Sales")}</div>
-            {history.sales.length === 0 ? (
-              <p className="muted" style={{ margin: 0 }}>{tr("No sales yet.")}</p>
-            ) : (
-              <ul className="checklist">
-                {history.sales.map((sale) => (
-                  <li key={sale.id}>
-                    <div style={{ width: "100%" }} className="row">
-                      <span style={{ flex: 1 }}>
-                        <Link href={`/sales/${sale.id}`}>{sale.number}</Link>{" "}
-                        <span className="muted">{dateTime(sale.sold_at)}</span>
-                      </span>
-                      <span>{money(sale.total_amount, currency)}</span>
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
-        </Drawer>
+      {openId && (
+        <CustomerDrawer
+          key={openId}
+          id={openId}
+          currency={currency}
+          onClose={() => setOpenId(null)}
+          onChanged={() => void load(search)}
+        />
       )}
     </>
+  );
+}
+
+/** One customer: what they owe, their own page, and what they bought. */
+function CustomerDrawer({
+  id,
+  currency,
+  onClose,
+  onChanged,
+}: {
+  id: string;
+  currency: string;
+  onClose: () => void;
+  onChanged: () => void;
+}) {
+  const { can, canWrite } = useSession();
+  const [history, setHistory] = useState<CustomerHistory | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [panel, setPanel] = useState<"none" | "pay" | "old">("none");
+  const [paid, setPaid] = useState<CustomerPaid | null>(null);
+  const [isThanking, setIsThanking] = useState(false);
+
+  const load = useCallback(async () => {
+    try {
+      setHistory(await api.customerHistory(id));
+      setError(null);
+    } catch (cause) {
+      setError(describeError(cause, tr("Could not load the history")));
+    }
+  }, [id]);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  function changed() {
+    void load();
+    onChanged();
+  }
+
+  if (!history) {
+    return (
+      <Drawer title={error ? tr("Customer") : tr("Loading…")} onClose={onClose}>
+        <Alert>{error}</Alert>
+      </Drawer>
+    );
+  }
+
+  const { customer, debt_page: theirs } = history;
+  const name = customerName(customer.name);
+  const owed = Number(history.outstanding_balance ?? 0);
+  const mayTake = canWrite && can("credit:payment");
+  const mayWrite = canWrite && can("credit:followup");
+
+  return (
+    <Drawer title={name} onClose={onClose}>
+      <Alert>{error}</Alert>
+      <p className="muted">
+        {[customer.phone, customer.email, customer.address].filter(Boolean).join(" · ") || tr("No contact details")}
+      </p>
+      {history.outstanding_balance !== null && (
+        <div className="stat" style={{ marginBottom: 14 }}>
+          <div className="label">{tr("Outstanding balance")}</div>
+          <div className="value">{money(history.outstanding_balance, currency)}</div>
+          {customer.credit_limit && (
+            <div className="note">
+              {tr("Credit limit {amount}", { amount: money(customer.credit_limit, currency) })} ·{" "}
+              {limitBehaviourLabel(customer.credit_limit_behaviour ?? "warn")}
+            </div>
+          )}
+        </div>
+      )}
+
+      {paid && (
+        <Alert kind="ok">
+          {tr("{amount} taken. {left} is left.", {
+            amount: money(paid.amount, currency),
+            left: money(paid.left, currency),
+          })}{" "}
+          {mayWrite && (
+            <button type="button" className="link" onClick={() => setIsThanking(true)}>
+              {tr("Write and thank them")}
+            </button>
+          )}
+        </Alert>
+      )}
+      {isThanking && paid && (
+        <WriteToCustomer
+          customerId={id}
+          name={name}
+          kind="thanks"
+          paymentId={paid.payment_id}
+          onClose={(noted) => {
+            setIsThanking(false);
+            if (noted) void load();
+          }}
+        />
+      )}
+
+      {theirs && panel === "none" && canWrite && (
+        <div className="row" style={{ marginBottom: 14 }}>
+          {mayTake && owed > 0 && (
+            <button
+              type="button"
+              onClick={() => {
+                setPaid(null);
+                setPanel("pay");
+              }}
+            >
+              {tr("Record payment")}
+            </button>
+          )}
+          {can("credit:create") && (
+            <button type="button" className="secondary" onClick={() => setPanel("old")}>
+              {tr("Write an old debt")}
+            </button>
+          )}
+        </div>
+      )}
+      {panel === "pay" && (
+        <PaymentForm
+          title={tr("Record a payment")}
+          explained={tr("They owe {amount} in all. A payment goes to what is due first.", {
+            amount: money(history.outstanding_balance, currency),
+          })}
+          balance={history.outstanding_balance ?? ""}
+          currency={currency}
+          comesIn
+          send={(body) => api.payForCustomer(id, body)}
+          onPaid={(answer) => {
+            setPaid(answer);
+            setPanel("none");
+            changed();
+          }}
+          onCancel={() => {
+            setPanel("none");
+            // It may have been taken off by itself in the meantime.
+            changed();
+          }}
+        />
+      )}
+      {panel === "old" && (
+        <OldDebtForm
+          customerId={id}
+          currency={currency}
+          onSaved={() => {
+            setPanel("none");
+            changed();
+          }}
+          onCancel={() => setPanel("none")}
+        />
+      )}
+
+      {theirs && (
+        <Claims
+          claims={theirs.claims}
+          currency={currency}
+          isMine
+          mayAnswer={mayTake}
+          onAnswered={changed}
+        />
+      )}
+      {theirs && mayWrite && (
+        <TheirPage
+          customerId={id}
+          name={name}
+          page={theirs}
+          owes={owed > 0}
+          onChanged={() => void load()}
+        />
+      )}
+
+      <div className="card">
+        <div className="card-title">{tr("Credit")}</div>
+        {history.credit_transactions.length === 0 ? (
+          <p className="muted" style={{ margin: 0 }}>{tr("No credit history.")}</p>
+        ) : (
+          <ul className="checklist">
+            {history.credit_transactions.map((t) => (
+              <li key={t.id}>
+                <div style={{ width: "100%" }} className="row">
+                  <span style={{ flex: 1 }}>
+                    <Link href={`/credit?open=${t.id}`}>{t.what_for || t.reference}</Link>{" "}
+                    <span className="muted">{dueLabel(t.due_date, t.is_overdue, t.days_overdue)}</span>
+                  </span>
+                  <span>{money(t.balance, currency)}</span>
+                  <Badge status={t.status} />
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+      <div className="card">
+        <div className="card-title">{tr("Sales")}</div>
+        {history.sales.length === 0 ? (
+          <p className="muted" style={{ margin: 0 }}>{tr("No sales yet.")}</p>
+        ) : (
+          <ul className="checklist">
+            {history.sales.map((sale) => (
+              <li key={sale.id}>
+                <div style={{ width: "100%" }} className="row">
+                  <span style={{ flex: 1 }}>
+                    <Link href={`/sales/${sale.id}`}>{sale.number}</Link>{" "}
+                    <span className="muted">{dateTime(sale.sold_at)}</span>
+                  </span>
+                  <span>{money(sale.total_amount, currency)}</span>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </Drawer>
   );
 }
 

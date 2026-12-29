@@ -12,7 +12,16 @@ import { LANGUAGE_COOKIE, LANGUAGE_PARAM, isLanguage } from "@/lib/language";
  */
 export function middleware(request: NextRequest) {
   const asked = request.nextUrl.searchParams.get(LANGUAGE_PARAM);
-  if (!isLanguage(asked)) return NextResponse.next();
+  if (!isLanguage(asked)) {
+    if (request.nextUrl.pathname.startsWith("/d/") && !request.cookies.has(LANGUAGE_COOKIE)) {
+      // A shop's customer, out of a message from the shop: most read Amharic,
+      // on a phone set to English. Only drawn in it, not chosen for them: the
+      // page turns to the language they were written to in once it knows it.
+      request.cookies.set(LANGUAGE_COOKIE, "am");
+      return NextResponse.next({ request });
+    }
+    return NextResponse.next();
+  }
   request.cookies.set(LANGUAGE_COOKIE, asked);
   const response = NextResponse.next({ request });
   response.cookies.set(LANGUAGE_COOKIE, asked, { path: "/", maxAge: 31_536_000, sameSite: "lax" });
@@ -21,5 +30,5 @@ export function middleware(request: NextRequest) {
 
 /** The pages anybody may read, which are the ones linked to from outside. */
 export const config = {
-  matcher: ["/guide/:path*", "/privacy", "/terms", "/delete-account"],
+  matcher: ["/guide/:path*", "/privacy", "/terms", "/delete-account", "/d/:path*"],
 };

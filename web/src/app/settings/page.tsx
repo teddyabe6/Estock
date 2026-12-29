@@ -9,6 +9,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 
 import { AppShell } from "@/components/AppShell";
+import { PayToSection } from "@/components/PayTo";
 import { SupportContact } from "@/components/SupportContact";
 import { Alert, Badge, Empty, Field, FilePick, PageHead, Toggle } from "@/components/ui";
 import {
@@ -40,6 +41,7 @@ function Settings() {
     <>
       <PageHead title={tr("Settings")} subtitle={tr("Your business, its branches, team and rules")} />
       {can("business:view") && <BusinessSection />}
+      {can("business:view") && <PayToSection />}
       {can("branch:view") && <BranchesSection />}
       {can("user:view") && <TeamSection />}
       {can("settings:manage") && <PaymentCheckSection />}

@@ -1,10 +1,12 @@
 "use client";
 
+import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { Fragment, Suspense, useCallback, useEffect, useRef, useState } from "react";
+import { Fragment, Suspense, useCallback, useEffect, useState } from "react";
 
 import { AppShell } from "@/components/AppShell";
-import { isPaymentNumber, useMoneyWait, type MoneySeen } from "@/components/MoneyWait";
+import { Claims, WriteToCustomer } from "@/components/CustomerDebt";
+import { PaymentForm } from "@/components/PaymentForm";
 import {
   Alert,
   Badge,
@@ -25,13 +27,14 @@ import {
 } from "@/components/ui";
 import {
   api,
-  ApiError,
   type CreditSort,
   type CreditSummary,
   type CreditTransaction,
   type FollowUp,
+  type MessageKind,
   type Page,
   type Payment,
+  type PaymentClaim,
 } from "@/lib/api";
 import { amount, currencySymbol, dateTime, dueLabel, followUpLabel, money, paymentMethodLabel, shortDate } from "@/lib/format";
 import { describeError, useSession } from "@/lib/session";
@@ -71,16 +74,6 @@ const ORDERS = [
   direction: "asc" | "desc";
 }>;
 
-const PAYMENT_METHODS = [
-  ["cash", english("Cash")],
-  ["telebirr", english("Telebirr")],
-  ["cbe_birr", english("CBE Birr")],
-  ["bank_transfer", english("Bank transfer")],
-  ["cheque", english("Cheque")],
-  ["mobile_money", english("Mobile money")],
-  ["other", english("Other")],
-] as const;
-
 export default function CreditPage() {
   return (
     <AppShell>
@@ -92,7 +85,7 @@ export default function CreditPage() {
 }
 
 function Credit() {
-  const { session, can } = useSession();
+  const { session, can, canWrite } = useSession();
   const params = useSearchParams();
   const currency = session?.currency ?? "ETB";
   const canSeePayables = can("purchase:view");
@@ -112,6 +105,7 @@ function Credit() {
   const [offset, setOffset] = useState(0);
   const [summary, setSummary] = useState<CreditSummary | null>(null);
   const [page, setPage] = useState<Page<CreditTransaction> | null>(null);
+  const [claims, setClaims] = useState<PaymentClaim[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [openId, setOpenId] = useState<string | null>(params.get("open"));
@@ -150,6 +144,18 @@ function Credit() {
     const timer = setTimeout(() => void load(), 200);
     return () => clearTimeout(timer);
   }, [load]);
+
+  const loadClaims = useCallback(async () => {
+    try {
+      setClaims(await api.claims());
+    } catch {
+      // The balances stand without them.
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadClaims();
+  }, [loadClaims]);
 
   // Narrowing the list invalidates where you were in it: page three of what
   // everybody owes is not page three of what one customer owes.
@@ -195,8 +201,20 @@ function Credit() {
 
       <Alert>{error}</Alert>
 
+      {kind === "receivable" && (
+        <Claims
+          claims={claims}
+          currency={currency}
+          mayAnswer={canWrite && can("credit:payment")}
+          onAnswered={() => {
+            void loadClaims();
+            void load();
+          }}
+        />
+      )}
+
       {summary && (
-        <div className="grid">
+        <div className="grid" style={claims.length > 0 ? { marginTop: 14 } : undefined}>
           <Stat
             label={tr("Total outstanding")}
             value={money(summary.total_outstanding, currency)}
@@ -396,8 +414,11 @@ function TransactionDrawer({
   const [activities, setActivities] = useState<FollowUp[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [panel, setPanel] = useState<"none" | "pay" | "followup" | "due">("none");
+  /** The message being written to them, and the payment it thanks them for. */
+  const [writing, setWriting] = useState<{ kind: MessageKind; paymentId?: string } | null>(null);
+  const [justPaid, setJustPaid] = useState<Payment | null>(null);
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (): Promise<Payment[]> => {
     try {
       const [t, p, a] = await Promise.all([
         api.creditTransaction(id),
@@ -408,8 +429,10 @@ function TransactionDrawer({
       setPayments(p);
       setActivities(a);
       setError(null);
+      return p;
     } catch (cause) {
       setError(describeError(cause, tr("Could not load this balance")));
+      return [];
     }
   }, [id]);
 
@@ -417,20 +440,30 @@ function TransactionDrawer({
     void load();
   }, [load]);
 
-  /** Does it and shows the balance again. Answers with what went wrong, if
-   *  anything, which is on the page already. */
-  async function run(action: () => Promise<unknown>, fallback: string): Promise<unknown> {
+  /** Does it and shows the balance again. */
+  async function run(action: () => Promise<unknown>, fallback: string): Promise<void> {
+    setJustPaid(null);
     try {
       await action();
       setPanel("none");
       await load();
       onChanged();
-      return null;
     } catch (cause) {
       setError(describeError(cause, fallback));
-      return cause;
     }
   }
+
+  /** The payment just written down is the one that was not there before. */
+  async function paid() {
+    const before = new Set(payments.map((payment) => payment.id));
+    setPanel("none");
+    setJustPaid((await load()).find((payment) => !before.has(payment.id)) ?? null);
+    onChanged();
+  }
+
+  /** A customer with a name, who can be written to. */
+  const theirs = transaction?.kind === "receivable" ? transaction.customer_id : null;
+  const mayWrite = Boolean(theirs) && canWrite && can("credit:followup");
 
   const open =
     transaction && transaction.status !== "cancelled" && Number(transaction.balance) > 0;
@@ -453,7 +486,12 @@ function TransactionDrawer({
             />
           </div>
           <p className="muted" style={{ fontSize: "0.9rem" }}>
-            {transaction.counterparty_name ?? tr("Not named")} ·{" "}
+            {theirs ? (
+              <Link href={`/contacts?customer=${theirs}`}>{transaction.counterparty_name}</Link>
+            ) : (
+              (transaction.counterparty_name ?? tr("Not named"))
+            )}{" "}
+            ·{" "}
             {tr("issued {date}", { date: shortDate(transaction.issued_on) })} ·{" "}
             {tr("{total} total, {paid} paid", {
               total: money(transaction.original_amount, currency),
@@ -461,6 +499,7 @@ function TransactionDrawer({
             })}{" "}
             · <Badge status={transaction.status} />
           </p>
+          {transaction.what_for && <p style={{ marginTop: 0 }}>{transaction.what_for}</p>}
           {transaction.agreement_note && (
             <p className="muted" style={{ fontSize: "0.9rem" }}>
               {tr("Agreement: {note}", { note: transaction.agreement_note })}
@@ -474,11 +513,54 @@ function TransactionDrawer({
             </Alert>
           )}
 
+          {justPaid && mayWrite && (
+            <Alert kind="ok">
+              {tr("{amount} taken. {left} is left.", {
+                amount: money(justPaid.handover_amount ?? justPaid.amount, currency),
+                left: money(transaction.balance, currency),
+              })}{" "}
+              <button
+                type="button"
+                className="link"
+                onClick={() => setWriting({ kind: "thanks", paymentId: justPaid.id })}
+              >
+                {tr("Write and thank them")}
+              </button>
+            </Alert>
+          )}
+          {writing && theirs && (
+            <WriteToCustomer
+              customerId={theirs}
+              name={transaction.counterparty_name ?? ""}
+              kind={writing.kind}
+              paymentId={writing.paymentId}
+              onClose={(noted) => {
+                setWriting(null);
+                if (noted) void load();
+              }}
+            />
+          )}
+
           {canWrite && open && (
             <div className="row" style={{ marginBottom: 14 }}>
               {can("credit:payment") && (
-                <button type="button" onClick={() => setPanel("pay")}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setJustPaid(null);
+                    setPanel("pay");
+                  }}
+                >
                   {tr("Record payment")}
+                </button>
+              )}
+              {mayWrite && (
+                <button
+                  type="button"
+                  className="secondary"
+                  onClick={() => setWriting({ kind: "reminder" })}
+                >
+                  {tr("Send a reminder")}
                 </button>
               )}
               {can("credit:followup") && (
@@ -507,18 +589,41 @@ function TransactionDrawer({
                   {tr("Cancel balance")}
                 </button>
               )}
+              {/* Whoever wrote it down a moment ago may take it back. */}
+              {transaction.may_take_back && !can("credit:cancel") && (
+                <button
+                  type="button"
+                  className="secondary"
+                  onClick={() => {
+                    const reason = window.prompt(tr("Why take this back? It stays on record."));
+                    if (reason && reason.trim().length >= 3) {
+                      void run(() => api.cancelCredit(id, reason.trim()), tr("Could not cancel"));
+                    }
+                  }}
+                >
+                  {tr("Take it back")}
+                </button>
+              )}
             </div>
           )}
 
           {panel === "pay" && (
             <PaymentForm
+              title={tr("Record a payment")}
+              explained={tr(
+                "Outstanding: {amount}. Part payments are fine; more than the balance is refused.",
+                { amount: money(transaction.balance, currency) },
+              )}
               balance={transaction.balance}
               currency={currency}
               comesIn={transaction.kind === "receivable"}
-              onSubmit={(body) =>
-                run(() => api.recordCreditPayment(id, body), tr("Could not record the payment"))
-              }
-              onCancel={() => setPanel("none")}
+              send={(body) => api.recordCreditPayment(id, body)}
+              onPaid={() => void paid()}
+              onCancel={() => {
+                setPanel("none");
+                // It may have been taken off by itself in the meantime.
+                void load();
+              }}
             />
           )}
           {panel === "followup" && (
@@ -561,6 +666,16 @@ function TransactionDrawer({
                         <td>
                           {paymentMethodLabel(payment.method)}
                           {payment.reference ? <span className="muted"> · {payment.reference}</span> : null}
+                          {payment.by_itself && (
+                            <div className="cell-note">{tr("by itself, from the bank's message")}</div>
+                          )}
+                          {payment.handover_amount && (
+                            <div className="cell-note">
+                              {tr("part of {amount} paid at once", {
+                                amount: money(payment.handover_amount, currency),
+                              })}
+                            </div>
+                          )}
                           {payment.is_reversed && (
                             <div className="muted" style={{ fontSize: "0.8rem" }}>
                               {payment.reversal_reason
@@ -587,7 +702,12 @@ function TransactionDrawer({
                                 className="link"
                                 onClick={() => {
                                   const reason = window.prompt(
-                                    tr("Why reverse this payment? The original row is kept."),
+                                    payment.handover_amount
+                                      ? tr(
+                                          "They paid {amount} at once. All of it is undone, on every debt it went to. Why?",
+                                          { amount: money(payment.handover_amount, currency) },
+                                        )
+                                      : tr("Why reverse this payment? The original row is kept."),
                                   );
                                   if (reason && reason.trim().length >= 3) {
                                     void run(
@@ -652,114 +772,6 @@ function TransactionDrawer({
         </>
       )}
     </Drawer>
-  );
-}
-
-function PaymentForm({
-  balance,
-  currency,
-  comesIn,
-  onSubmit,
-  onCancel,
-}: {
-  balance: string;
-  currency: string;
-  /** A customer pays the shop, and not the shop its supplier. */
-  comesIn: boolean;
-  /** Answers with what went wrong, if anything. */
-  onSubmit: (body: {
-    amount: string;
-    method: string;
-    reference?: string;
-    note?: string;
-    idempotency_key: string;
-    arrival_id?: string;
-  }) => Promise<unknown>;
-  onCancel: () => void;
-}) {
-  const [amountValue, setAmountValue] = useState(balance);
-  const [method, setMethod] = useState("cash");
-  const [reference, setReference] = useState("");
-  const [note, setNote] = useState("");
-  const [busy, setBusy] = useState(false);
-  // One key for one payment, however many times it is sent. A request can
-  // reach the server and its answer be lost; sent again with the same key
-  // the payment is recorded once. Change what is typed and it is another
-  // payment, with a key of its own. The money seen for it goes with it: it
-  // may be tied to this payment already, and would be waited for in vain.
-  const attempt = useRef<{ typed: string; key: string; seen?: MoneySeen } | null>(null);
-  const { seeMoney, moneyWait } = useMoneyWait();
-
-  async function submit() {
-    const body = {
-      amount: amountValue,
-      method,
-      reference: reference || undefined,
-      note: note || undefined,
-    };
-    const typed = JSON.stringify(body);
-    if (attempt.current?.typed !== typed) {
-      attempt.current = { typed, key: crypto.randomUUID() };
-    }
-    const mine = attempt.current;
-    if (!mine.seen && comesIn && Number(amountValue) > 0) {
-      const seen = await seeMoney(
-        { amount: Number(amountValue).toFixed(2), method },
-        isPaymentNumber(reference) ? reference : undefined,
-      );
-      if (!seen) return;
-      mine.seen = seen;
-    }
-    const problem = await onSubmit({ ...body, ...mine.seen, idempotency_key: mine.key });
-    // Refused, it was not saved, and the money is there to be seen again.
-    if (problem instanceof ApiError && problem.isRefusal) mine.seen = undefined;
-  }
-
-  return (
-    <form
-      className="card"
-      onSubmit={(event) => {
-        event.preventDefault();
-        setBusy(true);
-        void submit().finally(() => setBusy(false));
-      }}
-    >
-      <div className="card-title">{tr("Record a payment")}</div>
-      <p className="muted" style={{ marginTop: 0 }}>
-        {tr("Outstanding: {amount}. Part payments are fine; more than the balance is refused.", {
-          amount: money(balance, currency),
-        })}
-      </p>
-      <div className="grid">
-        <Field label={tr("Amount")}>
-          <input value={amountValue} onChange={(e) => setAmountValue(e.target.value)} inputMode="decimal" required />
-        </Field>
-        <Field label={tr("Method")}>
-          <select value={method} onChange={(e) => setMethod(e.target.value)}>
-            {PAYMENT_METHODS.map(([value, label]) => (
-              <option key={value} value={value}>
-                {tr(label)}
-              </option>
-            ))}
-          </select>
-        </Field>
-        <Field label={tr("Reference")} hint={tr("optional")}>
-          <input value={reference} onChange={(e) => setReference(e.target.value)} />
-        </Field>
-        <Field label={tr("Note")} hint={tr("optional")}>
-          <input value={note} onChange={(e) => setNote(e.target.value)} />
-        </Field>
-      </div>
-      <div className="row">
-        <button type="submit" disabled={busy}>
-          {busy ? tr("Saving…") : tr("Record payment")}
-        </button>
-        <button type="button" className="secondary" onClick={onCancel}>
-          {tr("Cancel")}
-        </button>
-      </div>
-      {moneyWait}
-    </form>
   );
 }
 

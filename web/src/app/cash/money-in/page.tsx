@@ -14,10 +14,16 @@ import { Suspense, useCallback, useEffect, useRef, useState, type ReactNode } fr
 import { AppShell } from "@/components/AppShell";
 import { DayAndBranch, useDayAndBranch } from "@/components/DayAndBranch";
 import { Alert, Drawer, Empty, PageHead, Pick, PickList, Stat } from "@/components/ui";
-import { api, type BookedPayment, type MoneyArrival, type MoneyDay } from "@/lib/api";
+import {
+  api,
+  type BookedPayment,
+  type LikelyPayer,
+  type MoneyArrival,
+  type MoneyDay,
+} from "@/lib/api";
 import { dateTime, money, paymentMethodLabel, timeOfDay } from "@/lib/format";
 import { tr } from "@/lib/i18n";
-import { bankOf, howItStands, payerOf, whatFor } from "@/lib/money-in";
+import { bankOf, howItStands, payerOf, whatFor, whyThem } from "@/lib/money-in";
 import { describeError, useSession } from "@/lib/session";
 
 export default function MoneyInPage() {
@@ -171,6 +177,18 @@ function OneDay({
   const isRight = alone.length === 0 && data.payments.length === 0;
   const mayOpen = can("sale:view");
 
+  /** It paid what somebody owes. To undo it, its payment has to be found. */
+  const giveToDebt = (one: Arrival, payer: LikelyPayer) =>
+    void act(
+      () => api.moneyForDebt(one.id, payer.customer_id),
+      tr("Taken off what {name} owes.", { name: payer.name }),
+      async () => {
+        const now = await api.moneyDay(day || undefined, branchId || undefined);
+        const payment = now.arrivals.find((other) => other.id === one.id)?.payment;
+        if (payment) await api.untieMoney(one.id, payment.payment_id);
+      },
+    );
+
   const tie = (one: Arrival, sale: Unseen) =>
     void act(
       () => api.tieMoney(one.id, sale.payment_id),
@@ -291,7 +309,8 @@ function OneDay({
                       )}
                     </td>
                     <td>{facts(paymentMethodLabel(one.method), one.reference)}</td>
-                    <td>{one.customer_name ?? ""}</td>
+                    {/* A debt is named after whose it is already. */}
+                    <td>{one.is_debt ? "" : (one.customer_name ?? "")}</td>
                     <td>{one.taken_by ?? ""}</td>
                     <td className="num">{sum(one.amount)}</td>
                     {canWrite && (
@@ -322,8 +341,19 @@ function OneDay({
           <Arrivals
             rows={tied}
             sum={sum}
-            under={(one) => (one.over ? tr("{amount} too much", { amount: sum(one.over) }) : null)}
-            sale={(one) => (one.payment ? <What payment={one.payment} mayOpen={mayOpen} /> : null)}
+            under={(one) =>
+              one.over ? tr("{amount} too much", { amount: sum(one.over) }) : null
+            }
+            sale={(one) =>
+              one.payment && (
+                <>
+                  <What payment={one.payment} mayOpen={mayOpen} />
+                  {one.payment.is_debt && !one.payment.taken_by && (
+                    <div className="cell-note">{tr("by itself, from the bank's message")}</div>
+                  )}
+                </>
+              )
+            }
             action={
               canWrite
                 ? (one) => (
@@ -335,11 +365,17 @@ function OneDay({
                         void act(
                           () => api.untieMoney(one.id, one.payment!.payment_id),
                           tr("Taken apart."),
-                          () => api.tieMoney(one.id, one.payment!.payment_id),
+                          // One that the message wrote down is gone with it:
+                          // it is given back to the customer, not tied again.
+                          one.payment!.is_debt && !one.payment!.taken_by
+                            ? () => api.moneyForDebt(one.id, one.payment!.customer_id!)
+                            : () => api.tieMoney(one.id, one.payment!.payment_id),
                         )
                       }
                     >
-                      {tr("It was not for this sale")}
+                      {one.payment!.is_debt
+                        ? tr("It was not for this debt")
+                        : tr("It was not for this sale")}
                     </button>
                   )
                 : undefined
@@ -406,6 +442,9 @@ function OneDay({
               />
             ))}
           </PickList>
+          {can("credit:payment") && (
+            <WhoOwes arrival={arrival} sum={sum} onPick={(payer) => giveToDebt(arrival, payer)} />
+          )}
           {data.may_decide && (
             <button
               type="button"
@@ -469,8 +508,64 @@ function OneDay({
   );
 }
 
+/** Or it was for a debt: who owes, those it may be from before the others. */
+function WhoOwes({
+  arrival,
+  sum,
+  onPick,
+}: {
+  arrival: Arrival;
+  sum: (value: string) => string;
+  onPick: (payer: LikelyPayer) => void;
+}) {
+  const [payers, setPayers] = useState<LikelyPayer[] | null>(null);
+  const [showsAll, setShowsAll] = useState(false);
+
+  useEffect(() => {
+    let gone = false;
+    api
+      .likelyPayers(arrival.id)
+      .then((answer) => {
+        if (!gone) setPayers(answer);
+      })
+      .catch(() => undefined);
+    return () => {
+      gone = true;
+    };
+  }, [arrival.id]);
+
+  if (!payers || payers.length === 0) return null;
+  const shown = showsAll ? payers : payers.slice(0, 5);
+  return (
+    <>
+      <p>{tr("Or was it for a debt? Whose?")}</p>
+      <PickList>
+        {shown.map((payer) => (
+          <Pick
+            key={payer.customer_id}
+            name={payer.name}
+            meta={facts(tr("owes {amount}", { amount: sum(payer.owed) }), whyThem(payer))}
+            action={tr("This one")}
+            onPick={() => onPick(payer)}
+          />
+        ))}
+      </PickList>
+      {shown.length < payers.length && (
+        <p>
+          <button type="button" className="link" onClick={() => setShowsAll(true)}>
+            {tr("Everybody who owes")}
+          </button>
+        </p>
+      )}
+    </>
+  );
+}
+
 /** What a payment was for, leading to its sale for whoever may see one. */
 function What({ payment, mayOpen }: { payment: BookedPayment; mayOpen: boolean }) {
+  if (payment.is_debt && payment.customer_id) {
+    return <Link href={`/contacts?customer=${payment.customer_id}`}>{whatFor(payment)}</Link>;
+  }
   if (!payment.sale_id || !mayOpen) return <>{whatFor(payment)}</>;
   return <Link href={`/sales/${payment.sale_id}`}>{whatFor(payment)}</Link>;
 }

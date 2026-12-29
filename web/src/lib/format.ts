@@ -29,6 +29,16 @@ export function currencySymbol(currency: string): string {
 }
 
 /**
+ * An amount as a person writes it: "3,400 birr", with cents only when there
+ * are any. For what a shop's customers read, where the rest of the app keeps
+ * its figures in columns.
+ */
+export function plainMoney(value: string | number, currency = "ETB"): string {
+  const said = AMOUNT_FORMATTER.format(Math.abs(Number(value))).replace(/\.00$/, "");
+  return `${said} ${currency === "ETB" ? tr("birr") : currency}`;
+}
+
+/**
  * Amount without the currency suffix, for table cells where the column header
  * or the page already states the currency.
  */
@@ -70,6 +80,22 @@ export function shortDate(value: string | null | undefined): string {
     day: "2-digit",
     month: "short",
     year: "numeric",
+  });
+}
+
+/** "ጥር 10" or "18 January", with its year only when it is not this one. */
+export function plainDay(value: string, today: string): string {
+  const [date, now] = [parseDate(value), parseDate(today)];
+  if (!date || !now) return "—";
+  if (currentLanguage() === "am") {
+    const [day, here] = [toEthiopian(date), toEthiopian(now)];
+    const said = `${ethiopianMonth(day.month)} ${day.day}`;
+    return day.year === here.year ? said : `${said}, ${day.year}`;
+  }
+  return date.toLocaleDateString("en-GB", {
+    day: "numeric",
+    month: "long",
+    year: date.getFullYear() === now.getFullYear() ? undefined : "numeric",
   });
 }
 
