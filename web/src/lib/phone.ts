@@ -25,6 +25,19 @@ export function localPhone(value: string): string {
   return `${local.slice(0, 4)} ${local.slice(4, 6)} ${local.slice(6, 8)} ${local.slice(8)}`;
 }
 
+/** The ways to pay whose account is somebody's phone number. */
+const PAID_BY_PHONE = ["telebirr", "cbe_birr"];
+
+/**
+ * An account's number as it is read out. A bank's stays as the owner typed
+ * it: nine digits of one can look like a phone number without its zero.
+ */
+export function accountNumber(account: { bank: string; account_number: string }): string {
+  return PAID_BY_PHONE.includes(account.bank)
+    ? localPhone(account.account_number)
+    : account.account_number;
+}
+
 /** A tel: link that dials the number from anywhere, abroad included. */
 export function telHref(value: string): string {
   return `tel:${ethiopianMobile(value) ?? value.replace(/[^\d+]/g, "")}`;

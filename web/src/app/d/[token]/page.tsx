@@ -22,7 +22,7 @@ import { copyText } from "@/lib/copy";
 import { debtPageApi, entryTitle, entryWay, type DebtEntry, type DebtPage } from "@/lib/debt-page";
 import { plainDay, plainMoney, quantity, unitLabel } from "@/lib/format";
 import { hasChosenLanguage, LANGUAGES, tr, useLanguage } from "@/lib/i18n";
-import { localPhone, telHref } from "@/lib/phone";
+import { accountNumber, localPhone, telHref } from "@/lib/phone";
 import { saidQuantity } from "@/lib/units";
 
 export default function CustomersPage({ params }: { params: Promise<{ token: string }> }) {
@@ -277,7 +277,7 @@ function Account({ account }: { account: ShopAccount }) {
       <span className="debt-account">
         <strong>{account.bank_name}</strong>
         {account.account_name && <span className="muted">{account.account_name}</span>}
-        <span className="debt-account-number">{localPhone(account.account_number)}</span>
+        <span className="debt-account-number">{accountNumber(account)}</span>
       </span>
       <button
         type="button"

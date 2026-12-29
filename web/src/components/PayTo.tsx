@@ -13,7 +13,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { Alert, Field } from "@/components/ui";
 import { api, type PayTo } from "@/lib/api";
 import { tr } from "@/lib/i18n";
-import { localPhone } from "@/lib/phone";
+import { accountNumber } from "@/lib/phone";
 import { describeError, useSession } from "@/lib/session";
 
 /** A bank we have no name for, which the owner types. */
@@ -104,7 +104,7 @@ export function PayToSection() {
               <span className="debt-account">
                 <strong>{account.bank_name}</strong>
                 {account.account_name && <span className="muted">{account.account_name}</span>}
-                <span className="debt-account-number">{localPhone(account.account_number)}</span>
+                <span className="debt-account-number">{accountNumber(account)}</span>
               </span>
             </li>
           ))}
