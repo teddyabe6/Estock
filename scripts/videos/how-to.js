@@ -70,10 +70,10 @@ async function story(page, phone, rec) {
     await sleep(DRY ? 100 : 600);
   };
 
-  const owner = phoneNumber('091');
-  const customerPhone = phoneNumber('092');
-  const worker = phoneNumber('093');
-  const supplierPhone = phoneNumber('094');
+  const owner = phoneNumber();
+  const customerPhone = phoneNumber();
+  const worker = phoneNumber();
+  const supplierPhone = phoneNumber();
   const item = 'ውሃ 1 ሊትር';
 
   // The start.

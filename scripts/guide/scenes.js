@@ -20,7 +20,7 @@ const open = {
   newShop: true,
   async take(c, { smsLog }) {
     const { phone, t, names } = c;
-    const number = phoneNumber('091');
+    const number = phoneNumber();
     // Not the support line under it: the number there is only an example.
     await c.shot('open-sign-in', { ring: [[t('Open a new shop'), { role: 'button' }]], to: { below: t('How to use Suqe'), by: 12 } });
     await c.shot('sign-in-forgot', { ring: [t('Forgot your password?')], from: { above: [t('Phone number or email'), { input: true }], by: 22 }, to: { below: t('I have a code'), by: 4 } });
@@ -254,7 +254,7 @@ const customers = {
     await c.more('Customers', 2200);
     await phone.tap(t('Add'), { exact: true, wait: 1500 });
     await phone.type(t('Their name'), names.customer, { delay: 5 });
-    await phone.type(t('Phone number'), '0911 45 67 89', { delay: 5 });
+    await phone.type(t('Phone number'), '0900 00 00 21', { delay: 5 });
     await c.shot('customer-form', { to: { below: [t('Phone number'), { input: true }], by: 8 } });
     await phone.backToTabs();
   },
@@ -542,7 +542,7 @@ const workers = {
     await c.more('Staff', 2500);
     await phone.tap(t('Add a worker'), { role: 'button', wait: 1500 });
     await phone.type(t('Their name'), names.worker, { delay: 5 });
-    await phone.type(t('Their phone number'), phoneNumber('092'), { delay: 5 });
+    await phone.type(t('Their phone number'), phoneNumber(), { delay: 5 });
     await c.shot('worker-form', { from: 90 });
     await phone.tap(t('Add, and get the code'), { role: 'button', wait: 3000 });
     await c.shot('worker-code', { from: { above: t('Copy the message'), by: 280 }, to: { below: [t('Done'), { role: 'button' }], by: 40 } });

@@ -188,9 +188,16 @@ def take_slug(db, store: OnlineStore) -> None:
     store.slug = slug
 
 
-def phone(prefix: str = "09") -> str:
-    # Never from the seeded generator: the same shop twice still needs new numbers.
-    return prefix + "".join(str(secrets.randbelow(10)) for _ in range(10 - len(prefix)))
+def phone(db) -> str:
+    """A number for somebody to sign in with that nobody takes for a real one:
+    pictures and films of this shop are for everybody to see.
+
+    Never from the seeded generator: the same shop twice still needs new numbers.
+    """
+    while True:
+        number = f"+25190000{secrets.randbelow(10_000):04d}"
+        if db.execute(select(User.id).where(User.phone == number)).first() is None:
+            return number
 
 
 def tenant_language() -> str:
@@ -216,7 +223,7 @@ def add_worker(db, tenant, name: str, role_name: RoleName, branch: Branch):
         select(Role).where(Role.tenant_id == tenant.id, Role.name == role_name.value)
     ).scalar_one()
     user = User(
-        full_name=say(name), phone="+251" + phone("9")[0:9],
+        full_name=say(name), phone=phone(db),
         password_hash=hash_password(PASSWORD), locale=tenant_language(), is_active=True,
     )
     db.add(user)
@@ -317,7 +324,6 @@ def main() -> None:
     if args.language == "en":
         _english.update(ENGLISH)
 
-    owner_phone = phone("091")
     with SessionLocal() as db:
         result = register_business(
             db,
@@ -325,7 +331,7 @@ def main() -> None:
             full_name=say("አበባ ተክሌ"),
             email=None,
             password=PASSWORD,
-            phone=owner_phone,
+            phone=phone(db),
             branch_name=say("መርካቶ ዋና ቅርንጫፍ"),
             locale=tenant_language(),
         )
@@ -368,11 +374,11 @@ def main() -> None:
         on_hand = {(row[0], "main"): Decimal(row[6]) for row in CATALOGUE}
 
         grain = Supplier(
-            tenant_id=tenant.id, name=say("ሀይላንድ እህል አቅራቢ"), phone="+251911777888",
+            tenant_id=tenant.id, name=say("ሀይላንድ እህል አቅራቢ"), phone="+251900000011",
             contact_person=say("ሙሉጌታ አሰፋ"), address=say("አዳማ"),
         )
         cement = Supplier(
-            tenant_id=tenant.id, name=say("አዲስ ሲሚንቶ ማከፋፈያ"), phone="+251911555666",
+            tenant_id=tenant.id, name=say("አዲስ ሲሚንቶ ማከፋፈያ"), phone="+251900000012",
             contact_person=say("ተስፋዬ ደምሴ"), address=say("ቃሊቲ፣ አዲስ አበባ"),
         )
         db.add_all([grain, cement])
@@ -428,9 +434,6 @@ def main() -> None:
 
         customers = []
         for nth, (name, company, limit) in enumerate(CUSTOMERS, start=1):
-            # Drawn and not used, so the rest of the shop is what it always
-            # was: a picture must not show a number that could be somebody's.
-            phone("9")
             customer = Customer(
                 tenant_id=tenant.id, name=say(name), company=say(company),
                 phone=f"+2519000000{nth:02d}",
@@ -610,7 +613,7 @@ def main() -> None:
             )
 
         # Paid for: asked, priced, accepted, and a slip sent.
-        paid = ask("ቤተልሔም ካሳ", "0912000555", PAID_ORDER,
+        paid = ask("ቤተልሔም ካሳ", "0900000005", PAID_ORDER,
                    "ሲኤምሲ፣ ሚካኤል አጠገብ", "ነገ ከሰዓት ቢደርስ።")
         send_quotation(db, owner_ctx, paid.id)
         respond_to_quotation(db, paid.share_token, accept=True)
@@ -622,7 +625,7 @@ def main() -> None:
                 filename=filename, content_type=content_type, content=content,
                 amount_claimed=Decimal(paid.total_amount), method="telebirr",
                 reference="DL93K2P7QX", paid_on=today, sender_name=say("ቤተልሔም ካሳ"),
-                sender_phone="0912000555", note=say("ከፍያለሁ፤ እባክዎ ያድርሱልኝ።"),
+                sender_phone="0900000005", note=say("ከፍያለሁ፤ እባክዎ ያድርሱልኝ።"),
             ),
         )
         db.flush()
@@ -633,7 +636,7 @@ def main() -> None:
             owner_ctx,
             QuotationInput(
                 customer_name=say("ሰላም ኮንስትራክሽን"),
-                customer_phone="+251913000333",
+                customer_phone="+251900000003",
                 customer_company=say("ሰላም ኮንስትራክሽን ኃ.የተ.የግ.ማ"),
                 delivery_location=say("አያት፣ አዲስ አበባ"),
                 lines=[
@@ -649,10 +652,10 @@ def main() -> None:
         send_quotation(db, owner_ctx, offer.id)
 
         # New this morning: two baskets waiting for a price.
-        ask("ዳና ሆቴል", "0911000999",
+        ask("ዳና ሆቴል", "0900000006",
             [("ውሃ 1 ሊትር", "120"), ("ቡና 1 ኪሎ", "5"), ("ፓስታ 500 ግራም", "30")],
             "ቦሌ መድኃኔዓለም", "ለሆቴላችን በየሳምንቱ እንገዛለን።")
-        ask("መሠረት ታደሰ", "0912000444",
+        ask("መሠረት ታደሰ", "0900000004",
             [("ጤፍ ዱቄት 25 ኪሎ", "4"), ("በርበሬ 1 ኪሎ", "5"), ("የሱፍ ዘይት 5 ሊትር", "2")],
             "ቦሌ፣ ኤድና ሞል አጠገብ", "ቅዳሜ ጠዋት ቢደርስ ደስ ይለኛል።")
         db.flush()

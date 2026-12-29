@@ -499,9 +499,12 @@ function digits(n) {
   return out;
 }
 
-/** A made-up Ethiopian mobile number, written the way people write them. */
-function phoneNumber(prefix) {
-  const d = `${prefix}${digits(10 - prefix.length)}`;
+/**
+ * A mobile number, written the way people write them, that nobody takes for a
+ * real one: it is seen in a film or a picture.
+ */
+function phoneNumber() {
+  const d = `090000${digits(4)}`;
   return `${d.slice(0, 4)} ${d.slice(4, 6)} ${d.slice(6, 8)} ${d.slice(8, 10)}`;
 }
 

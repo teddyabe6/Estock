@@ -28,7 +28,7 @@ const { execFileSync } = require('child_process');
 const { chromium } = require('playwright');
 
 const {
-  ROOT, sleep, options, serve, openStage, phoneNumber, picture, smsCode,
+  ROOT, sleep, options, serve, openStage, picture, smsCode,
 } = require('../videos/lib');
 const pictures = require('../videos/pictures');
 

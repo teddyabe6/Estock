@@ -57,9 +57,9 @@ a post ([brand/](../../brand/README.md)), and leaves the guide's own alone.
 
 What must not be in a picture: a price of a plan, the account a shop pays its
 plan into, or the number to call for support. All three are set in the console,
-and somebody would trust the picture. The scenes crop them out. The made-up
-shop's own accounts and its customers' phones are nearly all zeros, so that
-nobody sends money to them, or calls.
+and somebody would trust the picture. The scenes crop them out. Every phone
+number in them begins 0900 00, and the made-up shop's own accounts are nearly
+all zeros, so that nobody calls them, or sends money there.
 
 ## The PDFs
 
