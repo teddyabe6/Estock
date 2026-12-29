@@ -349,6 +349,12 @@ def test_goods_taken_off_by_hand_are_named_the_most_first(shop):
     assert _kinds(shop.answer("am"), Kind.LOOK) == ["በእጅ የተቀነሰ ዕቃ፦ Cable 12.5 ሜትር፣ ሶኬት 2።"]
     assert not answer.is_empty
 
+    # The same, had the shop typed each name in the other box.
+    socket.name, socket.local_name = socket.local_name, socket.name
+    shop.db.flush()
+    assert _kinds(shop.answer(), Kind.LOOK) == _kinds(answer, Kind.LOOK)
+    assert _kinds(shop.answer("am"), Kind.LOOK) == ["በእጅ የተቀነሰ ዕቃ፦ Cable 12.5 ሜትር፣ ሶኬት 2።"]
+
     # Put back, it comes to nothing; the owner's own is not news to them.
     _adjusts(shop, cable, "12.5", manager)
     _adjusts(shop, socket, -5, shop.business.ctx)

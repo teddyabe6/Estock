@@ -6,6 +6,9 @@ With its name in Amharic saved beside it, every search finds it either way.
 
 from __future__ import annotations
 
+import pytest
+
+from app.core.wording import say_goods
 from app.models.commerce import OnlineStore
 
 
@@ -74,3 +77,21 @@ def test_the_online_shop_finds_a_product_by_its_name_in_amharic(client, business
         f"/api/v1/public/shops/{store.slug}/products", params={"q": "ጤፍ"}
     ).json()
     assert [row["name"] for row in found["items"]] == ["Teff flour 25kg"]
+
+
+@pytest.mark.parametrize(
+    ("name", "other", "in_english", "in_amharic"),
+    [
+        ("Sugar 50kg", "ስኳር 50 ኪሎ", "Sugar 50kg", "ስኳር 50 ኪሎ"),
+        ("ስኳር 50 ኪሎ", " Sugar 50kg ", "Sugar 50kg", "ስኳር 50 ኪሎ"),
+        # Two names in the same letters: the first is the product's own.
+        ("Cola", "Coke", "Cola", "Cola"),
+        ("ጤፍ", "ነጭ ጤፍ", "ጤፍ", "ጤፍ"),
+        ("Cola", None, "Cola", "Cola"),
+        ("ጤፍ", "  ", "ጤፍ", "ጤፍ"),
+    ],
+)
+def test_goods_are_named_in_the_readers_own_letters(name, other, in_english, in_amharic):
+    """As the phone app does (``Product.shownName``), whichever box was used."""
+    assert say_goods(name, other, "en") == in_english
+    assert say_goods(name, other, "am") == in_amharic

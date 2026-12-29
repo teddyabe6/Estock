@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from decimal import Decimal
 
 from app.core.amharic import UNITS
@@ -38,6 +39,22 @@ def plain_quantity(quantity: Decimal | int | str) -> str:
 def say_unit(unit: str, language: str) -> str:
     """``pack`` or ``ፓኬት``; a unit a shop typed for itself, as it typed it."""
     return UNITS.get(unit.strip().lower(), unit) if language == "am" else unit
+
+
+_ETHIOPIC = re.compile("[\u1200-\u137f]")
+
+
+def say_goods(name: str, other: str | None, language: str) -> str:
+    """Of a product's two names, the one in the reader's own letters.
+
+    A shop types ስኳር in either box and "Sugar" in the other, and the phone
+    app leads with whichever fits the screen (``Product.shownName``).
+    """
+    other = (other or "").strip()
+    in_amharic = bool(_ETHIOPIC.search(name))
+    if not other or in_amharic == bool(_ETHIOPIC.search(other)):
+        return name
+    return name if in_amharic == (language == "am") else other
 
 
 def plain_money(amount: Decimal | int | str) -> str:

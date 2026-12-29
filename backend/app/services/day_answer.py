@@ -31,7 +31,7 @@ from app.core.db import utcnow
 from app.core.ethiopian import say_day, say_time, say_weekday
 from app.core.permissions import Permission
 from app.core.tenancy import AuthContext, tenant_query
-from app.core.wording import plain_money, plain_quantity, say_amount, say_unit
+from app.core.wording import plain_money, plain_quantity, say_amount, say_goods, say_unit
 from app.models.cash import CashCount
 from app.models.catalogue import Product, ProductVariant
 from app.models.inventory import StockMovement
@@ -638,7 +638,7 @@ def _changes(
 
 
 def goods_name(name: str, local_name: str | None, variant: str | None, language: str) -> str:
-    said = local_name if language == "am" and local_name else name
+    said = say_goods(name, local_name, language)
     return short(f"{said} — {variant}" if variant else said)
 
 

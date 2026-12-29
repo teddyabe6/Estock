@@ -120,6 +120,20 @@ def test_it_says_what_was_taken_what_was_paid_and_what_is_left(shop):
     assert amharic["entries"][1]["items"][0]["name"] == "ሲሚንቶ"
 
 
+def test_goods_are_named_in_the_readers_letters_whichever_box_they_were_typed_in(shop):
+    sugar = shop.business.add_product("ስኳር", local_name="Sugar", opening_stock="50")
+    kebede = shop.business.add_customer("Kebede", phone="+251911230017")
+    shop.business.sell(sugar, "2", paid="0", customer_id=kebede.id)
+    # Renamed since: what was sold keeps the words it was sold in.
+    sugar.name = "ነጭ ስኳር"
+    shop.business.db.flush()
+    named = {
+        language: _opens(shop, kebede, headers=headers)["entries"][0]["items"][0]["name"]
+        for language, headers in (("en", {}), ("am", AMHARIC))
+    }
+    assert named == {"en": "Sugar", "am": "ስኳር"}
+
+
 def test_nothing_of_the_shops_own_is_on_it(shop):
     """No cost, no note staff wrote, nobody else, and not whose phone paid."""
     other = shop.owes("Somebody Private", 777)

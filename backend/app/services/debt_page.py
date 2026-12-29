@@ -35,7 +35,7 @@ from app.core.ethiopian import say_day
 from app.core.permissions import Permission
 from app.core.phone import telegram_or_none
 from app.core.tenancy import AuthContext, get_tenant_object, tenant_query
-from app.core.wording import say_amount
+from app.core.wording import say_amount, say_goods
 from app.models.catalogue import Product, ProductVariant
 from app.models.contacts import Customer
 from app.models.credit import CreditKind, CreditTransaction, FollowUpActivity, FollowUpKind
@@ -187,13 +187,18 @@ def _debts_of(db: Session, tenant_id: uuid.UUID, customer_id: uuid.UUID) -> list
 def _item_names(
     db: Session, lines: Iterable[SaleLine], language: str
 ) -> dict[uuid.UUID, tuple[str, str]]:
-    """What each line's goods are called in a language, and what they are counted in."""
+    """What each line's goods are called in a language, and what they are counted in.
+
+    Nothing for a name where the sale's own words say it: they are what the
+    customer was sold, whatever the shop calls it since.
+    """
     wanted = {line.variant_id for line in lines}
     if not wanted:
         return {}
     rows = db.execute(
         select(
             ProductVariant.id,
+            Product.name,
             Product.local_name,
             ProductVariant.name,
             Product.unit_of_measure,
@@ -202,11 +207,13 @@ def _item_names(
         .where(ProductVariant.id.in_(wanted))
     )
     found = {}
-    for variant_id, local_name, variant_name, unit in rows:
-        name = local_name if language == "am" else None
-        if name and variant_name:
-            name = f"{name} — {variant_name}"
-        found[variant_id] = (name or "", unit)
+    for variant_id, name, local_name, variant_name, unit in rows:
+        said = say_goods(name, local_name, language)
+        if said == name:
+            said = ""
+        elif variant_name:
+            said = f"{said} — {variant_name}"
+        found[variant_id] = (said, unit)
     return found
 
 
