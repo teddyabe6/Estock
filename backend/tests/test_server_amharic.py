@@ -6,8 +6,9 @@ import ast
 import pathlib
 import re
 
-from app.core.amharic import MESSAGES
+from app.core.amharic import MESSAGES, UNITS
 from app.core.language import language_of, say, say_parts
+from app.core.wording import say_unit
 
 APP = pathlib.Path(__file__).resolve().parents[1] / "app"
 AMHARIC = {"Accept-Language": "am"}
@@ -234,6 +235,16 @@ def test_every_amharic_sentence_is_short_and_plain():
     ]
     assert not long, "Too long:\n" + "\n".join(long)
     assert not jargon, "Says how it works, not what to do:\n" + "\n".join(jargon)
+
+
+def test_units_are_called_what_the_apps_call_them():
+    apps = APP.parents[1]
+    for words in ("web/src/lib/am.ts", "mobile/lib/l10n/am.dart"):
+        text = (apps / words).read_text(encoding="utf-8")
+        assert dict(re.findall(r"""["'](\w+)\|unit["']:\s*["'](.+?)["']""", text)) == UNITS, words
+    assert say_unit("Pack", "am") == "ፓኬት"
+    assert say_unit("Pack", "en") == "Pack"
+    assert say_unit("ቁምጣ", "am") == "ቁምጣ"
 
 
 def test_a_shop_that_has_paid_is_not_told_its_trial_is_ending(client, business):

@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from decimal import Decimal
 
+from app.core.amharic import UNITS
+
 
 def count_of(number: int, one: str, many: str | None = None) -> str:
     """``3 items``, ``1 item`` — a count and its noun, agreeing.
@@ -31,6 +33,11 @@ def plain_quantity(quantity: Decimal | int | str) -> str:
     if number == 0:
         return "0"
     return format(number.normalize(), ",f")
+
+
+def say_unit(unit: str, language: str) -> str:
+    """``pack`` or ``ፓኬት``; a unit a shop typed for itself, as it typed it."""
+    return UNITS.get(unit.strip().lower(), unit) if language == "am" else unit
 
 
 def plain_money(amount: Decimal | int | str) -> str:

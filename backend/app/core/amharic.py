@@ -696,6 +696,33 @@ NOUNS: dict[str, str] = {
     "sales": "ሽያጭ",
 }
 
+#: The units goods are counted in, by the same words as in the apps.  One a
+#: shop typed for itself has no other name than that.
+UNITS: dict[str, str] = {
+    "pcs": "ፍሬ",
+    "pc": "ፍሬ",
+    "piece": "ፍሬ",
+    "kg": "ኪ.ግ",
+    "g": "ግራም",
+    "bag": "ከረጢት",
+    "litre": "ሊትር",
+    "l": "ሊትር",
+    "ml": "ሚ.ሊ",
+    "box": "ሳጥን",
+    "bottle": "ጠርሙስ",
+    "sack": "ጆንያ",
+    "pack": "ፓኬት",
+    "carton": "ካርቶን",
+    "dozen": "ደርዘን",
+    "m": "ሜትር",
+    "metre": "ሜትር",
+    "pair": "ጥንድ",
+    "roll": "ጥቅል",
+    "quintal": "ኩንታል",
+    "can": "ጣሳ",
+    "tin": "ጣሳ",
+}
+
 #: The few words that fill a hole on their own: a status, a plain noun.
 WORDS: dict[str, str] = {
     "requested": "የተጠየቀ",

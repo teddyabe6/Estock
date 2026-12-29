@@ -346,7 +346,7 @@ def test_goods_taken_off_by_hand_are_named_the_most_first(shop):
     answer = shop.answer()
     assert _kinds(answer, Kind.LOOK) == ["Taken off the stock by hand: Cable 12.5 m, Socket 2."]
     assert [line.place for line in answer.lines if line.kind == Kind.LOOK] == [Place.STOCK]
-    assert _kinds(shop.answer("am"), Kind.LOOK) == ["በእጅ የተቀነሰ ዕቃ፦ Cable 12.5 m፣ ሶኬት 2።"]
+    assert _kinds(shop.answer("am"), Kind.LOOK) == ["በእጅ የተቀነሰ ዕቃ፦ Cable 12.5 ሜትር፣ ሶኬት 2።"]
     assert not answer.is_empty
 
     # Put back, it comes to nothing; the owner's own is not news to them.

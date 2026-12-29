@@ -31,7 +31,7 @@ from app.core.db import utcnow
 from app.core.ethiopian import say_day, say_time, say_weekday
 from app.core.permissions import Permission
 from app.core.tenancy import AuthContext, tenant_query
-from app.core.wording import plain_money, plain_quantity, say_amount
+from app.core.wording import plain_money, plain_quantity, say_amount, say_unit
 from app.models.cash import CashCount
 from app.models.catalogue import Product, ProductVariant
 from app.models.inventory import StockMovement
@@ -812,7 +812,8 @@ def _say_changes(voice: Voice, found: _Changes) -> list[Line]:
         lines.append(Line(Kind.LOOK, said, Place.CANCELLED))
     if found.lowered:
         goods = [
-            f"{name} {plain_quantity(quantity)}" + ("" if unit in _PIECES else f" {unit}")
+            f"{name} {plain_quantity(quantity)}"
+            + ("" if unit in _PIECES else f" {say_unit(unit, voice.language)}")
             for name, quantity, unit in found.lowered
         ]
         lines.append(Line(Kind.LOOK, voice.say("lowered", goods=voice.named(goods)), Place.STOCK))
