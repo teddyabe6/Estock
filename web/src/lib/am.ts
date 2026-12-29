@@ -456,7 +456,7 @@ export const amharic: Record<string, string> = {
   "Could not remove the category": "ዓይነቱን ማስወገድ አልተቻለም",
   "Categories group your goods, like drinks or clothes, so lists can show one kind at a time. Rename them, remove them, or add your own.": "ዓይነቶች ዕቃዎችዎን ይመድባሉ፤ ለምሳሌ መጠጦች ወይም ልብሶች። ዝርዝሮች አንድ ዓይነት ብቻ ማሳየት ይችላሉ። ስማቸውን ይቀይሩ፣ ያስወግዱ ወይም የራስዎን ይጨምሩ።",
   "No categories yet": "እስካሁን ዓይነት የለም",
-  "Name of {category}": "የ{category} ስም",
+  "Name of {category}": "ስም፦ {category}",
   "Could not rename the category": "የዓይነቱን ስም መቀየር አልተቻለም",
   "Could not add the category": "ዓይነቱን መጨመር አልተቻለም",
   "New category": "አዲስ ዓይነት",
@@ -1500,7 +1500,7 @@ export const amharic: Record<string, string> = {
   // app/expenses/page.tsx
   "Expenses": "ወጪዎች",
   "Rent, wages, transport: where the money goes.": "ኪራይ፣ ደመወዝ፣ ትራንስፖርት፦ ገንዘቡ የት እንደሚሄድ።",
-  "Expense {number} saved: {amount} for {what}.": "ወጪ {number} ተቀምጧል፦ {amount} ለ{what}።",
+  "Expense {number} saved: {amount} for {what}.": "ወጪ {number} ተቀምጧል፦ {amount} · {what}።",
   "Could not save the expense": "ወጪውን ማስቀመጥ አልተቻለም",
   "Write down money you spent": "ያወጡትን ገንዘብ ይመዝግቡ",
   "What for": "ለምን",
@@ -1677,7 +1677,7 @@ export const amharic: Record<string, string> = {
   // Related products: under a product in the online shop, at the till when
   // the owner turns it on, and the owner's own picks in the product form
   "You may also like": "እነዚህንም ሊወዱ ይችላሉ",
-  "Goes well with {name}": "ከ{name} ጋር የሚሄዱ",
+  "Goes well with {name}": "ከዚህ ጋር የሚሄዱ፦ {name}",
   "Show related products at the till": "አብረው የሚሄዱ ዕቃዎችን በሽያጭ ገጹ ያሳዩ",
   "after an item is added, what goes with it; the online shop always shows them":
     "ዕቃ ሲጨመር አብሮት የሚሄደውን ያሳያል፤ ኦንላይን ሱቁ ሁልጊዜ ያሳያቸዋል",
@@ -1713,7 +1713,7 @@ export const amharic: Record<string, string> = {
   "Turn it on, and the money that comes in shows here beside your sales.": "ያብሩት፤ የሚገባው ገንዘብ ከሽያጮችዎ ጎን እዚህ ይታያል።",
   "The owner of the shop can turn it on.": "የሱቁ ባለቤት ሊያበሩት ይችላሉ።",
   "Payment check": "የገባ ገንዘብ ማረጋገጫ",
-  "Put together: {what}.": "ከ{what} ጋር ተያይዟል።",
+  "Put together: {what}.": "ተያይዟል፦ {what}።",
   "{phone} was last heard from {when}. Money may have come in that is not shown here.": "ከ{phone} መጨረሻ መረጃ የመጣው {when} ነው። እዚህ ያልታየ የገባ ገንዘብ ሊኖር ይችላል።",
   "Came in · {count}": "የገባ · {count}",
   "With a sale": "ሽያጭ ያለው",
@@ -1746,7 +1746,7 @@ export const amharic: Record<string, string> = {
   "Let the bank's messages on your phone tell you.": "ወደ ስልክዎ የሚመጡ የባንክ መልዕክቶች ይንገሩዎት።",
   "{amount} came in without a sale": "{amount} ያለ ሽያጭ ገብቷል",
   "{amount} of sales without money": "የ{amount} ሽያጭ ገንዘብ አልገባም",
-  "The money came in: {amount} by {method}": "ገንዘቡ ገብቷል፦ {amount} በ{method}",
+  "The money came in: {amount} by {method}": "ገንዘቡ ገብቷል፦ {amount} · {method}",
   "Know that the money came in before the goods go out.": "ዕቃው ከመውጣቱ በፊት ገንዘቡ መግባቱን ይወቁ።",
   "The bank's message comes to your phone, as it does today.": "የባንኩ መልዕክት እንደ ዛሬው ወደ ስልክዎ ይመጣል።",
   "In the evening you see money without a sale, and sales without money.": "ማታ ላይ ሽያጭ የሌለውን ገንዘብ እና ገንዘባቸው ያልገባ ሽያጮችን ያያሉ።",
