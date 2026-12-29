@@ -71,6 +71,14 @@ class AuditAction:
     MONEY_SET_ASIDE = "money.set_aside"
     MONEY_TAKEN_BACK = "money.taken_back"
     MONEY_SEEN = "money.seen"
+    #: A debt from before Suqe was written down: no sale here made it.
+    CREDIT_WRITTEN_DOWN = "credit.written_down"
+    #: The link to a customer's own page was replaced: the old one is dead.
+    CREDIT_PAGE_LINK_CHANGED = "credit.page_link_changed"
+    #: What the shop answered to a customer who said they had paid.
+    PAYMENT_CLAIM_ANSWERED = "credit.payment_claim_answered"
+    #: Where customers pay the shop.
+    PAY_TO_CHANGED = "tenant.pay_to_changed"
     CREDIT_DUE_DATE_CHANGED = "credit.due_date_changed"
     CREDIT_CANCELLED = "credit.cancelled"
     CREDIT_LIMIT_OVERRIDDEN = "credit.limit_overridden"

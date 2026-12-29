@@ -3,12 +3,13 @@
 from __future__ import annotations
 
 import uuid
+from datetime import datetime
 from decimal import Decimal
 
 from sqlalchemy import Boolean, ForeignKey, Index, String, Text, false
 from sqlalchemy.orm import Mapped, mapped_column
 
-from app.core.db import GUID, Base, Money
+from app.core.db import GUID, Base, Money, UTCDateTime
 from app.models.base import (
     MediumText,
     ShortText,
@@ -47,6 +48,16 @@ class Customer(UUIDPrimaryKey, Timestamped, TenantScoped, Base):
     default_branch_id: Mapped[uuid.UUID | None] = mapped_column(
         GUID, ForeignKey("branches.id", ondelete="SET NULL")
     )
+
+    #: The secret end of the address of this customer's own page: what they
+    #: took on credit, what they paid, what is left (``services/debt_page``).
+    #: Made the first time somebody wants to send it.  A new one in its place
+    #: shuts out whoever holds the old link.
+    page_token: Mapped[str | None] = mapped_column(String(32), unique=True)
+    #: When the customer last looked at it.
+    page_opened_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
+    #: The language the shop last wrote to them in, which their page opens in.
+    page_language: Mapped[str | None] = mapped_column(String(2))
 
 
 class Supplier(UUIDPrimaryKey, Timestamped, TenantScoped, Base):

@@ -121,8 +121,19 @@ linked to both the sale and the receivable, and
 receivable's "amount paid" are the same rows read twice, so they cannot
 disagree — `test_the_till_payment_is_not_counted_twice` asserts exactly that.
 
-One payment settles one credit transaction today. A `PaymentAllocation` table is
-the extension point if one payment ever needs to clear several invoices.
+A row settles one credit transaction. A customer who hands over 1,000 birr for
+three sales gets a row on each debt it reaches — what has to be paid soonest
+first — and the rows carry the same `handover_id`. Every balance stays the sum
+of its own rows, and what is about the money rather than the debts follows the
+handover: it is undone on all of them at once, one message from the bank is for
+the whole of it, and the customer's page and the evening's list say it once
+(`payment_check.handover_of`).
+
+Everything that touches this money takes its locks in one order: the shop's
+place in the queue (`payment_check.one_at_a_time`, for whatever may tie money
+that came in), then the sale, then the money, then the debts by id. Two people
+saving at the same moment then go one after the other and never wait for each
+other; `test_concurrency.py` runs the pairs on PostgreSQL.
 
 ### 5. Credit status is derived, never assigned
 
@@ -718,7 +729,7 @@ audit event with no tenant, so it outlives the shop.
 | Real email delivery | Implement `EmailSender` in `app/services/notifications.py` |
 | Telegram or SMS reminders | Add a `ReminderChannel` and a branch in `run_due_reminders` |
 | Shared rate limits across workers | Implement the window behind `RateLimiter` in `app/core/ratelimit.py` |
-| One payment across many invoices | Add `PaymentAllocation`; `Payment` already has the links |
+| Paying several debts of a supplier at once | `credit.record_customer_payment` does it for customers; the split (`share_out`, `handover_id`) is the same |
 | Custom role bundles | `Role` and `RolePermission` are already per-tenant rows |
 | A new permission | Add to `Permission` and the role bundles, **and** write a migration backfilling `role_permissions` — those rows are written once per business at registration, so a new permission is otherwise invisible to every business that already exists, owners included |
 | A mobile client | Same API; the OpenAPI document generates typed models |

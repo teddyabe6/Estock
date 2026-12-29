@@ -25,7 +25,7 @@ from app.core.errors import AuthenticationError
 from app.core.ratelimit import RateLimiter
 from app.models.payment_check import PaymentPhone
 from app.models.sales import PaymentMethod
-from app.services import bank_messages
+from app.services import bank_messages, debt_closing
 from app.services import payment_check as service
 
 router = APIRouter(prefix="/payment-check", tags=["payment check"])
@@ -256,6 +256,10 @@ def money_of_the_day(
 _DONE = status.HTTP_204_NO_CONTENT
 
 
+class ForADebtIn(BaseModel):
+    customer_id: uuid.UUID
+
+
 @router.put("/arrivals/{arrival_id}/payment/{payment_id}", status_code=_DONE)
 def tie(arrival_id: uuid.UUID, payment_id: uuid.UUID, ctx: WritableCtx, db: DbSession) -> Response:
     """This money was for that sale."""
@@ -269,6 +273,21 @@ def untie(
 ) -> Response:
     """It was not for that sale."""
     service.untie_by_hand(db, ctx, arrival_id, payment_id)
+    return Response(status_code=_DONE)
+
+
+@router.get("/arrivals/{arrival_id}/customers")
+def who_it_may_be_from(arrival_id: uuid.UUID, ctx: Ctx, db: DbSession) -> list[dict]:
+    """The customers who owe, the likeliest to have sent this money first."""
+    return debt_closing.customers_for(db, ctx, arrival_id)
+
+
+@router.post("/arrivals/{arrival_id}/debt", status_code=_DONE)
+def for_a_debt(
+    arrival_id: uuid.UUID, payload: ForADebtIn, ctx: WritableCtx, db: DbSession
+) -> Response:
+    """This money is from that customer, for what they owe."""
+    debt_closing.pay_by_hand(db, ctx, arrival_id, payload.customer_id)
     return Response(status_code=_DONE)
 
 

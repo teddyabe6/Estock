@@ -709,3 +709,290 @@ def test_a_sale_voided_while_it_is_matched_keeps_no_money(engine, matched_first)
         assert shop.session.get(MoneyArrival, arrival_id).payment_id is None
     finally:
         shop.close()
+
+
+# --------------------------------------------------------------------------- #
+# A customer's debts, from two sides at once (services/credit, debt_closing)
+# --------------------------------------------------------------------------- #
+
+
+class _Indebted(_Shop):
+    """Kebede owes 100 for one sale and 300 for the next, both an hour old."""
+
+    def __init__(self) -> None:
+        from datetime import timedelta
+
+        super().__init__()
+        self.hour_ago = utcnow() - timedelta(hours=1)
+        product = self.business.add_product("Rice", selling_price="1", opening_stock="5000")
+        self.variant_id = product.default_variant.id
+        self.customer_id = self.business.add_customer("Kebede Alemu").id
+        self.sales, self.debts = [], []
+        for minutes, amount in enumerate((100, 300)):
+            made = create_sale(
+                self.session,
+                self.business.ctx,
+                SaleInput(
+                    lines=[SaleLineInput(variant_id=self.variant_id, quantity=Decimal(amount))],
+                    payments=[],
+                    customer_id=self.customer_id,
+                    sold_at=self.hour_ago,
+                ),
+            )
+            self.sales.append(made.sale.id)
+            self.debts.append(made.credit_transaction.id)
+            # One after the other: what is older is paid first.
+            made.credit_transaction.created_at = self.hour_ago + timedelta(minutes=minutes)
+        self.session.commit()
+
+    def pay(self, amount, method=PaymentMethod.CASH, **more):
+        from app.services.credit import record_customer_payment
+
+        def _pay(session, ctx):
+            made = record_customer_payment(
+                session, ctx, self.customer_id, amount=Decimal(amount), method=method, **more
+            )
+            return [payment.id for payment in made]
+
+        return _pay
+
+    def left(self) -> Decimal:
+        from app.services.credit import customer_outstanding
+
+        self.session.expire_all()
+        return customer_outstanding(self.session, self.tenant_id, self.customer_id)
+
+    def adds_up(self) -> bool:
+        """Every debt's ``amount_paid`` is what its standing payments come to."""
+        from app.models.credit import CreditTransaction
+
+        self.session.expire_all()
+        for debt_id in self.debts:
+            debt = self.session.get(CreditTransaction, debt_id)
+            paid = sum(
+                (p.amount for p in debt.payments if not p.is_reversed), Decimal(0)
+            )
+            if debt.amount_paid != paid:
+                return False
+        return True
+
+
+@needs_row_locks
+def test_two_people_cannot_both_take_what_is_left(engine):
+    shop = _Indebted()
+    try:
+        outcome = _one_after_the_other(shop, shop.pay("350"), shop.pay("350"))
+        assert len(outcome["first"]) == 2, outcome["first"]
+        assert getattr(outcome["second"], "code", None) == "overpayment", outcome["second"]
+        assert shop.left() == Decimal("50")
+        assert shop.adds_up()
+    finally:
+        shop.close()
+
+
+@needs_row_locks
+def test_one_payment_for_two_debts_sent_twice_at_once_is_one(engine):
+    shop = _Indebted()
+    try:
+        pay = shop.pay("350", idempotency_key="the-same-tap")
+        outcome = _one_after_the_other(shop, pay, pay)
+        assert outcome["first"] == outcome["second"]
+        assert shop.left() == Decimal("50")
+    finally:
+        shop.close()
+
+
+@needs_row_locks
+def test_an_old_debt_sent_twice_at_once_is_one(engine):
+    from app.services.credit import write_down_debt
+
+    shop = _Indebted()
+    try:
+        def write(session, ctx):
+            return write_down_debt(
+                session, ctx, shop.customer_id, amount=Decimal("900"), idempotency_key="line-3"
+            ).id
+
+        outcome = _one_after_the_other(shop, write, write)
+        assert outcome["first"] == outcome["second"], outcome
+        assert shop.left() == Decimal("1300")
+    finally:
+        shop.close()
+
+
+@needs_row_locks
+@pytest.mark.parametrize("by_itself_first", [True, False])
+def test_the_same_money_by_itself_and_by_hand_is_taken_off_once(engine, by_itself_first):
+    """The page closes the debt as somebody at the counter writes it down."""
+    from app.services.payment_check import settle
+
+    shop = _Indebted()
+    try:
+        _money_came_in(
+            shop, "400", payer_name="KEBEDE ALEMU BEKELE",
+            arrived_at=utcnow() - (utcnow() - shop.hour_ago) / 2,
+        )
+        shop.session.commit()
+
+        def by_itself(session, ctx):
+            return settle(session, shop.tenant_id)
+
+        by_hand = shop.pay("400", PaymentMethod.TELEBIRR)
+        order = (by_itself, by_hand) if by_itself_first else (by_hand, by_itself)
+        outcome = _one_after_the_other(shop, *order)
+        if by_itself_first:
+            assert outcome["first"] == 1
+            # Nothing is left for the second, or it is told the money is down.
+            assert getattr(outcome["second"], "code", None) in ("already_down", "overpayment")
+        else:
+            assert len(outcome["first"]) == 2, outcome
+        assert shop.left() == Decimal("0")
+        assert shop.adds_up()
+    finally:
+        shop.close()
+
+
+@needs_row_locks
+@pytest.mark.parametrize("void_first", [True, False])
+@pytest.mark.parametrize("method", [PaymentMethod.CASH, PaymentMethod.TELEBIRR])
+def test_a_sale_voided_while_its_debt_is_paid(engine, void_first, method):
+    """Neither waits for the other for ever, and the books agree afterwards."""
+    from app.services.sales import void_sale
+
+    shop = _Indebted()
+    try:
+        def void(session, ctx):
+            return void_sale(session, ctx, shop.sales[0], reason="Typed twice").id
+
+        pay = shop.pay("350", method)
+        outcome = _one_after_the_other(shop, *((void, pay) if void_first else (pay, void)))
+        if void_first:
+            assert outcome["first"] == shop.sales[0]
+            assert getattr(outcome["second"], "code", None) == "overpayment", outcome["second"]
+            assert shop.left() == Decimal("300")
+        else:
+            assert len(outcome["first"]) == 2, outcome["first"]
+            assert outcome["second"] == shop.sales[0], outcome["second"]
+            # What went to the voided sale is handed back with it.
+            assert shop.left() == Decimal("50")
+    finally:
+        shop.close()
+
+
+@needs_row_locks
+@pytest.mark.parametrize("return_first", [True, False])
+@pytest.mark.parametrize("method", [PaymentMethod.CASH, PaymentMethod.TELEBIRR])
+def test_goods_come_back_while_their_debt_is_paid(engine, return_first, method):
+    from app.models.sales import SaleLine
+    from app.services.sales import ReturnLineInput, SaleReturnInput, create_sale_return
+
+    shop = _Indebted()
+    try:
+        line = shop.session.query(SaleLine).filter_by(sale_id=shop.sales[1]).one().id
+        shop.session.commit()
+
+        def bring_back(session, ctx):
+            return create_sale_return(
+                session,
+                ctx,
+                shop.sales[1],
+                SaleReturnInput(
+                    lines=[ReturnLineInput(sale_line_id=line, quantity=Decimal("200"))],
+                    reason="Too many",
+                ),
+            ).id
+
+        pay = shop.pay("400", method)
+        order = (bring_back, pay) if return_first else (pay, bring_back)
+        outcome = _one_after_the_other(shop, *order)
+        if return_first:
+            assert isinstance(outcome["first"], uuid.UUID), outcome["first"]
+            assert getattr(outcome["second"], "code", None) == "overpayment", outcome["second"]
+            assert shop.left() == Decimal("200")
+        else:
+            assert len(outcome["first"]) == 2, outcome["first"]
+            assert isinstance(outcome["second"], uuid.UUID), outcome["second"]
+            assert shop.left() == Decimal("0")
+    finally:
+        shop.close()
+
+
+@needs_row_locks
+@pytest.mark.parametrize("money_first", [True, False])
+def test_the_money_comes_as_the_customer_gives_its_number(engine, money_first):
+    from app.models.contacts import Customer
+    from app.models.payment_check import MoneyArrival
+    from app.models.platform import Tenant
+    from app.services import debt_closing
+
+    shop = _Indebted()
+    try:
+        def says(session, ctx):
+            return str(
+                debt_closing.say_paid(
+                    session,
+                    session.get(Tenant, shop.tenant_id),
+                    session.get(Customer, shop.customer_id),
+                    number="DAB1C2D3E4",
+                    amount=Decimal("150"),
+                ).state
+            )
+
+        def comes(session, ctx):
+            from app.services.payment_check import one_at_a_time
+
+            one_at_a_time(session, shop.tenant_id)
+            arrival = MoneyArrival(
+                tenant_id=shop.tenant_id,
+                bank="telebirr",
+                method=PaymentMethod.TELEBIRR,
+                amount=Decimal("150"),
+                reference="DAB1C2D3E4",
+                arrived_at=utcnow(),
+            )
+            session.add(arrival)
+            session.flush()
+            debt_closing.money_came_for_claims(
+                session, session.get(Tenant, shop.tenant_id), [arrival]
+            )
+            return arrival.id
+
+        outcome = _one_after_the_other(shop, *((comes, says) if money_first else (says, comes)))
+        assert outcome["second" if money_first else "first"] == (
+            "taken" if money_first else "waiting"
+        )
+        assert shop.left() == Decimal("250")
+        assert shop.adds_up()
+    finally:
+        shop.close()
+
+
+@needs_row_locks
+@pytest.mark.parametrize("undo_first", [True, False])
+def test_money_undone_on_two_debts_as_they_are_paid_again(engine, undo_first):
+    """Undoing holds both debts, and so does paying: in one order, so neither is stuck."""
+    from app.services.credit import record_customer_payment, reverse_payment
+
+    shop = _Indebted()
+    try:
+        first = record_customer_payment(
+            shop.session,
+            shop.business.ctx,
+            shop.customer_id,
+            amount=Decimal("350"),
+            method=PaymentMethod.TELEBIRR,
+        )
+        wrong = first[-1].id
+        shop.session.commit()
+
+        def undo(session, ctx):
+            return reverse_payment(session, ctx, wrong, reason="Another Kebede").id
+
+        pay = shop.pay("50")
+        outcome = _one_after_the_other(shop, *((undo, pay) if undo_first else (pay, undo)))
+        assert outcome["first" if undo_first else "second"] == wrong, outcome
+        assert len(outcome["second" if undo_first else "first"]) == 1, outcome
+        assert shop.left() == Decimal("350")
+        assert shop.adds_up()
+    finally:
+        shop.close()

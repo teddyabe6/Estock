@@ -12,13 +12,17 @@ the owner turned on for it passes on what the bank's messages say
   it by the payer's name.
 * **By the number.**  With the owner's phone off, or on an iPhone, the number
   on the customer's own phone is typed in instead (:func:`look_up_number`).
+* **Paying back ዱቤ.**  Money from somebody who owes the shop goes to what they
+  owe, when it is plain who sent it (``services/debt_closing``).
 * **In the evening.**  Money with no sale, and sales with no money, are
   listed (:func:`day_match`).
 
 What holds everywhere:
 
 * One amount that came in is tied to one payment, and no number is taken
-  twice.
+  twice.  A payment that was split over several debts is one here
+  (:func:`handover_of`).
+* What somebody took apart stays apart.
 * Nobody is stopped from selling because a message has not come.  The sale
   is saved, and shows in the evening as one whose money was not seen.
 * What is not the bank's message is not kept: no balance, no account number,
@@ -430,7 +434,7 @@ class ArrivalInput:
     reference: str | None = None
 
 
-def _one_at_a_time(db: Session, tenant_id: uuid.UUID) -> None:
+def one_at_a_time(db: Session, tenant_id: uuid.UUID) -> None:
     """Queue behind whoever is tying this shop's money to its sales.
 
     A lock that rows naming the shop do not wait for: sales go on being saved.
@@ -465,7 +469,7 @@ def take_in(
 
     new: list[MoneyArrival] = []
     if arrivals:
-        _one_at_a_time(db, phone.tenant_id)
+        one_at_a_time(db, phone.tenant_id)
     for one in arrivals:
         arrived = min(one.received_at + skew, now)
         amount = quantize_money(Decimal(one.amount))
@@ -513,10 +517,14 @@ def take_in(
         # A sale saved with the number typed in was waiting for just this.
         if arrival.reference is None:
             continue
-        payment = _payment_with_number(db, phone.tenant_id, arrival.reference, unseen=True)
-        if payment is not None and arrival.amount >= payment.amount:
-            _tie(db, arrival, payment, how=MatchedHow.NUMBER)
+        payment = payment_with_number(db, phone.tenant_id, arrival.reference, unseen=True)
+        if payment is not None and arrival.amount >= total_of(handover_of(db, payment)):
+            tie(db, arrival, payment, how=MatchedHow.NUMBER)
     db.flush()
+    if new:
+        from app.services import debt_closing
+
+        debt_closing.money_came_for_claims(db, db.get(Tenant, phone.tenant_id), new)
     settle(db, phone.tenant_id, now=now)
     return len(new)
 
@@ -555,7 +563,7 @@ def tidy_number(raw: str | None) -> str | None:
     return re.sub(r"[^0-9A-Z]", "", last)[:40] or None
 
 
-def _is_a_number(number: str | None) -> bool:
+def is_a_number(number: str | None) -> bool:
     """Whether this can be a bank's number, and not somebody's own note."""
     return bool(number) and len(number) >= 8 and any(char.isdigit() for char in number)
 
@@ -565,11 +573,69 @@ def _is_a_number(number: str | None) -> bool:
 # --------------------------------------------------------------------------- #
 
 
-def _money_for(db: Session, payment: Payment) -> list[MoneyArrival]:
+def _standing():
+    """A payment that stands: not undone, nor of a sale that was voided."""
+    return and_(
+        Payment.is_reversed.is_(False),
+        or_(Sale.id.is_(None), Sale.status != SaleStatus.VOIDED),
+    )
+
+
+def handover_of(db: Session, payment: Payment) -> list[Payment]:
+    """The payments that one handing over of money was split into, those that stand.
+
+    1,000 birr that paid off one debt and part of the next is a payment on
+    each, and the bank's message is about the 1,000.  A payment on its own is
+    all there is of it.
+    """
+    if payment.handover_id is None:
+        return [payment]
     return list(
         db.execute(
-            tenant_query(MoneyArrival, payment.tenant_id).where(
-                MoneyArrival.payment_id == payment.id
+            select(Payment)
+            .outerjoin(Sale, Sale.id == Payment.sale_id)
+            .where(
+                Payment.tenant_id == payment.tenant_id,
+                Payment.handover_id == payment.handover_id,
+                _standing(),
+            )
+            .order_by(Payment.created_at, Payment.id)
+        ).scalars()
+    )
+
+
+def total_of(payments: Iterable[Payment]) -> Decimal:
+    return quantize_money(sum((Decimal(one.amount) for one in payments), ZERO))
+
+
+def handed_over(db: Session, payments: Sequence[Payment]) -> dict[uuid.UUID, Decimal]:
+    """For each payment, how much was handed over with it, in one query for the lot."""
+    split = {one.handover_id for one in payments if one.handover_id is not None}
+    whole: dict[uuid.UUID, Decimal] = {}
+    if split:
+        whole = {
+            handover_id: quantize_money(Decimal(total))
+            for handover_id, total in db.execute(
+                select(Payment.handover_id, func.sum(Payment.amount))
+                .outerjoin(Sale, Sale.id == Payment.sale_id)
+                .where(
+                    Payment.tenant_id == payments[0].tenant_id,
+                    Payment.handover_id.in_(split),
+                    _standing(),
+                )
+                .group_by(Payment.handover_id)
+            )
+        }
+    return {one.id: whole.get(one.handover_id, Decimal(one.amount)) for one in payments}
+
+
+def _money_for(db: Session, payments: Sequence[Payment]) -> list[MoneyArrival]:
+    if not payments:
+        return []
+    return list(
+        db.execute(
+            tenant_query(MoneyArrival, payments[0].tenant_id).where(
+                MoneyArrival.payment_id.in_([payment.id for payment in payments])
             )
         ).scalars()
     )
@@ -577,15 +643,17 @@ def _money_for(db: Session, payment: Payment) -> list[MoneyArrival]:
 
 def _refresh_seen(db: Session, payment: Payment) -> None:
     """A payment's money is seen once all of it is: two transfers may make one."""
-    money = _money_for(db, payment)
-    enough = sum((one.amount for one in money), ZERO) >= payment.amount
-    if not enough:
-        payment.money_seen_at = None
-    elif payment.money_seen_at is None:
-        payment.money_seen_at = utcnow()
+    parts = handover_of(db, payment)
+    came = sum((one.amount for one in _money_for(db, parts)), ZERO)
+    enough = came >= total_of(parts)
+    for part in parts:
+        if not enough:
+            part.money_seen_at = None
+        elif part.money_seen_at is None:
+            part.money_seen_at = utcnow()
 
 
-def _tie(
+def tie(
     db: Session,
     arrival: MoneyArrival,
     payment: Payment,
@@ -611,20 +679,33 @@ def _untie(db: Session, arrival: MoneyArrival) -> None:
         arrival.matched_how = None
         arrival.matched_at = None
         arrival.matched_by_id = None
+        arrival.let_go_at = utcnow()
     db.flush()
 
 
 def let_go(db: Session, payments: Iterable[Payment]) -> None:
-    """Payments that no longer stand give their money back to be matched."""
-    looked_up = [payment for payment in payments if payment.method in WAYS]
-    if not looked_up:
+    """Payments that no longer stand give their money back to be matched.
+
+    Where only a part of what was handed over goes, a voided sale's, the money
+    stays with the parts that still stand.
+    """
+    gone = [payment for payment in payments if payment.method in WAYS]
+    if not gone:
         return
     # Behind any matching that is under way, which may be tying one of them.
-    _one_at_a_time(db, looked_up[0].tenant_id)
-    for payment in looked_up:
-        for arrival in _money_for(db, payment):
-            _untie(db, arrival)
+    one_at_a_time(db, gone[0].tenant_id)
+    ids = {payment.id for payment in gone}
+    for payment in gone:
+        still = [part for part in handover_of(db, payment) if part.id not in ids]
+        for arrival in _money_for(db, [payment]):
+            if still:
+                arrival.payment_id = still[0].id
+            else:
+                _untie(db, arrival)
         payment.money_seen_at = None
+        db.flush()
+        if still:
+            _refresh_seen(db, still[0])
     db.flush()
 
 
@@ -649,6 +730,12 @@ def _already_used(db: Session, payment_id: uuid.UUID | None) -> ConflictError:
     return ConflictError("This payment was already used.", code="money_used")
 
 
+def refuse_if_used(db: Session, arrival: MoneyArrival) -> None:
+    """Money that is tied, or that the owner said is not the shop's, is taken."""
+    if arrival.payment_id is not None or arrival.set_aside_at is not None:
+        raise _already_used(db, arrival.payment_id)
+
+
 def _too_little(arrival: MoneyArrival, asked: Decimal) -> ValidationError:
     return ValidationError(
         f"Only {arrival.amount:,.2f} birr came in, not {asked:,.2f}.",
@@ -657,13 +744,13 @@ def _too_little(arrival: MoneyArrival, asked: Decimal) -> ValidationError:
     )
 
 
-def _payment_with_number(
+def payment_with_number(
     db: Session,
     tenant_id: uuid.UUID,
     number: str,
     *,
     unseen: bool = False,
-    other_than: uuid.UUID | None = None,
+    other_than: Payment | None = None,
 ) -> Payment | None:
     """A payment that stands and carries this number."""
     query = (
@@ -673,10 +760,9 @@ def _payment_with_number(
             Payment.tenant_id == tenant_id,
             Payment.direction == PaymentDirection.IN,
             Payment.method.in_(WAYS),
-            Payment.is_reversed.is_(False),
             # However it was typed: "dab1 c2d3 e4".
             func.upper(func.replace(Payment.reference, " ", "")) == number,
-            or_(Sale.id.is_(None), Sale.status != SaleStatus.VOIDED),
+            _standing(),
         )
         .order_by(Payment.created_at)
         .limit(1)
@@ -684,7 +770,14 @@ def _payment_with_number(
     if unseen:
         query = query.where(Payment.money_seen_at.is_(None))
     if other_than is not None:
-        query = query.where(Payment.id != other_than)
+        query = query.where(Payment.id != other_than.id)
+        if other_than.handover_id is not None:
+            query = query.where(
+                or_(
+                    Payment.handover_id.is_(None),
+                    Payment.handover_id != other_than.handover_id,
+                )
+            )
     return db.execute(query).scalars().first()
 
 
@@ -706,6 +799,8 @@ def take_money(
     """
     if payment.direction != PaymentDirection.IN:
         return False
+    parts = handover_of(db, payment)
+    asked = total_of(parts)
     if arrival_id is not None:
         arrival = get_tenant_object(
             db, MoneyArrival, arrival_id, ctx.tenant_id, label="Payment", for_update=True
@@ -713,14 +808,14 @@ def take_money(
         how = MatchedHow.TILL
     else:
         number = tidy_number(payment.reference)
-        if payment.method not in WAYS or not _is_a_number(number):
+        if payment.method not in WAYS or not is_a_number(number):
             return False
-        arrival = db.execute(_free_or_not(db, ctx.tenant_id, number)).scalars().first()
+        arrival = money_with_number(db, ctx.tenant_id, number)
         how = MatchedHow.NUMBER
         if arrival is None:
             if ctx.tenant.check_payments_at_till and not was_kept:
-                before = _payment_with_number(
-                    db, ctx.tenant_id, number, other_than=payment.id
+                before = payment_with_number(
+                    db, ctx.tenant_id, number, other_than=payment
                 )
                 if before is not None:
                     raise _already_used(db, before.id)
@@ -729,19 +824,21 @@ def take_money(
         if was_kept or (arrival_id is None and not ctx.tenant.check_payments_at_till):
             return False
         raise _already_used(db, arrival.payment_id)
-    if arrival.amount < payment.amount:
+    if arrival.amount < asked:
         if was_kept or (arrival_id is None and not ctx.tenant.check_payments_at_till):
             return False
-        raise _too_little(arrival, payment.amount)
+        raise _too_little(arrival, asked)
     # Where the money is, whatever way the till was told: a customer asked
     # for telebirr may pay into the bank account beside it.
-    payment.method = arrival.method
-    payment.reference = arrival.reference or payment.reference
-    _tie(db, arrival, payment, how=how, by=ctx.user_id)
+    for part in parts:
+        part.method = arrival.method
+        part.reference = arrival.reference or part.reference
+    tie(db, arrival, payment, how=how, by=ctx.user_id)
     return True
 
 
-def _free_or_not(db: Session, tenant_id: uuid.UUID, number: str):
+def money_with_number(db: Session, tenant_id: uuid.UUID, number: str) -> MoneyArrival | None:
+    """The money that carries a bank's number, held; a free one before a used one."""
     query = (
         tenant_query(MoneyArrival, tenant_id)
         .where(MoneyArrival.reference == number)
@@ -750,7 +847,7 @@ def _free_or_not(db: Session, tenant_id: uuid.UUID, number: str):
     )
     if supports_row_locks(db):
         query = query.with_for_update().execution_options(populate_existing=True)
-    return query
+    return db.execute(query).scalars().first()
 
 
 def _moment(payment: Payment, sold_at: datetime | None) -> datetime:
@@ -765,7 +862,7 @@ def _moment(payment: Payment, sold_at: datetime | None) -> datetime:
     return payment.created_at
 
 
-def _came(arrival: MoneyArrival) -> datetime:
+def came_at(arrival: MoneyArrival) -> datetime:
     """When money really came: earlier than its message, if the phone was off."""
     return min(arrival.arrived_at, arrival.sent_at or arrival.arrived_at)
 
@@ -777,6 +874,38 @@ def _apart(arrival: MoneyArrival, moment: datetime) -> timedelta:
     return min(gaps)
 
 
+@dataclass(slots=True)
+class _Unseen:
+    """A payment whose money was not seen yet, whole if it was split."""
+
+    payment: Payment
+    amount: Decimal
+    moment: datetime
+
+
+def _unseen(rows: Iterable[tuple[Payment, datetime | None]]) -> list[_Unseen]:
+    """Payments and when their sales were made, each handing over of money once."""
+    found: dict[uuid.UUID, _Unseen] = {}
+    for payment, sold_at in rows:
+        one = found.get(payment.handover_id or payment.id)
+        if one is None:
+            found[payment.handover_id or payment.id] = _Unseen(
+                payment, Decimal(payment.amount), _moment(payment, sold_at)
+            )
+        else:
+            one.amount = quantize_money(one.amount + Decimal(payment.amount))
+    return list(found.values())
+
+
+def may_go_to(arrival: MoneyArrival, payment: Payment) -> bool:
+    """Whether money may be tied to a payment with nobody saying so.
+
+    Money that was taken apart from one goes only to a payment written down
+    since: a sale made again after the first was voided.
+    """
+    return arrival.let_go_at is None or payment.created_at > arrival.let_go_at
+
+
 def settle(db: Session, tenant_id: uuid.UUID, *, now: datetime | None = None) -> int:
     """Tie money nobody took at the till to a sale of the same amount.
 
@@ -784,6 +913,8 @@ def settle(db: Session, tenant_id: uuid.UUID, *, now: datetime | None = None) ->
     same way of paying, the same amount, the nearest in time and within the
     hour.  Not before both are a quarter of an hour old, so that money a till
     is waiting for this minute is never given to another sale.
+
+    What is still free after that may be somebody paying back what they owe.
     """
     now = now or utcnow()
     free = (
@@ -795,7 +926,7 @@ def settle(db: Session, tenant_id: uuid.UUID, *, now: datetime | None = None) ->
     )
     if db.execute(select(MoneyArrival.id).where(*free).limit(1)).first() is None:
         return 0
-    _one_at_a_time(db, tenant_id)
+    one_at_a_time(db, tenant_id)
     query = select(MoneyArrival).where(*free)
     if supports_row_locks(db):
         query = query.with_for_update().execution_options(populate_existing=True)
@@ -803,32 +934,24 @@ def settle(db: Session, tenant_id: uuid.UUID, *, now: datetime | None = None) ->
     if not arrivals:
         return 0
 
-    waiting = db.execute(
-        select(Payment, Sale.sold_at)
-        .outerjoin(Sale, Sale.id == Payment.sale_id)
-        .where(
-            Payment.tenant_id == tenant_id,
-            Payment.direction == PaymentDirection.IN,
-            Payment.method.in_({arrival.method for arrival in arrivals}),
-            Payment.amount.in_({arrival.amount for arrival in arrivals}),
-            Payment.is_reversed.is_(False),
-            Payment.money_seen_at.is_(None),
-            Payment.created_at >= now - SETTLE_BACK - OLDEST_MESSAGE,
-            or_(Sale.id.is_(None), Sale.status != SaleStatus.VOIDED),
-        )
-    ).all()
+    waiting = unseen_payments(
+        db,
+        tenant_id,
+        since=now - SETTLE_BACK - OLDEST_MESSAGE,
+        amounts={arrival.amount for arrival in arrivals},
+    )
     pairs = sorted(
         (
-            (_apart(arrival, moment), arrival.arrived_at, index, number)
+            (_apart(arrival, one.moment), arrival.arrived_at, index, number)
             for index, arrival in enumerate(arrivals)
-            for number, (payment, sold_at) in enumerate(waiting)
-            for moment in [_moment(payment, sold_at)]
-            if payment.method == arrival.method
-            and payment.amount == arrival.amount
-            and moment <= now - SETTLE_AFTER
-            and _apart(arrival, moment) <= SAME_TIME
+            for number, one in enumerate(waiting)
+            if one.payment.method == arrival.method
+            and one.amount == arrival.amount
+            and one.moment <= now - SETTLE_AFTER
+            and _apart(arrival, one.moment) <= SAME_TIME
+            and may_go_to(arrival, one.payment)
             # One with a number of its own is waiting for that number.
-            and not _is_a_number(tidy_number(payment.reference))
+            and not is_a_number(tidy_number(one.payment.reference))
         ),
     )
     given: set[int] = set()
@@ -838,8 +961,36 @@ def settle(db: Session, tenant_id: uuid.UUID, *, now: datetime | None = None) ->
             continue
         given.add(index)
         paid.add(number)
-        _tie(db, arrivals[index], waiting[number][0], how=MatchedHow.AMOUNT)
-    return len(given)
+        tie(db, arrivals[index], waiting[number].payment, how=MatchedHow.AMOUNT)
+
+    from app.services import debt_closing
+
+    closed = debt_closing.close_by_payer(
+        db, tenant_id, [one for one in arrivals if one.payment_id is None], now=now
+    )
+    return len(given) + closed
+
+
+def unseen_payments(
+    db: Session, tenant_id: uuid.UUID, *, since: datetime, amounts: set[Decimal]
+) -> list[_Unseen]:
+    """Payments of these amounts, not by cash, whose money was not seen."""
+    rows = db.execute(
+        select(Payment, Sale.sold_at)
+        .outerjoin(Sale, Sale.id == Payment.sale_id)
+        .where(
+            Payment.tenant_id == tenant_id,
+            Payment.direction == PaymentDirection.IN,
+            Payment.method.in_(WAYS),
+            # Of one that was split, the parts are of any amount.
+            or_(Payment.amount.in_(amounts), Payment.handover_id.is_not(None)),
+            Payment.money_seen_at.is_(None),
+            Payment.created_at >= since,
+            _standing(),
+        )
+        .order_by(Payment.created_at, Payment.id)
+    ).tuples()
+    return [one for one in _unseen(rows) if one.amount in amounts]
 
 
 def settle_every_shop(db: Session, *, now: datetime | None = None) -> int:
@@ -897,7 +1048,7 @@ def _arrival_out(arrival: MoneyArrival, language: str) -> dict:
         "payer_name": arrival.payer_name,
         "payer_number": arrival.payer_number,
         "reference": arrival.reference,
-        "arrived_at": _utc_iso(_came(arrival)),
+        "arrived_at": _utc_iso(came_at(arrival)),
     }
 
 
@@ -940,8 +1091,8 @@ def look_for(
         ).scalars()
     )
     # The way that was asked for first, then the newest.
-    found.sort(key=lambda one: (one.method != method, now - _came(one)))
-    just_in = [one for one in found if one.method == method and now - _came(one) <= FRESH]
+    found.sort(key=lambda one: (one.method != method, now - came_at(one)))
+    just_in = [one for one in found if one.method == method and now - came_at(one) <= FRESH]
     seen = max((phone.last_seen_at for phone in watching if phone.last_seen_at), default=None)
     return {
         "is_watched": bool(watching),
@@ -951,7 +1102,7 @@ def look_for(
         "arrivals": [
             {
                 **_arrival_out(one, language),
-                "minutes_ago": max(0, int((now - _came(one)).total_seconds() // 60)),
+                "minutes_ago": max(0, int((now - came_at(one)).total_seconds() // 60)),
                 "is_other_way": one.method != method,
             }
             for one in found
@@ -978,7 +1129,7 @@ def look_up_number(
     _may_take_money(ctx)
     amount = quantize_money(Decimal(amount))
     tidy = tidy_number(number)
-    if not _is_a_number(tidy):
+    if not is_a_number(tidy):
         raise ValidationError(
             "That is not a payment number. It has letters and digits, like DAB1C2D3E4.",
             code="not_a_number",
@@ -990,14 +1141,14 @@ def look_up_number(
         .limit(1)
     ).scalars().first()
     if arrival is None:
-        before = _payment_with_number(db, ctx.tenant_id, tidy)
+        before = payment_with_number(db, ctx.tenant_id, tidy)
         if before is not None:
             raise _already_used(db, before.id)
     elif arrival.payment_id is not None or arrival.set_aside_at is not None:
         raise _already_used(db, arrival.payment_id)
     elif arrival.amount < amount:
         raise _too_little(arrival, amount)
-    bank = arrival.bank if arrival is not None else _bank_for(method)
+    bank = arrival.bank if arrival is not None else bank_for(method)
     return {
         "reference": tidy,
         "arrival": _arrival_out(arrival, language) if arrival is not None else None,
@@ -1005,7 +1156,7 @@ def look_up_number(
     }
 
 
-def _bank_for(method: PaymentMethod) -> str | None:
+def bank_for(method: PaymentMethod) -> str | None:
     """The one bank behind a way of paying, for the ways that are one bank."""
     keys = [one["key"] for one in bank_messages.banks() if one["method"] == method.value]
     return keys[0] if len(keys) == 1 else None
@@ -1126,8 +1277,8 @@ def day_match(
 
     unseen, not_seen, waiting = [], _Sum(), _Sum()
     seen_by_hand = _Sum()
-    for payment, sold_at in _payments_of(db, ctx, start, end, branches):
-        moment = _moment(payment, sold_at)
+    for one in _unseen(_payments_of(db, ctx, start, end, branches)):
+        payment, moment = one.payment, one.moment
         if payment.money_seen_at is not None:
             continue
         if not any(
@@ -1137,10 +1288,10 @@ def day_match(
             continue
         unseen.append((payment, now - moment < SETTLE_AFTER))
     told_unseen = _payments_told(db, ctx, [payment.id for payment, _ in unseen])
-    came = _came_for(db, ctx.tenant_id, [payment.id for payment, _ in unseen])
+    part_came = _part_that_came(db, [payment for payment, _ in unseen])
     for payment, is_new in unseen:
-        missing = payment.amount - came.get(payment.id, ZERO)
-        (waiting if is_new else not_seen).add(missing)
+        whole = Decimal(told_unseen[payment.id]["amount"])
+        (waiting if is_new else not_seen).add(whole - part_came.get(payment.id, ZERO))
     for one in _seen_by_hand(db, ctx, start, end, branches):
         seen_by_hand.add(one.amount)
 
@@ -1173,10 +1324,9 @@ def day_match(
                 **told_unseen[payment.id],
                 "is_new": is_new,
                 # Part of it, when that much did come in.
-                "came_in": str(came[payment.id]) if payment.id in came else None,
+                "came_in": str(part_came[payment.id]) if payment.id in part_came else None,
             }
             for payment, is_new in unseen
-            if payment.id in told_unseen
         ],
     }
 
@@ -1194,33 +1344,37 @@ def _payments_of(
                 Payment.tenant_id == ctx.tenant_id,
                 Payment.direction == PaymentDirection.IN,
                 Payment.method.in_(WAYS),
-                Payment.is_reversed.is_(False),
                 Payment.paid_at >= start,
                 Payment.paid_at <= end,
                 Payment.branch_id.in_(branches),
-                or_(Sale.id.is_(None), Sale.status != SaleStatus.VOIDED),
+                _standing(),
             )
             .order_by(Payment.paid_at.desc(), Payment.id)
         ).tuples()
     )
 
 
-def _came_for(
-    db: Session, tenant_id: uuid.UUID, payment_ids: Sequence[uuid.UUID]
-) -> dict[uuid.UUID, Decimal]:
+def _part_that_came(db: Session, payments: Sequence[Payment]) -> dict[uuid.UUID, Decimal]:
     """How much of each of these payments came in, for those any of it did."""
-    if not payment_ids:
+    if not payments:
         return {}
-    return {
-        payment_id: quantize_money(Decimal(total))
-        for payment_id, total in db.execute(
-            select(MoneyArrival.payment_id, func.sum(MoneyArrival.amount))
-            .where(
-                MoneyArrival.tenant_id == tenant_id,
-                MoneyArrival.payment_id.in_(payment_ids),
-            )
-            .group_by(MoneyArrival.payment_id)
+    split = {one.handover_id for one in payments if one.handover_id is not None}
+    rows = db.execute(
+        select(MoneyArrival.payment_id, Payment.handover_id, MoneyArrival.amount)
+        .join(Payment, Payment.id == MoneyArrival.payment_id)
+        .where(
+            MoneyArrival.tenant_id == payments[0].tenant_id,
+            or_(Payment.id.in_([one.id for one in payments]), Payment.handover_id.in_(split)),
         )
+    )
+    sums: dict[uuid.UUID, Decimal] = {}
+    for payment_id, handover_id, amount in rows:
+        key = handover_id or payment_id
+        sums[key] = quantize_money(sums.get(key, ZERO) + Decimal(amount))
+    return {
+        one.id: sums[one.handover_id or one.id]
+        for one in payments
+        if (one.handover_id or one.id) in sums
     }
 
 
@@ -1267,19 +1421,22 @@ def _payments_told(
         .outerjoin(Branch, Branch.id == Payment.branch_id)
         .where(Payment.tenant_id == ctx.tenant_id, Payment.id.in_(set(payment_ids)))
     ).all()
+    whole = handed_over(db, [row[0] for row in rows])
     return {
         payment.id: {
             "payment_id": str(payment.id),
             "sale_id": str(payment.sale_id) if payment.sale_id else None,
             "sale_number": sale_number,
             "is_debt": payment.sale_id is None or payment.paid_at != sold_at,
-            "debt_reference": debt_reference,
+            # One that went to several debts is nobody's in particular.
+            "debt_reference": debt_reference if payment.handover_id is None else None,
+            "customer_id": str(payment.customer_id) if payment.customer_id else None,
             "customer_name": customer_name,
             "taken_by": taken_by,
             "branch_id": str(payment.branch_id) if payment.branch_id else None,
             "branch_name": branch_name,
             "method": str(payment.method),
-            "amount": str(payment.amount),
+            "amount": str(whole[payment.id]),
             "at": _utc_iso(_moment(payment, sold_at)),
             "reference": payment.reference,
         }
@@ -1316,18 +1473,17 @@ def tie_by_hand(
 ) -> None:
     """Somebody says which sale this money was for."""
     ctx.require(Permission.REPORT_SALES)
-    _one_at_a_time(db, ctx.tenant_id)
+    one_at_a_time(db, ctx.tenant_id)
     arrival = get_tenant_object(
         db, MoneyArrival, arrival_id, ctx.tenant_id, label="Payment", for_update=True
     )
     payment = _visible_payment(db, ctx, payment_id)
     if arrival.payment_id == payment.id:
         return
-    if arrival.payment_id is not None or arrival.set_aside_at is not None:
-        raise _already_used(db, arrival.payment_id)
+    refuse_if_used(db, arrival)
     if payment.money_seen_at is not None:
         raise ConflictError("The money for this sale was already seen.", code="already_seen")
-    _tie(db, arrival, payment, how=MatchedHow.PERSON, by=ctx.user_id)
+    tie(db, arrival, payment, how=MatchedHow.PERSON, by=ctx.user_id)
     record_audit(
         db,
         action=AuditAction.MONEY_TIED,
@@ -1346,16 +1502,19 @@ def untie_by_hand(
     """It was not for that sale after all.
 
     Nothing to do when it is not tied to that one: a page opened before
-    somebody put it right must not undo what they did.
+    somebody put it right must not undo what they did.  Money that wrote the
+    payment down by itself takes it away again: the debt is owed as before.
     """
     ctx.require(Permission.REPORT_SALES)
-    _one_at_a_time(db, ctx.tenant_id)
+    one_at_a_time(db, ctx.tenant_id)
     arrival = get_tenant_object(
         db, MoneyArrival, arrival_id, ctx.tenant_id, label="Payment", for_update=True
     )
-    if arrival.payment_id != payment_id:
+    if arrival.payment_id is None:
         return
     payment = get_tenant_object(db, Payment, payment_id, ctx.tenant_id, label="Payment")
+    if arrival.payment_id not in {part.id for part in handover_of(db, payment)}:
+        return
     ctx.require_branch(payment.branch_id)
     record_audit(
         db,
@@ -1370,6 +1529,13 @@ def untie_by_hand(
         ),
         payload={"payment_id": str(payment.id)},
     )
+    from app.services import credit
+
+    if credit.made_by_money(payment):
+        credit.reverse_payment(
+            db, ctx, payment.id, reason="The money that came in was not for this debt"
+        )
+        return
     _untie(db, arrival)
     _refresh_seen(db, payment)
     db.flush()
@@ -1382,7 +1548,7 @@ def set_aside(db: Session, ctx: AuthContext, arrival_id: uuid.UUID, *, on: bool)
     written down.  Who it came from is forgotten at once, for good.
     """
     ctx.require(Permission.SETTINGS_MANAGE)
-    _one_at_a_time(db, ctx.tenant_id)
+    one_at_a_time(db, ctx.tenant_id)
     arrival = get_tenant_object(
         db, MoneyArrival, arrival_id, ctx.tenant_id, label="Payment", for_update=True
     )
@@ -1416,12 +1582,14 @@ def say_seen(db: Session, ctx: AuthContext, payment_id: uuid.UUID, *, on: bool) 
     For the days the phone was off.  The owner alone, whose account it is.
     """
     ctx.require(Permission.SETTINGS_MANAGE)
-    _one_at_a_time(db, ctx.tenant_id)
+    one_at_a_time(db, ctx.tenant_id)
     payment = _visible_payment(db, ctx, payment_id)
+    parts = handover_of(db, payment)
+    whole = total_of(parts)
     if on:
         if payment.money_seen_at is not None:
             return
-        still = payment.amount - sum((one.amount for one in _money_for(db, payment)), ZERO)
+        still = whole - sum((one.amount for one in _money_for(db, parts)), ZERO)
         now = utcnow()
         db.add(
             MoneyArrival(
@@ -1440,7 +1608,7 @@ def say_seen(db: Session, ctx: AuthContext, payment_id: uuid.UUID, *, on: bool) 
             delete(MoneyArrival)
             .where(
                 MoneyArrival.tenant_id == ctx.tenant_id,
-                MoneyArrival.payment_id == payment.id,
+                MoneyArrival.payment_id.in_([part.id for part in parts]),
                 MoneyArrival.matched_how == MatchedHow.SEEN,
             )
             .execution_options(synchronize_session=False)
@@ -1457,7 +1625,7 @@ def say_seen(db: Session, ctx: AuthContext, payment_id: uuid.UUID, *, on: bool) 
         entity_type="payment",
         entity_id=payment.id,
         summary=(
-            f"The owner {'saw' if on else 'did not see'} the {payment.amount} "
+            f"The owner {'saw' if on else 'did not see'} the {whole} "
             f"{ctx.tenant.currency} of {_said(db, payment)} in the account"
         ),
     )

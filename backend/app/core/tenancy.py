@@ -144,7 +144,10 @@ def get_tenant_object(
     SQLite has one writer at a time anyway) and reads it afresh, over
     anything this session already held.  For a row whose figures are checked
     and then changed — a balance, say — so that two requests at the same
-    moment go one after the other instead of both passing the check.
+    moment go one after the other instead of both passing the check.  Rows
+    that name this one can still be saved meanwhile (``key_share``): held any
+    harder, a payment that names a sale would wait for the return that holds
+    the sale, while the return waits for the debt that the payment holds.
     """
     if object_id is None:
         if required:
@@ -152,7 +155,9 @@ def get_tenant_object(
         return None
     stmt = tenant_query(model, tenant_id).where(model.id == object_id)  # type: ignore[attr-defined]
     if for_update and supports_row_locks(db):
-        stmt = stmt.with_for_update(of=model).execution_options(populate_existing=True)
+        stmt = stmt.with_for_update(of=model, key_share=True).execution_options(
+            populate_existing=True
+        )
     obj = db.execute(stmt).scalar_one_or_none()
     if obj is None and required:
         raise NotFoundError(f"{label or model.__name__} not found")

@@ -74,6 +74,9 @@ class CreditTransaction(UUIDPrimaryKey, Timestamped, TenantScoped, Auditable, Ba
     __tablename__ = "credit_transactions"
     __table_args__ = (
         UniqueConstraint("tenant_id", "reference", name="uq_credit_transactions_tenant_reference"),
+        UniqueConstraint(
+            "tenant_id", "idempotency_key", name="uq_credit_transactions_tenant_idempotency"
+        ),
         Index("ix_credit_transactions_tenant_kind_status", "tenant_id", "kind", "status"),
         Index("ix_credit_transactions_due_date", "tenant_id", "due_date"),
         Index("ix_credit_transactions_customer", "customer_id"),
@@ -112,6 +115,11 @@ class CreditTransaction(UUIDPrimaryKey, Timestamped, TenantScoped, Auditable, Ba
     #: Optional.  Without one the balance is outstanding but never overdue (PRD 11.3).
     due_date: Mapped[date | None] = mapped_column(Date)
     agreement_note: Mapped[str | None] = mapped_column(Text)
+    #: What it was for, where there is no sale to say it: a debt carried over
+    #: from the paper notebook.  Unlike the note, the customer reads this.
+    what_for: Mapped[str | None] = mapped_column(MediumText)
+    #: Of a debt written down by hand, so that one sent twice is one.
+    idempotency_key: Mapped[str | None] = mapped_column(String(80))
 
     settled_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
     cancelled_at: Mapped[datetime | None] = mapped_column(UTCDateTime)

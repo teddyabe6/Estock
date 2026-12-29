@@ -110,6 +110,14 @@ class Tenant(UUIDPrimaryKey, Timestamped, Base):
         Boolean, default=False, server_default=false(), nullable=False
     )
 
+    #: Where customers pay this shop: a JSON list of ``{"bank",
+    #: "account_name", "account_number"}``, shown on a customer's own page.
+    pay_to_json: Mapped[str | None] = mapped_column(Text)
+    #: The shop's own words in the reminders it sends, in each language.
+    #: Empty: ours (``services/debt_page``).
+    reminder_words_en: Mapped[str | None] = mapped_column(MediumText)
+    reminder_words_am: Mapped[str | None] = mapped_column(MediumText)
+
     onboarding_completed_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
 
     #: Set when the shop's only owner deletes their account: the shop and all

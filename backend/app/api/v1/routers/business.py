@@ -20,10 +20,13 @@ from app.models.access import BranchAssignment, MembershipStatus, Role, TenantMe
 from app.models.organisation import Branch, LocationKind, StockLocation
 from app.models.platform import AuditEvent, Subscription
 from app.schemas.auth import BranchOut, InviteRequest, MembershipOut, UserOut, normalise_et_phone
+from app.schemas.operations import PayToIn
 from app.services import billing
 from app.services import subscription as subscription_service
 from app.services import subscription_slips as slips
+from app.services.bank_messages import bank_name, banks
 from app.services.branding import MAX_LOGO_BYTES, logo_url, remove_logo, set_logo
+from app.services.debt_page import accounts_of, set_accounts
 from app.services.onboarding import (
     invitation_link,
     invite_user,
@@ -182,6 +185,33 @@ async def upload_logo(
 def delete_logo(ctx: WritableCtx, db: DbSession) -> BusinessOut:
     remove_logo(db, ctx)
     return get_business(ctx)
+
+
+def _pay_to(ctx: Ctx, language: str) -> dict:
+    return {
+        "accounts": accounts_of(ctx.tenant, language),
+        "banks": [
+            {"key": one["key"], "name": bank_name(one["key"], language)} for one in banks()
+        ],
+        "may_change": ctx.has(Permission.SETTINGS_MANAGE),
+    }
+
+
+@router.get("/business/pay-to")
+def where_customers_pay(ctx: Ctx, language: Language) -> dict:
+    """The accounts a customer sees on their own page (services/debt_page).
+
+    For everybody who works here: a customer at the counter asks them.
+    """
+    return _pay_to(ctx, language)
+
+
+@router.put("/business/pay-to")
+def change_where_customers_pay(
+    payload: PayToIn, ctx: WritableCtx, db: DbSession, language: Language
+) -> dict:
+    set_accounts(db, ctx, [row.model_dump() for row in payload.accounts])
+    return _pay_to(ctx, language)
 
 
 @router.get("/branches", response_model=list[BranchOut])

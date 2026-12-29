@@ -160,6 +160,7 @@ def seed() -> None:
         _receive_stock(db, ctx, products[0], supplier)
         customers = _add_customers(db, tenant.id)
         _record_sales(db, ctx, products, customers)
+        _open_debt_pages(db, ctx, customers)
         _publish_store(db, tenant.id, products)
         _add_proforma(db, ctx, products)
         _add_storefront_request(db, tenant, products)
@@ -428,6 +429,44 @@ def _record_sales(db, ctx, products, customers) -> None:
     )
     db.flush()
     _record_return(db, ctx, paid_sales[0])
+
+
+def _open_debt_pages(db, ctx, customers) -> None:
+    """Something on a customer's own page: an old debt, a payment, where to pay."""
+    from app.services import credit, debt_page
+
+    debt_page.set_accounts(
+        db,
+        ctx,
+        [
+            {
+                "bank": "telebirr",
+                "account_name": "Merkato Wholesale",
+                "account_number": "0900 00 00 01",
+            },
+            {
+                "bank": "cbe",
+                "account_name": "Merkato Wholesale",
+                "account_number": "1000 0000 0000 1",
+            },
+        ],
+    )
+    almaz = customers[0]
+    credit.write_down_debt(
+        db,
+        ctx,
+        almaz.id,
+        amount=Decimal("3400"),
+        issued_on=date.today() - timedelta(days=45),
+        due_date=date.today() + timedelta(days=5),
+        what_for="Sugar, 1 sack",
+    )
+    credit.record_customer_payment(
+        db, ctx, almaz.id, amount=Decimal("1000"), method=PaymentMethod.TELEBIRR
+    )
+    for customer in customers:
+        debt_page.open_link(db, ctx, customer.id)
+    db.flush()
 
 
 def _record_return(db, ctx, sale) -> None:

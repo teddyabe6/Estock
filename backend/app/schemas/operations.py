@@ -5,6 +5,7 @@ from __future__ import annotations
 import uuid
 from datetime import date, datetime
 from decimal import Decimal
+from typing import Literal
 
 from pydantic import BaseModel, EmailStr, Field, field_validator, model_validator
 
@@ -381,6 +382,10 @@ class PaymentOut(Schema):
     reversal_reason: str | None = None
     #: When its money was seen to come in; null for cash, and until it is.
     money_seen_at: datetime | None = None
+    #: All that was handed over with it, when that was split over several debts.
+    handover_amount: Decimal | None = None
+    #: Money that came in wrote it down by itself (``services/debt_closing``).
+    by_itself: bool = False
 
 
 class MarketplaceBasketItemIn(BaseModel):
@@ -756,9 +761,13 @@ class CreditTransactionOut(Schema):
     issued_on: date
     due_date: date | None = None
     agreement_note: str | None = None
+    #: What an old debt from the paper notebook was for.
+    what_for: str | None = None
     counterparty_name: str | None = None
     is_overdue: bool = False
     days_overdue: int | None = None
+    #: Whoever is asking wrote it down just now, and may still take it back.
+    may_take_back: bool = False
 
 
 class CreditPaymentIn(BaseModel):
@@ -771,6 +780,73 @@ class CreditPaymentIn(BaseModel):
     idempotency_key: str | None = Field(None, max_length=80)
     #: The money that was seen to come in for this, from ``/payment-check/find``.
     arrival_id: uuid.UUID | None = None
+    #: Said when asked: it is not the money that was already taken off by itself.
+    is_another: bool = False
+
+
+class CustomerPaymentIn(BaseModel):
+    """What a customer hands over for all they owe, whichever debts it pays."""
+
+    amount: Decimal = Field(gt=0)
+    method: PaymentMethod
+    paid_on: date | None = None
+    reference: str | None = Field(None, max_length=120)
+    note: str | None = Field(None, max_length=2000)
+    idempotency_key: str | None = Field(None, max_length=80)
+    arrival_id: uuid.UUID | None = None
+    is_another: bool = False
+
+
+class OldDebtIn(BaseModel):
+    """A debt from before Suqe, copied out of the paper notebook."""
+
+    amount: Decimal = Field(gt=0, le=Decimal("999999999.99"))
+    issued_on: date | None = None
+    due_date: date | None = None
+    what_for: str | None = Field(None, max_length=255)
+    branch_id: uuid.UUID | None = None
+    idempotency_key: str | None = Field(None, max_length=80)
+
+
+class DebtMessageIn(BaseModel):
+    kind: Literal["reminder", "taken", "thanks"] = "reminder"
+    #: The debt a ``taken`` message is about.
+    credit_id: uuid.UUID | None = None
+    #: The payment a ``thanks`` message is about.
+    payment_id: uuid.UUID | None = None
+
+
+class DebtMessageSentIn(BaseModel):
+    language: Literal["am", "en"]
+    payment_id: uuid.UUID | None = None
+
+
+class ReminderWordsIn(BaseModel):
+    language: Literal["am", "en"]
+    #: Empty for ours again.
+    words: str | None = Field(None, max_length=250)
+
+
+class ClaimAnswerIn(BaseModel):
+    came: bool
+
+
+class SaidPaidIn(BaseModel):
+    """What a customer says on their own page: the bank's number, and how much."""
+
+    #: The number, or the bank's whole message with it inside.
+    number: str = Field(min_length=1, max_length=2000)
+    amount: Decimal = Field(gt=0, le=Decimal("999999999.99"))
+
+
+class PayToAccountIn(BaseModel):
+    bank: str = Field("", max_length=60)
+    account_name: str | None = Field(None, max_length=80)
+    account_number: str = Field("", max_length=40)
+
+
+class PayToIn(BaseModel):
+    accounts: list[PayToAccountIn] = Field(max_length=12)
 
 
 class DueDateChangeIn(BaseModel):

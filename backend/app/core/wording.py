@@ -31,3 +31,9 @@ def plain_quantity(quantity: Decimal | int | str) -> str:
     if number == 0:
         return "0"
     return format(number.normalize(), ",f")
+
+
+def plain_money(amount: Decimal | int | str) -> str:
+    """``3,400``, or ``3,400.50`` when there are cents: as a person writes it."""
+    said = f"{Decimal(amount):,.2f}"
+    return said.removesuffix(".00")

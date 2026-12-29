@@ -14,7 +14,7 @@ from app.models.catalogue import Product, ProductPack, ProductVariant
 from app.models.commerce import Quotation
 from app.models.credit import CreditTransaction
 from app.models.inventory import StockBalance
-from app.models.sales import Sale, SaleReturn
+from app.models.sales import Payment, Sale, SaleReturn
 from app.schemas.catalogue import PackOut, ProductOut, VariantOut
 from app.schemas.operations import (
     CreditTransactionOut,
@@ -284,6 +284,7 @@ def credit_out(
         issued_on=transaction.issued_on,
         due_date=transaction.due_date,
         agreement_note=transaction.agreement_note,
+        what_for=transaction.what_for,
         counterparty_name=counterparty_name,
         is_overdue=overdue,
         days_overdue=(
@@ -292,6 +293,21 @@ def credit_out(
             else None
         ),
     )
+
+
+def debt_payments_out(db: Session, payments: list[Payment]) -> list[PaymentOut]:
+    """A debt's payments, each saying what it was handed over with."""
+    from app.services import credit, payment_check
+
+    whole = payment_check.handed_over(db, payments) if payments else {}
+    listed = []
+    for payment in payments:
+        payload = PaymentOut.model_validate(payment)
+        if payment.handover_id is not None and not payment.is_reversed:
+            payload.handover_amount = whole[payment.id]
+        payload.by_itself = credit.made_by_money(payment) and payment.created_by_id is None
+        listed.append(payload)
+    return listed
 
 
 def quotation_out(

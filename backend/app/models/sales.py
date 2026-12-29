@@ -420,6 +420,11 @@ class Payment(UUIDPrimaryKey, Timestamped, TenantScoped, Auditable, Base):
     )
     reversal_reason: Mapped[str | None] = mapped_column(MediumText)
 
+    #: The same on every payment that one handing over of money was split into:
+    #: 1,000 birr that paid off one debt and part of the next is two payments.
+    #: Empty for a payment that is on its own.
+    handover_id: Mapped[uuid.UUID | None] = mapped_column(GUID, index=True)
+
     #: When all of it was seen to have come in: by the bank's message, or by
     #: the owner's own eyes (``services/payment_check``).  Always empty for
     #: cash, and for a shop that does not check.

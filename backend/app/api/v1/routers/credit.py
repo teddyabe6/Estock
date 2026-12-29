@@ -12,7 +12,7 @@ from fastapi import APIRouter, Query, status
 from fastapi.responses import StreamingResponse
 from sqlalchemy import select
 
-from app.api.v1.serializers import credit_out
+from app.api.v1.serializers import credit_out, debt_payments_out
 from app.core.clock import local_today
 from app.core.deps import Ctx, DbSession, WritableCtx
 from app.core.permissions import Permission
@@ -28,6 +28,7 @@ from app.schemas.operations import (
     FollowUpIn,
     FollowUpOut,
     PaymentOut,
+    ReminderWordsIn,
     ReversePaymentIn,
 )
 from app.services import reports as report_service
@@ -37,10 +38,13 @@ from app.services.credit import (
     cancel_transaction,
     change_due_date,
     is_overdue,
+    may_take_back,
     record_payment,
     resolve_due_date,
     reverse_payment,
 )
+from app.services.debt_closing import waiting_claims
+from app.services.debt_page import claim_out, set_words
 from app.services.storage import escape_for_spreadsheet
 
 router = APIRouter(prefix="/credit", tags=["credit"])
@@ -109,11 +113,13 @@ def _load(db, ctx, transaction_id: uuid.UUID) -> CreditTransaction:
 
 
 def _out(db, ctx, transaction: CreditTransaction) -> CreditTransactionOut:
-    return credit_out(
+    payload = credit_out(
         transaction,
         counterparty_name=_counterparty_name(db, transaction),
         tz_name=ctx.tenant.timezone,
     )
+    payload.may_take_back = may_take_back(ctx, transaction)
+    return payload
 
 
 @router.get("/summary")
@@ -310,10 +316,9 @@ def list_payments(
     transaction_id: uuid.UUID, ctx: Ctx, db: DbSession
 ) -> list[PaymentOut]:
     transaction = _load(db, ctx, transaction_id)
-    return [
-        PaymentOut.model_validate(p)
-        for p in sorted(transaction.payments, key=lambda p: p.paid_at, reverse=True)
-    ]
+    return debt_payments_out(
+        db, sorted(transaction.payments, key=lambda p: p.paid_at, reverse=True)
+    )
 
 
 @router.post(
@@ -337,6 +342,7 @@ def add_payment(
         idempotency_key=payload.idempotency_key,
         allow_overpayment=payload.allow_overpayment,
         arrival_id=payload.arrival_id,
+        is_another=payload.is_another,
     )
     transaction = get_tenant_object(
         db, CreditTransaction, transaction_id, ctx.tenant_id, label="Credit transaction"
@@ -348,7 +354,10 @@ def add_payment(
 def reverse(
     payment_id: uuid.UUID, payload: ReversePaymentIn, ctx: WritableCtx, db: DbSession
 ) -> PaymentOut:
-    """Correct a mistaken payment.  The original row is kept (PRD 11.7)."""
+    """Correct a mistaken payment.  The original row is kept (PRD 11.7).
+
+    One that paid several debts at once is undone on all of them.
+    """
     payment = reverse_payment(db, ctx, payment_id, reason=payload.reason)
     return PaymentOut.model_validate(payment)
 
@@ -406,6 +415,21 @@ def log_activity(
         outcome=payload.outcome,
     )
     return FollowUpOut.model_validate(activity)
+
+
+@router.get("/claims")
+def claims_to_look_into(ctx: Ctx, db: DbSession) -> list[dict]:
+    """What customers say on their pages that they paid, and nobody has checked."""
+    return [
+        {**claim_out(claim), "customer_name": customer.name}
+        for claim, customer in waiting_claims(db, ctx)
+    ]
+
+
+@router.put("/reminder-words")
+def keep_reminder_words(payload: ReminderWordsIn, ctx: WritableCtx, db: DbSession) -> dict:
+    """The shop's own words at the end of every reminder, in one language."""
+    return {"words": set_words(db, ctx, language=payload.language, words=payload.words)}
 
 
 @router.get("/aging")

@@ -43,6 +43,8 @@ class MatchedHow(StrEnum):
     PERSON = "person"
     #: No message at all: the owner looked in the account and saw it there.
     SEEN = "seen"
+    #: By who paid: they owed the shop, and it went to what they owe.
+    PAYER = "payer"
 
 
 class PaymentPhone(UUIDPrimaryKey, Timestamped, TenantScoped, Auditable, Base):
@@ -114,9 +116,56 @@ class MoneyArrival(UUIDPrimaryKey, Timestamped, TenantScoped, Base):
     matched_by_id: Mapped[uuid.UUID | None] = mapped_column(
         GUID, ForeignKey("users.id", ondelete="SET NULL")
     )
+    #: When it was last taken apart from a payment: undone, voided, or found
+    #: to be for something else.  By itself it is then tied only to a payment
+    #: written down later, or it would go straight back where it came from,
+    #: and it never goes to what its payer owes.
+    let_go_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
     #: The owner said it is not the shop's money: a relative, a loan.  Who it
     #: came from is forgotten at once.
     set_aside_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
     set_aside_by_id: Mapped[uuid.UUID | None] = mapped_column(
+        GUID, ForeignKey("users.id", ondelete="SET NULL")
+    )
+
+
+class ClaimState(StrEnum):
+    WAITING = "waiting"
+    #: The money was found, or somebody in the shop said that it came.
+    TAKEN = "taken"
+    #: Somebody in the shop looked, and it had not come.
+    REFUSED = "refused"
+
+
+class PaymentClaim(UUIDPrimaryKey, Timestamped, TenantScoped, Base):
+    """A customer said, on their own page, that they have paid.
+
+    By itself it changes nothing they owe.  The debt goes down once the money
+    is seen: by the bank's message with the same number, or by somebody in the
+    shop who looked in the account.
+    """
+
+    __tablename__ = "payment_claims"
+    __table_args__ = (
+        Index("ix_payment_claims_customer_state", "customer_id", "state"),
+        Index("ix_payment_claims_tenant_reference", "tenant_id", "reference"),
+    )
+
+    customer_id: Mapped[uuid.UUID] = mapped_column(
+        GUID, ForeignKey("customers.id", ondelete="CASCADE"), nullable=False
+    )
+    amount: Mapped[Decimal] = mapped_column(Money, nullable=False)
+    method: Mapped[PaymentMethod] = mapped_column(enum_column(PaymentMethod), nullable=False)
+    #: The bank's number for the payment, as the customer gave it.
+    reference: Mapped[str] = mapped_column(ShortText, nullable=False)
+    state: Mapped[ClaimState] = mapped_column(
+        enum_column(ClaimState), default=ClaimState.WAITING, nullable=False
+    )
+    #: The payment it became.
+    payment_id: Mapped[uuid.UUID | None] = mapped_column(
+        GUID, ForeignKey("payments.id", ondelete="SET NULL")
+    )
+    answered_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
+    answered_by_id: Mapped[uuid.UUID | None] = mapped_column(
         GUID, ForeignKey("users.id", ondelete="SET NULL")
     )

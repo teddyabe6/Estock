@@ -636,6 +636,9 @@ def _per_piece(cost: Decimal | None, units_per_pack: Decimal | None) -> Decimal 
 def void_sale(db: Session, ctx: AuthContext, sale_id: uuid.UUID, *, reason: str) -> Sale:
     """Reverse a sale with compensating movements; nothing is deleted (PRD 1)."""
     ctx.require(Permission.SALE_VOID)
+    # First of all, in the order that money coming in takes things: the
+    # shop's money, then the debt.  Otherwise each could wait for the other.
+    payment_check.one_at_a_time(db, ctx.tenant_id)
     # The sale is held until this is saved, and a return holds it the same
     # way.  Otherwise a return and a void of one sale at the same moment each
     # read it before the other was saved, and both put the goods back.
@@ -1183,12 +1186,13 @@ def _settle(
         sale_return.refund_method = RefundMethod.NONE
         return
 
-    credit_transaction = db.execute(
-        tenant_query(CreditTransaction, ctx.tenant_id).where(
-            CreditTransaction.sale_id == sale.id,
-            CreditTransaction.cancelled_at.is_(None),
-        )
-    ).scalar_one_or_none()
+    # Held until this is saved, as a payment on it holds it.  Otherwise the two
+    # at one moment each reckon from the same balance, and the one saved first
+    # is lost from the debt.
+    credit_transaction = credit_service.debt_of_sale(db, ctx.tenant_id, sale.id)
+    if credit_transaction is not None:
+        # And what was paid on it a moment ago counts as taken.
+        db.refresh(sale, ["payments"])
 
     outstanding = Decimal(credit_transaction.balance) if credit_transaction else ZERO
     credited = min(value, max(outstanding, ZERO))

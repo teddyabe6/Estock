@@ -35,6 +35,10 @@ class NotificationKind(StrEnum):
     PROFORMA_WAITING = "proforma_waiting"
     #: A buyer sent proof that they have paid, for the seller to check.
     PAYMENT_SLIP = "payment_slip"
+    #: Money that came in went to what its payer owes, with nobody's help.
+    DEBT_PAID = "debt_paid"
+    #: A customer said on their own page that they have paid what they owe.
+    PAYMENT_CLAIM = "payment_claim"
     #: A branch has asked another branch for stock, and is waiting on a decision.
     STOCK_REQUEST = "stock_request"
     #: That request was approved or rejected, for whoever asked.

@@ -310,6 +310,34 @@ MESSAGES: dict[str, str] = {
     ),
     "Only a payment on a debt can be undone here.": "እዚህ መቀልበስ የሚቻለው የዱቤ ክፍያ ብቻ ነው።",
     "Payment not found": "ክፍያው አልተገኘም።",
+    "Credit transaction not found": "ዱቤው አልተገኘም።",
+    # Old debts from the paper notebook, and money that pays by itself.
+    "A debt cannot be dated after today": "የዱቤው ቀን ከዛሬ በኋላ መሆን አይችልም።",
+    "That day is too long ago": "ቀኑ በጣም የቆየ ነው።",
+    "{amount} birr from this customer already came in, and was taken off what they owe. Is this another payment?": (
+        "ከዚህ ደንበኛ {amount} ብር ገብቶ ከዱቤው ተቀንሷል። ይህ ሌላ ክፍያ ነው?"
+    ),
+    "Nothing is left to pay.": "የቀረ ዱቤ የለም።",
+    "Somebody has already answered this.": "ለዚህ ሌላ ሰው ቀድሞ መልስ ሰጥቷል።",
+    # The customer's own page (services/debt_page).
+    "This page is closed. Ask the shop to send you a new link.": (
+        "ይህ ገጽ ተዘግቷል። ሱቁ አዲስ ሊንክ እንዲልክልዎ ይጠይቁ።"
+    ),
+    "This shop's pages are closed for now.": "የዚህ ሱቅ ገጾች ለጊዜው ተዘግተዋል።",
+    "This customer has no page. Add the buyer with their name and phone first.": (
+        "ለዚህ ደንበኛ ገጽ የለም። መጀመሪያ የገዢውን ስምና ስልክ ያስገቡ።"
+    ),
+    "This payment is already here. It was taken off what you owe.": (
+        "ይህ ክፍያ ደርሷል። ከዱቤዎ ተቀንሷል።"
+    ),
+    "The shop is still looking at what you sent before. Call them if it is urgent.": (
+        "ሱቁ በፊት የላኩትን ገና እያየ ነው። የሚያስቸኩል ከሆነ ይደውሉላቸው።"
+    ),
+    "Choose the bank, or telebirr.": "ባንኩን ወይም ቴሌብርን ይምረጡ።",
+    "Write the account number, or the phone number for telebirr.": (
+        "የሂሳብ ቁጥሩን ይጻፉ። ለቴሌብር የስልክ ቁጥሩን ይጻፉ።"
+    ),
+    "At most {most} accounts can be listed.": "ቢበዛ {most} ሂሳብ መጻፍ ይቻላል።",
     # Whether the money came in (services/payment_check).
     "This payment was already used for sale {number}.": (
         "ይህ ክፍያ ቀድሞ ለሽያጭ {number} ተመዝግቧል።"
@@ -477,6 +505,12 @@ MESSAGES: dict[str, str] = {
     "{sender} says they have paid. Check your account, then confirm or reject it.": (
         "{sender} እንደከፈሉ ይናገራሉ። ሂሳብዎን አይተው ያረጋግጡ ወይም ውድቅ ያድርጉ።"
     ),
+    "{customer} paid {amount} birr": "{customer} {amount} ብር ከፍለዋል",
+    "It came by {way} from {sender}.": "በ{way} ከ{sender} ገብቷል።",
+    "It came by {way}.": "በ{way} ገብቷል።",
+    "{left} birr is left to pay.": "የቀረው {left} ብር ነው።",
+    "{customer} says they paid {amount} birr": "{customer} {amount} ብር እንደከፈሉ ነግረዋል",
+    "Look in your account, then say if it came.": "ሂሳብዎን አይተው ገብቶ እንደሆነ ይንገሩ።",
     "{destination_name} is asking {source_name} for stock": "{destination_name} ከ{source_name} ክምችት እየጠየቀ ነው",
     "Request {reference}": "ጥያቄ {reference}",
     "Stock request {reference} was approved": "የክምችት ጥያቄ {reference} ተፈቅዷል",
@@ -678,4 +712,7 @@ WORDS: dict[str, str] = {
     "Customer": "ደንበኛ",
     "Supplier": "አቅራቢ",
     "Category": "የዕቃ ዓይነቱ",
+    "telebirr": "ቴሌብር",
+    "CBE Birr": "ሲቢኢ ብር",
+    "bank transfer": "ባንክ",
 }

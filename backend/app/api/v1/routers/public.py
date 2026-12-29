@@ -31,7 +31,8 @@ from app.core.phone import telegram_or_none
 from app.models.commerce import PaymentSlipStatus, QuotationStatus
 from app.models.platform import Tenant
 from app.models.system import FileAsset
-from app.schemas.operations import EnquiryIn, EnquiryOut, ProformaRequestIn
+from app.schemas.operations import EnquiryIn, EnquiryOut, ProformaRequestIn, SaidPaidIn
+from app.services import debt_page
 from app.services.branding import logo_url
 from app.services.commerce import (
     SORT_ORDERS,
@@ -394,6 +395,33 @@ def respond(token: str, db: DbSession, language: Language, accept: bool = True) 
             else "Thank you for letting the seller know.",
             language,
         ),
+    }
+
+
+@router.get("/debts/{token}")
+def customers_page(
+    token: str,
+    db: DbSession,
+    language: Language,
+    response: Response,
+    shop: bool = Query(False, description="Somebody in the shop is looking, not the customer."),
+) -> dict:
+    """A customer's own page: what they took, what they paid, what is left."""
+    # What somebody owes is not for any cache between here and them.
+    response.headers["Cache-Control"] = "no-store"
+    return debt_page.page(db, token, language=language, by_shop=shop)
+
+
+@router.post("/debts/{token}/paid", dependencies=[Depends(limit_public_requests)])
+def customer_says_paid(
+    token: str, payload: SaidPaidIn, db: DbSession, language: Language, response: Response
+) -> dict:
+    """The number of a payment they made.  ``taken``: it is off what they owe."""
+    response.headers["Cache-Control"] = "no-store"
+    state = debt_page.say_paid(db, token, number=payload.number, amount=payload.amount)
+    return {
+        "state": state,
+        "page": debt_page.page(db, token, language=language),
     }
 
 

@@ -230,6 +230,12 @@ def customer_history(customer_id: uuid.UUID, ctx: Ctx, db: DbSession) -> dict:
             for t in rows
         ]
 
+    debt_page = None
+    if ctx.has(Permission.CREDIT_VIEW):
+        from app.services.debt_page import for_customer
+
+        debt_page = for_customer(db, ctx, customer)
+
     profile = CustomerOut.model_validate(customer)
     if not ctx.has(Permission.CREDIT_VIEW):
         # The same rule as the list and the record: a credit limit is
@@ -254,6 +260,8 @@ def customer_history(customer_id: uuid.UUID, ctx: Ctx, db: DbSession) -> dict:
             for sale in sales
         ],
         "credit_transactions": credits,
+        # Their own page, and what they say on it that nobody has checked.
+        "debt_page": debt_page,
     }
 
 

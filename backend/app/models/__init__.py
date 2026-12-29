@@ -59,7 +59,13 @@ from app.models.inventory import (  # noqa: F401
     TransferStatus,
 )
 from app.models.organisation import Branch, StockLocation  # noqa: F401
-from app.models.payment_check import MatchedHow, MoneyArrival, PaymentPhone  # noqa: F401
+from app.models.payment_check import (  # noqa: F401
+    ClaimState,
+    MatchedHow,
+    MoneyArrival,
+    PaymentClaim,
+    PaymentPhone,
+)
 from app.models.platform import (  # noqa: F401
     AppVersionPolicy,
     AuditEvent,
