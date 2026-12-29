@@ -31,6 +31,10 @@ DATABASE = os.environ["DATABASE_URL"].replace("+psycopg", "")
 EXAMPLES = Path(__file__).parents[2] / "backend/tests/data/bank_message_examples.json"
 MESSAGES = {one["name"]: one for one in json.loads(EXAMPLES.read_text())["messages"]}
 TELEBIRR = "127"
+#: Boxes that Android lays over an app, and the button that takes each away.
+#: Both are the emulator's own trouble: its home screen can be too slow to
+#: wake, and its messages app is older than the Android it is on.
+BOXES = {"isn't responding": "Close app", "built for an older version of Android": "OK"}
 
 every_shops, owners, pictures = sys.argv[1], sys.argv[2], Path(sys.argv[3])
 began = time.monotonic()
@@ -96,16 +100,15 @@ def screen() -> list[Thing]:
     except ElementTree.ParseError:
         # Something was still moving.
         return []
-    # An emulator's own home screen can be too slow to wake, and a box saying
-    # that it isn't responding then covers the app.
-    stuck = next((one.words for one in things if "isn't responding" in one.words), None)
-    if stuck is None:
+    said = " ".join(one.words for one in things)
+    button = next((button for words, button in BOXES.items() if words in said), None)
+    if button is None:
         return things
-    if "Suqe" in stuck:
-        raise Wrong("The app does not respond.")
-    say(f"Closing a box that is not the app's: {stuck}")
+    if "Suqe" in said:
+        raise Wrong(f"Android says this of the app: {said}")
+    say(f"Closing a box that is not the app's: {said}")
     for one in things:
-        if one.words == "Close app":
+        if one.words == button:
             press(one)
     return []
 
@@ -305,14 +308,20 @@ def a_reminder() -> None:
         return there[0] if there and in_front() not in ("", APP) else None
 
     words = until("The reminder in the phone's own messages", 60, written).words
+    messages = in_front()
     picture("reminder-in-messages")
     if not words.startswith("Hello Almaz Tadesse, you have 2,400 birr left to pay at"):
         raise Wrong(f"It says something else there: {words}")
 
     def back() -> bool:
         front = in_front()
-        if front and front != APP:
+        if front == messages:
             shell("input keyevent KEYCODE_BACK")
+            time.sleep(1.5)
+        elif front and front != APP:
+            # That app opens apart from ours, so what is behind it is the home
+            # screen: a person presses our picture there.
+            start()
             time.sleep(1.5)
         return front == APP
 
