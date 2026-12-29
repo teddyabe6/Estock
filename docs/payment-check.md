@@ -124,7 +124,8 @@ Look at the bank's page, or in the account, for a large amount.
 **More → End of day → Money that came in**, or *Money that came in* under End
 of day on the web, for whoever may see the sales report:
 
-- **Money without a sale** — tap it and choose the sale it was for.
+- **Money without a sale** — tap it and choose the sale it was for, or whose
+  debt.
 - **Sales without money** — ask whoever sold it, and look in the account. The
   owner can mark one as seen there.
 - **With a sale** — how each pair was found, and a way to take it apart.
@@ -135,6 +136,13 @@ Pairs are also made without anybody: by the bank's number, or, 15 minutes
 after the money came, by the same amount and way of paying within an hour of
 each other. A sale counts as one without money after 15 minutes, and only for
 a time when a phone was reading that bank's messages.
+
+Money that no sale claimed may be from somebody who owes the shop. Where it can
+only be one of them, it is taken off what they owe, and the owner is told. How
+that is decided is in [debt-page.md](debt-page.md#when-they-pay).
+
+Money that somebody took apart from a sale or a debt stays free. By itself it
+goes only to something written down later, such as the same sale made again.
 
 ## What leaves the phone
 
@@ -154,9 +162,9 @@ a time when a phone was reading that bank's messages.
   server keeps only a fingerprint of it. It stops working when the phone is
   stopped from the account, or when its owner leaves the shop or loses the
   right to change its settings.
-- On the server a payer's name stays with the sale. Without a sale it is
-  forgotten after 90 days, and at once when the owner says that the money is
-  not the shop's.
+- On the server a payer's name stays with the sale or the debt it paid. With
+  neither it is forgotten after 90 days, and at once when the owner says that
+  the money is not the shop's.
 - When a bank's message cannot be read, the owner may choose to show it to
   support. Every word we do not know is hidden first, and every digit.
 

@@ -64,6 +64,11 @@ and three it does not list:
   really came in, out of the bank's message on the owner's phone — at the
   till, aloud, and in the evening beside the day's sales. See
   [payment-check.md](payment-check.md).
+- **The customer's debt page** (the PRD lists reminders to customers as a later
+  release): each customer on ዱቤ has a page of what they took, paid and still
+  owe, a polite reminder goes from the shop's own phone, debts from the paper
+  notebook can be written in, and money that comes in by telebirr or the bank
+  closes the debt of whoever sent it. See [debt-page.md](debt-page.md).
 - **The guide** (not in the PRD): how to use Suqe, step by step, with
   pictures of the real app, at `/guide` in Amharic and English and one tap
   away in both apps. See [decisions.md](decisions.md#the-guide).
@@ -111,8 +116,9 @@ still to come; a purchase is recorded when the goods arrive.
 ## V2
 
 Richer barcode workflows, delivery integrations, customer loyalty, payment
-gateway integration, digital receipts, and additional messaging channels
-including customer-facing reminders.
+gateway integration, digital receipts, and additional messaging channels.
+Reminders to customers are built, sent by a person from the shop's own phone;
+ones that go by themselves are not.
 
 Offline capture of **sales** is done. What remains of offline-first:
 

@@ -25,6 +25,7 @@ business can see another's data.
 | Returns and refunds | Done, on the sale's own page on the web and the phone — part returns, damaged goods written off, value against an outstanding balance before any cash |
 | Customers and suppliers with transaction history | Done |
 | Credit receivables and payables, partial payments, due dates, reminders, follow-up | Done |
+| ዱቤ page: each customer sees what they took, paid and still owe | Done on the web and the phone; the shop sends the link with a polite reminder from its own phone, by SMS or Telegram; debts from the paper notebook can be written in; one payment covers several debts, and money that comes in by telebirr or the bank closes the debt of whoever sent it ([docs/debt-page.md](docs/debt-page.md)) |
 | Online shop: catalogue by category, product pages with photos, basket, proforma requests, secure share links | Done; a request arrives priced from the catalogue for the seller to confirm, and the customer's link tracks it through to the sale |
 | Central marketplace: every listed shop's products in one catalogue, searchable across vendors | Done; a new shop starts open online and on the marketplace, and a new product starts in its online shop, each switchable off; a suspended or lapsed shop never appears |
 | One basket spanning shops, and one request each shop answers separately | Done; each vendor sees only its own part, the buyer tracks them all on one link and accepts them one by one |

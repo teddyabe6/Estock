@@ -369,6 +369,24 @@ What it does, and what leaves the phone, is in
 | Is a stranger's message a risk? | A sender's name can be made up on some networks. The guide says to look in the account for a large amount. | It is no worse than a made-up picture held up at the counter, and much more work. |
 | What says it aloud? | Clips of single words, put together on the phone, in Amharic and English. | Few phones have an Amharic voice, and most shops have no connection to spare for one. |
 
+## The customer's debt page
+
+What it does, and what is kept, is in [debt-page.md](debt-page.md).
+
+| Question | Decision | Why |
+| --- | --- | --- |
+| Who writes to the customer? | The shop, from its own phone, by SMS or Telegram. Suqe prepares the words and never sends. | The PRD forbids messaging customers automatically. A message from a number the customer knows is read, costs the shop only its own SMS, and stays between the two of them. |
+| How is the page opened? | By a link with 16 letters and digits drawn at random, without a sign-in. The shop can shut it, and the next message carries another. | A customer will not make an account to see what they owe. The link tells them no more than the shop would over the counter. |
+| What is on it? | What they took, what they paid, what is left, the day to pay, where to pay, and how to reach the shop. No cost, no staff note, no other customer. | It must settle an argument, not start one: every line adds up to what is left. |
+| What does a payment go to? | Everything they owe, what falls due first being paid first. More than they owe is refused. | A customer pays "for the ዱቤ", not for one sale. |
+| When does money close a debt by itself? | When its sender can only be one customer who owes: the same person paid for them before, or two of three things agree, the end of the phone number, the name and the exact amount. The owner is told each time and can undo it. | One wrong guess costs trust twice, with who paid and with who did not. What is not sure waits for the evening. |
+| Why wait 15 minutes, or 75? | A sale may be about to claim it at the till. An amount that is exactly what they owe waits as long as any other money; one that is not waits until a sale of that hour has had its turn. | Money for a sale must not vanish into a debt. |
+| Is "I have paid" a payment? | No. It is a claim until the bank's number or somebody in the shop agrees. | Anybody can type a number. |
+| Can the page's owner be told that it was opened? | The day and hour it was last opened, and nothing of the phone or the place. | It is worth knowing whether they saw it, and nothing else about them is the shop's business. |
+| Who may change where customers pay? | The owner alone, and each change is in the shop's history with both numbers. | Whoever changes that number moves the customers' money. |
+| Can the words be changed? | The last sentence, by the owner for everybody or by anybody for one message. The sum, the day and the link are the app's. | Each shop has its own manners; the figures have to be the books'. |
+| What of a debt from before Suqe? | Written with its own day, without a sale or stock. Whoever wrote it can take it back within an hour; after that it is the owner's to cancel. | Without the notebook's debts the page is wrong from the first day. |
+
 ## The guide
 
 | Question | Decision | Why |
@@ -408,7 +426,7 @@ What it does, and what leaves the phone, is in
 | A buyer is a separate customer record in each shop | `Customer` is tenant-scoped, so someone buying from three shops becomes three records. That is right for each shop's own books and credit limits. It does mean there is no unified buyer account across the platform; a marketplace-level buyer identity mapping to the per-shop records is the extension point if one is wanted. |
 | A cross-shop request's status is derived, not stored | It depends on several shops' quotations, so a stored column would have to be rewritten whenever any one of them answered, and would read "open" forever the first time that was missed. Only `withdrawn_at` is stored, because no quotation implies it. The same reasoning as derived credit status. |
 | Credit settlement is summed with a sign | A receivable is settled by money in, a payable by money out. A refund moving the other way has to reduce what is settled rather than add to it, so `recalculate` sums against the direction that settles that kind of balance. |
-| Reminders are internal only | The PRD is explicit: a generated reminder is not proof anyone was contacted. Every reminder body says so. |
+| The reminders Suqe sends by itself go to staff only | The PRD is explicit: a generated reminder is not proof anyone was contacted. Every reminder body says so. A message to a customer is sent by a person, from the shop's own phone; see [the customer's debt page](#the-customers-debt-page). |
 | Money stored at two decimals, quantities at three | ETB has two decimals; three on quantity supports goods sold by weight or volume. Inputs are rounded on write, so the value held in memory is the value stored. |
 | A storefront order is a proforma request the seller confirms | The basket is priced from the catalogue so the seller reviews rather than retypes, but no price reaches the customer as a quotation until a person sends it. PRD 14 asks for review by an authorised person, and a shop that hides prices online would otherwise be quoting blind. |
 | A visitor's request is matched to a customer by phone number | It is the one identifier a walk-in customer reliably has, and the contacts screens already store numbers in one canonical form. A second request from the same number lands on the same record instead of creating a duplicate. |
@@ -453,8 +471,9 @@ Listed here so the boundary is explicit rather than an oversight. See
   the rest each need their own conflict answer.
 - **Payment gateway integration.** Local methods are recorded, not processed —
   the PRD asks for exactly this in MVP.
-- **Text messages.** Codes to join or reset are handed over in person; there
-  is no SMS provider to send them.
+- **Text messages to a shop's customers from our server.** SMS is used for one
+  thing, the codes that prove a phone number. A reminder of a debt goes from
+  the shop's own phone.
 - **PDF rendering of proformas and receipts.** Both pages are print-to-PDF
   ready; a server-side renderer was not added.
 - **Reserving stock for an accepted proforma.** PRD 13 forbids a request

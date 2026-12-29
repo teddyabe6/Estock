@@ -538,9 +538,20 @@ message is asked instead ([payment-check.md](payment-check.md)). Two tables:
 `money_arrivals`, one row for each amount that came in.
 
 An arrival is **evidence**, not money, as a slip is a claim. It never changes a
-sale, a debt or a total. It points at the `payments` row it was for, and that
-is all: once what points there is enough, the payment has a `money_seen_at`.
-Take the tie apart, and the books are what they were.
+sale or a total. It points at the `payments` row it was for, and that is all:
+once what points there is enough, the payment has a `money_seen_at`. Take the
+tie apart, and the books are what they were.
+
+One thing it may bring about is a payment on a **debt**
+([debt-page.md](debt-page.md)): money no sale claimed, whose sender can only be
+one customer who owes, is written down as that customer's payment
+(`services/debt_closing.py`). It is an ordinary `payments` row, made by
+`credit.pay_with_money`, and undone as any other. When the tie is taken apart
+the payment it made goes too, and that arrival closes no debt by itself again.
+
+What a customer says on their own page is less than that. A `payment_claims`
+row changes nothing they owe until its money is seen, by the bank's number or by
+somebody who looked in the account.
 
 What decides which arrival belongs to which payment, in this order: somebody
 at the till who saw it (`arrival_id` with the sale), the bank's number, and
@@ -727,7 +738,7 @@ audit event with no tenant, so it outlives the shop.
 | --- | --- |
 | S3 or other object storage | Implement `StorageBackend` in `app/services/storage.py` |
 | Real email delivery | Implement `EmailSender` in `app/services/notifications.py` |
-| Telegram or SMS reminders | Add a `ReminderChannel` and a branch in `run_due_reminders` |
+| Reminders to staff by Telegram or SMS | Add a `ReminderChannel` and a branch in `run_due_reminders`. A reminder to a customer is another thing: `debt_page.message` puts it together, and the shop's own phone sends it |
 | Shared rate limits across workers | Implement the window behind `RateLimiter` in `app/core/ratelimit.py` |
 | Paying several debts of a supplier at once | `credit.record_customer_payment` does it for customers; the split (`share_out`, `handover_id`) is the same |
 | Custom role bundles | `Role` and `RolePermission` are already per-tenant rows |
