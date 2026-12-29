@@ -247,7 +247,7 @@ const offline = {
   },
 };
 
-/** A customer, and what they owe. */
+/** A new customer. */
 const customers = {
   async take(c) {
     const { phone, t, names } = c;
@@ -256,17 +256,18 @@ const customers = {
     await phone.type(t('Their name'), names.customer, { delay: 5 });
     await phone.type(t('Phone number'), '0911 45 67 89', { delay: 5 });
     await c.shot('customer-form', { to: { below: [t('Phone number'), { input: true }], by: 8 } });
-    await phone.back(1200);
-    await phone.type(t('Name, phone or business'), names.hana, { delay: 15, wait: 1200 });
-    await phone.tap(names.hana, { wait: 2500 });
-    await c.shot('customer-page', { to: 520 });
     await phone.backToTabs();
   },
 };
 
-/** Selling on credit, then being paid. */
+/**
+ * Selling on credit, then being paid; a debt from the paper notebook, and a
+ * polite reminder with the customer's own page. One scene, so the same sum
+ * is on the customer in every picture, and somebody says they have paid,
+ * which goes above the credit list, only at the end.
+ */
 const credit = {
-  async take(c) {
+  async take(c, files) {
     const { phone, t, names } = c;
     await c.till();
     await c.add(names.teff);
@@ -287,8 +288,91 @@ const credit = {
     await c.shot('credit-pay', { from: 325 });
     await phone.tapAt(180, 60, 1200);
     await phone.backToTabs();
+
+    await c.more('Receivables', 2500);
+    await phone.tap(t('Write an old debt'), { wait: 1800 });
+    await phone.tap(names.hana, { wait: 1800 });
+    await phone.type(t('How much?'), '850', { delay: 5 });
+    await phone.type(t('What for'), names.whatFor, { delay: 5 });
+    await c.shot('old-debt');
+    await phone.backToTabs();
+    await reminding(c, files);
   },
 };
+
+/** The page of one customer. */
+async function openCustomer(c, name) {
+  const { phone, t } = c;
+  await c.more('Customers', 2200);
+  await phone.type(t('Name, phone or business'), name, { delay: 15, wait: 1200 });
+  await phone.tap(name, { wait: 2500 });
+}
+
+/** What the shop writes to somebody who owes, what they see, and what they say. */
+async function reminding(c, { shop, web }) {
+  const { phone, t, names } = c;
+  await openCustomer(c, names.hana);
+  await c.shot('customer-page', { to: 520 });
+  await phone.tap(t('Send a reminder'), { role: 'button', wait: 2500 });
+  await c.shot('remind-message', {
+    ring: [{ all: [[t('SMS'), { role: 'button' }], [t('Telegram'), { role: 'button', bottom: true }]] }],
+    from: { above: t('Write to {name}', { name: names.hana }), by: 34 },
+    to: { below: t('You send it yourself. Suqe sends nothing to your customers.'), by: 14 },
+  });
+  await phone.tapAt(180, 40, 1200);
+  await phone.backToTabs();
+
+  const ask = await ownerOf(c, shop);
+  const pageOf = async (name) => {
+    const { items } = await ask('GET', `/customers?q=${encodeURIComponent(name)}`);
+    return (await ask('POST', `/customers/${items[0].id}/page`)).link;
+  };
+  if (web) {
+    // The server says the address its customers know; the page is served here.
+    await c.webShot('their-page', web + new URL(await pageOf(names.hana)).pathname, { to: '.debt-page > .card' });
+  } else {
+    process.stdout.write('  (no --web: their-page was not taken)\n');
+  }
+
+  await ask('POST', `/public/debts/${(await pageOf(names.yonas)).split('/').pop()}/paid`, {
+    number: 'DLS7T4N8RW', amount: '5000',
+  });
+  await openCustomer(c, names.yonas);
+  const note = t('Look in your account first. “It came” takes it off what they owe.');
+  await phone.reveal(note);
+  await c.shot('debt-claim', {
+    ring: [{ all: [[t('It came'), { role: 'button' }], [t('It did not come'), { role: 'button' }]] }],
+    from: { above: t('They say they paid'), by: 30 },
+    to: { below: note, by: 24 },
+  });
+  await phone.backToTabs();
+
+  await c.more('Where customers pay', 2200);
+  await phone.tap(t('Add an account'), { role: 'button', wait: 1800 });
+  await phone.type(t('Account number'), '1000 0000 0000 0', { delay: 5 });
+  await c.shot('pay-to', { from: { above: [t('Add an account'), { exact: true }], by: 34 } });
+  await phone.tapAt(180, 40, 1200);
+  await phone.backToTabs();
+}
+
+/** The shop's owner on another phone: what they ask of the server, by themselves. */
+async function ownerOf(c, shop) {
+  let token = null;
+  const ask = async (method, what, body) => {
+    const answer = await fetch(`${c.api}${what}`, {
+      method,
+      headers: {
+        'Content-Type': 'application/json',
+        ...(token && { Authorization: `Bearer ${token}` }),
+      },
+      body: body && JSON.stringify(body),
+    });
+    if (!answer.ok) throw new Error(`${method} ${what}: ${answer.status} ${await answer.text()}`);
+    return answer.json();
+  };
+  token = (await ask('POST', '/auth/login', { phone: shop.phone, password: shop.password })).access_token;
+  return ask;
+}
 
 /** What the shop owes a supplier. */
 const suppliers = {

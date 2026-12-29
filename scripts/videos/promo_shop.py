@@ -56,7 +56,7 @@ from app.models.expenses import ExpenseCategory  # noqa: E402
 from app.models.organisation import Branch, LocationKind, StockLocation  # noqa: E402
 from app.models.platform import AppVersionPolicy, Tenant  # noqa: E402
 from app.models.sales import PaymentMethod  # noqa: E402
-from app.services import payment_check  # noqa: E402
+from app.services import debt_page, payment_check  # noqa: E402
 from app.services.branding import set_logo  # noqa: E402
 from app.services.catalogue import ProductInput, create_product  # noqa: E402
 from app.services.commerce import (  # noqa: E402
@@ -427,10 +427,13 @@ def main() -> None:
         on_hand[("ጤፍ ዱቄት 25 ኪሎ", "main")] += Decimal("20")
 
         customers = []
-        for name, company, limit in CUSTOMERS:
+        for nth, (name, company, limit) in enumerate(CUSTOMERS, start=1):
+            # Drawn and not used, so the rest of the shop is what it always
+            # was: a picture must not show a number that could be somebody's.
+            phone("9")
             customer = Customer(
                 tenant_id=tenant.id, name=say(name), company=say(company),
-                phone="+251" + phone("9")[0:9],
+                phone=f"+2519000000{nth:02d}",
                 credit_limit=Decimal(limit) if limit else None,
                 credit_limit_behaviour="warn" if limit else None,
             )
@@ -517,6 +520,12 @@ def main() -> None:
         on_credit(hana, "ጤፍ ዱቄት 25 ኪሎ", "2", "2000", today + timedelta(days=7), 1,
                   "ቀሪውን በሚቀጥለው ሳምንት።")
         on_credit(meseret, "ስኳር 50 ኪሎ", "1", None, today, 5, "ዛሬ ይከፍላሉ።")
+        db.flush()
+        # Where they pay, on the page of each.  All zeros: people trust what
+        # they see in a picture.
+        debt_page.set_accounts(db, owner_ctx, [{
+            "bank": "telebirr", "account_name": say("አበባ ተክሌ"), "account_number": "0900 00 00 00",
+        }])
         db.flush()
 
         # Two bags that split on the way back from a customer.

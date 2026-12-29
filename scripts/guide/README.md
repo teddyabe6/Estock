@@ -34,6 +34,11 @@ node scripts/guide/shots.js --sms-log api.log         # all of them
 node scripts/guide/shots.js --only sell,credit        # one or two scenes
 ```
 
+Add `--web http://localhost:3000`, the web app beside the same API, for the one
+picture that is not of the phone app: the page a customer sees (`their-page`).
+Start the API with `PUBLIC_BASE_URL=https://suqe.example.et`, so the link in the
+picture of a reminder looks as it will.
+
 Each run opens new shops with made-up names on the server the app talks to,
 so point it at a demo server. Two phones for each language work side by
 side; all of them take about seven minutes. A scene that fails says what it
@@ -50,9 +55,11 @@ a browser that kept the old picture fetches the new one.
 `--plain --out DIR` takes the same screens without the rings, for a poster or
 a post ([brand/](../../brand/README.md)), and leaves the guide's own alone.
 
-What must not be in a picture: a price of a plan, an account to pay into,
-or the number to call for support. All three are set in the console, and
-somebody would trust the picture. The scenes crop them out.
+What must not be in a picture: a price of a plan, the account a shop pays its
+plan into, or the number to call for support. All three are set in the console,
+and somebody would trust the picture. The scenes crop them out. The made-up
+shop's own accounts and its customers' phones are nearly all zeros, so that
+nobody sends money to them, or calls.
 
 ## The PDFs
 

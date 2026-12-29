@@ -13,6 +13,8 @@
  *          --out DIR          default web/public/guide-shots
  *          --app DIR          default mobile/build/web   --port 8090
  *          --sms-log FILE     the API's log, for the code sent at sign-up
+ *          --web ADDRESS      the website beside the same server, for the
+ *                             page a customer sees (http://localhost:3000)
  *          --keep             leave out nothing: PNGs beside the pictures
  *          --plain            no rings, and the guide's list left as it is:
  *                             for a poster or a post, with --out elsewhere
@@ -38,6 +40,7 @@ const PORT = Number(opts.port || 8090);
 const LIST = path.join(ROOT, 'web', 'src', 'lib', 'guide', 'shots.json');
 const WORK = fs.mkdtempSync(path.join(os.tmpdir(), 'suqe-guide-'));
 const SMS_LOG = opts['sms-log'];
+const WEB = opts.web?.replace(/\/+$/, '');
 
 /** The app's screen, in its own points: a common small phone. */
 const WIDTH = 360;
@@ -52,7 +55,7 @@ const NAMES = {
     grain: 'ሀይላንድ እህል አቅራቢ', hana: 'ሀና ተስፋዬ', yonas: 'ዮናስ አለሙ', betelhem: 'ቤተልሔም ካሳ',
     hotel: 'ዳና ሆቴል', worker: 'ማርታ በቀለ', customer: 'አለማየሁ ደስታ', main: 'መርካቶ ዋና ቅርንጫፍ',
     why: 'የተሳሳተ ዕቃ', slip: ['የገንዘብ ማስተላለፊያ ደረሰኝ', 'ተሳክቷል', 'ከ', 'ለ', 'ቀን', 'ዛሬ፣ ጠዋት 4:20', 'መለያ ቁጥር'],
-    shopName: 'አበባ ጅምላና ችርቻሮ',
+    shopName: 'አበባ ጅምላና ችርቻሮ', whatFor: 'ስኳርና ዘይት',
   },
   en: {
     shop: 'Selam Mini Market', owner: 'Selam Gebru', tea: 'Tea leaves 100g', carton: 'Carton',
@@ -61,7 +64,7 @@ const NAMES = {
     grain: 'Highland Grain Suppliers', hana: 'Hana Tesfaye', yonas: 'Yonas Alemu', betelhem: 'Betelhem Kassa',
     hotel: 'Dana Hotel', worker: 'Marta Bekele', customer: 'Alemayehu Desta', main: 'Merkato main branch',
     why: 'Wrong item', slip: ['Money transfer receipt', 'Successful', 'From', 'To', 'Date', 'Today, 10:20', 'Reference'],
-    shopName: 'Abeba Wholesale & Retail',
+    shopName: 'Abeba Wholesale & Retail', whatFor: 'Sugar and oil',
   },
 };
 
@@ -73,6 +76,7 @@ const MORE = {
   Purchases: 'What you bought, each with its number',
   Expenses: 'Rent, wages, transport: where the money goes.',
   Receivables: 'What customers owe you',
+  'Where customers pay': 'Your telebirr and bank account numbers',
   'End of day': "The day's money, and counting the drawer",
   'Payment check': 'See that the money really came in',
   Reports: 'Sales, profit, stock and money owed',
@@ -166,20 +170,51 @@ class Camera {
         document.body.append(ring);
       }
     }, [boxes, this.phone.offset.x, this.phone.offset.y]);
+    await this.save(name, bottom - top, (png) => this.page.screenshot({
+      path: png,
+      clip: { x: this.phone.offset.x, y: this.phone.offset.y + top, width: WIDTH, height: bottom - top },
+    }));
+    await this.page.evaluate(() => document.querySelectorAll('.guide-ring').forEach((n) => n.remove()));
+  }
+
+  /**
+   * A page of the website as a phone's browser shows it, which is all a
+   * customer of the shop ever sees: down to the foot of the first [to].
+   */
+  async webShot(name, address, { to }) {
+    const context = await this.context.browser().newContext({
+      viewport: { width: WIDTH, height: HEIGHT }, deviceScaleFactor: 2, isMobile: true, hasTouch: true,
+      timezoneId: 'Africa/Addis_Ababa',
+    });
+    try {
+      const page = await context.newPage();
+      await page.goto(`${address}?lang=${this.language}`);
+      const foot = page.locator(to).first();
+      await foot.waitFor({ timeout: 30000 });
+      await page.evaluate(() => document.fonts.ready);
+      await sleep(600);
+      const at = await foot.boundingBox();
+      const height = Math.round(at.y + at.height + 12);
+      await this.save(name, height, (png) => page.screenshot({
+        path: png, fullPage: true, clip: { x: 0, y: 0, width: WIDTH, height },
+      }));
+    } finally {
+      await context.close();
+    }
+  }
+
+  /** Keep what [take] draws into a file as the picture [name], [height] tall. */
+  async save(name, height, take) {
     const dir = path.join(OUT, this.language);
     fs.mkdirSync(dir, { recursive: true });
     const png = path.join(opts.keep ? dir : WORK, `${this.language}-${name}.png`);
-    await this.page.screenshot({
-      path: png,
-      clip: { x: this.phone.offset.x, y: this.phone.offset.y + top, width: WIDTH, height: bottom - top },
-    });
-    await this.page.evaluate(() => document.querySelectorAll('.guide-ring').forEach((n) => n.remove()));
+    await take(png);
     const file = path.join(dir, `${name}.webp`);
     execFileSync('ffmpeg', ['-y', '-hide_banner', '-loglevel', 'error', '-i', png,
       '-c:v', 'libwebp', '-quality', '82', '-compression_level', '6', file]);
     const hash = crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex').slice(0, 8);
-    this.taken[name] = [WIDTH, bottom - top, hash];
-    process.stdout.write(`  ${this.language} ${name} (${WIDTH}×${bottom - top}, ${Math.round(fs.statSync(file).size / 1024)} KB)\n`);
+    this.taken[name] = [WIDTH, height, hash];
+    process.stdout.write(`  ${this.language} ${name} (${WIDTH}×${height}, ${Math.round(fs.statSync(file).size / 1024)} KB)\n`);
   }
 
   /**
@@ -297,7 +332,7 @@ async function main() {
       const stage = await openStage(browser, url, { language });
       const camera = new Camera(language, stage, t);
       await camera.bare();
-      const files = { sugar, smsLog: SMS_LOG, url, shop };
+      const files = { sugar, smsLog: SMS_LOG, url, shop, web: WEB };
       if (shop) await signIn(camera, shop);
       for (const name of scenes) {
         try {
