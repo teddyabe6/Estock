@@ -844,6 +844,32 @@ def test_the_shop_looks_and_it_did_not_come(shop):
     assert [one["state"] for one in _opens(shop, kebede)["claims"]] == ["waiting"]
 
 
+def test_not_found_is_said_until_the_right_number_comes(shop):
+    kebede = shop.owes("Kebede", 1000)
+
+    def answered(number, came):
+        _says(shop, kebede, number, 400)
+        claim = next(one for one in _claims(shop) if one.state == "waiting")
+        url = f"{CUSTOMERS}/{kebede.id}/claims/{claim.id}"
+        assert shop.client.post(url, json={"came": came}, headers=shop.seller).status_code == 200
+
+    def shown() -> list[tuple[str, str]]:
+        return [(one["number"], one["state"]) for one in _opens(shop, kebede)["claims"]]
+
+    answered("FT25030A1B2C", False)
+    assert shown() == [("FT25030A1B2C", "refused")]
+    # The same one again: looked for once more, and not also "not found".
+    assert _says(shop, kebede, "FT25030A1B2C", 400).json()["state"] == "waiting"
+    assert shown() == [("FT25030A1B2C", "waiting")]
+    claim = next(one for one in _claims(shop) if one.state == "waiting")
+    url = f"{CUSTOMERS}/{kebede.id}/claims/{claim.id}"
+    shop.client.post(url, json={"came": False}, headers=shop.seller)
+    assert shown() == [("FT25030A1B2C", "refused")]
+    # The right number, and its money came: nothing is wrong any more.
+    answered("FT25030A1B2D", True)
+    assert shown() == []
+
+
 def test_more_than_is_left_closes_what_is_left(shop):
     kebede = shop.owes("Kebede", 1000)
     _says(shop, kebede, "DAB1C2D3E4", 1500)

@@ -39,7 +39,7 @@ from app.core.wording import plain_money
 from app.models.catalogue import Product, ProductVariant
 from app.models.contacts import Customer
 from app.models.credit import CreditKind, CreditTransaction, FollowUpActivity, FollowUpKind
-from app.models.payment_check import ClaimState
+from app.models.payment_check import ClaimState, PaymentClaim
 from app.models.platform import Tenant, TenantStatus
 from app.models.sales import Payment, PaymentDirection, PaymentMethod, Sale, SaleLine, SaleStatus
 from app.services import bank_messages, credit, debt_closing, payment_check
@@ -412,14 +412,37 @@ def page(db: Session, token: str, *, language: str, by_shop: bool = False) -> di
                 "state": str(claim.state),
                 "on": local_date(claim.created_at, tenant.timezone).isoformat(),
             }
-            for claim in debt_closing.claims_of(
-                db, tenant.id, customer.id, ClaimState.WAITING, ClaimState.REFUSED
+            for claim in _still_open(
+                debt_closing.claims_of(db, tenant.id, customer.id), now
             )
-            if claim.state == ClaimState.WAITING
-            or (claim.answered_at and now - claim.answered_at < SAY_REFUSED_FOR)
         ],
         "can_say_paid": left > ZERO and not tenant.is_read_only,
     }
+
+
+def _still_open(claims: Sequence[PaymentClaim], now: datetime) -> list[PaymentClaim]:
+    """What they said they paid and nobody has found, of all they ever said.
+
+    One that was not found is said for a week, or until they give that number
+    again, or another whose money did come: the first was only typed wrong.
+    """
+    said = {one.reference for one in claims if one.state != ClaimState.REFUSED}
+    found = max(
+        (one.created_at for one in claims if one.state == ClaimState.TAKEN), default=None
+    )
+    still = []
+    for one in claims:
+        if one.state == ClaimState.WAITING:
+            still.append(one)
+        elif (
+            one.reference not in said
+            and one.answered_at
+            and now - one.answered_at < SAY_REFUSED_FOR
+            and (found is None or one.created_at > found)
+        ):
+            said.add(one.reference)
+            still.append(one)
+    return still
 
 
 def say_paid(db: Session, token: str, *, number: str, amount: Decimal) -> str:
