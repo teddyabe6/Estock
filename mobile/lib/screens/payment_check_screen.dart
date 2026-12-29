@@ -495,7 +495,7 @@ class _PaymentCheckScreenState extends State<PaymentCheckScreen> with WidgetsBin
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             if (reading.trouble == 'stopped') ...[
-              _Note(
+              WarnNote(
                 key: const Key('paymentCheckStopped'),
                 icon: Icons.link_off,
                 text: tr('This phone was stopped from the list below. Turn it on again if it should go on.'),
@@ -542,7 +542,7 @@ class _PaymentCheckScreenState extends State<PaymentCheckScreen> with WidgetsBin
         if (trouble != null)
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-            child: _Note(
+            child: WarnNote(
               key: const Key('paymentCheckTrouble'),
               icon: Icons.info_outline,
               text: trouble,
@@ -567,7 +567,7 @@ class _PaymentCheckScreenState extends State<PaymentCheckScreen> with WidgetsBin
         if (!reading.worksAsleep)
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-            child: _Note(
+            child: WarnNote(
               key: const Key('paymentCheckAsleep'),
               icon: Icons.battery_saver_outlined,
               text: tr('To save its battery the phone may hold this app back, and the money shows late at the till.'),
@@ -726,7 +726,7 @@ class _PaymentCheckScreenState extends State<PaymentCheckScreen> with WidgetsBin
                 ),
               if (unread.isNotEmpty) ...[
                 const SizedBox(height: 12),
-                _Note(
+                WarnNote(
                   key: const Key('paymentCheckUnread'),
                   icon: Icons.help_outline,
                   text: tr('Not read: {count}. They speak of money, in words we do not know yet.', {
@@ -873,40 +873,6 @@ class _PaymentCheckScreenState extends State<PaymentCheckScreen> with WidgetsBin
             ),
           ),
       ],
-    );
-  }
-}
-
-/// A word about something that is not as it should be, and what to do.
-class _Note extends StatelessWidget {
-  const _Note({super.key, required this.icon, required this.text, this.action});
-
-  final IconData icon;
-  final String text;
-  final Widget? action;
-
-  @override
-  Widget build(BuildContext context) {
-    final colour = context.palette.warn;
-    return Container(
-      padding: EdgeInsets.fromLTRB(12, 12, 12, action == null ? 12 : 4),
-      decoration: BoxDecoration(
-        color: colour.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(icon, size: 20, color: colour),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [Text(text), if (action != null) action!],
-            ),
-          ),
-        ],
-      ),
     );
   }
 }

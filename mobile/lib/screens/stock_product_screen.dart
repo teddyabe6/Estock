@@ -8,27 +8,12 @@ import '../core/theme.dart';
 import '../models/product.dart';
 import '../models/stock.dart';
 import '../widgets/common.dart';
+import '../widgets/stock_move.dart';
 import 'business_screen.dart' show PickedPicture;
 import 'product_form_screen.dart';
 import 'stock_adjust_screen.dart';
 import 'stock_receive_screen.dart';
 import '../l10n/strings.dart';
-
-/// What the ledger calls each way stock moves, in a shopkeeper's words.
-const _reasons = <String, String>{
-  'opening': 'Counted',
-  'purchase': 'Delivery',
-  'sale': 'Sold',
-  'sale_return': 'Came back from a customer',
-  'purchase_return': 'Sent back to the supplier',
-  'transfer_out': 'Sent to another branch',
-  'transfer_in': 'Arrived from another branch',
-  'adjustment': 'Corrected',
-  'count_adjustment': 'Counted',
-  'damage': 'Broke or went off',
-  'loss': 'Lost or stolen',
-  'sale_void': 'Sale cancelled',
-};
 
 /// One product: how much, where, what can be done about it, and its story.
 ///
@@ -68,7 +53,7 @@ class StockProductScreen extends StatefulWidget {
 class _StockProductScreenState extends State<StockProductScreen> {
   static const _page = 20;
 
-  List<Map<String, dynamic>> _moves = const [];
+  List<StockMove> _moves = const [];
   int _total = 0;
   bool _loading = true;
   bool _loadingMore = false;
@@ -94,7 +79,7 @@ class _StockProductScreenState extends State<StockProductScreen> {
       if (!mounted) return;
       final payload = Map<String, dynamic>.from(page as Map);
       final rows = (payload['items'] as List<dynamic>)
-          .map((item) => Map<String, dynamic>.from(item as Map))
+          .map((item) => StockMove.fromJson(Map<String, dynamic>.from(item as Map)))
           .toList();
       setState(() {
         _moves = more ? [..._moves, ...rows] : rows;
@@ -525,7 +510,7 @@ class _StockProductScreenState extends State<StockProductScreen> {
         else if (_moves.isEmpty)
           _muted(context, tr('Nothing has happened to it yet.'))
         else ...[
-          for (final move in _moves) _moveRow(context, move, unit, many),
+          for (final move in _moves) StockMoveTile(move, showsBranch: many),
           if (_moves.length < _total)
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
@@ -576,72 +561,6 @@ class _StockProductScreenState extends State<StockProductScreen> {
                 ),
               ],
             ),
-    );
-  }
-
-  /// One line of the product's story: what, how many, and what was left.
-  Widget _moveRow(
-    BuildContext context,
-    Map<String, dynamic> move,
-    String unit,
-    bool many,
-  ) {
-    final theme = Theme.of(context);
-    final quantity = Money.parse(move['quantity']) ?? 0;
-    final came = quantity > 0;
-    final reason = move['reason'] as String? ?? '';
-    final note = move['note'] as String?;
-    // Counting a shelf goes on the ledger as an opening balance when the
-    // figure goes up and as a correction when it goes down, each carrying
-    // a note the system wrote.  To whoever did the counting it was one
-    // thing both times.
-    final counted = (note ?? '').startsWith('Opening stock for');
-    return ListTile(
-      dense: true,
-      title: Text(
-        counted
-            ? tr('Counted')
-            : tr(_reasons[reason] ?? reason.replaceAll('_', ' ')),
-      ),
-      subtitle: Text(
-        [
-          Money.dateTime(move['occurred_at']),
-          if (many && move['branch_name'] != null) '${move['branch_name']}',
-          if (move['by_name'] != null) '${move['by_name']}',
-          // The system's own notes ("Purchase P-2026-000002") say again
-          // what the title said; a person's note says something new.
-          if (note != null &&
-              note.isNotEmpty &&
-              !counted &&
-              note != _reasons[reason] &&
-              const {'adjustment', 'damage', 'loss'}.contains(reason))
-            '“$note”',
-        ].join(' · '),
-        maxLines: 2,
-        overflow: TextOverflow.ellipsis,
-      ),
-      trailing: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        crossAxisAlignment: CrossAxisAlignment.end,
-        children: [
-          Text(
-            '${came ? '+' : '−'}${Money.quantity(quantity.abs())}',
-            style: theme.textTheme.titleSmall?.copyWith(
-              fontWeight: FontWeight.w700,
-              color: came
-                  ? EstockTheme.statusColour('ok', theme.colorScheme)
-                  : theme.colorScheme.error,
-            ),
-          ),
-          Text(
-            tr('{quantity} left',
-                {'quantity': Money.quantity(move['balance_after'])}),
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: theme.colorScheme.onSurfaceVariant,
-            ),
-          ),
-        ],
-      ),
     );
   }
 

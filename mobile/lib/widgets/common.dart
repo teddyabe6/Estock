@@ -606,6 +606,45 @@ class Facts extends StatelessWidget {
   }
 }
 
+/// A word about something that is not as it should be, and what to do.
+class WarnNote extends StatelessWidget {
+  const WarnNote({
+    super.key,
+    required this.text,
+    this.icon = Icons.info_outline,
+    this.action,
+  });
+
+  final IconData icon;
+  final String text;
+  final Widget? action;
+
+  @override
+  Widget build(BuildContext context) {
+    final colour = context.palette.warn;
+    return Container(
+      padding: EdgeInsets.fromLTRB(12, 12, 12, action == null ? 12 : 4),
+      decoration: BoxDecoration(
+        color: colour.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, size: 20, color: colour),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [Text(text), if (action != null) action!],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 /// Section heading inside a scrolling screen.
 class SectionTitle extends StatelessWidget {
   const SectionTitle(this.text, {super.key, this.trailing});

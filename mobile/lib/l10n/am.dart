@@ -3481,4 +3481,104 @@ const amharic = <String, String>{
       'ስሙ አንድ ነው',
   'owes just this':
       'ዕዳቸው ልክ ይህን ያህል ነው',
+
+  // How the day went, and having it come on Telegram
+  'Evening message':
+      'የማታ መልዕክት',
+  'All is good, or where to look':
+      'ሁሉም ልክ ነው፣ ወይም የት እንደሚመለከቱ',
+  'All is good, or where to look. It can come on Telegram every evening.':
+      'ሁሉም ልክ ነው፣ ወይም የት እንደሚመለከቱ። በየማታው በቴሌግራም ሊመጣ ይችላል።',
+  'How did the day go?':
+      'ቀኑ እንዴት ነበር?',
+  'The day before':
+      'ያለፈው ቀን',
+  'The next day':
+      'ቀጣዩ ቀን',
+  'On Telegram every evening':
+      'በየማታው በቴሌግራም',
+  'It cannot come on Telegram yet. Until then, read it here.':
+      'በቴሌግራም መምጣት ገና አልጀመረም። እስከዚያ እዚህ ያንብቡት።',
+  'One message each evening: all is good, or where to look.':
+      'በየማታው አንድ መልዕክት፦ ሁሉም ልክ ነው፣ ወይም የት እንደሚመለከቱ።',
+  'Read it wherever you are. You need not open Suqe.':
+      'የትም ሆነው ያንብቡት። ሱቄን መክፈት አያስፈልግም።',
+  'It goes through Telegram. It names no customer and no worker.':
+      'በቴሌግራም በኩል ይሄዳል። የደንበኛ ወይም የሰራተኛ ስም አይጠራም።',
+  'Connect Telegram':
+      'ቴሌግራም ያገናኙ',
+  'Telegram does not answer just now. Until it does, read it here.':
+      'ቴሌግራም አሁን አይመልስም። እስኪመልስ ድረስ እዚህ ያንብቡት።',
+  'Next: {day}, {time}':
+      'ቀጣዩ፦ {day}፣ {time}',
+  'Stopped. It does not come now.':
+      'ቆሟል። አሁን አይመጣም።',
+  'You blocked it on Telegram, so it cannot come. Connect it again.':
+      'በቴሌግራም ላይ ስላገዱት ሊመጣ አይችልም። እንደገና ያገናኙት።',
+  'Send it every evening':
+      'በየማታው ይላክ',
+  'When it comes':
+      'የሚመጣበት ሰዓት',
+  'When should it come?':
+      'ስንት ሰዓት ላይ ይምጣ?',
+  'Best after you close, when the drawer is counted.':
+      'ሱቁ ተዘግቶ መሳቢያው ከተቆጠረ በኋላ ይሻላል።',
+  'Its language':
+      'የመልዕክቱ ቋንቋ',
+  'Disconnect Telegram':
+      'የቴሌግራም ግንኙነቱን ያቋርጡ',
+  'Disconnect Telegram?':
+      'የቴሌግራም ግንኙነቱ ይቋረጥ?',
+  'The message no longer comes. You can connect again any time.':
+      'መልዕክቱ ከእንግዲህ አይመጣም። በፈለጉ ጊዜ እንደገና ማገናኘት ይችላሉ።',
+  'Disconnect':
+      'ያቋርጡ',
+  'Who else gets it':
+      'ሌሎች የሚደርሳቸው',
+  'Stop it for {name}?':
+      '{name} ከእንግዲህ እንዳይደርሳቸው ይቁም?',
+  'The evening message no longer comes to them. While they see the day’s sales, they can connect again.':
+      'የማታ መልዕክት ከእንግዲህ አይደርሳቸውም። የቀኑን ሽያጭ እስካዩ ድረስ እንደገና ማገናኘት ይችላሉ።',
+
+  // Pressing START on Telegram
+  'Tap the button below. Telegram opens.':
+      'ከታች ያለውን ይንኩ። ቴሌግራም ይከፈታል።',
+  'Press START there, at the bottom.':
+      'እዚያ ከታች START የሚለውን ይንኩ።',
+  'Open Telegram':
+      'ቴሌግራምን ይክፈቱ',
+  'Waiting for you to press START…':
+      'START እስኪነኩ በመጠበቅ ላይ…',
+  'Is Telegram on another phone?':
+      'ቴሌግራም ያለው በሌላ ስልክ ላይ ነው?',
+  'Point that phone’s camera at this, then press START there.':
+      'የዚያን ስልክ ካሜራ ወደዚህ ያዙሩ፤ ከዚያ እዚያ START ይንኩ።',
+  'Or send this number to @{bot} on Telegram:':
+      'ወይም ይህን ቁጥር በቴሌግራም ለ @{bot} ይላኩ፦',
+  'This took too long, so the number no longer works.':
+      'ጊዜው ስላለፈ ቁጥሩ ከእንግዲህ አይሰራም።',
+  'Begin again':
+      'እንደገና ይጀምሩ',
+  'Telegram is connected':
+      'ቴሌግራም ተገናኝቷል',
+  'It goes to {name}.':
+      'የሚደርሰው፦ {name}።',
+  'The first message is there already.':
+      'የመጀመሪያው መልዕክት እዚያ ደርሷል።',
+
+  // Where the evening message leads
+  'Stock changed by hand':
+      'በእጅ የተቀየረ ክምችት',
+  'Nothing was changed by hand on this day':
+      'በዚህ ቀን በእጅ የተቀየረ ነገር የለም',
+  'Cancelled · {day}':
+      'የተሰረዘ · {day}',
+  'Nothing was cancelled on this day':
+      'በዚህ ቀን የተሰረዘ ሽያጭ የለም',
+  'Nothing was sold on this day':
+      'በዚህ ቀን የተሸጠ ነገር የለም',
+  'Cancelled: {when}':
+      'የተሰረዘው፦ {when}',
+  'Cancelled by {name}, {when}':
+      'የሰረዙት፦ {name}፣ {when}',
 };

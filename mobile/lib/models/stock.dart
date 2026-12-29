@@ -4,8 +4,9 @@
 // the device beside the catalogue, because "how many have *we* got" is a
 // question asked on the shop floor, where the signal is worst.
 
-import 'session.dart';
+import '../core/money.dart';
 import '../l10n/strings.dart';
+import 'session.dart';
 
 /// One branch, with everything it holds of the products in the overview.
 class StockBranch {
@@ -417,4 +418,84 @@ class StockTransfer {
             .map((item) => TransferLine.fromJson(Map<String, dynamic>.from(item as Map)))
             .toList(),
       );
+}
+
+/// What the ledger calls each way stock moves, in a shopkeeper's words.
+const _reasons = <String, String>{
+  'opening': 'Counted',
+  'purchase': 'Delivery',
+  'sale': 'Sold',
+  'sale_return': 'Came back from a customer',
+  'purchase_return': 'Sent back to the supplier',
+  'transfer_out': 'Sent to another branch',
+  'transfer_in': 'Arrived from another branch',
+  'adjustment': 'Corrected',
+  'count_adjustment': 'Counted',
+  'damage': 'Broke or went off',
+  'loss': 'Lost or stolen',
+  'sale_void': 'Sale cancelled',
+};
+
+/// One change of the stock, as the ledger keeps it: how many, who, and why.
+class StockMove {
+  const StockMove({
+    required this.quantity,
+    required this.reason,
+    this.left,
+    this.note,
+    this.at,
+    this.productId,
+    this.product,
+    this.branch,
+    this.by,
+  });
+
+  factory StockMove.fromJson(Map<String, dynamic> json) => StockMove(
+        quantity: Money.parse(json['quantity']) ?? 0,
+        reason: json['reason'] as String? ?? '',
+        left: Money.parse(json['balance_after']),
+        note: json['note'] as String?,
+        at: json['occurred_at'] as String?,
+        productId: json['product_id'] as String?,
+        product: json['product_name'] as String?,
+        branch: json['branch_name'] as String?,
+        by: json['by_name'] as String?,
+      );
+
+  /// More than nothing came in, less went out.
+  final double quantity;
+  final String reason;
+
+  /// What was there afterwards.
+  final double? left;
+  final String? note;
+  final String? at;
+  final String? productId;
+  final String? product;
+  final String? branch;
+  final String? by;
+
+  bool get cameIn => quantity > 0;
+
+  /// Counting a shelf goes on the ledger as an opening balance when the
+  /// figure goes up and as a correction when it goes down, each carrying a
+  /// note the system wrote.  To whoever did the counting it was one thing
+  /// both times.
+  bool get _isCounted => (note ?? '').startsWith('Opening stock for');
+
+  String get what => _isCounted
+      ? tr('Counted')
+      : tr(_reasons[reason] ?? reason.replaceAll('_', ' '));
+
+  /// What a person wrote about it.  The system's own notes ("Purchase
+  /// P-2026-000002") say again what [what] said; theirs says something new.
+  String? get words {
+    final said = note;
+    final isTheirs = said != null &&
+        said.isNotEmpty &&
+        !_isCounted &&
+        said != _reasons[reason] &&
+        const {'adjustment', 'damage', 'loss'}.contains(reason);
+    return isTheirs ? '“$said”' : null;
+  }
 }

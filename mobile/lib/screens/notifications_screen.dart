@@ -8,6 +8,7 @@ import '../core/money.dart';
 import '../widgets/common.dart';
 import 'credit_detail_screen.dart';
 import 'customers_screen.dart';
+import 'evening_message_screen.dart';
 import 'shop_order_screen.dart';
 import '../l10n/strings.dart';
 
@@ -46,6 +47,11 @@ Future<bool> openNotice(BuildContext context, String? link) async {
         return true;
       }
       return false;
+    case '/evening':
+      await navigator.push<void>(MaterialPageRoute(
+        builder: (_) => EveningMessageScreen(day: DateTime.tryParse(query['day'] ?? '')),
+      ));
+      return true;
     case '/subscription':
       await navigator.pushNamed('/subscription');
       return true;
@@ -313,6 +319,8 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         return Icons.price_check;
       case 'payment_claim':
         return Icons.mark_chat_read_outlined;
+      case 'evening_message':
+        return Icons.nightlight_outlined;
       case 'trial_expiry':
       case 'subscription_expiry':
         return Icons.schedule;

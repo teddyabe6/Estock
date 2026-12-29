@@ -20,7 +20,13 @@ import '../l10n/strings.dart';
 /// It lives on the server: a sale still in the outbox has no number yet and
 /// is listed under "Waiting to sync", where it belongs.
 class SalesHistoryScreen extends StatefulWidget {
-  const SalesHistoryScreen({super.key});
+  const SalesHistoryScreen({super.key, this.day, this.isCancelled = false});
+
+  /// Opened on one day, rather than on today.
+  final DateTime? day;
+
+  /// Only what was cancelled on that day, whenever it was sold.
+  final bool isCancelled;
 
   @override
   State<SalesHistoryScreen> createState() => _SalesHistoryScreenState();
@@ -46,6 +52,9 @@ class _SalesHistoryScreenState extends State<SalesHistoryScreen> {
   final _search = TextEditingController();
 
   List<Sale> _sales = const [];
+
+  /// The one day it was opened on, until a period is picked.
+  late DateTime? _day = widget.day;
   _Period _period = _Period.today;
   String? _branchId;
   bool _includeVoided = false;
@@ -80,6 +89,7 @@ class _SalesHistoryScreenState extends State<SalesHistoryScreen> {
     setState(() => _loading = true);
     final state = AppScope.of(context);
     final days = _period.daysBack;
+    final one = _day == null ? null : _iso(_day!);
     try {
       final needle = _search.text.trim();
       final dynamic page = await state.api.get('/sales', query: {
@@ -91,7 +101,10 @@ class _SalesHistoryScreenState extends State<SalesHistoryScreen> {
         // "Selam, some time last month" beats scrolling through thirty
         // days of receipts.
         if (needle.isNotEmpty) 'q': needle,
-        if (days != null && needle.isEmpty) 'date_from': _isoDate(days),
+        if (one != null && widget.isCancelled) 'cancelled_on': one,
+        if (one != null && !widget.isCancelled) ...{'date_from': one, 'date_to': one},
+        if (one == null && days != null && needle.isEmpty)
+          'date_from': _iso(DateTime.now().subtract(Duration(days: days))),
       });
       if (!mounted) return;
       final payload = Map<String, dynamic>.from(page as Map);
@@ -114,13 +127,7 @@ class _SalesHistoryScreenState extends State<SalesHistoryScreen> {
     }
   }
 
-  /// The first day of the window, in the shop's own calendar.
-  String _isoDate(int daysBack) {
-    final day = DateTime.now().subtract(Duration(days: daysBack));
-    return '${day.year.toString().padLeft(4, '0')}-'
-        '${day.month.toString().padLeft(2, '0')}-'
-        '${day.day.toString().padLeft(2, '0')}';
-  }
+  static String _iso(DateTime day) => day.toIso8601String().substring(0, 10);
 
   @override
   Widget build(BuildContext context) {
@@ -167,15 +174,34 @@ class _SalesHistoryScreenState extends State<SalesHistoryScreen> {
                 scrollDirection: Axis.horizontal,
                 padding: const EdgeInsets.symmetric(horizontal: 12),
                 children: [
+                  if (_day != null)
+                    Padding(
+                      padding: const EdgeInsets.only(right: 6),
+                      child: InputChip(
+                        key: const Key('salesOneDay'),
+                        label: Text(widget.isCancelled
+                            ? tr('Cancelled · {day}', {'day': Money.dayMonth(_day)})
+                            : Money.dayMonth(_day)),
+                        showCheckmark: false,
+                        selected: true,
+                        onDeleted: () {
+                          setState(() => _day = null);
+                          _load();
+                        },
+                      ),
+                    ),
                   for (final period in _Period.values)
                     Padding(
                       padding: const EdgeInsets.only(right: 6),
                       child: ChoiceChip(
                         label: Text(tr(period.label)),
                         showCheckmark: false,
-                        selected: _period == period,
+                        selected: _day == null && _period == period,
                         onSelected: (_) {
-                          setState(() => _period = period);
+                          setState(() {
+                            _period = period;
+                            _day = null;
+                          });
                           _load();
                         },
                       ),
@@ -218,7 +244,7 @@ class _SalesHistoryScreenState extends State<SalesHistoryScreen> {
                     // A search looks everywhere, so the period chips are
                     // not what is on screen and must not look as if they
                     // were.
-                    if (_search.text.trim().isNotEmpty) tr('any date'),
+                    if (_search.text.trim().isNotEmpty && _day == null) tr('any date'),
                   ].join(' · '),
                   style: Theme.of(context).textTheme.bodySmall?.copyWith(
                         color: Theme.of(context).colorScheme.onSurfaceVariant,
@@ -263,6 +289,14 @@ class _SalesHistoryScreenState extends State<SalesHistoryScreen> {
         title: tr('Sales history needs a connection'),
         message:
             tr('You can still sell: anything recorded offline waits on this phone and joins the history once it syncs.'),
+      );
+    }
+    if (_sales.isEmpty && _day != null) {
+      return EmptyState(
+        icon: Icons.receipt_long_outlined,
+        title: widget.isCancelled
+            ? tr('Nothing was cancelled on this day')
+            : tr('Nothing was sold on this day'),
       );
     }
     if (_sales.isEmpty) {
@@ -322,6 +356,8 @@ class _SalesHistoryScreenState extends State<SalesHistoryScreen> {
         tr('{amount} on credit', {'amount': Money.amount(sale.balanceDue)}),
       if (sale.returnedTotal > 0)
         tr('{amount} returned', {'amount': Money.amount(sale.returnedTotal)}),
+      // In a list of cancelled ones, who and why is what it was opened for.
+      if (_day != null && widget.isCancelled) ...sale.cancelling,
     ];
 
     return ListTile(
@@ -329,20 +365,24 @@ class _SalesHistoryScreenState extends State<SalesHistoryScreen> {
       // Each whole: a date was cut from its time, and what did not fit
       // on two lines ("300.00 on credit") was three dots.
       subtitle: Facts(notes),
-      trailing: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        crossAxisAlignment: CrossAxisAlignment.end,
-        children: [
-          Text(
-            Money.format(sale.total, currency: currency),
-            style: theme.textTheme.titleSmall?.copyWith(
-              fontWeight: FontWeight.w700,
-              decoration: sale.isVoided ? TextDecoration.lineThrough : null,
-              color: sale.isVoided ? theme.colorScheme.onSurfaceVariant : null,
+      // A row gives this 56 pixels and no more: with big text the amount and
+      // the chip under it are drawn a little smaller, not cut off.
+      trailing: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            Text(
+              Money.format(sale.total, currency: currency),
+              style: theme.textTheme.titleSmall?.copyWith(
+                fontWeight: FontWeight.w700,
+                decoration: sale.isVoided ? TextDecoration.lineThrough : null,
+                color: sale.isVoided ? theme.colorScheme.onSurfaceVariant : null,
+              ),
             ),
-          ),
-          if (sale.isVoided) StatusChip(status: sale.status),
-        ],
+            if (sale.isVoided) StatusChip(status: sale.status),
+          ],
+        ),
       ),
       onTap: () async {
         await Navigator.of(context).push<void>(

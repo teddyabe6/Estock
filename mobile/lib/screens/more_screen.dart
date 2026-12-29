@@ -13,6 +13,7 @@ import '../widgets/support_contact.dart';
 import '../widgets/voice_tile.dart';
 import 'delete_account_screen.dart';
 import 'end_of_day_screen.dart';
+import 'evening_message_screen.dart';
 import 'getting_started_screen.dart';
 import 'pay_to_screen.dart';
 import 'payment_check_screen.dart';
@@ -151,6 +152,18 @@ class MoreScreen extends StatelessWidget {
           trailing: const Icon(Icons.chevron_right),
           onTap: () => Navigator.of(context).push(
             MaterialPageRoute(builder: (_) => const EndOfDayScreen()),
+          ),
+        ),
+      // How the day went, in one answer; every evening on Telegram.
+      if (may('report:sales'))
+        ListTile(
+          key: const Key('moreEveningMessage'),
+          leading: IconBadge(Icons.nightlight_outlined, colour: palette.info),
+          title: Text(tr('Evening message')),
+          subtitle: Text(tr('All is good, or where to look')),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => Navigator.of(context).push(
+            MaterialPageRoute(builder: (_) => const EveningMessageScreen()),
           ),
         ),
       // Whether transfers really came in, out of the bank's own messages.

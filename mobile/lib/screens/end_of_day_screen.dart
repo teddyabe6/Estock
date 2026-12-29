@@ -3,10 +3,12 @@ import 'package:flutter/material.dart';
 import '../core/api_client.dart';
 import '../core/app_state.dart';
 import '../core/money.dart';
+import '../core/theme.dart';
 import '../l10n/strings.dart';
 import '../models/money_in.dart' show transfers;
 import '../widgets/common.dart';
 import '../widgets/day_and_branch.dart';
+import 'evening_message_screen.dart';
 import 'money_in_screen.dart';
 
 /// The ways of paying, in a shopkeeper's words.
@@ -38,14 +40,17 @@ const _parts = <(String, String, bool)>[
 /// in cash — on top of what was in the drawer that morning.  Somebody counts
 /// what is there; the count and the difference are kept.
 class EndOfDayScreen extends StatefulWidget {
-  const EndOfDayScreen({super.key});
+  const EndOfDayScreen({super.key, this.day});
+
+  /// Opened on this day, rather than on today.
+  final DateTime? day;
 
   @override
   State<EndOfDayScreen> createState() => _EndOfDayScreenState();
 }
 
 class _EndOfDayScreenState extends State<EndOfDayScreen> {
-  DateTime _day = DateTime.now();
+  late DateTime _day = widget.day ?? DateTime.now();
   String? _branchId;
   Map<String, dynamic>? _data;
   bool _loading = true;
@@ -214,6 +219,7 @@ class _EndOfDayScreenState extends State<EndOfDayScreen> {
 
   List<Widget> _figures(BuildContext context, Map<String, dynamic> data) {
     final theme = Theme.of(context);
+    final session = AppScope.of(context).session;
     final currency = data['currency'] as String? ?? 'ETB';
     String money(Object? value) => Money.format(Money.parse(value), currency: currency);
     final ways = ((data['methods'] as List?) ?? const [])
@@ -334,6 +340,30 @@ class _EndOfDayScreenState extends State<EndOfDayScreen> {
           ),
         ),
       ],
+      // The drawer is counted, the transfers are looked at: now the one
+      // answer.  Opened from there, it is a step back instead.
+      if (widget.day == null)
+        Card(
+          margin: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+          clipBehavior: Clip.antiAlias,
+          child: ListTile(
+            key: const Key('cashDayAnswer'),
+            leading: IconBadge(Icons.nightlight_outlined, colour: context.palette.info),
+            title: Text(tr('How did the day go?')),
+            subtitle: Text(
+              (session?.eveningIsReady ?? false) && !session!.eveningIsOn
+                  ? tr('All is good, or where to look. It can come on Telegram every evening.')
+                  : tr('All is good, or where to look'),
+            ),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) =>
+                    EveningMessageScreen(day: DateTime.parse(data['day'] as String)),
+              ),
+            ),
+          ),
+        ),
     ];
   }
 

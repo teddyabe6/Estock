@@ -54,6 +54,8 @@ class UserSession {
     this.relatedAtTill = false,
     this.checkedWays = const {},
     this.asksForNumber = false,
+    this.eveningIsReady = false,
+    this.eveningIsOn = false,
   });
 
   final String userId;
@@ -95,6 +97,11 @@ class UserSession {
   /// and one that was used before is refused.
   final bool asksForNumber;
 
+  /// The evening message can come on Telegram, for somebody who sees the
+  /// day's sales, and whether it comes to this person.
+  final bool eveningIsReady;
+  final bool eveningIsOn;
+
   /// Whether the till stops for money paid by [method] before it saves.
   bool checks(String? method) =>
       asksForNumber ? transfers.contains(method) : checkedWays.contains(method);
@@ -135,6 +142,8 @@ class UserSession {
         {'at_till': true, 'ways': final List<dynamic> ways} => ways.isEmpty,
         _ => false,
       },
+      eveningIsReady: _says(json['evening_message'], 'is_ready'),
+      eveningIsOn: _says(json['evening_message'], 'is_on'),
     );
   }
 
@@ -162,5 +171,9 @@ class UserSession {
           'at_till': asksForNumber || checkedWays.isNotEmpty,
           'ways': checkedWays.toList(),
         },
+        'evening_message': {'is_ready': eveningIsReady, 'is_on': eveningIsOn},
       };
 }
+
+/// A server from before there was an evening message says nothing of it.
+bool _says(Object? part, String what) => part is Map && part[what] == true;

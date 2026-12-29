@@ -154,6 +154,9 @@ class Sale {
     this.lines = const [],
     this.payments = const [],
     this.returns = const [],
+    this.cancelledAt,
+    this.cancelledBy,
+    this.cancelledWhy,
   });
 
   final String id;
@@ -191,6 +194,11 @@ class Sale {
   final List<SalePayment> payments;
   final List<SaleReturn> returns;
 
+  /// Of a sale that was cancelled: when, by whom, and what they gave as why.
+  final DateTime? cancelledAt;
+  final String? cancelledBy;
+  final String? cancelledWhy;
+
   bool get isVoided => status == 'voided';
   bool get hasReturns => returns.isNotEmpty;
 
@@ -224,7 +232,22 @@ class Sale {
         returns: ((json['returns'] as List<dynamic>?) ?? const [])
             .map((item) => SaleReturn.fromJson(Map<String, dynamic>.from(item as Map)))
             .toList(),
+        cancelledAt: DateTime.tryParse('${json['voided_at']}'),
+        cancelledBy: json['voided_by_name'] as String?,
+        cancelledWhy: json['void_reason'] as String?,
       );
+
+  /// "Cancelled by Hana, 29 Dec, 14:10": a fact each, for a line of them.
+  List<String> get cancelling => [
+        if (cancelledAt != null)
+          cancelledBy == null
+              ? tr('Cancelled: {when}', {'when': Money.dateTime(cancelledAt)})
+              : tr('Cancelled by {name}, {when}', {
+                  'name': cancelledBy,
+                  'when': Money.dateTime(cancelledAt),
+                }),
+        if (cancelledWhy?.isNotEmpty ?? false) '“$cancelledWhy”',
+      ];
 }
 
 /// The receipt: the sale plus who sold it, for the copy the customer keeps.

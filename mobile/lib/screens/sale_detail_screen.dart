@@ -222,7 +222,7 @@ class _SaleDetailScreenState extends State<SaleDetailScreen> {
                                     color: Theme.of(context).colorScheme.error),
                               ),
                             ),
-                          if (sale.isVoided) _voidedBanner(context),
+                          if (sale.isVoided) _voidedBanner(context, sale),
                           _receiptCard(context, receipt, sale),
                           ..._moneySeen(context, sale),
                           if (sale.hasReturns) _returnsCard(context, sale),
@@ -235,8 +235,9 @@ class _SaleDetailScreenState extends State<SaleDetailScreen> {
     );
   }
 
-  Widget _voidedBanner(BuildContext context) {
+  Widget _voidedBanner(BuildContext context, Sale sale) {
     final theme = Theme.of(context);
+    final colour = theme.colorScheme.onErrorContainer;
     return Padding(
       padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
       child: Material(
@@ -244,9 +245,23 @@ class _SaleDetailScreenState extends State<SaleDetailScreen> {
         borderRadius: BorderRadius.circular(12),
         child: Padding(
           padding: const EdgeInsets.all(12),
-          child: Text(
-            tr('This sale was voided. Its stock went back and the record is kept for the audit trail.'),
-            style: TextStyle(color: theme.colorScheme.onErrorContainer),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                tr('This sale was voided. Its stock went back and the record is kept for the audit trail.'),
+                style: TextStyle(color: colour),
+              ),
+              // Who and why: what an owner who finds it cancelled asks.
+              for (final fact in sale.cancelling)
+                Padding(
+                  padding: const EdgeInsets.only(top: 4),
+                  child: Text(
+                    fact,
+                    style: TextStyle(color: colour, fontWeight: FontWeight.w600),
+                  ),
+                ),
+            ],
           ),
         ),
       ),
