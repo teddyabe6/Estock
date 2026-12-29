@@ -203,7 +203,7 @@ def test_the_api_refuses_it_in_amharic_too(client, business):
     amharic = client.post(
         "/api/v1/sales", json=body, headers={**business.headers(user), "Accept-Language": "am"}
     )
-    assert amharic.json()["message"].startswith("የCapped ዋጋ ከሱቁ ዋጋ በ50% ቀንሷል")
+    assert amharic.json()["message"].startswith("Capped፦ ዋጋው ከሱቁ ዋጋ በ50% ቀንሷል")
 
 
 # --------------------------------------------------------------------------- #

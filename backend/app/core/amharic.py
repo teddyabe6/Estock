@@ -178,14 +178,14 @@ MESSAGES: dict[str, str] = {
     "SKU '{sku}' is already used by another product": "የዕቃ ኮድ '{sku}' ለሌላ ዕቃ ተሰጥቷል።",
     # Packs: a carton of 24, a sack of 50 kg.
     "Barcode '{barcode}' is already on a pack of {display_name}": (
-        "ባርኮድ '{barcode}' በ{display_name} ጥቅል ላይ አለ።"
+        "{display_name}፦ ባርኮድ '{barcode}' ጥቅሉ ላይ አለ።"
     ),
     "Give each pack a name, like Carton or Sack": "ለእያንዳንዱ ጥቅል ስም ይስጡ፤ ለምሳሌ ካርቶን ወይም ጆንያ።",
     "Say how many are in one {name}": "በአንድ {name} ውስጥ ስንት እንዳለ ይጻፉ።",
     "{display_name} has two packs called {name}": "{display_name} {name} የሚባሉ ሁለት ጥቅሎች አሉት።",
     "That pack is not one of this product's": "ይህ ጥቅል የዚህ ዕቃ አይደለም።",
     "That pack is not one of {display_name}'s. Choose the product again.": (
-        "ይህ ጥቅል የ{display_name} አይደለም። ዕቃውን እንደገና ይምረጡ።"
+        "{display_name}፦ ይህ ጥቅል የእሱ አይደለም። ዕቃውን እንደገና ይምረጡ።"
     ),
     "{name} comes in more than one kind. Set the packs of each kind.": (
         "{name} ከአንድ በላይ ዓይነት አለው። የእያንዳንዱን ዓይነት ጥቅል ያስገቡ።"
@@ -235,13 +235,13 @@ MESSAGES: dict[str, str] = {
     "Discount percentage must be between 0 and 100%": "የቅናሽ መቶኛ ከ0 እስከ 100% መሆን አለበት።",
     "Give a discount amount or a percentage, not both": "የቅናሽ መጠን ወይም መቶኛ ብቻ ይስጡ፣ ሁለቱንም አይደለም።",
     "Discount of {applied} exceeds the {cap} limit for {display_name}; ask a manager to approve it": (
-        "ለ{display_name} የ{applied} ቅናሽ ከተፈቀደው {cap} ይበልጣል፤ ሥራ አስኪያጁ እንዲፈቅድ ይጠይቁ።"
+        "{display_name}፦ የ{applied} ቅናሽ ከተፈቀደው {cap} ይበልጣል፤ ሥራ አስኪያጁ እንዲፈቅድ ይጠይቁ።"
     ),
     "The price of {display_name} is {applied} below the shop's price, more than the {cap} limit; ask a manager to approve it": (
-        "የ{display_name} ዋጋ ከሱቁ ዋጋ በ{applied} ቀንሷል፤ ከተፈቀደው {cap} ይበልጣል። ሥራ አስኪያጁ እንዲፈቅድ ይጠይቁ።"
+        "{display_name}፦ ዋጋው ከሱቁ ዋጋ በ{applied} ቀንሷል፤ ከተፈቀደው {cap} ይበልጣል። ሥራ አስኪያጁ እንዲፈቅድ ይጠይቁ።"
     ),
     "Only a manager can lower the tax on {display_name}": (
-        "የ{display_name} ግብር መቀነስ የሚችለው ሥራ አስኪያጅ ብቻ ነው።"
+        "{display_name}፦ ግብሩን መቀነስ የሚችለው ሥራ አስኪያጅ ብቻ ነው።"
     ),
     "Payment amount must be positive": "የክፍያው መጠን ከዜሮ በላይ መሆን አለበት።",
     "Payment amounts must be positive": "የክፍያው መጠን ከዜሮ በላይ መሆን አለበት።",
@@ -275,7 +275,7 @@ MESSAGES: dict[str, str] = {
     "Return quantities must be positive": "የሚመለሰው ብዛት ከዜሮ በላይ መሆን አለበት።",
     "That line is not part of this sale": "ያ ዕቃ የዚህ ሽያጭ አካል አይደለም።",
     "Only {remaining} of {description} can still be returned; {quantity} was asked for.": (
-        "ከ{description} መመለስ የሚቻለው {remaining} ብቻ ነው፤ የተጠየቀው {quantity} ነው።"
+        "{description}፦ መመለስ የሚቻለው {remaining} ብቻ ነው፤ የተጠየቀው {quantity} ነው።"
     ),
     "This sale was voided, so there is nothing to return against. A void already reversed its stock and its money.": (
         "ይህ ሽያጭ ተሰርዟል፤ የሚመለስ ነገር የለም። ዕቃውና ገንዘቡ ቀድሞ ተመልሰዋል።"
