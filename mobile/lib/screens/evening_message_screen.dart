@@ -545,12 +545,14 @@ class _EveningMessageScreenState extends State<EveningMessageScreen> with Widget
           ),
           title: Text(message.chatName ?? tr('Telegram')),
           subtitle: Text(
-            message.isOn && next != null
-                ? tr('Next: {day}, {time}', {
-                    'day': sayDay(next, _today),
-                    'time': sayTime(message.sendAt),
-                  })
-                : tr('Stopped. It does not come now.'),
+            !message.isOn
+                ? tr('Stopped. It does not come now.')
+                : next == null
+                    ? sayTime(message.sendAt)
+                    : tr('Next: {day}, {time}', {
+                        'day': sayDay(next, _today),
+                        'time': sayTime(message.sendAt),
+                      }),
           ),
         ),
         if (message.wasBlocked)
