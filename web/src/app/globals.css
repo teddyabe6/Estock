@@ -69,6 +69,11 @@ html[lang="am"] :not([lang="en"]) {
     --on-brand: #04211e;
     --on-danger: #2a0b09;
   }
+
+  /* Its calendar, and the button that opens it. */
+  input[type="date"] {
+    color-scheme: dark;
+  }
 }
 
 /* Amharic in the same letters on every computer, rather than whatever the
@@ -5416,4 +5421,295 @@ ul.recovery-codes {
   .guide-shot img {
     box-shadow: none;
   }
+}
+
+/* ---------- How the day went, and its message on Telegram (/evening) ---------- */
+
+.evening {
+  display: grid;
+  gap: 16px;
+}
+
+.evening > * {
+  min-width: 0;
+}
+
+@media (min-width: 980px) {
+  .evening {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    align-items: start;
+    gap: 24px;
+  }
+}
+
+/* ‹ Today › */
+.day-steps {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.day-steps > button {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+}
+
+.day-now {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 4px 12px;
+  min-width: 0;
+}
+
+.day-now strong {
+  font-size: 1.05rem;
+}
+
+.day-now input {
+  width: auto;
+}
+
+.day-now .eth-day {
+  text-align: center;
+}
+
+/* The answer first, on the colour of what it says. */
+.day-answer {
+  --tone: var(--brand);
+  --tone-tint: var(--brand-tint);
+  padding: 0;
+  overflow: hidden;
+}
+
+.day-answer[data-tone="warn"] {
+  --tone: var(--warn);
+  --tone-tint: var(--warn-tint);
+}
+
+.day-answer[data-tone="ok"] {
+  --tone: var(--ok);
+  --tone-tint: var(--ok-tint);
+}
+
+.day-answer > header {
+  display: flex;
+  gap: 12px;
+  padding: 16px;
+  background: var(--tone-tint);
+}
+
+.day-answer > header > svg {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  color: var(--tone);
+}
+
+.day-answer h2 {
+  margin: 0;
+  font-size: 1.3rem;
+}
+
+.day-answer header p {
+  margin: 2px 0 0;
+  color: var(--text-muted);
+  font-size: calc(0.86rem * var(--small-text));
+}
+
+.day-answer ul {
+  list-style: none;
+  margin: 0;
+  padding: 6px 0;
+}
+
+.day-answer ul + ul {
+  position: relative;
+  border-top: 1px solid var(--border);
+}
+
+.day-line {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 5px 16px;
+  color: var(--text);
+}
+
+.day-line > span {
+  flex: 1;
+  min-width: 0;
+}
+
+.day-line > svg {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  color: var(--text-muted);
+}
+
+.day-line[data-kind="look"] > svg:first-child {
+  color: var(--warn);
+}
+
+.day-line[data-kind="good"] > svg:first-child {
+  color: var(--ok);
+}
+
+.day-line[data-kind="waiting"] > svg:first-child {
+  color: var(--brand);
+}
+
+/* One that leads somewhere has room for a thumb. */
+a.day-line {
+  padding-block: 11px;
+}
+
+a.day-line:hover {
+  background: var(--surface-muted);
+  text-decoration: none;
+}
+
+a.day-line:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: -2px;
+}
+
+.evening-points {
+  list-style: none;
+  margin: 0 0 14px;
+  padding: 0;
+}
+
+.evening-points li {
+  display: flex;
+  gap: 12px;
+  padding: 5px 0;
+}
+
+.evening-points svg {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin-top: 1px;
+  color: var(--brand);
+}
+
+.connect-open {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.connect-open svg {
+  width: 18px;
+  height: 18px;
+}
+
+.over-box .connect-open {
+  width: 100%;
+  min-height: 44px;
+}
+
+.connect-waiting {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin: 12px 0;
+}
+
+.connect-waiting .spinner {
+  width: 16px;
+  height: 16px;
+  border-width: 2px;
+}
+
+button.connect-other {
+  display: block;
+  min-height: 40px;
+  margin: 0 auto;
+}
+
+.connect-here {
+  margin: 14px 0 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+
+.scan-code {
+  display: block;
+  width: min(220px, 70%);
+  margin: 12px auto;
+  border-radius: 8px;
+}
+
+/* Read off one screen and typed on another. */
+.connect-number {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.connect-number strong {
+  font-size: 1.5rem;
+  letter-spacing: 0.04em;
+  font-variant-numeric: tabular-nums;
+}
+
+.connect-says {
+  margin-bottom: 8px;
+}
+
+.evening-goes {
+  margin: 0 0 8px;
+}
+
+.evening-goes > * {
+  display: block;
+  overflow-wrap: anywhere;
+}
+
+.evening-choices {
+  margin: 8px 0 4px;
+}
+
+.evening-others {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.evening-others li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 9px 0;
+}
+
+.evening-others li + li {
+  border-top: 1px solid var(--border);
+}
+
+.evening-others li > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.evening-others li > span > * {
+  display: block;
+}
+
+.evening-guide {
+  margin: 12px 0 0;
 }

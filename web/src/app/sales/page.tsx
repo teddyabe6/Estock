@@ -30,7 +30,7 @@ import {
   SortableHead,
 } from "@/components/ui";
 import { api, type Page, type Sale, type SaleSort } from "@/lib/api";
-import { amount, currencySymbol, customerName, dateTime } from "@/lib/format";
+import { amount, cancelling, currencySymbol, customerName, dateTime, shortDate } from "@/lib/format";
 import { describeError, useSession } from "@/lib/session";
 import { english, translated, tr } from "@/lib/i18n";
 
@@ -83,6 +83,9 @@ function Sales() {
   });
   const [from, setFrom] = useState(() => params.get("date_from") ?? "");
   const [to, setTo] = useState(() => params.get("date_to") ?? "");
+  // What was cancelled on one day, whenever it was sold: where the evening
+  // message leads. It stands in the place of the status and the dates.
+  const [cancelledOn, setCancelledOn] = useState(() => params.get("cancelled_on") ?? "");
   const [order, setOrder] = useState("newest");
   const [offset, setOffset] = useState(0);
   const [error, setError] = useState<string | null>(null);
@@ -95,7 +98,7 @@ function Sales() {
   // Narrowing the list invalidates where you were in it.
   useEffect(() => {
     setOffset(0);
-  }, [search, branchId, status, from, to, order]);
+  }, [search, branchId, status, from, to, cancelledOn, order]);
 
   useEffect(() => {
     setLoading(true);
@@ -104,9 +107,9 @@ function Sales() {
         .sales({
           q: search || undefined,
           branch_id: branchId || undefined,
-          status,
-          date_from: from || undefined,
-          date_to: to || undefined,
+          ...(cancelledOn
+            ? { cancelled_on: cancelledOn }
+            : { status, date_from: from || undefined, date_to: to || undefined }),
           sort: chosen.sort,
           direction: chosen.direction,
           limit: PAGE,
@@ -120,13 +123,15 @@ function Sales() {
         .finally(() => setLoading(false));
     }, 200);
     return () => clearTimeout(timer);
-  }, [search, branchId, status, from, to, chosen.sort, chosen.direction, offset]);
+  }, [search, branchId, status, from, to, cancelledOn, chosen.sort, chosen.direction, offset]);
 
   const headSort = (by: SaleSort) => setOrder(nextOrder(ORDERS, chosen, by).value);
 
   const nameOf = (id: string) => branches.find((b) => b.id === id)?.name ?? tr("Another branch");
   const rows = page?.items ?? [];
-  const narrowed = Boolean(search || branchId || from || to || status !== "completed");
+  const narrowed = Boolean(
+    search || branchId || cancelledOn || from || to || status !== "completed",
+  );
 
   return (
     <>
@@ -147,8 +152,11 @@ function Sales() {
       <div className="card">
         <FilterBar
           active={
-            [branchId, status === "completed" ? "" : status, from, to,
-              order === "newest" ? "" : order].filter(Boolean).length
+            (cancelledOn
+              ? [branchId, cancelledOn, order === "newest" ? "" : order]
+              : [branchId, status === "completed" ? "" : status, from, to,
+                  order === "newest" ? "" : order]
+            ).filter(Boolean).length
           }
           primary={
             <label className="field filter wide">
@@ -174,39 +182,72 @@ function Sales() {
               ]}
             />
           )}
-          <Picker
-            label={tr("Status")}
-            value={status}
-            onChange={(value) => setStatus(value as typeof status)}
-            options={translated(STATUSES)}
-          />
-          <label className="field filter">
-            <span>{tr("From|date")}</span>
-            <input
-              type="date"
-              value={from}
-              max={to || undefined}
-              onChange={(e) => setFrom(e.target.value)}
-            />
-            <EthiopianDay value={from} />
-          </label>
-          <label className="field filter">
-            <span>{tr("To|date")}</span>
-            <input
-              type="date"
-              value={to}
-              min={from || undefined}
-              onChange={(e) => setTo(e.target.value)}
-            />
-            <EthiopianDay value={to} />
-          </label>
+          {cancelledOn ? (
+            <label className="field filter">
+              <span>{tr("Cancelled on")}</span>
+              <input
+                type="date"
+                value={cancelledOn}
+                onChange={(e) => setCancelledOn(e.target.value)}
+              />
+              <EthiopianDay value={cancelledOn} />
+            </label>
+          ) : (
+            <>
+              <Picker
+                label={tr("Status")}
+                value={status}
+                onChange={(value) => setStatus(value as typeof status)}
+                options={translated(STATUSES)}
+              />
+              <label className="field filter">
+                <span>{tr("From|date")}</span>
+                <input
+                  type="date"
+                  value={from}
+                  max={to || undefined}
+                  onChange={(e) => setFrom(e.target.value)}
+                />
+                <EthiopianDay value={from} />
+              </label>
+              <label className="field filter">
+                <span>{tr("To|date")}</span>
+                <input
+                  type="date"
+                  value={to}
+                  min={from || undefined}
+                  onChange={(e) => setTo(e.target.value)}
+                />
+                <EthiopianDay value={to} />
+              </label>
+            </>
+          )}
           <Picker label={tr("Order|sort")} value={order} onChange={setOrder} options={translated(ORDERS)} />
         </FilterBar>
 
+        {cancelledOn && (
+          <p className="filter-note">
+            {tr("Cancelled · {day}", { day: shortDate(cancelledOn) })}{" "}
+            <button type="button" className="link" onClick={() => setCancelledOn("")}>
+              {tr("Show all sales")}
+            </button>
+          </p>
+        )}
+
         {rows.length === 0 && !loading ? (
-          <Empty title={narrowed ? tr("Nothing matches that") : tr("No sales yet")}>
+          <Empty
+            title={
+              cancelledOn && !search && !branchId
+                ? tr("Nothing was cancelled on this day")
+                : narrowed
+                  ? tr("Nothing matches that")
+                  : tr("No sales yet")
+            }
+          >
             <p>
-              {narrowed
+              {cancelledOn && !search && !branchId
+                ? null
+                : narrowed
                 ? tr("Widen the dates, or clear the search.")
                 : tr("Your first sale will appear here.")}
             </p>
@@ -267,6 +308,7 @@ function Sales() {
                           ) : (
                             <span className="muted">{tr("Walk-in")}</span>
                           )}
+                          {sale.voided_at && <div className="cell-note">{cancelling(sale)}</div>}
                         </td>
                         <td className="muted nowrap">{dateTime(sale.sold_at)}</td>
                         <td className="num">{amount(sale.total_amount)}</td>

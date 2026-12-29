@@ -167,7 +167,15 @@ function Stock() {
       {tab === "receive" && <PurchaseForm onDone={() => setTab("movements")} />}
       {tab === "adjust" && <Adjust onDone={() => setTab("movements")} />}
       {tab === "transfers" && <Transfers />}
-      {tab === "movements" && <Movements />}
+      {tab === "movements" && (
+        <Movements
+          initial={{
+            reason: params.get("by_hand") ? BY_HAND : "",
+            since: params.get("since") ?? "",
+            until: params.get("until") ?? "",
+          }}
+        />
+      )}
     </>
   );
 }
@@ -1750,9 +1758,13 @@ function ReceiveTransfer({
 
 const LEDGER_PAGE = 50;
 
+/** Not one reason but a few: whatever moved because somebody said so. */
+const BY_HAND = "by_hand";
+
 /** Why stock moved, as a shopkeeper would say it. */
 const LEDGER_REASONS = [
   { value: "", label: english("Any reason") },
+  { value: BY_HAND, label: english("Changed by hand") },
   { value: "sale", label: english("Sold") },
   { value: "sale_return", label: english("Came back") },
   { value: "sale_void", label: english("Sale voided") },
@@ -1776,13 +1788,18 @@ const LEDGER_REASONS = [
  * whole catalogue, and a catalogue fetched one page deep mislabels
  * everything past it.
  */
-function Movements() {
+function Movements({
+  initial,
+}: {
+  /** What a link here asked for, as the evening message's does. */
+  initial: { reason: string; since: string; until: string };
+}) {
   const { session } = useSession();
   const [page, setPage] = useState<Page<Movement> | null>(null);
   const [branchId, setBranchId] = useState("");
-  const [reason, setReason] = useState("");
-  const [since, setSince] = useState("");
-  const [until, setUntil] = useState("");
+  const [reason, setReason] = useState(initial.reason);
+  const [since, setSince] = useState(initial.since);
+  const [until, setUntil] = useState(initial.until);
   const [offset, setOffset] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -1798,7 +1815,7 @@ function Movements() {
     api
       .movements({
         branch_id: branchId || undefined,
-        reason: reason || undefined,
+        ...(reason === BY_HAND ? { by_hand: true } : { reason: reason || undefined }),
         since: since || undefined,
         until: until || undefined,
         limit: LEDGER_PAGE,

@@ -115,6 +115,19 @@ export function dateTime(value: string | null | undefined): string {
   });
 }
 
+/** Who cancelled a sale, when and why: "Cancelled by Hana, 29 Dec, 17:05 · “Wrong price”". */
+export function cancelling(sale: {
+  voided_at?: string | null;
+  voided_by_name?: string | null;
+  void_reason?: string | null;
+}): string {
+  const when = dateTime(sale.voided_at);
+  const said = sale.voided_by_name
+    ? tr("Cancelled by {name}, {when}", { name: sale.voided_by_name, when })
+    : tr("Cancelled: {when}", { when });
+  return sale.void_reason ? `${said} · “${sale.void_reason}”` : said;
+}
+
 /** The time alone, for a page about one day: "ጠዋት 3:56" in Amharic, "09:56" in English. */
 export function timeOfDay(value: string | null | undefined): string {
   const date = parseDate(value);

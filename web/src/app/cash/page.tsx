@@ -167,7 +167,26 @@ function Figures({
       ) : (
         <p className="muted">{tr("Choose a branch to count its drawer.")}</p>
       )}
+
+      <HowItWent day={data.day} />
     </>
+  );
+}
+
+/** The day in one answer, once it is counted; and that Telegram can bring it. */
+function HowItWent({ day }: { day: string }) {
+  const { session } = useSession();
+  const evening = session?.evening_message;
+  return (
+    <div className="card" style={{ marginTop: 16 }}>
+      <div className="card-title">{tr("How did the day go?")}</div>
+      <p className="muted" style={{ margin: 0 }}>
+        {evening?.is_ready && !evening.is_on
+          ? tr("All is good, or where to look. It can come on Telegram every evening.")
+          : tr("All is good, or where to look.")}{" "}
+        <Link href={`/evening?day=${day}`}>{tr("See the day's answer")} →</Link>
+      </p>
+    </div>
   );
 }
 

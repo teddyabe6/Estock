@@ -12,7 +12,13 @@ import { useCallback, useEffect, useState } from "react";
 
 import { AdminShell } from "@/components/AdminShell";
 import { Alert, Field, PageHead, Toggle } from "@/components/ui";
-import { adminApi, type AppVersions, type PlatformProfile, type PlatformSwitch } from "@/lib/admin";
+import {
+  adminApi,
+  type AppVersions,
+  type EveningBot,
+  type PlatformProfile,
+  type PlatformSwitch,
+} from "@/lib/admin";
 import { useAdmin, useAdminCall } from "@/lib/adminSession";
 import { localPhone } from "@/lib/phone";
 
@@ -47,6 +53,7 @@ export default function AdminSettingsPage() {
     reason: "",
   });
 
+  const [evening, setEvening] = useState<EveningBot | null>(null);
   const [profile, setProfile] = useState<PlatformProfile | null>(null);
   const [contact, setContact] = useState({
     operator_name: "",
@@ -59,12 +66,14 @@ export default function AdminSettingsPage() {
 
   const load = useCallback(async () => {
     try {
-      const [settings, apps, about] = await Promise.all([
+      const [settings, apps, about, bot] = await Promise.all([
         adminApi.settings(),
         adminApi.appVersions(),
         adminApi.profile(),
+        adminApi.eveningBot(),
       ]);
       setSwitches(settings.settings);
+      setEvening(bot);
       setVersions(apps);
       setProfile(about);
       setContact({
@@ -375,6 +384,15 @@ export default function AdminSettingsPage() {
       </section>
 
       <section className="card">
+        <div className="card-title">Evening message on Telegram</div>
+        <p className="muted" style={{ marginTop: 0 }}>
+          Each evening, a bot tells the owners and managers who asked for it how their shop&apos;s day went. Only
+          the numbers show here: who reads it, and what it says, stays between the shop and its people.
+        </p>
+        {evening === null ? <p className="muted">Loading…</p> : <Bot state={evening} />}
+      </section>
+
+      <section className="card">
         <div className="card-title">Scheduled work</div>
         <p className="muted" style={{ marginTop: 0 }}>
           The background worker runs this every day: it raises the next invoices,
@@ -391,5 +409,58 @@ export default function AdminSettingsPage() {
         </div>
       </section>
     </AdminShell>
+  );
+}
+
+/** Whether the evening message can go out, and what to do when it cannot. */
+function Bot({ state }: { state: EveningBot }) {
+  const { bot } = state;
+  const at = (when: string | null) => (when ? new Date(when).toLocaleString() : "never");
+  if (!bot) {
+    return state.is_set_up ? (
+      <p style={{ margin: 0 }}>
+        The server has the bot&apos;s key, but has not reached Telegram with it yet. That takes a minute after
+        it is set up. If this stays, look at the worker, in /opt/suqe/deploy:{" "}
+        <code>sudo docker compose logs --tail 30 worker</code>
+      </p>
+    ) : (
+      <p style={{ margin: 0 }}>
+        There is no bot yet, so shops read it in the app only. Make one with @BotFather on Telegram, then run
+        this on the server: <code>sudo bash /opt/suqe/deploy/telegram.sh</code>
+      </p>
+    );
+  }
+  return (
+    <>
+      {!bot.is_working && (
+        <Alert kind="warn">
+          Telegram and the server do not hear each other
+          {bot.trouble_since ? ` since ${at(bot.trouble_since)}` : ""}.
+          {bot.trouble ? ` ${bot.trouble.replace(/\.?$/, ".")}` : ""} Last heard: {at(bot.heard_at)}.
+        </Alert>
+      )}
+      <dl className="facts">
+        <div>
+          <dt>Bot</dt>
+          <dd>
+            <a href={`https://t.me/${bot.username}`} target="_blank" rel="noreferrer">
+              @{bot.username}
+            </a>{" "}
+            ({bot.name})
+          </dd>
+        </div>
+        <div>
+          <dt>State</dt>
+          <dd>{bot.is_working ? "Working" : "Not working"}</dd>
+        </div>
+        <div>
+          <dt>Read by</dt>
+          <dd>
+            {state.readers} {state.readers === 1 ? "person" : "people"} in {state.shops}{" "}
+            {state.shops === 1 ? "shop" : "shops"}
+          </dd>
+        </div>
+      </dl>
+    </>
   );
 }

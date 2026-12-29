@@ -15,7 +15,7 @@ import { use, useCallback, useEffect, useState } from "react";
 import { AppShell } from "@/components/AppShell";
 import { Alert, Badge, Field, PageHead, Stat } from "@/components/ui";
 import { api, type Receipt, type ReturnableLine, type Sale } from "@/lib/api";
-import { amount, customerName, dateTime, money, paymentMethodLabel, quantity, unitLabel } from "@/lib/format";
+import { amount, cancelling, customerName, dateTime, money, paymentMethodLabel, quantity, unitLabel } from "@/lib/format";
 import { isMeasured, packLabel, saidQuantity } from "@/lib/units";
 import { describeError, useSession } from "@/lib/session";
 import { countOf, tr } from "@/lib/i18n";
@@ -116,6 +116,12 @@ function SaleDetail({ id }: { id: string }) {
         {sale.status === "voided" && (
           <Alert kind="warn">
             {tr("This sale was voided. Its stock went back and the record is kept for the audit trail.")}
+            {sale.voided_at && (
+              <>
+                <br />
+                {cancelling(sale)}
+              </>
+            )}
           </Alert>
         )}
         {panel === "return" && (

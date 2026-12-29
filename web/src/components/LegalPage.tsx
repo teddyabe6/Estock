@@ -23,13 +23,19 @@ export function LegalLinks() {
 
 /**
  * "How to use Suqe": the guide, in a tab of its own, so the page somebody
- * is stuck on is still there to try the next step in.
+ * is stuck on is still there to try the next step in. With a `topic`, "Read
+ * more in the guide", where that is explained; `npm run check:guide` fails on
+ * a topic that is not there.
  */
-export function GuideLink({ className }: { className?: string }) {
+export function GuideLink({ className, topic }: { className?: string; topic?: string }) {
   return (
-    <Link href="/guide" target="_blank" className={className ?? "guide-link"}>
+    <Link
+      href={topic ? `/guide/${topic}` : "/guide"}
+      target="_blank"
+      className={className ?? "guide-link"}
+    >
       <NavIcon name="guide" />
-      <span>{tr("How to use Suqe")}</span>
+      <span>{topic ? tr("Read more in the guide") : tr("How to use Suqe")}</span>
     </Link>
   );
 }

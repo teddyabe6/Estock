@@ -58,6 +58,12 @@ function More() {
       show: can("report:sales"),
     },
     {
+      href: "/evening",
+      label: tr("Evening message"),
+      sub: tr("All is good, or where to look"),
+      show: can("report:sales"),
+    },
+    {
       href: "/credit",
       label: tr("Credit"),
       sub: tr("Receivables, payables, payments and follow-up"),

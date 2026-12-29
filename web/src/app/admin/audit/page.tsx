@@ -47,6 +47,8 @@ const LABELS: Record<string, string> = {
   "stock.adjusted": "Stock adjusted",
   "user.invited": "Staff invited",
   "user.disabled": "Staff disabled",
+  "evening_message.on": "Evening message connected",
+  "evening_message.off": "Evening message disconnected",
 };
 
 export default function AdminAuditPage() {

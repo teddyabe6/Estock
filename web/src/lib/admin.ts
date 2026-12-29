@@ -256,6 +256,23 @@ export type PlatformProfile = {
   updated_at: string | null;
 };
 
+/** The bot that sends the evening message. Who reads it is the shops' own to know. */
+export type EveningBot = {
+  /** The server has a bot's key. */
+  is_set_up: boolean;
+  /** Null until Telegram has said whose key it is. */
+  bot: {
+    username: string;
+    name: string;
+    is_working: boolean;
+    heard_at: string | null;
+    trouble: string | null;
+    trouble_since: string | null;
+  } | null;
+  readers: number;
+  shops: number;
+};
+
 /** One page of a list the console reads a page at a time. */
 export type AdminPage<T> = { items: T[]; total: number; limit: number; offset: number };
 
@@ -431,6 +448,8 @@ export const adminApi = {
   appVersions: () => call<AppVersions>("/platform/app-versions"),
 
   profile: () => call<PlatformProfile>("/platform/profile"),
+
+  eveningBot: () => call<EveningBot>("/platform/evening-message"),
 
   /** Empty text clears a field. */
   setProfile: (body: {

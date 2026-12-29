@@ -39,7 +39,19 @@ export type NavIconName =
   | "search"
   | "tip"
   | "careful"
-  | "back";
+  | "back"
+  | "next"
+  | "moon"
+  | "eye"
+  | "clock"
+  | "check"
+  | "right"
+  | "look"
+  | "info"
+  | "unknown"
+  | "waiting"
+  | "send"
+  | "world";
 
 const PATHS: Record<NavIconName, ReactNode> = {
   home: (
@@ -215,6 +227,57 @@ const PATHS: Record<NavIconName, ReactNode> = {
     </>
   ),
   back: <path d="m14.4 5.6-6.4 6.4 6.4 6.4" />,
+  next: <path d="m9.6 5.6 6.4 6.4-6.4 6.4" />,
+  // The evening: how the day went.
+  moon: <path d="M20 14.2A8.4 8.4 0 0 1 9.8 4 8.4 8.4 0 1 0 20 14.2Z" />,
+  eye: (
+    <>
+      <path d="M2.8 12C5 7.9 8.3 5.8 12 5.8s7 2.1 9.2 6.2c-2.2 4.1-5.5 6.2-9.2 6.2S5 16.1 2.8 12Z" />
+      <circle cx="12" cy="12" r="2.8" />
+    </>
+  ),
+  clock: (
+    <>
+      <circle cx="12" cy="12" r="8.6" />
+      <path d="M12 7.2V12l3.2 2" />
+    </>
+  ),
+  check: (
+    <>
+      <circle cx="12" cy="12" r="8.6" />
+      <path d="m8.2 12.2 2.6 2.6 5-5.4" />
+    </>
+  ),
+  right: <path d="m5.6 12.6 4.2 4.2 8.6-9.2" />,
+  look: (
+    <>
+      <circle cx="12" cy="12" r="8.6" />
+      <path d="M12 7.6v5.2M12 16.2v.2" />
+    </>
+  ),
+  info: (
+    <>
+      <circle cx="12" cy="12" r="8.6" />
+      <path d="M12 11.2v5.2M12 7.8v.2" />
+    </>
+  ),
+  // Not looked at, so nobody can say.
+  unknown: <circle cx="12" cy="12" r="7.6" />,
+  // An hourglass: somebody waits.
+  waiting: (
+    <>
+      <path d="M6.6 3.6h10.8M6.6 20.4h10.8" />
+      <path d="M7.8 3.6v3.2c0 2.6 4.2 3.8 4.2 5.2s-4.2 2.6-4.2 5.2v3.2M16.2 3.6v3.2c0 2.6-4.2 3.8-4.2 5.2s4.2 2.6 4.2 5.2v3.2" />
+    </>
+  ),
+  // Telegram's paper plane.
+  send: <path d="M20.8 4 3.4 10.8l5.8 2.2M20.8 4l-3 15.2-8.6-6.2M20.8 4 9.2 13v6l3.2-3.6" />,
+  world: (
+    <>
+      <circle cx="12" cy="12" r="8.6" />
+      <path d="M3.4 12h17.2M12 3.4c2.4 2.4 3.6 5.3 3.6 8.6s-1.2 6.2-3.6 8.6c-2.4-2.4-3.6-5.3-3.6-8.6S9.6 5.8 12 3.4Z" />
+    </>
+  ),
   more: (
     <>
       <circle cx="5.2" cy="12" r="1.5" fill="currentColor" stroke="none" />

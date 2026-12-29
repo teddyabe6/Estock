@@ -48,6 +48,7 @@ const MORE_ROUTES = [
   "/purchases",
   "/expenses",
   "/cash",
+  "/evening",
 ];
 
 /**
@@ -62,6 +63,7 @@ const SIDE: { href: string; label: string; icon: NavIconName; can: string[] }[] 
   { href: "/purchases", label: english("Purchases"), icon: "purchases", can: ["purchase:view", "purchase:create"] },
   { href: "/expenses", label: english("Expenses"), icon: "expenses", can: ["expense:view", "expense:create"] },
   { href: "/cash", label: english("End of day"), icon: "cash", can: ["report:sales"] },
+  { href: "/evening", label: english("Evening message"), icon: "moon", can: ["report:sales"] },
   { href: "/shop", label: english("Online shop"), icon: "shop", can: ["shop:view"] },
   { href: "/contacts", label: english("Customers & suppliers"), icon: "customers", can: ["customer:view", "supplier:view"] },
   { href: "/credit", label: english("Credit"), icon: "credit", can: ["credit:view"] },

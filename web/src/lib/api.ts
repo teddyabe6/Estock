@@ -269,6 +269,8 @@ export type Session = {
    * With none, it asks for the number on the customer's phone.
    */
   payment_check?: { at_till: boolean; ways: string[] };
+  /** Whether the evening message can come on Telegram, and does for whoever asks. */
+  evening_message?: { is_ready: boolean; is_on: boolean };
   subscription: {
     tenant_status: string;
     subscription_status: string | null;
@@ -596,6 +598,10 @@ export type Sale = {
   returned_total: string;
   effective_total: string | null;
   returns: SaleReturn[];
+  /** When it was cancelled, by whom and why; absent while it stands. */
+  voided_at?: string | null;
+  voided_by_name?: string | null;
+  void_reason?: string | null;
 };
 
 export type SaleReturnLine = {
@@ -1118,6 +1124,79 @@ export type MoneyDay = {
   >;
   /** Payments whose money was not seen; part of it when `came_in` is told. */
   payments: Array<BookedPayment & { is_new: boolean; came_in: string | null }>;
+};
+
+/** One line of the answer to how a day went (docs/evening-message.md). */
+export type DayLine = {
+  kind: "answer" | "shop" | "look" | "good" | "unchecked" | "figure" | "waiting" | "note";
+  text: string;
+  /** What it is about, and so where it is looked into. */
+  place:
+    | "cash"
+    | "money_in"
+    | "sales"
+    | "cancelled"
+    | "stock"
+    | "debts"
+    | "orders"
+    | "restock"
+    | null;
+};
+
+/** The one answer to how a day went, in the reader's language. */
+export type DayAnswer = {
+  day: string;
+  /** Today where the shop is, by the server's clock. */
+  today: string;
+  state: "look" | "good" | "fine" | "plain" | "empty";
+  /** False while the shop is still selling: the answer is only so far. */
+  is_over: boolean;
+  looks: number;
+  lines: DayLine[];
+};
+
+/** The evening message on Telegram: whether it can come, and how it comes to whoever asks. */
+export type EveningMessage = {
+  /** Suqe's bot there; null while there is none, and nothing can come. */
+  bot: { username: string; name: string; is_working: boolean } | null;
+  /** When it may come, in minutes after midnight. */
+  times: number[];
+  mine: {
+    is_connected: boolean;
+    is_on: boolean;
+    /** They blocked the bot on Telegram: only pressing START there helps. */
+    was_blocked: boolean;
+    chat_name: string | null;
+    /** When that Telegram was connected: another moment is another number used. */
+    linked_at: string | null;
+    send_at: number;
+    language: "am" | "en";
+    /** The day the next one comes, where the shop is. */
+    next_day: string | null;
+    told_day: string | null;
+    told_at: string | null;
+  };
+  /** Who else of the shop gets it; null for whoever may not know. */
+  others: Array<{
+    id: string;
+    name: string;
+    chat_name: string | null;
+    is_on: boolean;
+    send_at: number;
+  }> | null;
+};
+
+/** What connects a Telegram, once and for a short while. */
+export type ConnectCode = {
+  /** Eight digits, to write to the bot. */
+  code: string;
+  until: string;
+  minutes: number;
+  link: string;
+  /** The bot's, without the @. */
+  username: string;
+  /** The link as a scan code, a row of ones and zeros at a time. */
+  scan: string[];
 };
 
 /** The owner's settings: the switch, and the phones that read the messages. */
@@ -1785,6 +1864,8 @@ export const api = {
       variant_id?: string;
       branch_id?: string;
       reason?: string;
+      /** Only what somebody changed by hand: a correction, a count, goods lost. */
+      by_hand?: boolean;
       /** Whole days in the shop's own time zone, not the browser's. */
       since?: string;
       until?: string;
@@ -1888,6 +1969,8 @@ export const api = {
       q?: string;
       date_from?: string;
       date_to?: string;
+      /** Only what was cancelled on this day, whenever it was sold. */
+      cancelled_on?: string;
       status?: "completed" | "voided" | "all";
       /** The order, which is also the grouping. */
       sort?: SaleSort;
@@ -2092,6 +2175,16 @@ export const api = {
     counted: string;
     note?: string;
   }) => request<CashDay>("/reports/cash-day/count", { method: "PUT", body }),
+
+  // How the day went, and having it come every evening on Telegram
+  dayAnswer: (day?: string) => request<DayAnswer>(`/evening-message/day${toQuery({ on: day })}`),
+  eveningMessage: () => request<EveningMessage>("/evening-message"),
+  connectCode: () => request<ConnectCode>("/evening-message/code", { method: "POST" }),
+  changeEveningMessage: (body: { send_at?: number; language?: "am" | "en"; is_on?: boolean }) =>
+    request<EveningMessage>("/evening-message", { method: "PATCH", body }),
+  disconnectTelegram: () => request<void>("/evening-message", { method: "DELETE" }),
+  stopEveningMessageFor: (id: string) =>
+    request<void>(`/evening-message/others/${id}`, { method: "DELETE" }),
 
   // Did the money come in?
   paymentCheck: () => request<PaymentCheck>("/payment-check"),
