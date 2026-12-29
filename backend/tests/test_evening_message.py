@@ -213,7 +213,7 @@ def test_it_comes_once_every_evening_at_its_time(shop):
     assert _first_words(person.reads)[-1] == "🌙 Sold today: 5 birr."
     mine = shop.state()["mine"]
     assert mine["told_day"] == shop.clock.day.isoformat()
-    assert mine["next_at"].startswith((shop.clock.now + timedelta(days=1)).date().isoformat())
+    assert mine["next_day"] == (shop.clock.now + timedelta(days=1)).date().isoformat()
 
 
 def test_connected_after_its_time_the_example_is_tonights_message(shop):
@@ -516,7 +516,7 @@ def test_stop_and_start_on_telegram(shop):
     person = shop.connects()
     assert person.writes("/stop") == [telegram_bot.SAID["en"]["stopped"]]
     mine = shop.state()["mine"]
-    assert (mine["is_connected"], mine["is_on"], mine["next_at"]) == (True, False, None)
+    assert (mine["is_connected"], mine["is_on"], mine["next_day"]) == (True, False, None)
     shop.at(20)
     assert shop.passes() == 0
     assert person.writes("/start")[0].startswith("The evening message of ")

@@ -128,7 +128,9 @@ def is_connected(reader: EveningReader | None, bot_id: int | None) -> bool:
     )
 
 
-def _reader_out(reader: EveningReader | None, bot_id: int | None, language: str) -> dict:
+def _reader_out(
+    reader: EveningReader | None, bot_id: int | None, tz_name: str, language: str
+) -> dict:
     if reader is None:
         reader = EveningReader(language=language, send_at=DEFAULT_SEND_AT)
     connected = is_connected(reader, bot_id)
@@ -141,7 +143,11 @@ def _reader_out(reader: EveningReader | None, bot_id: int | None, language: str)
         "linked_at": _iso(reader.linked_at) if connected else None,
         "send_at": reader.send_at,
         "language": reader.language,
-        "next_at": _iso(reader.next_at) if connected and reader.is_on else None,
+        #: The day of the next one, where the shop is: an owner abroad reads
+        #: its hour, ``send_at``, as the shop's too.
+        "next_day": local_date(reader.next_at, tz_name).isoformat()
+        if connected and reader.is_on and reader.next_at
+        else None,
         "told_day": reader.told_day.isoformat() if reader.told_day else None,
         "told_at": _iso(reader.told_at),
     }
@@ -165,7 +171,7 @@ def state(db: Session, ctx: AuthContext, *, language: str) -> dict:
     ctx.require(Permission.REPORT_SALES)
     bot = telegram.current_bot(db)
     bot_id = bot.id if bot is not None else None
-    mine = _reader_out(_find(db, ctx), bot_id, language)
+    mine = _reader_out(_find(db, ctx), bot_id, ctx.tenant.timezone, language)
     if ctx.is_support:
         mine["chat_name"] = None
     return {
