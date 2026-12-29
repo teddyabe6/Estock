@@ -21,7 +21,7 @@ from app.models.organisation import Branch, LocationKind, StockLocation
 from app.models.platform import AuditEvent, Subscription
 from app.schemas.auth import BranchOut, InviteRequest, MembershipOut, UserOut, normalise_et_phone
 from app.schemas.operations import PayToIn
-from app.services import billing
+from app.services import billing, evening_message
 from app.services import subscription as subscription_service
 from app.services import subscription_slips as slips
 from app.services.bank_messages import bank_name, banks
@@ -403,7 +403,7 @@ def update_membership(
             raise ValidationError(f"Unknown role '{payload.role_name}'")
         if membership.role.is_owner_role and not role.is_owner_role:
             _assert_not_last_owner(db, ctx, membership)
-        membership.role_id = role.id
+        membership.role = role
         record_audit(
             db,
             action=AuditAction.USER_ROLE_CHANGED,
@@ -423,6 +423,9 @@ def update_membership(
         for branch_id in payload.branch_ids:
             get_tenant_object(db, Branch, branch_id, ctx.tenant_id, label="Branch")
             db.add(BranchAssignment(membership_id=membership.id, branch_id=branch_id))
+        db.flush()
+        # So that the answer names the new ones.
+        db.expire(membership, ["branch_assignments"])
     if payload.status == "disabled":
         if membership.role.is_owner_role:
             _assert_not_last_owner(db, ctx, membership)
@@ -447,6 +450,7 @@ def update_membership(
         )
 
     db.flush()
+    evening_message.forget_unless_allowed(db, membership.user_id, ctx.tenant_id)
     return _membership_out(membership)
 
 

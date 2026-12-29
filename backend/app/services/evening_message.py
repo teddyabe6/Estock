@@ -39,13 +39,16 @@ from app.models.cash import CashCount
 from app.models.evening import DEFAULT_SEND_AT, EveningReader
 from app.models.organisation import Branch
 from app.models.platform import Tenant
-from app.models.system import NotificationKind
+from app.models.system import Notification, NotificationKind
 from app.services import day_answer, telegram
 from app.services.notifications import notify, recipients_for
 from app.services.onboarding import load_auth_context
 from app.services.telegram import Telegram, TelegramError
 
 logger = logging.getLogger("estock.evening")
+
+#: What the shop's history and its notices call one of these.
+ENTITY = "evening_reader"
 
 #: When it may come: every half hour from five in the afternoon to eleven.
 TIMES = tuple(range(17 * 60, 23 * 60 + 1, 30))
@@ -256,7 +259,7 @@ def _audit(db: Session, reader: EveningReader, action: str, summary: str, actor=
         action=action,
         tenant_id=reader.tenant_id,
         actor_user_id=actor or reader.user_id,
-        entity_type="evening_reader",
+        entity_type=ENTITY,
         entity_id=reader.id,
         summary=summary,
     )
@@ -331,7 +334,7 @@ def disconnect(db: Session, ctx: AuthContext) -> None:
         _audit(
             db, reader, AuditAction.EVENING_MESSAGE_OFF, "Evening message: Telegram disconnected"
         )
-    db.delete(reader)
+    forget(db, reader)
     db.flush()
 
 
@@ -353,16 +356,38 @@ def disconnect_other(db: Session, ctx: AuthContext, reader_id: uuid.UUID) -> Non
         f"Evening message of {name} stopped",
         actor=ctx.user_id,
     )
-    db.delete(reader)
+    forget(db, reader)
     db.flush()
+
+
+def forget(db: Session, reader: EveningReader) -> None:
+    """Keep nothing of their Telegram.  (What the privacy page promises.)"""
+    _take_back_notice(db, reader)
+    db.delete(reader)
 
 
 def forget_person(db: Session, user_id: uuid.UUID, tenant_id: uuid.UUID | None = None) -> None:
     """Whoever deletes their account, or leaves a shop, is written to no more."""
-    leaving = delete(EveningReader).where(EveningReader.user_id == user_id)
+    for reader in _readings_of(db, user_id, tenant_id):
+        forget(db, reader)
+    db.flush()
+
+
+def forget_unless_allowed(db: Session, user_id: uuid.UUID, tenant_id: uuid.UUID) -> None:
+    """Somebody's work in a shop has changed: is this still theirs to read?"""
+    for reader in _readings_of(db, user_id, tenant_id):
+        if context_of(db, reader) is None:
+            forget(db, reader)
+    db.flush()
+
+
+def _readings_of(
+    db: Session, user_id: uuid.UUID, tenant_id: uuid.UUID | None
+) -> list[EveningReader]:
+    query = select(EveningReader).where(EveningReader.user_id == user_id)
     if tenant_id is not None:
-        leaving = leaving.where(EveningReader.tenant_id == tenant_id)
-    db.execute(leaving.execution_options(synchronize_session=False))
+        query = query.where(EveningReader.tenant_id == tenant_id)
+    return list(db.execute(query).scalars())
 
 
 # --------------------------------------------------------------------------- #
@@ -466,6 +491,8 @@ def _tell_in_app(db: Session, reader: EveningReader) -> None:
     the owners, read so in the app.  Somebody else may have held the phone.
     """
     chat = reader.chat_name or "Telegram"
+    # It went to another Telegram before: that is no longer so.
+    _take_back_notice(db, reader)
     notify(
         db,
         tenant_id=reader.tenant_id,
@@ -474,6 +501,8 @@ def _tell_in_app(db: Session, reader: EveningReader) -> None:
         title="Your evening message now comes on Telegram",
         body=f"It goes to {chat}. If that is not you, disconnect it.",
         link="/evening",
+        entity_type=ENTITY,
+        entity_id=reader.id,
     )
     who = db.get(User, reader.user_id)
     for membership in recipients_for(db, reader.tenant_id, Permission.SETTINGS_MANAGE):
@@ -486,6 +515,20 @@ def _tell_in_app(db: Session, reader: EveningReader) -> None:
                 title=f"{who.full_name} now gets the evening message on Telegram",
                 link="/evening",
             )
+
+
+def _take_back_notice(db: Session, reader: EveningReader) -> None:
+    """The notice in the app that names their Telegram."""
+    db.execute(
+        delete(Notification)
+        .where(
+            Notification.tenant_id == reader.tenant_id,
+            Notification.user_id == reader.user_id,
+            Notification.entity_type == ENTITY,
+            Notification.entity_id == reader.id,
+        )
+        .execution_options(synchronize_session=False)
+    )
 
 
 def cancel_code(db: Session, code: str) -> None:
@@ -775,7 +818,7 @@ class Sender:
             ctx = context_of(db, reader)
             if ctx is None:
                 # No longer theirs to read, and nobody's to be told why.
-                db.delete(reader)
+                forget(db, reader)
                 db.commit()
                 return 0
             tz_name = ctx.tenant.timezone
@@ -891,7 +934,7 @@ class Sender:
             return 0
         ctx = context_of(db, reader)
         if ctx is None:
-            db.delete(reader)
+            forget(db, reader)
             db.commit()
             return 0
         now = utcnow()

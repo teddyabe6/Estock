@@ -497,6 +497,65 @@ def test_another_shops_reader_is_not_there(shop, other_business):
     assert shop.reader() is not None
 
 
+def _where_it_goes(shop, user) -> list[str]:
+    """What this person's notices say of their Telegram."""
+    return [
+        one.body
+        for one in shop.notices(NotificationKind.EVENING_MESSAGE)
+        if one.user_id == user.id and one.body
+    ]
+
+
+def test_nothing_is_kept_of_a_telegram_that_is_disconnected(shop):
+    headers, ctx = shop.manager()
+    shop.connects(chat_id=777, name="Abebe")
+    shop.connects(headers, chat_id=888, name="Selam")
+    owner = shop.business.owner
+    assert _where_it_goes(shop, owner) == [
+        "It goes to Abebe. If that is not you, disconnect it."
+    ]
+    # Another Telegram instead: the notice names that one, and no more the first.
+    shop.connects(chat_id=779, name="Abebe Kebede")
+    assert _where_it_goes(shop, owner) == [
+        "It goes to Abebe Kebede. If that is not you, disconnect it."
+    ]
+
+    assert shop.client.delete(EVENING, headers=shop.owner).status_code == 204
+    assert _where_it_goes(shop, owner) == []
+    # What the shop did stays told, and the manager's is the manager's.
+    titles = [one.title for one in shop.notices(NotificationKind.EVENING_MESSAGE)]
+    assert "Manager User now gets the evening message on Telegram" in titles
+    assert len(_where_it_goes(shop, ctx.user)) == 1
+
+    # Stopped by the owner, theirs is gone as well.
+    others = shop.state()["others"]
+    shop.client.delete(f"{EVENING}/others/{others[0]['id']}", headers=shop.owner)
+    assert _where_it_goes(shop, ctx.user) == []
+
+
+@pytest.mark.parametrize(
+    ("change", "is_kept"),
+    [
+        ({"status": "disabled"}, False),
+        ({"role_name": "salesperson"}, False),
+        ({"role_name": "owner"}, True),
+        ({"all_branches": False, "branch_ids": []}, True),
+    ],
+)
+def test_whoever_may_no_longer_read_is_forgotten_at_once(shop, change, is_kept):
+    headers, ctx = shop.manager()
+    person = shop.connects(headers, chat_id=888, name="Selam")
+    # Stopped, it would never be due, and so never found out by sending it.
+    person.writes("/stop")
+    answer = shop.client.patch(
+        f"/api/v1/team/{ctx.membership.id}", json=change, headers=shop.owner
+    )
+    assert answer.status_code == 200, answer.text
+    assert answer.json()["role_name"] == change.get("role_name", "manager")
+    assert (shop.reader() is not None) is is_kept
+    assert len(_where_it_goes(shop, ctx.user)) == is_kept
+
+
 def test_somebody_who_deletes_their_account_is_forgotten(shop):
     headers, ctx = shop.manager()
     shop.connects(headers, chat_id=888, name="Selam")

@@ -311,7 +311,7 @@ class Bot:
         for reader in readers:
             ctx = evening_message.context_of(db, reader)
             if ctx is None:
-                db.delete(reader)
+                evening_message.forget(db, reader)
                 db.commit()
                 continue
             try:
@@ -439,6 +439,11 @@ class Listener:
             logger.exception("telegram.listener_failed")
             return self._longer()
         self._rest = 1.0
+        if not updates:
+            # Everything before this is done with, and its number too: after a
+            # quiet week Telegram begins to count somewhere else, perhaps
+            # lower, and whoever writes then must not be taken for old.
+            self._offset = None
         for update in updates or []:
             # Whatever comes of it, it is not asked for again.
             self._offset = update["update_id"] + 1

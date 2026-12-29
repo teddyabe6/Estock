@@ -173,6 +173,18 @@ def test_each_message_is_answered_once_and_not_asked_for_again(db):
     assert bot.asked("getUpdates")[0]["allowed_updates"] == ["message", "my_chat_member"]
 
 
+def test_after_a_quiet_week_telegram_counts_somewhere_else(db):
+    """Its numbers go on from anywhere then, a lower one too (Bot API, ``Update``)."""
+    bot = Told([_hello(900_000_000)], [], [_hello(17)], [])
+    listener = _listener(db, bot)
+    for _ in range(4):
+        listener.once()
+    # Asked once more with its number, the message is done with; then anew.
+    asked = [fields.get("offset") for fields in bot.asked("getUpdates")]
+    assert asked == [None, 900_000_001, None, 18]
+    assert len(bot.said) == 2
+
+
 def test_the_bot_is_known_to_the_apps_once_telegram_said_who_it_is(db):
     bot = Told([])
     telegram.set_telegram(bot)

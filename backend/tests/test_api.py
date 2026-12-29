@@ -396,6 +396,22 @@ def test_team_invitation_and_acceptance(client, business):
     assert session["all_branches"] is False
 
 
+def test_changing_somebodys_work_answers_with_the_new_role_and_branches(client, business):
+    from app.core.permissions import RoleName
+
+    bole, _ = business.add_branch("Bole")
+    _, ctx = business.add_user(RoleName.SALESPERSON, branches=[business.branch])
+    business.db.commit()
+    answer = client.patch(
+        f"/api/v1/team/{ctx.membership.id}",
+        json={"role_name": "manager", "branch_ids": [str(bole.id)]},
+        headers=business.headers(),
+    )
+    assert answer.status_code == 200, answer.text
+    assert answer.json()["role_name"] == "manager"
+    assert answer.json()["branch_ids"] == [str(bole.id)]
+
+
 def test_the_last_owner_cannot_be_demoted(client, business):
     response = client.patch(
         f"/api/v1/team/{business.membership.id}",
