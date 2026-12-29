@@ -1,13 +1,15 @@
 #!/usr/bin/env python3
 """On an Android emulator, with a real server beside it: does a bank's message
-reach the till?  (.github/workflows/app.yml)
+reach the till, and a customer who owes get their reminder written?
+(.github/workflows/app.yml)
 
     owners-app.py EVERY-SHOPS.apk OWNERS.apk SCREENSHOT-FOLDER
 
 The server is the one in backend/, on this computer's port 8000, with the demo
-shop in it, and both apps are signed for it as a server signs them.  The
-owner's is put over the one every shop has, turned on, and closed.  Then text
-messages come in the way a network brings them, in the banks' own words from
+shop in it, and both apps are signed for it as a server signs them.  The one
+every shop has opens the phone's own messages app for a reminder.  The owner's
+is put over it, turned on, and closed.  Then text messages come in the way a
+network brings them, in the banks' own words from
 backend/tests/data/bank_message_examples.json.
 """
 
@@ -171,6 +173,13 @@ def process() -> str:
     return shell(f"pidof {APP}", check=False).strip()
 
 
+def in_front() -> str:
+    """Whose window is looked at; nothing while one takes another's place."""
+    said = shell("dumpsys window | grep mCurrentFocus", check=False)
+    found = re.search(r"mCurrentFocus=Window\{\S+ \S+ ([\w.]+)/", said)
+    return found[1] if found else ""
+
+
 def start() -> None:
     shell(f"monkey -p {APP} -c android.intent.category.LAUNCHER 1 > /dev/null 2>&1", check=False)
 
@@ -272,6 +281,46 @@ def the_usual_app() -> None:
     see("Get the owner’s app", scroll=True)
     picture("payment-check-usual-app")
     say("The app every shop has says where the owner's app is.")
+
+
+def a_reminder() -> None:
+    """To a customer who owes, in the phone's own messages app: ours sends none,
+    and never asked Android for anything."""
+    [owes] = owner.ask("/customers?q=Almaz")["items"]
+    link = owner.ask(f"/customers/{owes['id']}/page", "POST")["link"]
+    close()
+    start()
+    tap("More")
+    tap("Customers", scroll=True)
+    press(fields(1)[0])
+    enter("Almaz")
+    tap(owes["name"])
+    tap("Send a reminder", scroll=True)
+    see("Write to Almaz")
+    picture("reminder")
+    tap("SMS")
+
+    def written() -> Thing | None:
+        there = [one for one in screen() if one.is_field and link in one.words]
+        return there[0] if there and in_front() not in ("", APP) else None
+
+    words = until("The reminder in the phone's own messages", 60, written).words
+    picture("reminder-in-messages")
+    if not words.startswith("Hello Almaz Tadesse, you have 2,400 birr left to pay at"):
+        raise Wrong(f"It says something else there: {words}")
+
+    def back() -> bool:
+        front = in_front()
+        if front and front != APP:
+            shell("input keyevent KEYCODE_BACK")
+            time.sleep(1.5)
+        return front == APP
+
+    until("Back in the app", 40, back)
+    see("Written down: a message today.")
+    page = owner.ask(f"/customers/{owes['id']}/history")["debt_page"]
+    same("A message written down", bool(page["last_message_at"]), True)
+    say("A reminder is written in the phone's own messages, for a person to send.")
 
 
 def the_owners_app() -> None:
@@ -432,6 +481,7 @@ WIDTH, HEIGHT = (int(one) for one in re.findall(r"(\d+)x(\d+)", shell("wm size")
 till, owner = Person("cashier@merkato-demo.et"), Person("owner@merkato-demo.et")
 try:
     the_usual_app()
+    a_reminder()
     the_owners_app()
     while_closed()
     without_a_connection()
@@ -453,4 +503,4 @@ except Exception as problem:
     print("\nThe phone's own log:")
     print(shell("logcat -d -t 1500", check=False)[-60_000:])
     raise
-say("A bank's message reaches the till.")
+say("A bank's message reaches the till, and a reminder the phone's own messages.")
