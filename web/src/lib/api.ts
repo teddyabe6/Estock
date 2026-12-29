@@ -1075,6 +1075,8 @@ export type BookedPayment = {
   customer_id?: string | null;
   /** Null when nobody took it: the bank's message wrote it down. */
   taken_by: string | null;
+  /** Written out of the money that came in, it goes when the two are taken apart. */
+  from_money?: boolean;
   branch_id: string | null;
   branch_name: string | null;
   method: string;

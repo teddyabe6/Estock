@@ -365,9 +365,9 @@ function OneDay({
                         void act(
                           () => api.untieMoney(one.id, one.payment!.payment_id),
                           tr("Taken apart."),
-                          // One that the message wrote down is gone with it:
-                          // it is given back to the customer, not tied again.
-                          one.payment!.is_debt && !one.payment!.taken_by
+                          // One written out of this money is gone with it: it
+                          // is given to the customer again, not tied again.
+                          one.payment!.from_money
                             ? () => api.moneyForDebt(one.id, one.payment!.customer_id!)
                             : () => api.tieMoney(one.id, one.payment!.payment_id),
                         )
