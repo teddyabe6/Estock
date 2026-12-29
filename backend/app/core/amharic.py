@@ -41,7 +41,7 @@ MESSAGES: dict[str, str] = {
         "ኮዱ አልተላከም። ከጥቂት ደቂቃዎች በኋላ እንደገና ይሞክሩ።"
     ),
     "That code is not right. Check the SMS and try again.": (
-        "ኮዱ ትክክል አይደለም። መልእክቱን አይተው እንደገና ይሞክሩ።"
+        "ኮዱ ትክክል አይደለም። መልዕክቱን አይተው እንደገና ይሞክሩ።"
     ),
     "That code has expired. Ask for a new one.": "ኮዱ ጊዜው አልፏል። አዲስ ኮድ ይጠይቁ።",
     "Too many wrong tries. Ask for a new code.": "ብዙ ጊዜ ተሳስተዋል። አዲስ ኮድ ይጠይቁ።",

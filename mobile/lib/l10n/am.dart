@@ -2875,7 +2875,7 @@ const amharic = <String, String>{
   'Save the new password':
       'አዲሱን የይለፍ ቃል ያስቀምጡ',
   'No SMS after a minute? Check the number, or call support.':
-      'ከአንድ ደቂቃ በኋላ መልእክት አልመጣም? ቁጥሩን ያረጋግጡ፣ ወይም ለድጋፍ ይደውሉ።',
+      'ከአንድ ደቂቃ በኋላ መልዕክት አልመጣም? ቁጥሩን ያረጋግጡ፣ ወይም ለድጋፍ ይደውሉ።',
   'Need help? Call Suqe support:':
       'እገዛ ይፈልጋሉ? ለሱቄ ድጋፍ ይደውሉ፦',
   'Call Suqe support:':

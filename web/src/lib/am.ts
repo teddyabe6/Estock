@@ -1586,7 +1586,7 @@ export const amharic: Record<string, string> = {
   "Could not send the code": "ኮዱን መላክ አልተቻለም",
   "Your password has been changed. Sign in with the new one.": "የይለፍ ቃልዎ ተቀይሯል። በአዲሱ ይግቡ።",
   "Save the new password": "አዲሱን የይለፍ ቃል ያስቀምጡ",
-  "No SMS after a minute? Check the number, or call support.": "ከአንድ ደቂቃ በኋላ መልእክት አልመጣም? ቁጥሩን ያረጋግጡ፣ ወይም ለድጋፍ ይደውሉ።",
+  "No SMS after a minute? Check the number, or call support.": "ከአንድ ደቂቃ በኋላ መልዕክት አልመጣም? ቁጥሩን ያረጋግጡ፣ ወይም ለድጋፍ ይደውሉ።",
   "Call Suqe support to choose a new password.": "አዲስ የይለፍ ቃል ለመምረጥ ለሱቄ ድጋፍ ይደውሉ።",
   "Use my phone number instead": "በምትኩ ስልክ ቁጥሬን ልጠቀም",
   "Type your phone number. We will send a code by SMS.": "ስልክ ቁጥርዎን ይጻፉ። ኮድ በኤስኤምኤስ እንልካለን።",
