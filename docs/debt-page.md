@@ -27,7 +27,8 @@ it. After that only the owner can cancel it, as with any debt.
 the customer will read it, in Amharic or English, with the link under it. Then:
 
 - **SMS** opens the phone's own messages app with the words and the number in
-  place. It costs what an SMS costs on that phone.
+  place. It costs what two or three SMS cost on that phone: the link, and
+  Amharic letters, make it that long.
 - **Telegram** opens the chat with them, with the words in place.
 - **Copy** is for anything else.
 

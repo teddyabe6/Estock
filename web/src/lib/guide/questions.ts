@@ -65,8 +65,8 @@ export const questions: Question[] = [
         am: "አይልክም። ሱቄ መልዕክቱን ይጽፋል ብቻ። እርስዎ አንብበው ከስልክዎ ይልኩታል።",
       },
       {
-        en: "An SMS costs what your phone company takes. Telegram uses only the internet.",
-        am: "ኤስኤምኤስ የሚያስከፍለው የስልክዎን የተለመደ ሂሳብ ነው። ቴሌግራም ኢንተርኔት ብቻ ይጠቀማል።",
+        en: "An SMS costs what your phone company takes. One message counts as 2 or 3 SMS. Telegram uses only the internet.",
+        am: "ኤስኤምኤስ የሚያስከፍለው የስልክዎን የተለመደ ሂሳብ ነው። አንዱ መልዕክት እንደ 2 ወይም 3 ኤስኤምኤስ ይቆጠራል። ቴሌግራም ኢንተርኔት ብቻ ይጠቀማል።",
       },
     ],
     topic: "remind",
