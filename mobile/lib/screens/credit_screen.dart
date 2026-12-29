@@ -283,6 +283,9 @@ class _CreditScreenState extends State<CreditScreen> {
                     : (claim) => _openCustomer(claim.customerId),
               ),
             Padding(
+              // What is above comes and goes, some of it with the first letter
+              // typed here: known by its key, the box keeps the keyboard.
+              key: const Key('creditSearch'),
               padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
               child: TextField(
                 controller: _search,

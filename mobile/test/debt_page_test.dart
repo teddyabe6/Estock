@@ -741,6 +741,30 @@ void main() {
       expect(find.byType(CustomerScreen), findsOneWidget);
     });
 
+    testWidgets('looking for a name takes one letter after the other', (tester) async {
+      final server = FakeServer({
+        ...routes(),
+        'GET /credit/claims': (_) => [claim('k1', customerName: 'Abebe Kebede')],
+      });
+      await open(tester, await shopPhone(server, permissions: seller), const CreditScreen());
+      final box = find.descendant(
+          of: find.byKey(const Key('creditSearch')), matching: find.byType(EditableText));
+      await tester.tap(box);
+      await tester.pump();
+      // The claims above the box step aside for what is looked for.  The box
+      // must not lose the keyboard over it.
+      for (final typed in ['A', 'Ab', 'Abe', '']) {
+        tester.testTextInput.enterText(typed);
+        await tester.pump();
+        expect(find.byKey(const Key('paymentClaims')), typed.isEmpty ? findsOneWidget : findsNothing);
+        final now = tester.widget<EditableText>(box);
+        expect(now.controller.text, typed);
+        expect(now.focusNode.hasFocus, isTrue, reason: 'after "$typed"');
+        expect(tester.testTextInput.isVisible, isTrue, reason: 'after "$typed"');
+      }
+      await tester.pumpAndSettle();
+    });
+
     testWidgets('stands without the claims, and what is owed to suppliers has none',
         (tester) async {
       final server = FakeServer(routes());
