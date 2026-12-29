@@ -708,6 +708,7 @@ def test_the_day_shows_what_has_no_other_half(till):
     tied = day["arrivals"][-1]
     assert tied["payment"]["sale_number"] == paid["number"]
     assert tied["payment"]["taken_by"] == "Salesperson User"
+    assert tied["payment"]["from_money"] is False
     assert tied["how"] == "till"
     assert tied["over"] is None
     assert [(p["sale_number"], p["is_new"]) for p in day["payments"]] == [

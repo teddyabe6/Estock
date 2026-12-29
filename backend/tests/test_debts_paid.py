@@ -418,6 +418,7 @@ def test_somebody_pays_exactly_what_they_owe_and_the_debt_closes(shop):
     assert listed["how"] == "payer"
     assert listed["payment"]["is_debt"] is True
     assert listed["payment"]["taken_by"] is None
+    assert listed["payment"]["from_money"] is True
     assert listed["payment"]["customer_name"] == "አቶ ከበደ አለሙ"
     assert shop.left(kebede) == "0.00"
 
@@ -768,11 +769,14 @@ def test_said_to_be_for_a_debt_it_is_taken_off(shop):
         ).scalars()
     ]
     assert told == ["700.00 ETB that came in taken off what Kebede owes"]
-    # Undone, it can be given to another.
+    # Undone, it can be given to another.  What it wrote down went with it, so
+    # there is nothing to tie it to again: the apps have to know that.
+    assert listed["payment"]["from_money"] is True
     selam = shop.owes("Selam", 5000)
     payment = listed["payment"]["payment_id"]
     url = f"{API}/arrivals/{money}/payment/{payment}"
     assert shop.client.delete(url, headers=shop.owner).status_code == 204
+    assert shop.client.put(url, headers=shop.owner).status_code == 404
     assert _for_debt(shop, money, selam).status_code == 204
     assert (shop.left(kebede), shop.left(selam)) == ("1000.00", "4300.00")
 

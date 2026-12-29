@@ -1421,6 +1421,8 @@ def _payments_told(
         .outerjoin(Branch, Branch.id == Payment.branch_id)
         .where(Payment.tenant_id == ctx.tenant_id, Payment.id.in_(set(payment_ids)))
     ).all()
+    from app.services import credit
+
     whole = handed_over(db, [row[0] for row in rows])
     return {
         payment.id: {
@@ -1433,6 +1435,9 @@ def _payments_told(
             "customer_id": str(payment.customer_id) if payment.customer_id else None,
             "customer_name": customer_name,
             "taken_by": taken_by,
+            # Written out of the money itself, it goes when the two are taken
+            # apart: to put it back, the money is given to the customer again.
+            "from_money": credit.made_by_money(payment),
             "branch_id": str(payment.branch_id) if payment.branch_id else None,
             "branch_name": branch_name,
             "method": str(payment.method),
