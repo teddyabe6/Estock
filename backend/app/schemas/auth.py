@@ -141,6 +141,9 @@ class SessionOut(BaseModel):
     #: ways of paying whose money a phone passes on; for the others the number
     #: on the customer's phone is typed (``/payment-check``).
     payment_check: dict = {"at_till": False, "ways": []}
+    #: ``is_ready``: this server has a bot on Telegram, and this person may
+    #: read the shop's day there.  ``is_on``: they do (``/evening-message``).
+    evening_message: dict = {"is_ready": False, "is_on": False}
     #: A read-only platform-support session (PRD 5.2).
     is_support: bool = False
     #: The day this shop is erased because its only owner deleted their

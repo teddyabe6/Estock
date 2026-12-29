@@ -10,12 +10,19 @@ an expired trial is marked expired, and the daily digests check whether a
 person was already told today — so a missed run catches up on the next one
 and an hourly loop does not repeat anything.  "Today" is worked out per
 business, in its own timezone.
+
+Kept running, it is also what talks to Telegram (docs/evening-message.md): it
+sends each evening message when it is due, and in a thread of its own listens
+to what people write to the bot.  Only one of it may run at a time: Telegram
+refuses two that listen for the same bot.
 """
 
 from __future__ import annotations
 
 import argparse
 import logging
+import signal
+import threading
 import time
 from dataclasses import asdict, dataclass
 from datetime import date
@@ -23,6 +30,7 @@ from datetime import date
 from app.core.db import SessionLocal
 from app.services.account_deletion import erase_due_shops
 from app.services.billing import expire_lapsed_subscriptions, run_billing_cycle
+from app.services.evening_message import Sender
 from app.services.notifications import (
     run_due_reminders,
     run_low_stock_alerts,
@@ -30,6 +38,8 @@ from app.services.notifications import (
 )
 from app.services.payment_check import forget_payers, settle_every_shop
 from app.services.subscription import expire_lapsed_trials, warn_expiring_trials
+from app.services.telegram import Telegram, get_telegram
+from app.services.telegram_bot import Listener
 
 logging.basicConfig(
     level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s"
@@ -37,6 +47,8 @@ logging.basicConfig(
 logger = logging.getLogger("estock.worker")
 
 DEFAULT_INTERVAL_SECONDS = 3600
+#: How often it looks whether an evening message is due.
+EVENING_SECONDS = 20
 
 
 @dataclass(slots=True)
@@ -117,13 +129,48 @@ def main() -> None:
         run_daily_jobs()
         return
 
-    logger.info("worker_started interval=%ss", args.interval)
-    while True:
+    # Asked to stop, as Docker does before each update, it first finishes what
+    # it is at: a message on its way is written down as sent.
+    stop = threading.Event()
+    signal.signal(signal.SIGTERM, lambda *_: stop.set())
+    run_forever(args.interval, stop=stop)
+
+
+def run_forever(interval: int, *, stop: threading.Event | None = None) -> None:
+    """The daily jobs every ``interval`` seconds, and Telegram in between."""
+    stop = stop or threading.Event()
+    logger.info("worker_started interval=%ss", interval)
+    bot = get_telegram()
+    sender = Sender()
+    if bot is None:
+        logger.info("telegram.off no bot is set up")
+    else:
+        # Ends with the process.
+        threading.Thread(
+            target=Listener(bot, stop=stop).run, name="telegram", daemon=True
+        ).start()
+
+    due = time.monotonic()
+    while not stop.is_set():
+        if time.monotonic() >= due:
+            due = time.monotonic() + interval
+            try:
+                run_daily_jobs()
+            except Exception:  # noqa: BLE001 - a failed pass must not kill the worker
+                logger.exception("pass_failed; retrying next interval")
+        if bot is not None:
+            send_evening_messages(sender, bot)
+        stop.wait(EVENING_SECONDS if bot is not None else max(1.0, due - time.monotonic()))
+
+
+def send_evening_messages(sender: Sender, bot: Telegram) -> int:
+    with SessionLocal() as db:
         try:
-            run_daily_jobs()
-        except Exception:  # noqa: BLE001 - a failed pass must not kill the worker
-            logger.exception("pass_failed; retrying next interval")
-        time.sleep(args.interval)
+            return sender.run(db, bot)
+        except Exception:  # noqa: BLE001 - nor must a failed evening
+            db.rollback()
+            logger.exception("evening_failed; trying again")
+            return 0
 
 
 if __name__ == "__main__":

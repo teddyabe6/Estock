@@ -293,6 +293,27 @@ def sales_by_day(
     ]
 
 
+def sales_per_branch(
+    db: Session, ctx: AuthContext, period: DateRange
+) -> dict[uuid.UUID, tuple[int, Decimal]]:
+    """How many sales each branch in sight made and for how much, before returns."""
+    ctx.require(Permission.REPORT_SALES)
+    scope = _sales_scope(ctx, db, period, None).subquery()
+    rows = db.execute(
+        select(scope.c.branch_id, func.count(), func.sum(scope.c.total_amount)).group_by(
+            scope.c.branch_id
+        )
+    )
+    return {branch_id: (count, quantize_money(Decimal(total))) for branch_id, count, total in rows}
+
+
+def returned_in(db: Session, ctx: AuthContext, period: DateRange) -> tuple[int, Decimal]:
+    """How often goods were brought back, and what they had been sold for."""
+    ctx.require(Permission.REPORT_SALES)
+    returns = _returns_totals(db, ctx, period, None)
+    return returns.count, quantize_money(returns.value)
+
+
 def sales_by_payment_method(
     db: Session, ctx: AuthContext, period: DateRange, branch_ids: list[uuid.UUID] | None = None
 ) -> list[dict]:

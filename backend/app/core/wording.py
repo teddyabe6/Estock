@@ -37,3 +37,9 @@ def plain_money(amount: Decimal | int | str) -> str:
     """``3,400``, or ``3,400.50`` when there are cents: as a person writes it."""
     said = f"{Decimal(amount):,.2f}"
     return said.removesuffix(".00")
+
+
+def say_amount(amount: Decimal, currency: str, language: str) -> str:
+    """``3,400 birr`` or ``3,400 ብር``."""
+    unit = {"en": "birr", "am": "ብር"}[language] if currency == "ETB" else currency
+    return f"{plain_money(amount)} {unit}"

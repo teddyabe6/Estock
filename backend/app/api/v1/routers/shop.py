@@ -6,7 +6,7 @@ import uuid
 
 from fastapi import APIRouter, Query, Response, status
 from pydantic import BaseModel
-from sqlalchemy import and_, func, or_, select
+from sqlalchemy import func, select
 
 from app.api.v1.serializers import quotation_out, sale_out
 from app.core.config import settings
@@ -45,6 +45,7 @@ from app.services.commerce import (
     cancel_quotation,
     convert_to_sale,
     create_quotation,
+    orders_waiting,
     payment_slip_as_dict,
     review_payment_slip,
     send_quotation,
@@ -160,37 +161,7 @@ def shop_summary(ctx: Ctx, db: DbSession) -> dict:
                 ),
             )
         ),
-        # Orders where the next move is the shop's: one to price and send,
-        # one the customer has said yes to, one somebody says they have paid
-        # for, and one whose money the shop has found but whose goods have
-        # not gone out.  One number for a badge, counted the way the list it
-        # sits on is sorted, so the two cannot disagree.
-        "orders_waiting": count(
-            tenant_query(Quotation, ctx.tenant_id).where(
-                or_(
-                    Quotation.status.in_(
-                        (
-                            QuotationStatus.REQUESTED,
-                            QuotationStatus.DRAFT,
-                            QuotationStatus.ACCEPTED,
-                        )
-                    ),
-                    and_(
-                        Quotation.status.notin_(
-                            (QuotationStatus.CONVERTED, QuotationStatus.CANCELLED)
-                        ),
-                        Quotation.id.in_(
-                            select(PaymentSlip.quotation_id).where(
-                                PaymentSlip.tenant_id == ctx.tenant_id,
-                                PaymentSlip.status.in_(
-                                    (PaymentSlipStatus.SUBMITTED, PaymentSlipStatus.ACCEPTED)
-                                ),
-                            )
-                        ),
-                    ),
-                )
-            )
-        ),
+        "orders_waiting": orders_waiting(db, ctx.tenant_id),
     }
 
 

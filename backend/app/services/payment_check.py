@@ -581,7 +581,7 @@ def is_a_number(number: str | None) -> bool:
 # --------------------------------------------------------------------------- #
 
 
-def _standing():
+def standing():
     """A payment that stands: not undone, nor of a sale that was voided."""
     return and_(
         Payment.is_reversed.is_(False),
@@ -605,7 +605,7 @@ def handover_of(db: Session, payment: Payment) -> list[Payment]:
             .where(
                 Payment.tenant_id == payment.tenant_id,
                 Payment.handover_id == payment.handover_id,
-                _standing(),
+                standing(),
             )
             .order_by(Payment.created_at, Payment.id)
         ).scalars()
@@ -629,7 +629,7 @@ def handed_over(db: Session, payments: Sequence[Payment]) -> dict[uuid.UUID, Dec
                 .where(
                     Payment.tenant_id == payments[0].tenant_id,
                     Payment.handover_id.in_(split),
-                    _standing(),
+                    standing(),
                 )
                 .group_by(Payment.handover_id)
             )
@@ -770,7 +770,7 @@ def payment_with_number(
             Payment.method.in_(WAYS),
             # However it was typed: "dab1 c2d3 e4".
             func.upper(func.replace(Payment.reference, " ", "")) == number,
-            _standing(),
+            standing(),
         )
         .order_by(Payment.created_at)
         .limit(1)
@@ -994,7 +994,7 @@ def unseen_payments(
             or_(Payment.amount.in_(amounts), Payment.handover_id.is_not(None)),
             Payment.money_seen_at.is_(None),
             Payment.created_at >= since,
-            _standing(),
+            standing(),
         )
         .order_by(Payment.created_at, Payment.id)
     ).tuples()
@@ -1355,7 +1355,7 @@ def _payments_of(
                 Payment.paid_at >= start,
                 Payment.paid_at <= end,
                 Payment.branch_id.in_(branches),
-                _standing(),
+                standing(),
             )
             .order_by(Payment.paid_at.desc(), Payment.id)
         ).tuples()

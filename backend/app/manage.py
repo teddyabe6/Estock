@@ -7,6 +7,7 @@
     python -m app.manage erase-shop --slug abebe-mini-market --reason "owner asked by phone"
     python -m app.manage announce-app --version 0.4.0+20 --link https://suqe.et/suqe.apk
     python -m app.manage test-sms --to 0911223344
+    python -m app.manage check-telegram
 
 A live server has no demo data, so this is how its first platform
 administrator — the one who signs in to /admin — comes to exist.  The
@@ -26,6 +27,7 @@ import logging
 import sys
 from collections.abc import Callable, Sequence
 from contextlib import AbstractContextManager
+from datetime import UTC, datetime
 
 from email_validator import EmailNotValidError, validate_email
 from sqlalchemy import select
@@ -33,6 +35,7 @@ from sqlalchemy.orm import Session
 
 from app.core import app_version
 from app.core.audit import AuditAction, record_audit
+from app.core.config import settings
 from app.core.db import SessionLocal
 from app.core.phone import ethiopian_mobile
 from app.core.security import hash_password
@@ -41,6 +44,7 @@ from app.services.account_deletion import erase_shop
 from app.services.phone_codes import code_message
 from app.services.sms import get_sms_sender, provider_configured
 from app.services.storage import get_storage
+from app.services.telegram import Telegram, TelegramError, current_bot
 
 #: Longer than a shop account's eight: this account reaches every shop.
 MIN_ADMIN_PASSWORD = 12
@@ -255,6 +259,39 @@ def send_test_sms(to: str) -> str:
     return phone
 
 
+def check_telegram() -> dict:
+    """Ask Telegram whose key this server was given, and return the bot."""
+    key = (settings.telegram_bot_token or "").strip()
+    if not key:
+        raise CommandFailed("No Telegram bot is set up: TELEGRAM_BOT_TOKEN is needed.")
+    try:
+        return Telegram(key).call("getMe")
+    except ValueError as exc:
+        raise CommandFailed(str(exc)) from exc
+    except TelegramError as exc:
+        if exc.is_wrong_key:
+            raise CommandFailed("Telegram does not know this key.") from exc
+        raise CommandFailed(str(exc)) from exc
+
+
+def bot_heard_after(db: Session, moment: datetime) -> str:
+    """The bot's username, once the worker has heard from Telegram after ``moment``."""
+    bot = current_bot(db)
+    if bot is not None and bot.trouble and bot.trouble_since:
+        raise CommandFailed(f"The worker cannot talk to Telegram: {bot.trouble}")
+    if bot is None or bot.heard_at is None or bot.heard_at < moment:
+        raise CommandFailed("The worker has not heard from Telegram yet.")
+    return bot.username
+
+
+def _moment(text: str) -> datetime:
+    try:
+        moment = datetime.fromisoformat(text)
+    except ValueError as exc:
+        raise argparse.ArgumentTypeError(f"not a time like 2026-12-29T17:00:00Z: {text}") from exc
+    return moment if moment.tzinfo else moment.replace(tzinfo=UTC)
+
+
 def _ask_password(from_stdin: bool, stdin=None) -> str:
     if from_stdin:
         return (stdin or sys.stdin).readline().rstrip("\r\n")
@@ -312,7 +349,28 @@ def main(
     sms = commands.add_parser("test-sms", help="send one real text message, to see that it works")
     sms.add_argument("--to", required=True, help="a mobile number: 0911223344")
 
+    telegram = commands.add_parser(
+        "check-telegram", help="ask Telegram whose key the server has: prints the bot's username"
+    )
+    telegram.add_argument(
+        "--worker-after",
+        type=_moment,
+        metavar="TIME",
+        help="instead: has the worker, which sends the messages, reached Telegram since then?",
+    )
+
     args = parser.parse_args(argv)
+    if args.command == "check-telegram":
+        try:
+            if args.worker_after is not None:
+                with session() as db:
+                    print(bot_heard_after(db, args.worker_after))
+            else:
+                print(check_telegram()["username"])
+        except CommandFailed as exc:
+            print(exc, file=sys.stderr)
+            return 1
+        return 0
     if args.command == "test-sms":
         try:
             print(f"AfroMessage took a message for {send_test_sms(args.to)}.")

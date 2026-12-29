@@ -37,6 +37,7 @@ from app.models.access import MembershipStatus, PhoneVerification, TenantMembers
 from app.models.commerce import MarketplaceRequest, OnlineStore, Quotation
 from app.models.platform import SubscriptionInvoice, Tenant
 from app.models.system import FileAsset, Notification
+from app.services import evening_message
 from app.services.storage import get_storage
 
 logger = logging.getLogger(__name__)
@@ -147,6 +148,7 @@ def _leave(db: Session, membership: TenantMembership, user: User, *, ip: str | N
     membership.access_code_purpose = None
     membership.access_code_expires_at = None
     membership.invitation_token = None
+    evening_message.forget_person(db, user.id, membership.tenant_id)
     record_audit(
         db,
         action=AuditAction.USER_ACCOUNT_DELETED,
@@ -198,6 +200,7 @@ def erase_identity(db: Session, user: User) -> None:
         membership.invitation_token = None
         membership.access_code = None
     db.execute(delete(Notification).where(Notification.user_id == user.id))
+    evening_message.forget_person(db, user.id)
     if user.phone:
         db.execute(delete(PhoneVerification).where(PhoneVerification.phone == user.phone))
     if not user.memberships:

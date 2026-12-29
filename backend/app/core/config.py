@@ -95,6 +95,13 @@ class Settings(BaseSettings):
     afromessage_sender_name: str | None = None
     afromessage_url: str = "https://api.afromessage.com/api/send"
 
+    #: The key of the bot on Telegram that brings owners their evening message
+    #: (``services/telegram``), as @BotFather gave it.  Unset: nobody is
+    #: offered one, and the same answer is read in the apps.
+    telegram_bot_token: str | None = None
+    #: Telegram's own server.  Somewhere else only to rehearse with a stand-in.
+    telegram_api_url: str = "https://api.telegram.org"
+
     #: Email goes out through this SMTP server.  Unset, nothing is sent: an
     #: email is only written to the log, and the sign-in pages do not offer to
     #: reset a password by email, since the link would reach nobody.

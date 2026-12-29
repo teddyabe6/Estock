@@ -47,6 +47,7 @@ from app.models.credit import (  # noqa: F401
     ReminderKind,
     ReminderStatus,
 )
+from app.models.evening import EveningReader, TelegramBot  # noqa: F401
 from app.models.expenses import Expense, ExpenseCategory, ExpenseStatus  # noqa: F401
 from app.models.inventory import (  # noqa: F401
     MovementReason,

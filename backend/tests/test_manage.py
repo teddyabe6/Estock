@@ -370,3 +370,95 @@ def test_a_test_message_needs_a_mobile_number_and_an_account(db, monkeypatch, ca
     assert _run(db, "test-sms", "--to", "0115512345") == 1
     assert "mobile number" in capsys.readouterr().err
     assert asked == []
+
+
+# --------------------------------------------------------------------------- #
+# The Telegram bot
+# --------------------------------------------------------------------------- #
+
+BOT_KEY = "7300000001:" + "k" * 35
+
+
+def _telegram(monkeypatch, answer, key=BOT_KEY):
+    """The server's key, and what Telegram says when it is asked about it."""
+    from app.services.telegram import Telegram
+
+    def _handle(request):
+        return answer(request) if callable(answer) else answer
+
+    def _bot(key):
+        bot = Telegram(key)
+        bot._client = httpx.Client(transport=httpx.MockTransport(_handle))
+        return bot
+
+    monkeypatch.setattr(settings, "telegram_bot_token", key)
+    monkeypatch.setattr(manage, "Telegram", _bot)
+
+
+def test_whose_bot_the_key_is(db, monkeypatch, capsys):
+    _telegram(
+        monkeypatch,
+        httpx.Response(200, json={"ok": True, "result": {"id": 7300000001, "username": "suqe_bot"}}),
+    )
+    assert _run(db, "check-telegram") == 0
+    # The username alone: deploy/telegram.sh reads it.
+    assert capsys.readouterr().out == "suqe_bot\n"
+
+
+def _no_way_out(request):
+    raise httpx.ConnectTimeout(f"timed out: {request.url}", request=request)
+
+
+@pytest.mark.parametrize(
+    ("key", "answer", "said"),
+    [
+        (None, None, "No Telegram bot is set up"),
+        ("7300000001:short", None, "not a whole key"),
+        (
+            BOT_KEY,
+            httpx.Response(401, json={"ok": False, "error_code": 401, "description": "Unauthorized"}),
+            "Telegram does not know this key.",
+        ),
+        (BOT_KEY, _no_way_out, "Telegram could not be reached: ConnectTimeout"),
+    ],
+)
+def test_a_key_that_is_no_bots_is_said_without_showing_it(
+    db, monkeypatch, capsys, key, answer, said
+):
+    _telegram(monkeypatch, answer, key)
+    assert _run(db, "check-telegram") == 1
+    heard = capsys.readouterr()
+    assert said in heard.err and heard.out == ""
+    assert "kkkk" not in heard.err
+
+
+def test_whether_the_worker_reached_telegram_since(db, monkeypatch, capsys):
+    from datetime import UTC, datetime, timedelta
+
+    from app.core.db import utcnow
+    from app.services import telegram
+
+    monkeypatch.setattr(settings, "telegram_bot_token", BOT_KEY)
+    before = utcnow() - timedelta(seconds=5)
+
+    def _asked(since):
+        done = _run(db, "check-telegram", "--worker-after", since.isoformat())
+        heard = capsys.readouterr()
+        return done, (heard.out or heard.err).strip()
+
+    assert _asked(before) == (1, "The worker has not heard from Telegram yet.")
+    telegram.keep_bot(db, {"id": 7300000001, "username": "suqe_bot", "first_name": "Suqe"})
+    assert _asked(before) == (0, "suqe_bot")
+    # What was heard before it was started again does not count.
+    assert _asked(utcnow() + timedelta(seconds=1))[0] == 1
+    # A time without its zone is UTC, as the script writes it.
+    assert _run(
+        db, "check-telegram", "--worker-after", f"{before.astimezone(UTC):%Y-%m-%dT%H:%M:%S}Z"
+    ) == 0
+    capsys.readouterr()
+    telegram.keep_trouble(db, 7300000001, "Conflict: another one listens (409)")
+    done, said = _asked(before)
+    assert done == 1 and "another one listens" in said
+    with pytest.raises(SystemExit):
+        _run(db, "check-telegram", "--worker-after", "yesterday")
+    assert datetime.now(UTC) > before

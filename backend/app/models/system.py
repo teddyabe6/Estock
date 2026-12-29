@@ -39,6 +39,8 @@ class NotificationKind(StrEnum):
     DEBT_PAID = "debt_paid"
     #: A customer said on their own page that they have paid what they owe.
     PAYMENT_CLAIM = "payment_claim"
+    #: A Telegram was connected, and reads every evening how the shop did.
+    EVENING_MESSAGE = "evening_message"
     #: A branch has asked another branch for stock, and is waiting on a decision.
     STOCK_REQUEST = "stock_request"
     #: That request was approved or rejected, for whoever asked.

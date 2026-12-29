@@ -24,10 +24,10 @@ CREDIT = "/api/v1/credit"
 
 
 @contextmanager
-def one_clock(monkeypatch) -> Iterator[Clock]:
+def one_clock(monkeypatch, *more) -> Iterator[Clock]:
     """One clock for everything: what is written down is from its time too."""
     clock = Clock()
-    for module in (payment_check, sales_service, credit, debt_closing, debt_page):
+    for module in (payment_check, sales_service, credit, debt_closing, debt_page, *more):
         monkeypatch.setattr(module, "utcnow", clock)
     monkeypatch.setattr(
         clock_module,

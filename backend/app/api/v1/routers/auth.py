@@ -48,7 +48,7 @@ from app.schemas.auth import (
     UserOut,
 )
 from app.schemas.common import Message
-from app.services import account_deletion, payment_check, platform_settings
+from app.services import account_deletion, evening_message, payment_check, platform_settings
 from app.services import subscription as subscription_service
 from app.services.notifications import emails_reach_people
 from app.services.onboarding import (
@@ -443,6 +443,7 @@ def current_session(ctx: Ctx, db: DbSession, language: Language) -> SessionOut:
         default_tax_rate=ctx.tenant.default_tax_rate,
         related_at_till=ctx.tenant.show_related_at_till,
         payment_check=payment_check.for_session(db, ctx.tenant),
+        evening_message=evening_message.for_session(db, ctx),
         is_support=ctx.is_support,
         deletion_due_on=ctx.tenant.deletion_due_on,
     )

@@ -18,7 +18,7 @@ from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta
 from decimal import Decimal
 
-from sqlalchemy import func, or_, select
+from sqlalchemy import and_, func, or_, select
 from sqlalchemy.orm import Session, selectinload
 
 from app.core.audit import AuditAction, record_audit
@@ -1113,6 +1113,30 @@ def waiting_requests(
             .order_by(Quotation.created_at)
         ).scalars()
     )
+
+
+def orders_waiting(db: Session, tenant_id: uuid.UUID) -> int:
+    """Orders where the next move is the shop's.
+
+    One to price and send, one the customer has said yes to, one somebody says
+    they have paid for, and one whose money the shop has found but whose goods
+    have not gone out.  Counted the way the list is sorted, and once, so the
+    badge, the list and the evening message cannot disagree.
+    """
+    still_open = Quotation.status.notin_((QuotationStatus.CONVERTED, QuotationStatus.CANCELLED))
+    paid_for = select(PaymentSlip.quotation_id).where(
+        PaymentSlip.tenant_id == tenant_id,
+        PaymentSlip.status.in_((PaymentSlipStatus.SUBMITTED, PaymentSlipStatus.ACCEPTED)),
+    )
+    waiting = tenant_query(Quotation, tenant_id).where(
+        or_(
+            Quotation.status.in_(
+                (QuotationStatus.REQUESTED, QuotationStatus.DRAFT, QuotationStatus.ACCEPTED)
+            ),
+            and_(still_open, Quotation.id.in_(paid_for)),
+        )
+    )
+    return db.execute(select(func.count()).select_from(waiting.subquery())).scalar_one()
 
 
 def quotation_status_for(

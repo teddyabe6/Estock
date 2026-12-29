@@ -77,6 +77,9 @@ class AuditAction:
     CREDIT_PAGE_LINK_CHANGED = "credit.page_link_changed"
     #: What the shop answered to a customer who said they had paid.
     PAYMENT_CLAIM_ANSWERED = "credit.payment_claim_answered"
+    #: Who is told on Telegram every evening how the day went.
+    EVENING_MESSAGE_ON = "evening_message.on"
+    EVENING_MESSAGE_OFF = "evening_message.off"
     #: Where customers pay the shop.
     PAY_TO_CHANGED = "tenant.pay_to_changed"
     CREDIT_DUE_DATE_CHANGED = "credit.due_date_changed"

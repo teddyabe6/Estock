@@ -52,7 +52,7 @@ from app.models.platform import (
 from app.models.sales import PaymentMethod, Sale
 from app.models.system import FileAsset
 from app.schemas.common import Page
-from app.services import billing, platform_settings
+from app.services import billing, evening_message, platform_settings
 from app.services import platform_profile as profile_service
 from app.services import subscription as subscription_service
 from app.services import subscription_slips as slips
@@ -927,6 +927,12 @@ def set_platform_profile(
     )
     db.flush()
     return after
+
+
+@router.get("/evening-message")
+def evening_message_state(admin: PlatformAdminUser, db: DbSession) -> dict:
+    """Whether the Telegram bot works, and how many shops hear from it."""
+    return evening_message.for_console(db)
 
 
 @router.get("/app-versions")

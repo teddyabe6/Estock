@@ -509,6 +509,18 @@ MESSAGES: dict[str, str] = {
     "It came by {way} from {sender}.": "በ{way} ከ{sender} ገብቷል።",
     "It came by {way}.": "በ{way} ገብቷል።",
     "{left} birr is left to pay.": "የቀረው {left} ብር ነው።",
+    # The evening message.
+    "Choose one of the times in the list.": "ከዝርዝሩ ውስጥ አንድ ሰዓት ይምረጡ።",
+    "Choose Amharic or English.": "አማርኛ ወይም እንግሊዝኛ ይምረጡ።",
+    "Connect Telegram first.": "መጀመሪያ ቴሌግራም ያገናኙ።",
+    "The evening message on Telegram is not ready yet.": "በቴሌግራም የሚመጣው የማታ መልዕክት ገና ዝግጁ አይደለም።",
+    "They no longer get the evening message.": "ከእንግዲህ የማታ መልዕክት አይደርሳቸውም።",
+    "That day has not come yet.": "ያ ቀን ገና አልመጣም።",
+    "Your evening message now comes on Telegram": "የማታ መልዕክትዎ ከአሁን በኋላ በቴሌግራም ይመጣል",
+    "It goes to {chat}. If that is not you, disconnect it.": (
+        "ወደ {chat} ይሄዳል። እርስዎ ካልሆኑ ግንኙነቱን ያቋርጡ።"
+    ),
+    "{name} now gets the evening message on Telegram": "{name} የማታ መልዕክት በቴሌግራም ይደርሳቸዋል",
     "{customer} says they paid {amount} birr": "{customer} {amount} ብር እንደከፈሉ ነግረዋል",
     "Look in your account, then say if it came.": "ሂሳብዎን አይተው ገብቶ እንደሆነ ይንገሩ።",
     "{destination_name} is asking {source_name} for stock": "{destination_name} ከ{source_name} ክምችት እየጠየቀ ነው",

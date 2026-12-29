@@ -75,16 +75,19 @@ def engine():
 
 @pytest.fixture
 def db(engine) -> Session:
-    """A session on a transaction that is rolled back after each test."""
+    """A session on a transaction that is rolled back after each test.
+
+    Its own transactions are savepoints on that one, so that what commits and
+    rolls back by itself, as the worker does, does here as it does there.
+    """
     connection = engine.connect()
     transaction = connection.begin()
-    session = Session(bind=connection, autoflush=False, expire_on_commit=False)
-    session.begin_nested()
-
-    @event.listens_for(session, "after_transaction_end")
-    def _restart_savepoint(sess, trans):  # noqa: ANN001
-        if trans.nested and not trans._parent.nested:
-            sess.begin_nested()
+    session = Session(
+        bind=connection,
+        autoflush=False,
+        expire_on_commit=False,
+        join_transaction_mode="create_savepoint",
+    )
 
     yield session
 
@@ -110,13 +113,19 @@ def _quick_passwords():
 
 @pytest.fixture(autouse=True)
 def _fresh_rate_limits():
-    """Every test starts with empty rate-limit windows and no cached app policy."""
+    """Every test starts with empty rate-limit windows, no cached app policy and no bot."""
+    from app.api.v1.routers.evening_message import code_limiter
     from app.api.v1.routers.payment_check import phone_limiter, wrong_key_limiter
     from app.core.app_version import forget_policy
     from app.core.deps import login_limiter, phone_code_limiter, public_limiter, signup_limiter
     from app.services.sms import LogSmsSender
+    from app.services.telegram import set_telegram
+    from app.services.telegram_bot import chat_limiter, wrong_code_limiter
 
     limiters = (
+        code_limiter,
+        chat_limiter,
+        wrong_code_limiter,
         login_limiter,
         public_limiter,
         phone_code_limiter,
@@ -128,11 +137,13 @@ def _fresh_rate_limits():
         limiter.reset()
     forget_policy()
     LogSmsSender.sent.clear()
+    set_telegram(None)
     yield
     for limiter in limiters:
         limiter.reset()
     forget_policy()
     LogSmsSender.sent.clear()
+    set_telegram(None)
 
 
 @pytest.fixture

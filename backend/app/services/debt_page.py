@@ -35,7 +35,7 @@ from app.core.ethiopian import say_day
 from app.core.permissions import Permission
 from app.core.phone import telegram_or_none
 from app.core.tenancy import AuthContext, get_tenant_object, tenant_query
-from app.core.wording import plain_money
+from app.core.wording import say_amount
 from app.models.catalogue import Product, ProductVariant
 from app.models.contacts import Customer
 from app.models.credit import CreditKind, CreditTransaction, FollowUpActivity, FollowUpKind
@@ -575,11 +575,6 @@ SAID = {
         "finished": "ዱቤዎን ከፍለው ጨርሰዋል።",
     },
 }
-
-
-def say_amount(amount: Decimal, currency: str, language: str) -> str:
-    unit = {"en": "birr", "am": "ብር"}[language] if currency == "ETB" else currency
-    return f"{plain_money(amount)} {unit}"
 
 
 def _say_due(due: dict | None, currency: str, language: str, today: date) -> str:
