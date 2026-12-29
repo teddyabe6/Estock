@@ -267,6 +267,10 @@ export const money: Topic[] = [
             shot: "day-short",
           },
         ],
+        tip: {
+          en: "Below that, [[How did the day go?]] puts the whole day in one answer. It can come ((evening-message|on Telegram every evening)) too.",
+          am: "ከዚያ በታች [[ቀኑ እንዴት ነበር?]] የቀኑን ውሎ በአንድ መልስ ይናገራል። ((evening-message|በየማታው በቴሌግራም)) ሊመጣም ይችላል።",
+        },
       },
       {
         title: { en: "What should be in the drawer", am: "በመሳቢያው መኖር ያለበት" },
@@ -299,8 +303,146 @@ export const money: Topic[] = [
         ],
       },
     ],
-    next: ["payment-check", "expenses", "reports"],
+    next: ["evening-message", "payment-check", "expenses", "reports"],
     words: "cash drawer count closing shortage till balance ካሽ መሳቢያ ጉድለት ቆጠራ ማታ",
+  },
+  {
+    slug: "evening-message",
+    icon: "moon",
+    title: { en: "How the day went, every evening", am: "የቀኑን ውሎ በየማታው ማወቅ" },
+    lead: {
+      en: "One message on Telegram each evening: all is good, or where to look. Read it wherever you are.",
+      am: "በየማታው አንድ መልዕክት በቴሌግራም ይመጣል፦ ሁሉም ልክ ነው፣ ወይም የት እንደሚመለከቱ። የትም ሆነው ያንብቡት።",
+    },
+    who: "manager",
+    parts: [
+      {
+        title: { en: "Connect your Telegram, once", am: "ቴሌግራምዎን አንድ ጊዜ ማገናኘት" },
+        steps: [
+          {
+            en: "Open [[More]], then [[Evening message]].",
+            am: "[[ተጨማሪ]]ን፣ ከዚያ [[የማታ መልዕክት]]ን ይክፈቱ።",
+          },
+          {
+            en: "Tap [[Connect Telegram]], then [[Open Telegram]].",
+            am: "[[ቴሌግራም ያገናኙ]]ን፣ ከዚያ [[ቴሌግራምን ይክፈቱ]]ን ይንኩ።",
+            shot: "evening-connect",
+          },
+          {
+            en: "Telegram opens. Press START there, at the bottom. The first message comes at once.",
+            am: "ቴሌግራም ይከፈታል። እዚያ ከታች START የሚለውን ይንኩ። የመጀመሪያው መልዕክት ወዲያው ይመጣል።",
+          },
+        ],
+        tip: {
+          en: "No Telegram on this phone? Tap [[Is Telegram on another phone?]] and point the other phone's camera at the square that shows.",
+          am: "በዚህ ስልክ ቴሌግራም የለም? [[ቴሌግራም ያለው በሌላ ስልክ ላይ ነው?]]ን ይንኩ። የሌላውን ስልክ ካሜራ ወደሚታየው ምልክት ያዙሩ።",
+        },
+      },
+      {
+        title: { en: "What it says", am: "መልዕክቱ ምን ይላል" },
+        points: [
+          {
+            en: "The answer comes first: “All is good”, or how many things to look at.",
+            am: "መልሱ ከላይ ነው፦ “ሁሉም ልክ ነው”፣ ወይም ስንት ነገር እንደሚመለከቱ።",
+            shot: "evening-telegram",
+          },
+          {
+            en: "It looks at the drawer, money by telebirr and the bank, cancelled sales, and goods ((count-stock|taken off the stock by hand)).",
+            am: "የሚያየው መሳቢያውን፣ በቴሌብርና በባንክ የገባውን፣ የተሰረዙ ሽያጮችንና ((count-stock|በእጅ የተቀነሰ ዕቃን)) ነው።",
+          },
+          {
+            en: "A sale that you cancelled yourself, or goods that you took off, are left out. You know about those.",
+            am: "እርስዎ ራስዎ የሰረዙት ሽያጭ ወይም የቀነሱት ዕቃ አይጠቀስም። እሱን ያውቁታል።",
+          },
+          {
+            en: "“Not checked” is not a mistake: nobody has looked yet. ((payment-check|Check the payments)) and ((end-of-day|count the drawer)), and it can say that all is good.",
+            am: "“ያልተረጋገጠ” ማለት ስህተት ማለት አይደለም፤ ገና ማንም አላየውም። ((payment-check|ክፍያዎቹን ያረጋግጡ))፤ ((end-of-day|መሳቢያውን ይቁጠሩ))። ከዚያ “ሁሉም ልክ ነው” ማለት ይችላል።",
+          },
+          {
+            en: "Then the day in numbers: what was sold, how it was paid, what went out, and what is running out.",
+            am: "ከዚያ የቀኑ ቁጥሮች ይከተላሉ፦ የተሸጠው፣ የተከፈለበት መንገድ፣ የወጣው፣ እያለቀ ያለው ዕቃ።",
+          },
+          {
+            en: "At the end stands who waits for you: an online order, or a customer who says they paid.",
+            am: "የሚጠብቅዎት ካለ መጨረሻ ላይ ነው፦ የኦንላይን ትዕዛዝ፣ ወይም “ከፍያለሁ” ያለ ደንበኛ።",
+          },
+        ],
+      },
+      {
+        title: { en: "Look at what it found", am: "ያገኘውን መመልከት" },
+        points: [
+          {
+            en: "Open [[Evening message]] in the app and tap a line. It takes you to what is behind it.",
+            am: "በመተግበሪያው [[የማታ መልዕክት]]ን ከፍተው መስመሩን ይንኩ። ዝርዝሩ ይከፈታል።",
+            shot: "evening-answer",
+          },
+          {
+            en: "A cancelled sale says who cancelled it, when and why. So do goods taken off by hand.",
+            am: "የተሰረዘ ሽያጭ ማን፣ መቼና ለምን እንደሰረዘው ያሳያል። በእጅ የተቀነሰ ዕቃም እንዲሁ ነው።",
+          },
+          {
+            en: "“Look in Suqe” under the message opens the same page on the internet. Sign in there once.",
+            am: "ከመልዕክቱ ስር ያለው “በሱቄ ይመልከቱ” ይህንኑ ገጽ በኢንተርኔት ይከፍታል። እዚያ አንድ ጊዜ ይግቡ።",
+          },
+        ],
+        tip: {
+          en: "Ask before you blame anybody. Most often it is an expense nobody wrote down, or a wrong count.",
+          am: "ማንንም ከመውቀስዎ በፊት ይጠይቁ። ብዙ ጊዜ ያልተመዘገበ ወጪ ወይም የቆጠራ ስህተት ነው።",
+        },
+      },
+      {
+        title: { en: "When it comes, and to whom", am: "መቼና ለማን እንደሚመጣ" },
+        points: [
+          {
+            en: "It comes at 8 in the evening. Change that under [[When it comes]]. Best after you close, when the drawer is counted.",
+            am: "ማታ 2 ሰዓት ላይ ይመጣል። [[የሚመጣበት ሰዓት]] ላይ መቀየር ይችላሉ። ሱቁ ተዘግቶ መሳቢያው ከተቆጠረ በኋላ ይሻላል።",
+            shot: "evening-when",
+          },
+          {
+            en: "Want to know before that? Write anything to the bot, and it says how today is going.",
+            am: "ከዚያ በፊት ማወቅ ይፈልጋሉ? ለቦቱ ማንኛውንም ነገር ይጻፉ፤ የዛሬውን ይነግርዎታል።",
+          },
+          {
+            en: "A manager can connect their own Telegram. The owner sees them under [[Who else gets it]], and can stop it.",
+            am: "ስራ አስኪያጅም የራሱን ቴሌግራም ማገናኘት ይችላል። ባለቤቱ [[ሌሎች የሚደርሳቸው]] ላይ ያያል፤ ማቆምም ይችላል።",
+          },
+          {
+            en: "To stop yours, turn off [[Send it every evening]], or write /stop to the bot.",
+            am: "የእርስዎን ለማቆም [[በየማታው ይላክ]]ን ያጥፉ፣ ወይም ለቦቱ /stop ብለው ይጻፉ።",
+          },
+          {
+            en: "Nothing happened for three evenings? Then it rests, until something is sold again.",
+            am: "ለሦስት ማታ ምንም ካልነበረ መልዕክቱ ያርፋል። ሽያጭ ሲኖር እንደገና ይመጣል።",
+          },
+        ],
+      },
+      {
+        title: { en: "What goes through Telegram", am: "በቴሌግራም የሚያልፈው" },
+        points: [
+          {
+            en: "The name of the shop and its branches, the day's sums, and goods by their names. No customer and no worker is named.",
+            am: "የሱቁና የቅርንጫፎቹ ስም፣ የቀኑ ሂሳብና የዕቃዎች ስም። የደንበኛ ወይም የሰራተኛ ስም አይጠቀስም።",
+          },
+          {
+            en: "Telegram keeps it like your other messages. Whoever opens your Telegram can read it.",
+            am: "ቴሌግራም እንደ ሌሎች መልዕክቶችዎ ያስቀምጠዋል። ቴሌግራምዎን የከፈተ ሰው ሊያነበው ይችላል።",
+          },
+          {
+            en: "On some days Telegram may not open in Ethiopia. The same answer is always in the app.",
+            am: "ቴሌግራም በኢትዮጵያ የማይከፈትበት ቀን ሊኖር ይችላል። ያው መልስ ሁልጊዜ በመተግበሪያው ውስጥ አለ።",
+          },
+        ],
+      },
+    ],
+    computer: [
+      {
+        en: "[[Evening message]] is in the menu. [[Connect Telegram]] shows a square: point your phone's camera at it, and press START.",
+        am: "[[የማታ መልዕክት]] በዝርዝሩ ውስጥ ነው። [[ቴሌግራም ያገናኙ]] ምልክት ያሳያል፦ የስልክዎን ካሜራ ወደ እሱ አዙረው START ይንኩ።",
+      },
+    ],
+    next: ["end-of-day", "payment-check", "reports"],
+    words:
+      "telegram bot evening night message all good wrong look drawer short cancelled away travel abroad trust ቴሌግራም ቦት ማታ ምሽት ውሎ መልዕክት ጉድለት ርቀው እምነት",
   },
   {
     slug: "reports",

@@ -185,6 +185,20 @@ export const questions: Question[] = [
     topic: "end-of-day",
   },
   {
+    ask: { en: "The evening message did not come.", am: "የማታ መልዕክቱ አልመጣም።" },
+    answer: [
+      {
+        en: "Open [[Evening message]] in the app. The day's answer is there, and when the next message comes.",
+        am: "በመተግበሪያው [[የማታ መልዕክት]]ን ይክፈቱ። የቀኑ መልስና ቀጣዩ መልዕክት የሚመጣበት ሰዓት እዚያ አለ።",
+      },
+      {
+        en: "On some days Telegram may not open in Ethiopia. The message waits there until it does.",
+        am: "ቴሌግራም በኢትዮጵያ የማይከፈትበት ቀን ሊኖር ይችላል። እስኪከፈት መልዕክቱ እዚያ ይጠብቅዎታል።",
+      },
+    ],
+    topic: "evening-message",
+  },
+  {
     ask: { en: "Can two of us use Suqe at once?", am: "ሁለት ሰው በአንድ ጊዜ መጠቀም ይችላል?" },
     answer: [
       {

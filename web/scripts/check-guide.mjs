@@ -9,8 +9,8 @@
  *   - a [[button]] is not one the phone app has — or, in an "on a computer"
  *     note, one the web has — or the Amharic names a different button from
  *     the English;
- *   - a topic a line, a "read next", a question or the phone app links to is
- *     not there;
+ *   - a topic a line, a "read next", a question, the phone app or a page of
+ *     the website links to is not there;
  *   - a picture is missing in either language, or is there and never shown;
  *   - the table of who may do what no longer matches the server's roles;
  *   - a sentence is missing in one language, or too long to read at a counter.
@@ -200,6 +200,15 @@ const screens = path.join(root, "mobile", "lib", "screens");
 for (const file of fs.readdirSync(screens).filter((name) => name.endsWith(".dart"))) {
   const source = fs.readFileSync(path.join(screens, file), "utf8");
   for (const [, slug] of source.matchAll(/GuideLink\([\s\S]{0,160}?topic: '([^']+)'/g)) {
+    if (!slugs.has(slug)) problems.push(`${file} opens "${slug}", which is not a topic`);
+  }
+}
+
+// The website's own pages: <GuideLink topic="evening-message" />.
+const pages = path.join(web, "src");
+for (const file of fs.readdirSync(pages, { recursive: true }).filter((name) => name.endsWith(".tsx"))) {
+  const source = fs.readFileSync(path.join(pages, file), "utf8");
+  for (const [, slug] of source.matchAll(/<GuideLink[^>]*? topic="([^"]+)"/g)) {
     if (!slugs.has(slug)) problems.push(`${file} opens "${slug}", which is not a topic`);
   }
 }

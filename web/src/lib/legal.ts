@@ -29,7 +29,7 @@ export const BACKUP_DAYS = 14;
 
 const UPDATED: Record<Language, string> = {
   en: "Last updated: 29 December 2026",
-  am: "ለመጨረሻ ጊዜ የተሻሻለው፦ ታኅሣሥ 20 ቀን 2019 ዓ.ም.",
+  am: "ለመጨረሻ ጊዜ የተሻሻለው፦ ታህሳስ 20 ቀን 2019 ዓ.ም.",
 };
 
 function operator(about: About | null): string {
@@ -107,6 +107,17 @@ const PRIVACY: Record<Language, LegalDocument> = {
         ],
       },
       {
+        // What goes to Telegram and what is kept (docs/evening-message.md).
+        heading: "The evening message, only if you connect Telegram",
+        paragraphs: [
+          "An owner or a manager can have the day's answer sent to their own Telegram every evening. Nothing goes there until they connect it, and they can stop it or disconnect it at any time.",
+          "The message has the name of the shop and its branches, the day's sums, and the names of goods. It never names a customer or a worker.",
+          "It goes through Telegram, a company outside Ethiopia, and stays in your chat until you delete it there. Telegram's own privacy policy says what it does with messages. Whoever can open your Telegram can read it.",
+          "Of your Telegram we keep the number of the chat, the name you use there, and when and in which language you want the message. We do not see your Telegram phone number or your contacts, and we do not keep what you write to our bot.",
+          "When you disconnect, leave the shop or delete your account, we delete all of this at once.",
+        ],
+      },
+      {
         heading: "Why we keep it",
         paragraphs: [
           "To give you the service: to sign you in, keep your records, and show them to your team.",
@@ -123,7 +134,7 @@ const PRIVACY: Record<Language, LegalDocument> = {
           "Suqe support looks at a shop only to help it. They can look but cannot change anything, and every visit is written in the shop's own history.",
           "Buyers see only what a shop puts in its online shop, and the proformas sent to them.",
           "A customer who buys on credit sees a page of their own, if the shop sends them its link: what they took, what they paid, what is left and where to pay. Whoever has the link can open that page. The shop can close it at any time.",
-          "Companies that help us run the service: the computers (servers) we rent, and the SMS company that delivers codes, which receives the phone number and the message. When we send email, it goes through an email company.",
+          "Companies that help us run the service: the computers (servers) we rent, and the SMS company that delivers codes, which receives the phone number and the message. When we send email, it goes through an email company. Telegram carries the evening message, if you connect it.",
           "Government authorities, only when Ethiopian law requires it.",
         ],
       },
@@ -191,7 +202,7 @@ const PRIVACY: Record<Language, LegalDocument> = {
         paragraphs: [
           "መለያዎ፦ ስምዎ፣ ስልክ ቁጥርዎ፣ ከሰጡ ኢሜይልዎ እና የይለፍ ቃልዎ። የይለፍ ቃሉን የምናስቀምጠው ተመልሶ በማይነበብ መልኩ ብቻ ነው።",
           "የሱቅዎ መዝገቦች፦ ዕቃዎች፣ ዋጋዎች፣ ክምችት፣ ሽያጮች፣ ግዢዎች፣ ወጪዎች፣ ደንበኞች፣ አቅራቢዎች፣ ዱቤ፣ ፕሮፎርማዎች፣ እና የሚጨምሩት ፋይል፤ ለምሳሌ አርማ እና የዕቃ ፎቶ።",
-          "በኦንላይን ሱቅ ወይም በገበያው ከሚገዙ ሰዎች፦ የሚጽፉት ስም፣ ስልክ ቁጥር፣ የማድረሻ ቦታ እና መልእክት።",
+          "በኦንላይን ሱቅ ወይም በገበያው ከሚገዙ ሰዎች፦ የሚጽፉት ስም፣ ስልክ ቁጥር፣ የማድረሻ ቦታ እና መልዕክት።",
           "ሱቁ ስለ ዱቤያቸው የላከላቸውን ገጽ ከሚከፍቱ ደንበኞች፦ ለመጨረሻ ጊዜ የከፈቱበት ጊዜ፣ እና እዚያ የሚጽፉት የክፍያ ቁጥር እና የከፈሉት መጠን።",
           "መለያዎችን ለመጠበቅ፦ የገቡበት የኢንተርኔት አድራሻ (IP)፣ በኤስኤምኤስ የምንልካቸው ኮዶች (ተመልሰው በማይነበብ መልኩ)፣ እና የአስፈላጊ ተግባራት ታሪክ፤ ለምሳሌ የዋጋ ለውጥ ወይም የተሰረዘ ሽያጭ።",
           "ከታች ካለው የገባ ገንዘብ ማረጋገጫ በስተቀር ከስልክዎ ምንም አንወስድም፤ ያሉበትን ቦታም ሆነ የስልክዎን ዕውቂያዎች። ፎቶ የምናየው እርስዎ መርጠው ሲልኩ ብቻ ነው።",
@@ -200,10 +211,20 @@ const PRIVACY: Record<Language, LegalDocument> = {
       {
         heading: "የገባ ገንዘብ ማረጋገጫ፤ እርስዎ ካበሩት ብቻ",
         paragraphs: [
-          "የሱቅ ባለቤት የመረጧቸው ባንኮች ወደ ስልካቸው የሚልኩትን መልእክት የባለቤቱ መተግበሪያ እንዲያነብ መፍቀድ ይችላሉ። ባለቤቱ እስኪያበሩት ድረስ ጠፍቶ ይቆያል፤ በአንድ ቁልፍም ይጠፋል።",
-          "መተግበሪያው የሚከፍተው ከእነዚህ ባንኮች የመጣ መልእክት ብቻ ነው። መልእክቱ ገንዘብ መግባቱን ከተናገረ፣ የሚልክልን ይህን ነው፦ ምን ያህል እንደገባ፣ ባንኩን፣ የከፋዩን ስም እና የቁጥሩን የመጨረሻ አራት አሃዞች፣ የክፍያ ቁጥሩን እና ሰዓቱን።",
-          "ቀሪ ሂሳብዎ፣ መልእክቱ ራሱ እና የሌሎች ሰዎች መልእክቶች ከስልክዎ አይወጡም። መተግበሪያው ማንበብ ያልቻለው የባንክ መልእክት ካለ፣ ከፈለጉ ለድጋፋችን ማሳየት ይችላሉ። ስሞች እና ቁጥሮች አስቀድመው ይደበቃሉ።",
+          "የሱቅ ባለቤት የመረጧቸው ባንኮች ወደ ስልካቸው የሚልኩትን መልዕክት የባለቤቱ መተግበሪያ እንዲያነብ መፍቀድ ይችላሉ። ባለቤቱ እስኪያበሩት ድረስ ጠፍቶ ይቆያል፤ በአንድ ቁልፍም ይጠፋል።",
+          "መተግበሪያው የሚከፍተው ከእነዚህ ባንኮች የመጣ መልዕክት ብቻ ነው። መልዕክቱ ገንዘብ መግባቱን ከተናገረ፣ የሚልክልን ይህን ነው፦ ምን ያህል እንደገባ፣ ባንኩን፣ የከፋዩን ስም እና የቁጥሩን የመጨረሻ አራት አሃዞች፣ የክፍያ ቁጥሩን እና ሰዓቱን።",
+          "ቀሪ ሂሳብዎ፣ መልዕክቱ ራሱ እና የሌሎች ሰዎች መልዕክቶች ከስልክዎ አይወጡም። መተግበሪያው ማንበብ ያልቻለው የባንክ መልዕክት ካለ፣ ከፈለጉ ለድጋፋችን ማሳየት ይችላሉ። ስሞች እና ቁጥሮች አስቀድመው ይደበቃሉ።",
           "ሱቁ ይህን ገንዘብ ከሽያጮቹ ጎን ያያል። ገንዘቡ የሽያጭ ወይም የደንበኛ ዕዳ ክፍያ ከሆነ፣ የከፋዩ ስም ከክፍያው ጋር ይቆያል፤ ያው ሰው እንደገና ሲከፍል ሱቁ ያውቀዋል። ለምን እንደተከፈለ ካልታወቀ፣ ከ90 ቀን በኋላ ማን እንደከፈለ እንረሳለን። ባለቤቱ የሱቁ ገንዘብ አይደለም ካሉ ወዲያውኑ እንረሳለን።",
+        ],
+      },
+      {
+        heading: "የማታ መልዕክት፤ ቴሌግራም ካገናኙ ብቻ",
+        paragraphs: [
+          "ባለቤት ወይም ስራ አስኪያጅ የቀኑን ውሎ በየማታው በራሳቸው ቴሌግራም ማግኘት ይችላሉ። ራሳቸው እስኪያገናኙት ድረስ ወደ ቴሌግራም ምንም አይሄድም። በማንኛውም ጊዜ ማቆም ወይም ማቋረጥ ይችላሉ።",
+          "በመልዕክቱ ውስጥ ያለው የሱቁ እና የቅርንጫፎቹ ስም፣ የቀኑ ሂሳብ እና የዕቃዎች ስም ነው። የደንበኛ ወይም የሰራተኛ ስም በፍጹም አይኖርበትም።",
+          "የሚሄደው በቴሌግራም በኩል ነው፤ ቴሌግራም ከኢትዮጵያ ውጭ ያለ ድርጅት ነው። እዚያ እስኪሰርዙት ድረስ በቻትዎ ውስጥ ይቆያል። ቴሌግራም መልዕክቶችን እንዴት እንደሚይዝ የራሱ የግል መረጃ ፖሊሲ ይናገራል። ቴሌግራምዎን መክፈት የሚችል ሰው መልዕክቱን ማንበብ ይችላል።",
+          "ከቴሌግራምዎ የምንይዘው የቻቱን ቁጥር፣ እዚያ የሚጠቀሙበትን ስም፣ እና መልዕክቱን በስንት ሰዓትና በየትኛው ቋንቋ እንደሚፈልጉ ነው። የቴሌግራም ስልክ ቁጥርዎን እና ዕውቂያዎችዎን አናይም። ለቦታችን የሚጽፉትንም አንይዝም።",
+          "ሲያቋርጡ፣ ከሱቁ ሲወጡ ወይም መለያዎን ሲሰርዙ ይህን ሁሉ ወዲያውኑ እንሰርዛለን።",
         ],
       },
       {
@@ -223,7 +244,7 @@ const PRIVACY: Record<Language, LegalDocument> = {
           "የሱቄ ድጋፍ ሱቅን የሚያየው ለመርዳት ብቻ ነው። ማየት ይችላል እንጂ ምንም መቀየር አይችልም። እያንዳንዱ ጉብኝት በሱቁ ታሪክ ውስጥ ይጻፋል።",
           "ገዢዎች የሚያዩት ሱቁ በኦንላይን ሱቁ ያስቀመጠውን እና የተላከላቸውን ፕሮፎርማ ብቻ ነው።",
           "በዱቤ የሚገዛ ደንበኛ፣ ሱቁ ሊንኩን ከላከለት የራሱን ገጽ ያያል፦ የወሰደውን፣ የከፈለውን፣ የቀረውን እና የት እንደሚከፍል። ሊንኩ ያለው ሰው ሁሉ ገጹን መክፈት ይችላል። ሱቁ በማንኛውም ጊዜ ሊዘጋው ይችላል።",
-          "አገልግሎቱን እንድንሰጥ የሚረዱን ድርጅቶች፦ የምንከራያቸው ኮምፒውተሮች (ሰርቨሮች)፣ እና ኮዶችን የሚያደርሰው የኤስኤምኤስ ድርጅት፤ ስልክ ቁጥሩን እና መልእክቱን ይቀበላል። ኢሜይል ስንልክ በኢሜይል ድርጅት በኩል ይሄዳል።",
+          "አገልግሎቱን እንድንሰጥ የሚረዱን ድርጅቶች፦ የምንከራያቸው ኮምፒውተሮች (ሰርቨሮች)፣ እና ኮዶችን የሚያደርሰው የኤስኤምኤስ ድርጅት፤ ስልክ ቁጥሩን እና መልዕክቱን ይቀበላል። ኢሜይል ስንልክ በኢሜይል ድርጅት በኩል ይሄዳል። ቴሌግራም ካገናኙ፣ የማታ መልዕክቱን የሚያደርሰው ቴሌግራም ነው።",
           "የመንግሥት አካላት፤ የኢትዮጵያ ሕግ ሲያዝ ብቻ።",
         ],
       },
@@ -332,6 +353,14 @@ const TERMS: Record<Language, LegalDocument> = {
         ],
       },
       {
+        heading: "The evening message",
+        paragraphs: [
+          "The evening message is put together from what your shop wrote down that day. What nobody wrote down, it cannot know. “All is good” means that what was checked agrees, and not that nothing is missing.",
+          "It may come late, or not at all, when Telegram or the internet is down. The same answer is in the app.",
+          "It helps you to know where to look. It does not say who is at fault. Ask first.",
+        ],
+      },
+      {
         heading: "Writing to customers who owe you",
         paragraphs: [
           "Suqe prepares the message, and you send it. What you send, to whom and how often is your responsibility.",
@@ -424,22 +453,30 @@ const TERMS: Record<Language, LegalDocument> = {
       {
         heading: "የገባ ገንዘብ ማረጋገጫ",
         paragraphs: [
-          "የገባ ገንዘብ ማረጋገጫ የሚያሳየው የባንክዎ መልእክት የሚናገረውን ነው። መልእክት ሊዘገይ፣ ላይመጣ ወይም የባንኩን መስሎ የተላከ ሐሰተኛ ሊሆን ይችላል።",
+          "የገባ ገንዘብ ማረጋገጫ የሚያሳየው የባንክዎ መልዕክት የሚናገረውን ነው። መልዕክት ሊዘገይ፣ ላይመጣ ወይም የባንኩን መስሎ የተላከ ሐሰተኛ ሊሆን ይችላል።",
           "ነገሩን እንዲያስተውሉ ይረዳዎታል እንጂ ባንክዎን አይተካም። ገንዘቡ ብዙ ከሆነ፣ ዕቃውን ከመስጠትዎ በፊት ሂሳብዎን ይመልከቱ።",
           "ክፍያን በራሱ ከደንበኛ ዕዳ ላይ መቀነስም ይችላል። ማን እንደከፈለ ሊሳሳት ይችላል። በእያንዳንዱ ጊዜ ይነግርዎታል፤ መቀልበስም ይችላሉ።",
         ],
       },
       {
+        heading: "የማታ መልዕክት",
+        paragraphs: [
+          "የማታ መልዕክት የሚዘጋጀው ሱቅዎ በዕለቱ ከመዘገበው ነው። ያልተመዘገበ ነገር ካለ ሊያውቀው አይችልም። “ሁሉም ልክ ነው” ማለት የታየው ሁሉ ይስማማል ማለት ነው፤ ምንም አልጎደለም ማለት አይደለም።",
+          "ቴሌግራም ወይም ኢንተርኔት ሲቋረጥ ሊዘገይ ወይም ላይመጣ ይችላል። ያው መልስ በመተግበሪያው ውስጥ አለ።",
+          "የት እንደሚመለከቱ ይነግርዎታል እንጂ ጥፋቱ የማን እንደሆነ አይናገርም። አስቀድመው ይጠይቁ።",
+        ],
+      },
+      {
         heading: "ዕዳ ላለባቸው ደንበኞች መጻፍ",
         paragraphs: [
-          "ሱቄ መልእክቱን ያዘጋጃል፤ የሚልኩት እርስዎ ነዎት። ምን፣ ለማን እና ምን ያህል ጊዜ እንደሚልኩ ኃላፊነቱ የእርስዎ ነው።",
+          "ሱቄ መልዕክቱን ያዘጋጃል፤ የሚልኩት እርስዎ ነዎት። ምን፣ ለማን እና ምን ያህል ጊዜ እንደሚልኩ ኃላፊነቱ የእርስዎ ነው።",
           "በትህትና ይጻፉ፤ ዕዳ ላለበት ሰው ብቻ ይላኩ። ማንንም አያስፈራሩ ወይም አያሳፍሩ። ገጻቸውንም ለሌሎች አያሳዩ።",
         ],
       },
       {
         heading: "ተገቢ አጠቃቀም",
         paragraphs: [
-          "ሱቄን ሕግ የከለከለውን ለመሸጥ፣ ገዢዎችን ለማታለል ወይም ያልተፈለገ መልእክት ለመላክ አይጠቀሙበት።",
+          "ሱቄን ሕግ የከለከለውን ለመሸጥ፣ ገዢዎችን ለማታለል ወይም ያልተፈለገ መልዕክት ለመላክ አይጠቀሙበት።",
           "ወደ ሱቄ ሰብረው ለመግባት፣ ለማዘግየት ወይም የሌላ ሱቅን መዝገብ ለማየት አይሞክሩ።",
           "እነዚህን ደንቦች የሚጥስ መለያ ልናግድ እንችላለን። በሚቻልበት ጊዜ አስቀድመን እናስጠነቅቃለን።",
         ],
