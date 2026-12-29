@@ -211,6 +211,40 @@ If AfroMessage refuses, it says why in AfroMessage's own words.
   not sent*, with AfroMessage's own reason. The person signing up is only told
   to try again later.
 
+## The evening message on Telegram
+
+Every evening Suqe tells each owner on Telegram how the day went: all is good,
+or where to look ([evening-message.md](evening-message.md)). It is free, and
+needs a bot of your own. On the server:
+
+```sh
+sudo bash /opt/suqe/deploy/telegram.sh
+```
+
+It tells you how to make the bot with
+[@BotFather](https://core.telegram.org/bots/tutorial#obtain-your-bot-token)
+(two minutes, on [web.telegram.org](https://web.telegram.org)), asks for the
+bot's **key**, asks Telegram whose key it is, starts Suqe again and has you
+press *Start* in the bot. When it has answered you, every shop has *More →
+Evening message*.
+
+- **The bot's username can never be changed**, and people see it. Its name can:
+  in @BotFather, `/mybots`.
+- **Whoever has the key can write as your bot.** Never show it in a picture or
+  a message. If somebody has seen it: `/revoke` in @BotFather, then run
+  `telegram.sh` again with the new key. Nobody has to connect again.
+- **Another bot is another sender.** Telegram lets a bot write only to those
+  who pressed *Start* in that very bot, so with a new one every owner has to
+  connect again. The script says so before it changes anything.
+- `sudo bash /opt/suqe/deploy/telegram.sh off` stops all of it, and `on`
+  starts it again: whoever was connected still is.
+- **Is it working?** The console shows it under *Settings*, with how many get
+  the message, and Telegram's own words when something is wrong.
+- **Telegram does not always open in Ethiopia.** It has been blocked there at
+  times. Your server is not in Ethiopia and goes on sending; whoever cannot
+  open Telegram reads the same answer in the app, under *More → Evening
+  message*.
+
 ## Email (optional)
 
 Most shops sign in with a phone number and never need email. For those who
@@ -471,6 +505,10 @@ fixes of the system images.
   only proxy, so rate limits count each visitor's own address. With another in
   front, tell Caddy to trust it (`trusted_proxies` in the Caddyfile) and set
   `TRUSTED_PROXY_HOPS=2`; otherwise every visitor shares one sign-in limit.
+- **One worker, always.** It is what listens to the Telegram bot, and Telegram
+  refuses two that listen to one bot. So do not run a second Suqe with the
+  same bot's key either, for example on a test server: make that one a bot of
+  its own.
 - **One API process, on purpose.** Sign-in and sign-up limits are counted in
   its memory. Running more than one needs those limits moved first.
 
@@ -505,6 +543,7 @@ anything:
 - [ ] Backups copied to another machine every day
 - [ ] An uptime monitor on `/health/ready`
 - [ ] Text messages: `sms.sh` run to "Text messages are on", and a real sign-up code received; or left off on purpose
+- [ ] The evening message: `telegram.sh` run to "The evening message is ready", and your own shop's message read on your phone; or left off on purpose
 - [ ] *Support and legal* filled in: who runs Suqe, a support phone at least; seen on the sign-in page
 - [ ] On a test phone, *More → How to use Suqe* opens the guide, in Amharic
 - [ ] The privacy policy and terms read by a lawyer, in English and Amharic

@@ -38,6 +38,8 @@ x-server-env: &server-env
   AFROMESSAGE_TOKEN: ${AFROMESSAGE_TOKEN:-}
   AFROMESSAGE_IDENTIFIER_ID: ${AFROMESSAGE_IDENTIFIER_ID:-}
   AFROMESSAGE_SENDER_NAME: ${AFROMESSAGE_SENDER_NAME:-}
+  # The evening message on Telegram, optional: see telegram.sh.
+  TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
   # Email, optional. Without SMTP_HOST nothing is sent and the password pages
   # offer no reset by email.
   SMTP_HOST: ${SMTP_HOST:-}
@@ -112,7 +114,8 @@ services:
 
   worker:
     # Reminders, low-stock alerts, trials and paid time running out, and the
-    # next invoices: once an hour, each shop in its own time zone.
+    # next invoices: once an hour, each shop in its own time zone. It also
+    # talks to Telegram: never run two of it, which Telegram refuses.
     build: ../backend
     image: suqe-api:latest
     restart: unless-stopped

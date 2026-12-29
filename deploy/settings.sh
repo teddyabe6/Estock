@@ -1,5 +1,5 @@
 # shellcheck shell=bash
-# Reading and changing deploy/.env, for setup.sh and sms.sh.
+# Reading and changing deploy/.env, for setup.sh, sms.sh and telegram.sh.
 
 # setting NAME: what deploy/.env says, or nothing.
 setting() {

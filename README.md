@@ -142,7 +142,8 @@ It asks for your domain (or starts on a temporary address), then installs,
 builds, starts and checks everything: Docker Compose with Caddy for HTTPS,
 daily backups with a tested restore, the Android app for this server's shops
 at `/suqe.apk`, and the first platform administrator. `deploy/update.sh` puts
-in a newer version and `deploy/sms.sh` sets up text messages.
+in a newer version, `deploy/sms.sh` sets up text messages and
+`deploy/telegram.sh` the evening message on Telegram.
 [docs/deploy.md](docs/deploy.md) explains it all, and the console. The files
 are in [`deploy/`](deploy).
 
