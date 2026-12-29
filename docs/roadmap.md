@@ -69,6 +69,9 @@ and three it does not list:
   owe, a polite reminder goes from the shop's own phone, debts from the paper
   notebook can be written in, and money that comes in by telebirr or the bank
   closes the debt of whoever sent it. See [debt-page.md](debt-page.md).
+- **The evening message** (not in the PRD): how the day went, in one answer
+  that says all is good or where to look, in both apps and to the owner on
+  Telegram each evening. See [evening-message.md](evening-message.md).
 - **The guide** (not in the PRD): how to use Suqe, step by step, with
   pictures of the real app, at `/guide` in Amharic and English and one tap
   away in both apps. See [decisions.md](decisions.md#the-guide).

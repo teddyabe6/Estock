@@ -387,6 +387,24 @@ What it does, and what is kept, is in [debt-page.md](debt-page.md).
 | Can the words be changed? | The last sentence, by the owner for everybody or by anybody for one message. The sum, the day and the link are the app's. | Each shop has its own manners; the figures have to be the books'. |
 | What of a debt from before Suqe? | Written with its own day, without a sale or stock. Whoever wrote it can take it back within an hour; after that it is the owner's to cancel. | Without the notebook's debts the page is wrong from the first day. |
 
+## The evening message
+
+What it does, and what is kept, is in [evening-message.md](evening-message.md).
+
+| Question | Decision | Why |
+| --- | --- | --- |
+| Why Telegram? | It is where owners already are, a bot is free, and a message may be as long as the day needs. | An SMS costs money every evening and holds two Amharic sentences. A notice from the app needs Google's service on every phone, and reaches only the phone the app is on. |
+| And on a day Telegram does not open? | The same answer is a screen in both apps, and needs no bot. | Telegram has been blocked in Ethiopia before. |
+| What does it say first? | One answer: all is good, or how many things to look at. | A phone shows only the first words, and a list of figures leaves the owner to find the fault. |
+| When does it say "good"? | When something was checked and nothing is wrong. What nobody looked at is said to be not checked. | A "good" that means "we do not know" is worse than silence. |
+| Whom does it name? | Nobody. The app says who cancelled a sale, once the reader has signed in. | It leaves for a company abroad and stays in a chat that others may open. And a name beside a sum that is short reads as an accusation. |
+| Is the reader told what they did themself? | No. | They know, and a warning that is never news is soon not read. |
+| Why not a webhook? | The worker asks Telegram for news. | A new server has no domain, and nothing more has to be open to the outside. |
+| Whose bot is it? | The operator's own. The key is typed on the server, by `deploy/telegram.sh`. | One bot for all shops, and nobody in between who could read them. |
+| Who connects a chat? | Whoever is signed in and may see the sales, with a number that works once, for 15 minutes. | Whoever finds the bot by its name learns nothing. |
+| What if somebody else held the phone? | The person, and the owners, are told in the app whose Telegram it goes to, and can stop it. | A chat cannot prove who is reading. |
+| What of a shop where nothing happens? | After three empty evenings it rests, and it comes back with the next sale. | Somebody on holiday should not have to block the bot. |
+
 ## The guide
 
 | Question | Decision | Why |

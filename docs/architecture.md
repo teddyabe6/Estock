@@ -568,6 +568,25 @@ by two readers, one in Python and one in Kotlin. One file of examples holds
 both to the same answers. The phone fetches the wording, so a bank that changes
 a sentence costs an update of the server and not a new app on every phone.
 
+## How the day went
+
+One answer for the day ([evening-message.md](evening-message.md)), put together
+by `services/day_answer.py` for one person and what they may see. It holds no
+figures of its own: drawers, transfers and sales come from the services behind
+the screens, so the message cannot say one thing and the app another. It is a
+list of lines, each with what it is (to look at, right, not checked, a figure)
+and where in the apps it is looked into. Telegram, the phone and the website
+each show those lines in their own way.
+
+Only the worker talks to Telegram. The API draws the number that connects a chat,
+and a digest of it is all that is kept; the worker sees it come back in a message
+and makes the tie. The two share nothing but the database, so either may be
+restarted at any time, and a message that is due is still due.
+
+The right to read is worked out again before each message, from the same
+`AuthContext` a request has, and not from what was true on the day somebody
+connected.
+
 ## Trial expiry
 
 When a trial lapses the business becomes read-only: existing data stays visible
