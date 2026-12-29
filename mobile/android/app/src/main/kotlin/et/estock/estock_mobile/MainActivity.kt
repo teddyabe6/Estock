@@ -1,8 +1,11 @@
 package et.estock.estock_mobile
 
+import android.content.ActivityNotFoundException
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.media.AudioAttributes
 import android.media.MediaPlayer
+import android.net.Uri
 import android.os.Build
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
@@ -24,6 +27,25 @@ class MainActivity : FlutterActivity() {
         val messenger = flutterEngine.dartExecutor.binaryMessenger
         MethodChannel(messenger, "suqe/voice").setMethodCallHandler(::voice)
         MethodChannel(messenger, "suqe/bank_messages").setMethodCallHandler(::bankMessages)
+        MethodChannel(messenger, "suqe/text_message").setMethodCallHandler(::textMessage)
+    }
+
+    /**
+     * Open the phone's own messages with the words written in them, for the
+     * person to read and send (lib/core/text_message.dart). It needs no
+     * permission: this app sends nothing.
+     */
+    private fun textMessage(call: MethodCall, result: MethodChannel.Result) {
+        if (call.method != "open") return result.notImplemented()
+        // "smsto" is answered by apps that send SMS, and no others.
+        val message = Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:" + call.argument<String>("phone").orEmpty()))
+            .putExtra("sms_body", call.argument<String>("text"))
+        try {
+            startActivity(message)
+            result.success(true)
+        } catch (nothingSends: ActivityNotFoundException) {
+            result.success(false)
+        }
     }
 
     /** Say what the app has joined into one sound (lib/core/voice.dart). */

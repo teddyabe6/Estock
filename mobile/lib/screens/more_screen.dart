@@ -14,6 +14,7 @@ import '../widgets/voice_tile.dart';
 import 'delete_account_screen.dart';
 import 'end_of_day_screen.dart';
 import 'getting_started_screen.dart';
+import 'pay_to_screen.dart';
 import 'payment_check_screen.dart';
 import 'product_groups_screen.dart';
 import 'sales_history_screen.dart';
@@ -68,6 +69,18 @@ class MoreScreen extends StatelessWidget {
           subtitle: Text(tr('Who they are, what they bought, what they owe')),
           trailing: const Icon(Icons.chevron_right),
           onTap: () => Navigator.of(context).pushNamed('/customers'),
+        ),
+      // The numbers whoever serves reads out, and the owner writes.
+      if (session?.can('credit:view') ?? false)
+        ListTile(
+          key: const Key('morePayTo'),
+          leading: IconBadge(Icons.account_balance_outlined, colour: palette.good),
+          title: Text(tr('Where customers pay')),
+          subtitle: Text(tr('Your telebirr and bank account numbers')),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => Navigator.of(context).push(
+            MaterialPageRoute(builder: (_) => const PayToScreen()),
+          ),
         ),
       if (session?.can('supplier:view') ?? false)
         ListTile(

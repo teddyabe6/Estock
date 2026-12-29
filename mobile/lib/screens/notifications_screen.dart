@@ -7,6 +7,7 @@ import '../core/app_state.dart';
 import '../core/money.dart';
 import '../widgets/common.dart';
 import 'credit_detail_screen.dart';
+import 'customers_screen.dart';
 import 'shop_order_screen.dart';
 import '../l10n/strings.dart';
 
@@ -63,6 +64,13 @@ Future<bool> openNotice(BuildContext context, String? link) async {
       } else {
         await navigator.pushNamed('/credit');
       }
+      return true;
+    case '/contacts':
+      final customer = query['customer'];
+      if (customer == null) return false;
+      await navigator.push<void>(MaterialPageRoute(
+        builder: (_) => CustomerScreen(customerId: customer),
+      ));
       return true;
     default:
       return false;
@@ -301,6 +309,10 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         return Icons.fact_check_outlined;
       case 'credit_reminder':
         return Icons.account_balance_wallet_outlined;
+      case 'debt_paid':
+        return Icons.price_check;
+      case 'payment_claim':
+        return Icons.mark_chat_read_outlined;
       case 'trial_expiry':
       case 'subscription_expiry':
         return Icons.schedule;

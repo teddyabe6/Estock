@@ -309,7 +309,9 @@ class BookedPayment {
     this.saleNumber,
     this.isDebt = false,
     this.debtReference,
+    this.customerId,
     this.customerName,
+    this.fromMoney = false,
     this.takenBy,
     this.branchName,
     this.method,
@@ -326,7 +328,9 @@ class BookedPayment {
         saleNumber: json['sale_number'] as String?,
         isDebt: json['is_debt'] as bool? ?? false,
         debtReference: json['debt_reference'] as String?,
+        customerId: json['customer_id'] as String?,
         customerName: json['customer_name'] as String?,
+        fromMoney: json['from_money'] as bool? ?? false,
         takenBy: json['taken_by'] as String?,
         branchName: json['branch_name'] as String?,
         method: json['method'] as String?,
@@ -341,8 +345,17 @@ class BookedPayment {
   final String? saleId;
   final String? saleNumber;
   final bool isDebt;
+
+  /// Null when it went to several debts at once.
   final String? debtReference;
+  final String? customerId;
   final String? customerName;
+
+  /// Written out of the money that came in, not taken at the counter: taken
+  /// apart from it, the payment is gone.
+  final bool fromMoney;
+
+  /// Null when it wrote itself down.
   final String? takenBy;
   final String? branchName;
   final String? method;
@@ -357,9 +370,10 @@ class BookedPayment {
   /// Part of it, when only that much came in.
   final double? cameIn;
 
-  /// What it was for: the sale's number, or the debt's.
+  /// What it was for: the sale's number, or whose debt.
   String get what => isDebt
-      ? tr('Debt paid · {number}', {'number': debtReference ?? saleNumber ?? ''}).trim()
+      ? tr('Debt paid · {number}', {'number': customerName ?? debtReference ?? saleNumber ?? ''})
+          .trim()
       : saleNumber ?? tr('Sale');
 }
 

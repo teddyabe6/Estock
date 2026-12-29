@@ -9,6 +9,7 @@ import 'package:estock_mobile/screens/money_in_screen.dart';
 import 'package:estock_mobile/screens/more_screen.dart';
 import 'package:estock_mobile/screens/payment_check_screen.dart';
 import 'package:flutter/foundation.dart';
+import 'package:estock_mobile/widgets/common.dart' show Facts;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -578,6 +579,135 @@ void main() {
       await tester.tap(find.text('Undo'));
       await tester.pumpAndSettle();
       expect(isTied, isTrue);
+    });
+
+    testWidgets('money can be for a debt: whoever it may be from stands first', (tester) async {
+      Map<String, Object?> owes(int i, {List<String> why = const []}) => {
+            'customer_id': 'c$i',
+            'name': i == 1 ? 'Abebe Kebede' : 'Customer $i',
+            'phone': null,
+            'owed': '${i}250.00',
+            'why': why,
+          };
+      var isGiven = false;
+      final server = FakeServer({
+        'GET /payment-check/day': (_) => moneyDay(
+              arrivals: [
+                isGiven
+                    ? cameIn('a1', 'tied', payment: bookedOnDebt('p9', takenBy: 'Hana'))
+                    : cameIn('a1', 'alone'),
+              ],
+            ),
+        'GET /payment-check/arrivals/a1/customers': (_) => [
+              owes(1, why: ['paid_before', 'amount', 'something new']),
+              for (var i = 2; i <= 7; i++) owes(i),
+            ],
+        'POST /payment-check/arrivals/a1/debt': (_) {
+          isGiven = true;
+          return http.Response('', 204);
+        },
+        'DELETE /payment-check/arrivals/a1/payment/p9': (_) {
+          isGiven = false;
+          return http.Response('', 204);
+        },
+      });
+      await show(tester, await shopPhone(server), const MoneyInScreen());
+      await see(tester, const Key('arrival-a1'));
+      await tester.tap(find.byKey(const Key('arrival-a1')));
+      await tester.pumpAndSettle();
+      expect(find.text('Or was it for a debt? Whose?'), findsOneWidget);
+      expect(
+        tester.widget<Facts>(find.descendant(
+          of: find.widgetWithText(ListTile, 'Abebe Kebede'),
+          matching: find.byType(Facts),
+        )).parts,
+        ['owes 1,250.00 ETB', 'paid like this before', 'owes just this'],
+      );
+      expect(find.text('Customer 5'), findsOneWidget);
+      expect(find.text('Customer 6'), findsNothing);
+      await tester.ensureVisible(find.byKey(const Key('everybodyWhoOwes')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('everybodyWhoOwes')));
+      await tester.pumpAndSettle();
+      expect(find.text('Customer 7', skipOffstage: false), findsOneWidget);
+
+      await tester.ensureVisible(find.text('Abebe Kebede'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Abebe Kebede'));
+      await tester.pumpAndSettle();
+      expect(server.bodyOf('POST', '/payment-check/arrivals/a1/debt'), {'customer_id': 'c1'});
+      expect(find.text('Taken off what Abebe Kebede owes.'), findsOneWidget);
+      // Put back, the payment it became is found, and goes.
+      await tester.tap(find.text('Undo'));
+      await tester.pumpAndSettle();
+      expect(isGiven, isFalse);
+      expect(find.text('Money without a sale'), findsOneWidget);
+    });
+
+    testWidgets('whoever may not take payments is not asked whose debt it was', (tester) async {
+      final server = FakeServer({
+        'GET /payment-check/day': (_) => moneyDay(arrivals: [cameIn('a1', 'alone')]),
+        'GET /payment-check/arrivals/a1/customers': (_) => <Object>[],
+      });
+      await show(tester, await shopPhone(server, permissions: ['report:sales', 'credit:view']),
+          const MoneyInScreen());
+      await see(tester, const Key('arrival-a1'));
+      await tester.tap(find.byKey(const Key('arrival-a1')));
+      await tester.pumpAndSettle();
+      expect(server.asked('GET', '/payment-check/arrivals/a1/customers'), isFalse);
+    });
+
+    testWidgets('money taken off the wrong debt is taken from it, and can be given back',
+        (tester) async {
+      var isTied = true;
+      for (final fromMoney in [true, false]) {
+        final server = FakeServer({
+          'GET /payment-check/day': (_) => moneyDay(
+                arrivals: [
+                  isTied
+                      ? cameIn('a1', 'tied', payment: bookedOnDebt('p9', fromMoney: fromMoney))
+                      : cameIn('a1', 'alone'),
+                ],
+              ),
+          'DELETE /payment-check/arrivals/a1/payment/p9': (_) {
+            isTied = false;
+            return http.Response('', 204);
+          },
+          'POST /payment-check/arrivals/a1/debt': (_) {
+            isTied = true;
+            return http.Response('', 204);
+          },
+          'PUT /payment-check/arrivals/a1/payment/p9': (_) {
+            isTied = true;
+            return http.Response('', 204);
+          },
+        });
+        await show(
+          tester,
+          await shopPhone(server, permissions: ['report:sales', 'credit:payment', 'customer:view']),
+          MoneyInScreen(key: UniqueKey()),
+        );
+        await see(tester, const Key('moneyInTied'));
+        await tester.tap(find.byKey(const Key('moneyInTied')));
+        await tester.pumpAndSettle();
+        // A debt is known by whose it is.
+        expect(find.textContaining('Debt paid · Abebe Kebede'), findsOneWidget);
+        expect(find.textContaining('by itself, from the bank’s message'), findsOneWidget);
+        await see(tester, const Key('arrival-a1'));
+        await tester.tap(find.byKey(const Key('arrival-a1')));
+        await tester.pumpAndSettle();
+        expect(find.text('Customer: Abebe Kebede'), findsOneWidget);
+        await tester.tap(find.text('It was not for this debt'));
+        await tester.pumpAndSettle();
+        expect(isTied, isFalse);
+        await tester.tap(find.text('Undo'));
+        await tester.pumpAndSettle();
+        expect(isTied, isTrue);
+        // Written out of this money, the payment is gone: the debt is paid
+        // again.  Taken at the counter, it is still there to be tied.
+        expect(server.asked('POST', '/payment-check/arrivals/a1/debt'), fromMoney);
+        expect(server.asked('PUT', '/payment-check/arrivals/a1/payment/p9'), !fromMoney);
+      }
     });
 
     testWidgets('only the owner says that money is not the shop’s, or that it was seen',

@@ -5,9 +5,11 @@ import '../core/app_state.dart';
 import '../core/money.dart';
 import '../core/theme.dart';
 import '../l10n/strings.dart';
+import '../models/debt_page.dart' show LikelyPayer;
 import '../models/money_in.dart';
 import '../widgets/common.dart';
 import '../widgets/day_and_branch.dart';
+import 'customers_screen.dart' show CustomerScreen;
 import 'payment_check_screen.dart';
 import 'sale_detail_screen.dart';
 
@@ -89,21 +91,21 @@ class _MoneyInScreenState extends State<MoneyInScreen> {
   }
 
   /// Put something right on the server, and offer to put it back.
-  Future<void> _do(String path, String done, {bool undo = false, bool canUndo = true}) async {
+  Future<void> _do(_Asking what, String done, {_Asking? undo}) async {
     final api = AppScope.of(context).api;
     try {
-      await (undo ? api.delete(path) : api.put(path));
+      await what(api);
       if (!mounted) return;
       _say(
         done,
-        action: canUndo
-            ? SnackBarAction(
+        action: undo == null
+            ? null
+            : SnackBarAction(
                 label: tr('Undo'),
                 onPressed: () {
-                  if (mounted) _do(path, tr('Undone.'), undo: !undo, canUndo: false);
+                  if (mounted) _do(undo, tr('Undone.'));
                 },
-              )
-            : null,
+              ),
       );
     } on ApiException catch (problem) {
       if (!mounted) return;
@@ -112,17 +114,85 @@ class _MoneyInScreenState extends State<MoneyInScreen> {
     if (mounted) await _load();
   }
 
-  void _tie(MoneyArrival money, BookedPayment payment) => _do(
-        '/payment-check/arrivals/${money.id}/payment/${payment.id}',
+  /// Say so at [path], which takes it back when deleted.
+  void _put(String path, String done) =>
+      _do((api) => api.put(path), done, undo: (api) => api.delete(path));
+
+  static String _together(MoneyArrival money, BookedPayment payment) =>
+      '/payment-check/arrivals/${money.id}/payment/${payment.id}';
+
+  static String _aside(MoneyArrival money) => '/payment-check/arrivals/${money.id}/aside';
+
+  static _Asking _forDebt(MoneyArrival money, String customerId) => (api) => api.post(
+        '/payment-check/arrivals/${money.id}/debt',
+        body: {'customer_id': customerId},
+      );
+
+  void _tie(MoneyArrival money, BookedPayment payment) => _put(
+        _together(money, payment),
         tr('Put together: {what}.', {'what': payment.what}),
       );
 
-  Future<void> _openSale(String saleId) async {
-    await Navigator.of(context).push(
-      MaterialPageRoute<void>(builder: (_) => SaleDetailScreen(saleId: saleId)),
+  void _untie(MoneyArrival money, BookedPayment payment) {
+    final whose = payment.customerId;
+    _do(
+      (api) => api.delete(_together(money, payment)),
+      tr('Taken apart.'),
+      // A payment written out of this money is gone with it: it is given to
+      // the customer again, not put together again.
+      undo: payment.fromMoney && whose != null
+          ? _forDebt(money, whose)
+          : (api) => api.put(_together(money, payment)),
     );
-    // It may have been voided there.
+  }
+
+  /// It paid what somebody owes.
+  void _giveToDebt(MoneyArrival money, LikelyPayer payer) {
+    final state = AppScope.of(context);
+    final (day, branchId) = (_day, _branchId);
+    _do(
+      _forDebt(money, payer.customerId),
+      tr('Taken off what {name} owes.', {'name': payer.name}),
+      // To put that back, the payment it became has to be found.
+      undo: (api) async {
+        final now = await _dayOf(state, day, branchId);
+        final payment =
+            now.arrivals.where((one) => one.money.id == money.id).firstOrNull?.payment;
+        if (payment != null) await api.delete(_together(money, payment));
+      },
+    );
+  }
+
+  Future<void> _openSale(String saleId) => _open(SaleDetailScreen(saleId: saleId));
+
+  Future<void> _open(Widget page) async {
+    await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => page));
+    // Something may have been undone there.
     if (mounted) await _load();
+  }
+
+  /// The way to what a payment was for, for whoever may see it.
+  List<_Choice> _wayTo(BookedPayment payment) {
+    final session = AppScope.of(context).session;
+    final (saleId, whose) = (payment.saleId, payment.customerId);
+    if (payment.isDebt && whose != null) {
+      return [
+        if (session?.can('customer:view') ?? false)
+          _Choice(
+            icon: Icons.person_outline,
+            title: tr('Customer: {name}', {'name': payment.customerName ?? ''}),
+            onChosen: () => _open(CustomerScreen(customerId: whose)),
+          ),
+      ];
+    }
+    return [
+      if (saleId != null && (session?.can('sale:view') ?? false))
+        _Choice(
+          icon: Icons.receipt_long_outlined,
+          title: tr('Open {what}', {'what': payment.what}),
+          onChosen: () => _openSale(saleId),
+        ),
+    ];
   }
 
   /// Ask what to do with one row; the answer is one of [choices].
@@ -131,6 +201,7 @@ class _MoneyInScreenState extends State<MoneyInScreen> {
     String? question,
     String? none,
     required List<_Choice> choices,
+    Widget? more,
     List<_Choice> others = const [],
   }) async {
     final chosen = await showModalBottomSheet<VoidCallback>(
@@ -142,6 +213,7 @@ class _MoneyInScreenState extends State<MoneyInScreen> {
         question: question,
         none: none,
         choices: choices,
+        more: more,
         others: others,
       ),
     );
@@ -178,9 +250,9 @@ class _MoneyInScreenState extends State<MoneyInScreen> {
           icon: Icons.undo,
           title: tr('It is the shop’s money'),
           onChosen: () => _do(
-            '/payment-check/arrivals/${money.id}/aside',
+            (api) => api.delete(_aside(money)),
             tr('Counted with the shop’s money again.'),
-            undo: true,
+            undo: (api) => api.put(_aside(money)),
           ),
         ),
       ]);
@@ -188,20 +260,11 @@ class _MoneyInScreenState extends State<MoneyInScreen> {
     }
     if (payment != null) {
       _ask(title: title, choices: [
-        if (payment.saleId != null && (AppScope.of(context).session?.can('sale:view') ?? false))
-          _Choice(
-            icon: Icons.receipt_long_outlined,
-            title: tr('Open {what}', {'what': payment.what}),
-            onChosen: () => _openSale(payment.saleId!),
-          ),
+        ..._wayTo(payment),
         _Choice(
           icon: Icons.link_off,
-          title: tr('It was not for this sale'),
-          onChosen: () => _do(
-            '/payment-check/arrivals/${money.id}/payment/${payment.id}',
-            tr('Taken apart.'),
-            undo: true,
-          ),
+          title: payment.isDebt ? tr('It was not for this debt') : tr('It was not for this sale'),
+          onChosen: () => _untie(money, payment),
         ),
       ]);
       return;
@@ -221,15 +284,19 @@ class _MoneyInScreenState extends State<MoneyInScreen> {
             onChosen: () => _tie(money, sale),
           ),
       ],
+      more: !(AppScope.of(context).session?.can('credit:payment') ?? false)
+          ? null
+          : _WhoOwes(
+              arrivalId: money.id,
+              currency: data.currency,
+              onPicked: (payer) => _giveToDebt(money, payer),
+            ),
       others: [
         if (data.mayDecide)
           _Choice(
-            icon: Icons.person_outline,
+            icon: Icons.block_outlined,
             title: tr('It is not the shop’s money'),
-            onChosen: () => _do(
-              '/payment-check/arrivals/${money.id}/aside',
-              tr('Left out of the shop’s money.'),
-            ),
+            onChosen: () => _put(_aside(money), tr('Left out of the shop’s money.')),
           ),
       ],
     );
@@ -260,17 +327,12 @@ class _MoneyInScreenState extends State<MoneyInScreen> {
           _Choice(
             icon: Icons.visibility_outlined,
             title: tr('I saw this money in the account'),
-            onChosen: () => _do(
+            onChosen: () => _put(
               '/payment-check/payments/${payment.id}/seen',
               tr('Kept: you saw it yourself.'),
             ),
           ),
-        if (payment.saleId != null && (AppScope.of(context).session?.can('sale:view') ?? false))
-          _Choice(
-            icon: Icons.receipt_long_outlined,
-            title: tr('Open {what}', {'what': payment.what}),
-            onChosen: () => _openSale(payment.saleId!),
-          ),
+        ..._wayTo(payment),
       ],
     );
   }
@@ -499,6 +561,8 @@ class _MoneyInScreenState extends State<MoneyInScreen> {
           (one) => [
             one.payment!.what,
             ..._factsOfMoney(one.money),
+            if (one.payment!.isDebt && one.payment!.takenBy == null)
+              tr('by itself, from the bank’s message'),
             if (one.over != null) tr('{amount} too much', {'amount': money(one.over!)}),
           ],
           Icons.check,
@@ -549,6 +613,9 @@ class _MoneyInScreenState extends State<MoneyInScreen> {
       );
 }
 
+/// Something to ask of the server.
+typedef _Asking = Future<dynamic> Function(ApiClient api);
+
 class _Choice {
   const _Choice({
     required this.icon,
@@ -569,6 +636,7 @@ class _ChoiceSheet extends StatelessWidget {
     this.question,
     this.none,
     required this.choices,
+    this.more,
     required this.others,
   });
 
@@ -579,18 +647,22 @@ class _ChoiceSheet extends StatelessWidget {
   final String? none;
   final List<_Choice> choices;
 
+  /// Answers that have to be asked for first.
+  final Widget? more;
+
   /// Answers of another kind.
   final List<_Choice> others;
+
+  static Widget tile(BuildContext context, _Choice one) => ListTile(
+        leading: Icon(one.icon),
+        title: Text(one.title),
+        subtitle: one.facts.isEmpty ? null : Facts(one.facts),
+        onTap: () => Navigator.of(context).pop(one.onChosen),
+      );
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    Widget tile(_Choice one) => ListTile(
-          leading: Icon(one.icon),
-          title: Text(one.title),
-          subtitle: one.facts.isEmpty ? null : Facts(one.facts),
-          onTap: () => Navigator.of(context).pop(one.onChosen),
-        );
     return SafeArea(
       child: ConstrainedBox(
         constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.75),
@@ -610,14 +682,99 @@ class _ChoiceSheet extends StatelessWidget {
                   style: theme.textTheme.bodyMedium,
                 ),
               ),
-            ...choices.map(tile),
+            for (final one in choices) tile(context, one),
+            if (more != null) more!,
             if (others.isNotEmpty) ...[
               if (question != null) const Divider(),
-              ...others.map(tile),
+              for (final one in others) tile(context, one),
             ],
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Or it was for a debt: who owes, those the money may be from before the
+/// others.
+///
+/// Nothing at all until the server has answered, and when nobody owes.
+class _WhoOwes extends StatefulWidget {
+  const _WhoOwes({required this.arrivalId, required this.currency, required this.onPicked});
+
+  final String arrivalId;
+  final String currency;
+  final void Function(LikelyPayer payer) onPicked;
+
+  @override
+  State<_WhoOwes> createState() => _WhoOwesState();
+}
+
+class _WhoOwesState extends State<_WhoOwes> {
+  List<LikelyPayer> _payers = const [];
+  bool _showsAll = false;
+
+  static const _first = 5;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _load());
+  }
+
+  Future<void> _load() async {
+    try {
+      final dynamic said =
+          await AppScope.of(context).api.get('/payment-check/arrivals/${widget.arrivalId}/customers');
+      if (!mounted) return;
+      setState(() => _payers = [
+            for (final row in said as List)
+              LikelyPayer.fromJson(Map<String, dynamic>.from(row as Map)),
+          ]);
+    } on ApiException {
+      // The sales can still be chosen from.
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_payers.isEmpty) return const SizedBox.shrink();
+    final shown = _showsAll ? _payers : _payers.take(_first).toList();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+          child: Text(
+            tr('Or was it for a debt? Whose?'),
+            style: Theme.of(context).textTheme.bodyMedium,
+          ),
+        ),
+        for (final payer in shown)
+          _ChoiceSheet.tile(
+            context,
+            _Choice(
+              icon: Icons.person_outline,
+              title: payer.name,
+              facts: [
+                tr('owes {amount}', {
+                  'amount': Money.format(payer.owes, currency: widget.currency),
+                }),
+                ...payer.why,
+              ],
+              onChosen: () => widget.onPicked(payer),
+            ),
+          ),
+        if (shown.length < _payers.length)
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton(
+              key: const Key('everybodyWhoOwes'),
+              onPressed: () => setState(() => _showsAll = true),
+              child: Text(tr('Everybody who owes')),
+            ),
+          ),
+      ],
     );
   }
 }

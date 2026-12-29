@@ -5,10 +5,16 @@ import 'package:flutter/material.dart';
 import '../core/api_client.dart';
 import '../core/app_state.dart';
 import '../core/money.dart';
+import '../models/customer.dart';
+import '../models/debt_page.dart';
 import '../widgets/common.dart';
+import '../widgets/payment_claims.dart';
 import 'credit_detail_screen.dart';
+import 'customers_screen.dart' show CustomerScreen;
 import '../l10n/strings.dart';
 import 'home_screen.dart' show owedBy;
+import 'old_debt_screen.dart';
+import 'sale_screen.dart' show CustomerPicker;
 
 /// Who owes what, and what is overdue — or, with [payables], what the shop
 /// owes its suppliers.
@@ -31,6 +37,9 @@ class _CreditScreenState extends State<CreditScreen> {
 
   Map<String, dynamic>? _summary;
   List<Map<String, dynamic>> _items = const [];
+
+  /// Customers who say on their page that they paid.
+  List<PaymentClaim> _claims = const [];
   String _view = 'outstanding';
   bool _loading = true;
   bool _offline = false;
@@ -85,8 +94,10 @@ class _CreditScreenState extends State<CreditScreen> {
           'limit': '100',
         },
       );
+      final claims = widget.payables ? const <PaymentClaim>[] : await _readClaims(state.api);
       if (!mounted) return;
       setState(() {
+        _claims = claims;
         _summary = Map<String, dynamic>.from(summary as Map);
         _items = ((page as Map<String, dynamic>)['items'] as List<dynamic>)
             .map((item) => Map<String, dynamic>.from(item as Map))
@@ -103,6 +114,52 @@ class _CreditScreenState extends State<CreditScreen> {
     }
   }
 
+  /// What they owe shows with or without it.
+  static Future<List<PaymentClaim>> _readClaims(ApiClient api) async {
+    try {
+      return PaymentClaim.listOf(await api.get('/credit/claims'));
+    } on ApiException {
+      return const [];
+    }
+  }
+
+  Future<void> _openCustomer(String id) async {
+    await Navigator.of(context).push<void>(MaterialPageRoute(
+      builder: (_) => CustomerScreen(customerId: id),
+    ));
+    if (mounted) await _load();
+  }
+
+  /// A line out of the paper notebook: whose it is, then how much.
+  Future<void> _writeOldDebt() async {
+    final state = AppScope.of(context);
+    final navigator = Navigator.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final whose = await showModalBottomSheet<Customer>(
+      context: context,
+      isScrollControlled: true,
+      builder: (_) => CustomerPicker(state: state, allowWalkIn: false),
+    );
+    if (whose == null) return;
+    final saved = await navigator.push<bool>(MaterialPageRoute(
+      builder: (_) => OldDebtScreen(customerId: whose.id, name: whose.name),
+    ));
+    if (saved == null || !mounted) return;
+    // The next line of the notebook is most often somebody else's.
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(
+        content: Text(tr('Written down for {name}.', {'name': whose.name})),
+        action: SnackBarAction(
+          label: tr('One more'),
+          onPressed: () {
+            if (mounted) unawaited(_writeOldDebt());
+          },
+        ),
+      ));
+    await _load();
+  }
+
   /// One debt, and the way in to doing something about it.
   Widget _row(
     BuildContext context,
@@ -117,33 +174,38 @@ class _CreditScreenState extends State<CreditScreen> {
       title: Text(row['counterparty_name'] as String? ??
           (widget.payables ? tr('No supplier named') : tr('Not named'))),
       subtitle: Text(
-        '${row['reference']} · '
+        '${row['what_for'] ?? row['reference']} · '
         '${Money.dueLabel(row['due_date'] as String?, overdue, row['days_overdue'] as int?)}',
       ),
-      trailing: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        crossAxisAlignment: CrossAxisAlignment.end,
-        children: [
-          Text(
-            Money.format(row['balance'], currency: currency),
-            style: const TextStyle(fontWeight: FontWeight.w600),
-          ),
-          // Late is the thing worth colouring.  The chip used to carry
-          // the bookkeeping word, so the one row that needed chasing —
-          // twenty-two days overdue — wore the calmest grey on screen.
-          StatusChip(
-            status: settled
-                ? 'ok'
-                : overdue
-                    ? 'critical'
-                    : 'warning',
-            label: tr(settled
-                ? 'paid'
-                : overdue
-                    ? 'overdue'
-                    : status.replaceAll('_', ' ')),
-          ),
-        ],
+      // A row gives its end 56 of height: big letters in Amharic need a
+      // little more.
+      trailing: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            Text(
+              Money.format(row['balance'], currency: currency),
+              style: const TextStyle(fontWeight: FontWeight.w600),
+            ),
+            // Late is the thing worth colouring.  The chip used to carry
+            // the bookkeeping word, so the one row that needed chasing —
+            // twenty-two days overdue — wore the calmest grey on screen.
+            StatusChip(
+              status: settled
+                  ? 'ok'
+                  : overdue
+                      ? 'critical'
+                      : 'warning',
+              label: tr(settled
+                  ? 'paid'
+                  : overdue
+                      ? 'overdue'
+                      : status.replaceAll('_', ' ')),
+            ),
+          ],
+        ),
       ),
       onTap: () async {
         await Navigator.of(context).push<void>(MaterialPageRoute(
@@ -161,15 +223,30 @@ class _CreditScreenState extends State<CreditScreen> {
   @override
   Widget build(BuildContext context) {
     final state = AppScope.of(context);
-    final currency = state.session?.currency ?? 'ETB';
+    final session = state.session;
+    final currency = session?.currency ?? 'ETB';
+    final mayAdd = !widget.payables &&
+        !_offline &&
+        (session?.can('credit:create') ?? false) &&
+        !(session?.readOnly ?? false);
 
     return Scaffold(
       appBar: AppBar(
         title: Text(widget.payables ? tr('What you owe suppliers') : tr('Credit')),
       ),
+      floatingActionButton: !mayAdd
+          ? null
+          : FloatingActionButton.extended(
+              key: const Key('addOldDebt'),
+              onPressed: _writeOldDebt,
+              icon: const Icon(Icons.menu_book_outlined),
+              label: Text(tr('Write an old debt')),
+            ),
       body: RefreshIndicator(
         onRefresh: _load,
         child: ListView(
+          // The last row clears the button over it.
+          padding: EdgeInsets.only(bottom: mayAdd ? 88 : 16),
           children: [
             if (_summary != null)
               Padding(
@@ -196,6 +273,14 @@ class _CreditScreenState extends State<CreditScreen> {
                     ),
                   ],
                 ),
+              ),
+            if (_search.text.trim().isEmpty && !_offline)
+              PaymentClaims(
+                claims: _claims,
+                onAnswered: _load,
+                onOpen: !(session?.can('customer:view') ?? false)
+                    ? null
+                    : (claim) => _openCustomer(claim.customerId),
               ),
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),

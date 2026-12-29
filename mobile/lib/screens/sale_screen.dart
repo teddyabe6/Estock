@@ -10,10 +10,12 @@ import '../core/theme.dart';
 import '../core/offline/outbox.dart';
 import '../core/units.dart';
 import '../models/customer.dart';
+import '../models/debt_page.dart';
 import '../models/product.dart';
 import '../models/session.dart';
 import '../widgets/common.dart';
 import '../widgets/money_wait.dart';
+import '../widgets/write_to_customer.dart';
 import 'sale_detail_screen.dart';
 import 'sales_history_screen.dart';
 import '../l10n/strings.dart';
@@ -559,7 +561,10 @@ class _SaleScreenState extends State<SaleScreen> {
       final change = _change;
       final number = (result.body?['sale'] as Map?)?['number'] as String?;
       final saleId = (result.body?['sale'] as Map?)?['id'] as String?;
+      final debtId = result.body?['credit_transaction_id'] as String?;
+      final session = state.session;
       messenger.showSnackBar(SnackBar(
+        duration: Duration(seconds: debtId == null ? 4 : 8),
         content: Text(result.isQueued
             ? tr('Saved on this phone. It will sync when you are back online.')
             : change > 0
@@ -569,18 +574,33 @@ class _SaleScreenState extends State<SaleScreen> {
                         currency: state.session?.currency ?? 'ETB'),
                   })
                 : tr('Sale {number} recorded.', {'number': number})),
-        // The customer standing there usually wants the receipt, and this is
-        // the one moment the app knows exactly which sale they mean.
-        action: saleId == null || !(state.session?.can('sale:view') ?? false)
-            ? null
-            : SnackBarAction(
-                label: tr('Receipt'),
-                onPressed: () => navigator.push(
-                  MaterialPageRoute(
-                    builder: (_) => SaleDetailScreen(saleId: saleId),
+        action: debtId != null &&
+                customer != null &&
+                (session?.can('credit:followup') ?? false)
+            // Whoever took it on credit is told what they took and when to
+            // pay, while they still remember it the same way.
+            ? SnackBarAction(
+                label: tr('Write to them'),
+                onPressed: () => unawaited(writeToCustomer(
+                  navigator.context,
+                  customerId: customer.id,
+                  name: customer.name,
+                  kind: MessageKind.taken,
+                  creditId: debtId,
+                )),
+              )
+            // The customer standing there usually wants the receipt, and this
+            // is the one moment the app knows exactly which sale they mean.
+            : saleId == null || !(session?.can('sale:view') ?? false)
+                ? null
+                : SnackBarAction(
+                    label: tr('Receipt'),
+                    onPressed: () => navigator.push(
+                      MaterialPageRoute(
+                        builder: (_) => SaleDetailScreen(saleId: saleId),
+                      ),
+                    ),
                   ),
-                ),
-              ),
       ));
 
       setState(() {

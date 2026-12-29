@@ -60,6 +60,7 @@ Future<AppState> shopPhone(
   FakeServer server, {
   Set<String> watched = const {'telebirr', 'bank_transfer'},
   bool asksForNumber = false,
+  bool isReadOnly = false,
   List<String> permissions = const [
     'sale:create',
     'sale:view',
@@ -87,6 +88,7 @@ Future<AppState> shopPhone(
     branches: const [Branch(id: 'b1', name: 'Merkato Main', isDefault: true)],
     checkedWays: asksForNumber ? const {} : watched,
     asksForNumber: asksForNumber,
+    readOnly: isReadOnly,
   );
   state.products = [
     Product.fromJson(const {
@@ -253,6 +255,19 @@ Map<String, Object?> booked(
       'at': '2026-12-28T09:40:00Z',
       'is_new': isNew,
       'came_in': cameIn,
+    };
+
+/// A payment on what Abebe owes.
+Map<String, Object?> bookedOnDebt(String id, {String? takenBy, bool fromMoney = true}) => {
+      ...booked(id),
+      'sale_id': null,
+      'sale_number': null,
+      'is_debt': true,
+      'debt_reference': 'CR-2026-000001',
+      'customer_id': 'c1',
+      'customer_name': 'Abebe Kebede',
+      'taken_by': takenBy,
+      'from_money': fromMoney,
     };
 
 Map<String, Object?> moneyDay({

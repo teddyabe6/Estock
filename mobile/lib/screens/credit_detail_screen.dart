@@ -1,4 +1,4 @@
-import 'dart:convert';
+import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -7,20 +7,14 @@ import 'package:url_launcher/url_launcher.dart';
 import '../core/api_client.dart';
 import '../core/app_state.dart';
 import '../core/money.dart';
-import '../core/offline/outbox.dart';
 import '../core/theme.dart';
+import '../models/debt_page.dart';
 import '../widgets/common.dart';
-import '../widgets/money_wait.dart';
+import '../widgets/take_payment.dart';
+import '../widgets/write_to_customer.dart';
 import 'customers_screen.dart';
 import 'suppliers_screen.dart';
 import '../l10n/strings.dart';
-
-const _methods = <(String, String)>[
-  ('cash', 'Cash'),
-  ('telebirr', 'Telebirr'),
-  ('cbe_birr', 'CBE Birr'),
-  ('bank_transfer', 'Bank transfer'),
-];
 
 const _duePresets = <(String, String)>[
   ('today', 'Today'),
@@ -63,6 +57,9 @@ class _CreditDetailScreenState extends State<CreditDetailScreen> {
 
   bool _loading = true;
   bool _offline = false;
+
+  /// A payment is on its way to the server.
+  bool _sending = false;
   String? _error;
 
   @override
@@ -166,85 +163,115 @@ class _CreditDetailScreenState extends State<CreditDetailScreen> {
   // Money coming in
   // ----------------------------------------------------------------- //
 
+  final _taking = PaymentTaking();
+
   Future<void> _takePayment() async {
-    final taken = await showModalBottomSheet<Map<String, dynamic>>(
-      context: context,
-      isScrollControlled: true,
-      showDragHandle: true,
-      builder: (_) => _PaymentSheet(
-        balance: _balance,
-        currency: AppScope.of(context).session?.currency ?? 'ETB',
-        paying: _payable,
-      ),
-    );
-    if (!mounted || taken == null) return;
-    // A payment that got no answer may have been saved all the same: the
-    // request can reach the server and the reply be lost on the way back.
-    // Typed again, it must carry the same key, so the server records it
-    // once.  A new key each time recorded such a payment twice.
-    final typed = jsonEncode(taken);
-    final last = _unanswered;
-    final again = last != null &&
-            last.typed == typed &&
-            DateTime.now().difference(last.at) < _sameTryFor
-        ? last
-        : null;
-    final key = again?.key ?? Outbox.newId();
-    // Where the shop checks its payments, the money is seen first, or its
-    // number asked for; the same try again brings what it saw before.
-    var seen = again?.seen;
-    final method = taken['method'] as String;
-    final checks = AppScope.of(context).session?.checks(method) ?? false;
-    if (seen == null && !_payable && checks) {
-      seen = await waitForMoney(
+    final before = {for (final payment in _payments) payment['id']};
+    setState(() => _error = null);
+    try {
+      final taken = await _taking.take(
         context,
-        amount: double.parse('${taken['amount']}'),
-        method: method,
+        path: '/credit/transactions/${widget.transactionId}/payments',
+        balance: _balance,
+        paying: _payable,
+        onSending: _setSending,
       );
-      if (seen == null || !mounted) return;
+      if (taken == null || !mounted) return;
+      final answer = taken.answer;
+      if (answer != null) {
+        final left = Money.parse(answer['balance']) ?? 0;
+        final amount = Money.amount(taken.amount);
+        _sayTaken(
+          left <= 0
+              ? tr('Paid in full. Nothing left on this one.')
+              : [
+                  _payable
+                      ? tr('{amount} paid', {'amount': amount})
+                      : tr('{amount} taken', {'amount': amount}),
+                  tr('{amount} still owing', {'amount': Money.amount(left)}),
+                ].join(' · '),
+          before,
+        );
+      }
+      await _load();
+    } on ApiException catch (problem) {
+      if (mounted) setState(() => _error = _why(problem));
     }
-    final answered = await _post(
-      '/credit/transactions/${widget.transactionId}/payments',
-      {...taken, ...?seen?.asPayment, 'idempotency_key': key},
-      (body) {
-        final left = Money.parse(body['balance']) ?? 0;
-        if (left <= 0) return tr('Paid in full. Nothing left on this one.');
-        final amount = Money.amount(taken['amount']);
-        return [
-          _payable
-              ? tr('{amount} paid', {'amount': amount})
-              : tr('{amount} taken', {'amount': amount}),
-          tr('{amount} still owing', {'amount': Money.amount(left)}),
-        ].join(' · ');
-      },
-    );
-    _unanswered = answered
-        ? null
-        : (typed: typed, key: key, at: again?.at ?? DateTime.now(), seen: seen);
   }
 
-  /// The payment last sent that got no answer: what was typed, the key it
-  /// went with, when it was first tried, and the money seen for it.
-  ({String typed, String key, DateTime at, MoneySeen? seen})? _unanswered;
+  void _setSending(bool isSending) {
+    if (mounted) setState(() => _sending = isSending);
+  }
 
-  /// How long the same payment typed again counts as the same try.  Long
-  /// enough to walk to where there is signal; short enough that the same
-  /// amount taken again later in the day is a payment of its own.
-  static const _sameTryFor = Duration(minutes: 15);
+  /// Said once, with the way to thank them for it.
+  void _sayTaken(String words, Set<Object?> before) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(
+        duration: const Duration(seconds: 8),
+        content: Text(words),
+        action: !_mayWrite
+            ? null
+            : SnackBarAction(
+                label: tr('Thank them'),
+                onPressed: () {
+                  final paid = _payments
+                      .where((payment) => !before.contains(payment['id']))
+                      .firstOrNull;
+                  if (mounted && paid != null) {
+                    unawaited(_write(kind: MessageKind.thanks, paymentId: paid['id'] as String));
+                  }
+                },
+              ),
+      ));
+  }
+
+  /// Whether this person may write to the customer about what they owe.
+  bool get _mayWrite {
+    final session = AppScope.of(context).session;
+    return !_payable &&
+        _row?['customer_id'] != null &&
+        (session?.can('credit:followup') ?? false) &&
+        !(session?.readOnly ?? false);
+  }
+
+  Future<void> _write({MessageKind kind = MessageKind.reminder, String? paymentId}) async {
+    await writeToCustomer(
+      context,
+      customerId: _row!['customer_id'] as String,
+      name: _row!['counterparty_name'] as String? ?? '',
+      kind: kind,
+      paymentId: paymentId,
+    );
+    if (mounted) await _load();
+  }
 
   /// Put a payment back: taken twice, typed wrong, or a transfer that
   /// never arrived.  Nothing is deleted — the row stays, crossed out, with
   /// the reason beside it — and the amount goes back onto what is owed.
   Future<void> _undoPayment(Map<String, dynamic> payment) async {
     final currency = AppScope.of(context).session?.currency ?? 'ETB';
-    final amount = Money.format(payment['amount'], currency: currency);
+    // Paid at once on several debts, it is one payment, and goes from all.
+    final whole = payment['handover_amount'];
+    final amount = Money.format(whole ?? payment['amount'], currency: currency);
     final who = _row?['counterparty_name'] as String?;
     final method = _methodLabel(payment['method'] as String?).toLowerCase();
     final when = Money.dateTime(DateTime.tryParse('${payment['paid_at']}'));
     final reason = await askForReason(
       context,
       title: tr('Undo this payment?'),
-      body: '$amount, $method, $when. ${_payable ? (who == null ? tr('It goes back onto what you owe them.') : tr('It goes back onto what you owe {name}.', {'name': who})) : (who == null ? tr('It goes back onto what they owe.') : tr('It goes back onto what {name} owes.', {'name': who}))}',
+      body: [
+        '$amount, $method, $when.',
+        if (_payable)
+          who == null
+              ? tr('It goes back onto what you owe them.')
+              : tr('It goes back onto what you owe {name}.', {'name': who})
+        else
+          who == null
+              ? tr('It goes back onto what they owe.')
+              : tr('It goes back onto what {name} owes.', {'name': who}),
+        if (whole != null) tr('They paid several debts at once. It is undone on all of them.'),
+      ].join(' '),
       label: tr('Why?'),
       hint: tr('Taken twice by mistake, say'),
       confirm: tr('Undo it'),
@@ -256,6 +283,34 @@ class _CreditDetailScreenState extends State<CreditDetailScreen> {
       {'reason': reason},
       (_) => tr('Undone. {amount} is owing again.', {'amount': amount}),
     );
+  }
+
+  /// A debt copied wrongly out of the notebook, taken back by whoever just
+  /// wrote it down.
+  Future<void> _takeBack() async {
+    final api = AppScope.of(context).api;
+    final messenger = ScaffoldMessenger.of(context);
+    final navigator = Navigator.of(context);
+    final reason = await askForReason(
+      context,
+      title: tr('Take this debt back?'),
+      body: tr('They no longer owe it. It stays on record, with the reason.'),
+      label: tr('Why?'),
+      hint: tr('Written on the wrong customer, say'),
+      confirm: tr('Take it back'),
+      minLength: 3,
+    );
+    if (reason == null || !mounted) return;
+    try {
+      await api.post(
+        '/credit/transactions/${widget.transactionId}/cancel',
+        body: {'reason': reason},
+      );
+      messenger.showSnackBar(SnackBar(content: Text(tr('Taken back.'))));
+      if (mounted) navigator.pop();
+    } on ApiException catch (problem) {
+      if (mounted) setState(() => _error = _why(problem));
+    }
   }
 
   Future<void> _changeDueDate() async {
@@ -317,10 +372,7 @@ class _CreditDetailScreenState extends State<CreditDetailScreen> {
   }
 
   /// Send one thing, say what came of it, and reload.
-  /// Sends a change and says what came of it.  True when the server
-  /// answered, yes or no; false when no answer came, so nobody knows
-  /// whether it was saved.
-  Future<bool> _post(
+  Future<void> _post(
     String path,
     Map<String, dynamic> body,
     String Function(Map<String, dynamic>) said, {
@@ -333,22 +385,21 @@ class _CreditDetailScreenState extends State<CreditDetailScreen> {
       final dynamic response = method == 'PATCH'
           ? await state.api.patch(path, body: body)
           : await state.api.post(path, body: body);
-      if (!mounted) return true;
+      if (!mounted) return;
       final payload = response is Map
           ? Map<String, dynamic>.from(response)
           : <String, dynamic>{};
       messenger.showSnackBar(SnackBar(content: Text(said(payload))));
       await _load();
-      return true;
-    } on ApiException catch (exception) {
-      final noAnswer = exception.isNetworkError || exception.isTemporary || exception.isServerError;
-      if (!mounted) return !noAnswer;
-      setState(() => _error = exception.isNetworkError
-          ? tr('No connection. Money owed is never kept on the phone, so this has to wait until you are back online.')
-          : exception.message);
-      return !noAnswer;
+    } on ApiException catch (problem) {
+      if (!mounted) return;
+      setState(() => _error = _why(problem));
     }
   }
+
+  static String _why(ApiException problem) => problem.isNetworkError
+      ? tr('No connection. Money owed is never kept on the phone, so this has to wait until you are back online.')
+      : problem.message;
 
   Future<void> _call() async {
     final number = _phone;
@@ -384,11 +435,7 @@ class _CreditDetailScreenState extends State<CreditDetailScreen> {
               key: const Key('openCustomer'),
               tooltip: tr('Their details'),
               icon: const Icon(Icons.person_outline),
-              onPressed: () => Navigator.of(context).push<void>(
-                MaterialPageRoute(
-                  builder: (_) => CustomerScreen(customerId: customerId),
-                ),
-              ),
+              onPressed: _openCustomer,
             ),
           if (supplierId != null &&
               (state.session?.can('supplier:view') ?? false))
@@ -473,6 +520,11 @@ class _CreditDetailScreenState extends State<CreditDetailScreen> {
                   ),
                 ),
                 const SizedBox(height: 8),
+                if ((row['what_for'] as String?)?.isNotEmpty ?? false)
+                  Text(
+                    row['what_for'] as String,
+                    style: theme.textTheme.titleMedium,
+                  ),
                 Text(
                   // Where it came from and how far along it is, so the
                   // balance is not a figure out of nowhere.
@@ -487,29 +539,7 @@ class _CreditDetailScreenState extends State<CreditDetailScreen> {
                 ],
                 // One sale is not the whole of what somebody owes, and
                 // the whole of it is what decides how hard to push.
-                if (_elsewhere > 0) ...[
-                  const SizedBox(height: 8),
-                  Text(
-                    _payable
-                        ? _alsoOwes.length == 1
-                            ? tr('You owe them {amount} more on one other delivery',
-                                {'amount': Money.format(_elsewhere, currency: currency)})
-                            : tr('You owe them {amount} more on {count} other deliveries', {
-                                'amount': Money.format(_elsewhere, currency: currency),
-                                'count': _alsoOwes.length,
-                              })
-                        : _alsoOwes.length == 1
-                            ? tr('Also owes {amount} on one other sale',
-                                {'amount': Money.format(_elsewhere, currency: currency)})
-                            : tr('Also owes {amount} on {count} other sales', {
-                                'amount': Money.format(_elsewhere, currency: currency),
-                                'count': _alsoOwes.length,
-                              }),
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ],
+                if (_elsewhere > 0) _alsoOwed(context, currency),
               ],
             ),
           ),
@@ -521,17 +551,33 @@ class _CreditDetailScreenState extends State<CreditDetailScreen> {
                 style: TextStyle(color: theme.colorScheme.error),
               ),
             ),
-          // The thing people come here to do.
+          // The two things people come here to do.
           if (!_settled && mayTake)
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
               child: FilledButton.icon(
                 key: const Key('takePayment'),
-                onPressed: _takePayment,
+                onPressed: _sending ? null : _takePayment,
                 icon: const Icon(Icons.payments_outlined),
                 label: Text(_payable ? tr('Pay them') : tr('Take a payment')),
               ),
             ),
+          if (!_settled && _mayWrite)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+              child: OutlinedButton.icon(
+                key: const Key('sendReminder'),
+                onPressed: _sending ? null : _write,
+                icon: const Icon(Icons.sms_outlined),
+                label: Text(tr('Send a reminder')),
+              ),
+            ),
+          if (_sending)
+            const Padding(
+              padding: EdgeInsets.fromLTRB(20, 12, 20, 0),
+              child: LinearProgressIndicator(),
+            ),
+          const SizedBox(height: 8),
           Padding(
             padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
             child: Wrap(
@@ -561,6 +607,13 @@ class _CreditDetailScreenState extends State<CreditDetailScreen> {
                     onPressed: _changeDueDate,
                     icon: const Icon(Icons.event_outlined),
                     label: Text(tr('Change the date')),
+                  ),
+                if (row['may_take_back'] as bool? ?? false)
+                  TextButton.icon(
+                    key: const Key('takeBackDebt'),
+                    onPressed: _takeBack,
+                    icon: const Icon(Icons.undo),
+                    label: Text(tr('Take it back')),
                   ),
               ],
             ),
@@ -593,6 +646,12 @@ class _CreditDetailScreenState extends State<CreditDetailScreen> {
                   _methodLabel(payment['method'] as String?),
                   Money.dateTime(DateTime.tryParse('${payment['paid_at']}')),
                   if (payment['reference'] != null) '${payment['reference']}',
+                  if (payment['handover_amount'] != null)
+                    tr('part of {amount} paid at once', {
+                      'amount': Money.format(payment['handover_amount'], currency: currency),
+                    }),
+                  if (payment['by_itself'] as bool? ?? false)
+                    tr('by itself, from the bank’s message'),
                   if (payment['is_reversed'] as bool? ?? false)
                     tr('undone — {reason}', {
                       'reason': payment['reversal_reason'] ?? tr('no reason given'),
@@ -647,6 +706,55 @@ class _CreditDetailScreenState extends State<CreditDetailScreen> {
     );
   }
 
+  /// What else is open with them.  A customer's leads to their own screen,
+  /// where one payment goes to all of it.
+  Widget _alsoOwed(BuildContext context, String currency) {
+    final theme = Theme.of(context);
+    final amount = Money.format(_elsewhere, currency: currency);
+    final count = _alsoOwes.length;
+    // A debt out of the paper notebook is not a sale.
+    final areSales = _alsoOwes.every((row) => row['sale_id'] != null);
+    final words = Text(
+      _payable
+          ? count == 1
+              ? tr('You owe them {amount} more on one other delivery', {'amount': amount})
+              : tr('You owe them {amount} more on {count} other deliveries',
+                  {'amount': amount, 'count': count})
+          : !areSales
+              ? tr('Also owes {amount} besides this', {'amount': amount})
+              : count == 1
+                  ? tr('Also owes {amount} on one other sale', {'amount': amount})
+                  : tr('Also owes {amount} on {count} other sales',
+                      {'amount': amount, 'count': count}),
+      style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
+    );
+    if (_payable || !(AppScope.of(context).session?.can('customer:view') ?? false)) {
+      return Padding(padding: const EdgeInsets.only(top: 8), child: words);
+    }
+    return InkWell(
+      key: const Key('alsoOwes'),
+      onTap: _openCustomer,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 8),
+        child: Row(
+          children: [
+            Expanded(child: words),
+            const Icon(Icons.chevron_right, size: 20),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// Who they are, everything they owe and what they have bought.
+  Future<void> _openCustomer() async {
+    await Navigator.of(context).push<void>(MaterialPageRoute(
+      builder: (_) => CustomerScreen(customerId: _row!['customer_id'] as String),
+    ));
+    // They may have paid there.
+    if (mounted) await _load();
+  }
+
   Widget _section(BuildContext context, String label) => Padding(
         padding: const EdgeInsets.fromLTRB(20, 16, 20, 4),
         child: Text(label, style: Theme.of(context).textTheme.titleSmall),
@@ -662,7 +770,7 @@ class _CreditDetailScreenState extends State<CreditDetailScreen> {
         ),
       );
 
-  static String _methodLabel(String? method) => tr(_methods
+  static String _methodLabel(String? method) => tr(paymentMethods
           .where((entry) => entry.$1 == method)
           .map((entry) => entry.$2)
           .firstOrNull ??
@@ -673,191 +781,6 @@ class _CreditDetailScreenState extends State<CreditDetailScreen> {
           .map((entry) => entry.$2)
           .firstOrNull ??
       (kind ?? '').replaceAll('_', ' '));
-}
-
-/// Money across the counter: how much, and how it came.
-class _PaymentSheet extends StatefulWidget {
-  const _PaymentSheet({
-    required this.balance,
-    required this.currency,
-    this.paying = false,
-  });
-
-  final double balance;
-  final String currency;
-
-  /// Money going out to a supplier rather than coming in from a customer.
-  final bool paying;
-
-  @override
-  State<_PaymentSheet> createState() => _PaymentSheetState();
-}
-
-class _PaymentSheetState extends State<_PaymentSheet> {
-  late final TextEditingController _amount =
-      TextEditingController(text: Money.plain(widget.balance));
-  final _note = TextEditingController();
-  String _method = 'cash';
-
-  @override
-  void dispose() {
-    _amount.dispose();
-    _note.dispose();
-    super.dispose();
-  }
-
-  double get _typed => double.tryParse(_amount.text.trim()) ?? 0;
-  bool get _ready => _typed > 0 && _typed <= widget.balance;
-
-  /// Part payments a customer is likely to make: a half, and round
-  /// amounts below what is owed.  Somebody paying off a debt rarely has
-  /// the whole of it, and typing is the slow part.
-  List<double> get _parts {
-    if (widget.balance <= 0) return const [];
-    final steps = [500, 1000, 5000];
-    final seen = <double>{};
-    for (final step in steps) {
-      final down = (widget.balance / step).floor() * step.toDouble();
-      if (down > 0 && down < widget.balance) seen.add(down);
-    }
-    final sorted = seen.toList()..sort((a, b) => b.compareTo(a));
-    return sorted.take(2).toList();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final over = _typed > widget.balance;
-
-    return Padding(
-      padding: EdgeInsets.only(
-        bottom: MediaQuery.of(context).viewInsets.bottom,
-      ),
-      child: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(4, 0, 4, 12),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(widget.paying ? tr('Pay them') : tr('Take a payment'),
-                        style: theme.textTheme.titleMedium),
-                    Text(
-                      tr('{amount} owing', {
-                        'amount': Money.format(widget.balance,
-                            currency: widget.currency),
-                      }),
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              TextField(
-                key: const Key('paymentAmount'),
-                controller: _amount,
-                autofocus: true,
-                textAlign: TextAlign.right,
-                keyboardType:
-                    const TextInputType.numberWithOptions(decimal: true),
-                inputFormatters: [
-                  FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),
-                ],
-                decoration: InputDecoration(
-                  labelText: tr('How much'),
-                  suffixText: Money.symbol(widget.currency),
-                  errorText: over
-                      ? widget.paying
-                          ? tr('More than is owed. Pay the balance, or less.')
-                          : tr('More than is owed. Take the balance, or less.')
-                      : null,
-                ),
-                onChanged: (_) => setState(() {}),
-              ),
-              if (_parts.isNotEmpty) ...[
-                const SizedBox(height: 8),
-                Wrap(
-                  spacing: 8,
-                  children: [
-                    for (final part in _parts)
-                      ActionChip(
-                        label: Text(Money.amount(part)),
-                        onPressed: () => setState(
-                          () => _amount.text = Money.plain(part),
-                        ),
-                      ),
-                    ActionChip(
-                      label: Text(tr('All of it')),
-                      onPressed: () => setState(
-                        () => _amount.text = Money.plain(widget.balance),
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-              const SizedBox(height: 12),
-              DropdownButtonFormField<String>(
-                isExpanded: true,
-                value: _method,
-                decoration: InputDecoration(
-                  labelText: widget.paying ? tr('How you paid') : tr('How it came'),
-                ),
-                items: [
-                  for (final entry in _methods)
-                    DropdownMenuItem(value: entry.$1, child: Text(tr(entry.$2))),
-                ],
-                onChanged: (value) =>
-                    setState(() => _method = value ?? 'cash'),
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: _note,
-                decoration: InputDecoration(
-                  labelText: tr('Note'),
-                  hintText: tr('optional — a receipt number, say'),
-                ),
-              ),
-              const SizedBox(height: 16),
-              FilledButton(
-                key: const Key('confirmPayment'),
-                onPressed: !_ready
-                    ? null
-                    : () => Navigator.of(context).pop({
-                          'amount': _amount.text.trim(),
-                          'method': _method,
-                          if (_note.text.trim().isNotEmpty)
-                            'note': _note.text.trim(),
-                        }),
-                child: Text(
-                  _typed <= 0
-                      ? widget.paying
-                          ? tr('Type what you paid')
-                          : tr('Type what they handed over')
-                      : over
-                          ? tr('That is more than is owed')
-                          : widget.paying
-                              ? tr('Pay {amount}', {
-                                  'amount': Money.format(_typed,
-                                      currency: widget.currency),
-                                })
-                              : tr('Take {amount}', {
-                                  'amount': Money.format(_typed,
-                                      currency: widget.currency),
-                                }),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
 }
 
 /// A call made, a message sent, a promise given.  Changes no money.

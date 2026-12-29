@@ -3341,4 +3341,144 @@ const amharic = <String, String>{
       'ተመልሷል።',
   'The last payments are still being looked for.':
       'የመጨረሻዎቹ ክፍያዎች ገና እየተፈለጉ ነው።',
+  'Send a reminder':
+      'በመልዕክት ያስታውሷቸው',
+  'Write to {name}':
+      'ለ{name} መልዕክት',
+  'Write to them':
+      'መልዕክት ይላኩላቸው',
+  'Thank them':
+      'ያመስግኗቸው',
+  'Change the words':
+      'ቃላቱን ይቀይሩ',
+  'Your words at the end':
+      'የመልዕክቱ መጨረሻ በራስዎ ቃላት',
+  'Use these words every time':
+      'ሁልጊዜ እነዚህን ቃላት ይጠቀሙ',
+  'SMS':
+      'ኤስኤምኤስ',
+  'Written down: a message today.':
+      'ተመዝግቧል፦ ዛሬ መልዕክት ተልኳል።',
+  'It was not sent':
+      'አልተላከም',
+  'You send it yourself. Suqe sends nothing to your customers.':
+      'የሚልኩት እርስዎ ራስዎ ነዎት። ሱቄ ለደንበኞችዎ ምንም አይልክም።',
+  'Their page can say where to pay.':
+      'የት እንደሚከፍሉ ገጻቸው ላይ ማየት ይችላሉ።',
+  'Write your accounts':
+      'የባንክ ሂሳብዎን ይጻፉ',
+  'Last message: {when}':
+      'የመጨረሻው መልዕክት፦ {when}',
+  'They opened their page: {when}':
+      'ገጻቸውን የከፈቱት፦ {when}',
+  'Their own page':
+      'የደንበኛው ገጽ',
+  'They see what they took, what they paid and what is left.':
+      'የወሰዱትን፣ የከፈሉትንና የቀረውን ያያሉ።',
+  'See their page':
+      'ገጻቸውን ይዩ',
+  'Close this link':
+      'ሊንኩን ይዝጉ',
+  'Close this link?':
+      'ሊንኩ ይዘጋ?',
+  'Whoever has it cannot open the page any more.':
+      'ሊንኩ ያለው ሰው ከእንግዲህ ገጹን መክፈት አይችልም።',
+  'They say they paid':
+      '“ከፍያለሁ” ብለዋል',
+  'Customers who say they paid':
+      '“ከፍያለሁ” ያሉ ደንበኞች',
+  'It came':
+      'ገብቷል',
+  'It did not come':
+      'አልገባም',
+  'Look in your account first. “It came” takes it off what they owe.':
+      'መጀመሪያ የባንክ ሂሳብዎን ይመልከቱ። “ገብቷል” ሲሉ ከዕዳቸው ይቀነሳል።',
+  'They see on their page that it was not found.':
+      'ገንዘቡ እንዳልተገኘ ገጻቸው ላይ ያያሉ።',
+  'They owe {amount} in all. A payment goes to what is due first.':
+      'ጠቅላላ ዕዳቸው {amount} ነው። ክፍያው ቀኑ ከቀረበው ይጀምራል።',
+  '{amount} taken. {left} is left.':
+      '{amount} ተቀብለዋል። የቀረው {left} ነው።',
+  'Yes, another':
+      'አዎ፣ ሌላ ነው',
+  'No, the same one':
+      'አይ፣ ያው ነው',
+  'Nothing at the moment.':
+      'አሁን ምንም የለም።',
+  'Write an old debt':
+      'የቆየ ዱቤ ይጻፉ',
+  'What they owed before you had Suqe. No stock is taken off.':
+      'ሱቄን ከመጀመርዎ በፊት የነበረ ዕዳ። ከክምችት ምንም አይቀነስም።',
+  'What for':
+      'ለምን',
+  'optional — sugar and oil, say':
+      'ግዴታ አይደለም — ለምሳሌ ስኳርና ዘይት',
+  'When they took it':
+      'የወሰዱበት ቀን',
+  'To be paid by':
+      'የመክፈያ ቀን',
+  'Written down for {name}.':
+      'በ{name} ስም ተመዝግቧል።',
+  'One more':
+      'ሌላ ይጨምሩ',
+  'Take it back':
+      'ይሰርዙት',
+  'Take this debt back?':
+      'ይህ ዱቤ ይሰረዝ?',
+  'They no longer owe it. It stays on record, with the reason.':
+      'ከእንግዲህ ይህ ዕዳ የለባቸውም። ከምክንያቱ ጋር ተመዝግቦ ይቆያል።',
+  'Written on the wrong customer, say':
+      'ለምሳሌ፦ በሌላ ደንበኛ ስም ተጽፏል',
+  'Taken back.':
+      'ተሰርዟል።',
+  'Also owes {amount} besides this':
+      'ከዚህ ሌላ ተጨማሪ {amount} ዕዳ አለባቸው',
+  'part of {amount} paid at once':
+      'በአንድ ጊዜ ከተከፈለው {amount} ውስጥ',
+  'They paid several debts at once. It is undone on all of them.':
+      'የብዙ ዱቤዎች ክፍያ በአንድ ጊዜ ነው። ከሁሉም ላይ ይቀለበሳል።',
+  'Where customers pay':
+      'ደንበኞች የሚከፍሉበት',
+  'Your telebirr and bank account numbers':
+      'የቴሌብርና የባንክ ሂሳብ ቁጥሮችዎ',
+  'Your accounts show on each customer’s own page, with a button to copy the number.':
+      'ሂሳብዎ በእያንዳንዱ ደንበኛ ገጽ ላይ ይታያል። ደንበኛው ቁጥሩን መቅዳት ይችላሉ።',
+  'None yet.':
+      'ገና የለም።',
+  'None yet. The owner of the shop writes them.':
+      'ገና የለም። የሱቁ ባለቤት ይጽፉታል።',
+  'Add an account':
+      'ሂሳብ ይጨምሩ',
+  'Change this account':
+      'ይህን ሂሳብ ይቀይሩ',
+  'Bank':
+      'ባንክ',
+  'Another bank':
+      'ሌላ ባንክ',
+  'Name of the bank':
+      'የባንኩ ስም',
+  'Account number':
+      'የሂሳብ ቁጥር',
+  'Name on the account':
+      'የሂሳቡ ባለቤት ስም',
+  'Removed.':
+      'ተነስቷል።',
+  'by itself, from the bank’s message':
+      'ከባንኩ መልዕክት በራሱ የተመዘገበ',
+  'Or was it for a debt? Whose?':
+      'ወይስ የዱቤ ክፍያ ነው? የማን?',
+  'Everybody who owes':
+      'ዕዳ ያለባቸው ሁሉ',
+  'Taken off what {name} owes.':
+      'ከ{name} ዕዳ ላይ ተቀንሷል።',
+  'It was not for this debt':
+      'የዚህ ዱቤ አይደለም',
+  'paid like this before':
+      'ከዚህ በፊትም እንዲህ ከፍለዋል',
+  'the same phone':
+      'ስልኩ አንድ ነው',
+  'the same name':
+      'ስሙ አንድ ነው',
+  'owes just this':
+      'ዕዳቸው ልክ ይህን ያህል ነው',
 };
