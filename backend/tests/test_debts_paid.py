@@ -288,6 +288,18 @@ def test_an_old_debt_is_written_down_with_no_sale(shop):
     assert shop.left(kebede) == "1000.00"
 
 
+def test_of_one_days_debts_the_last_is_listed_first(shop):
+    selam = shop.owes("Selam Bekele", 100, 200, 300)
+    history = shop.client.get(f"{CUSTOMERS}/{selam.id}/history", headers=shop.owner).json()
+    taken = [Decimal(one["original_amount"]) for one in history["credit_transactions"]]
+    assert taken == [300, 200, 100]
+
+    # And in the file for a spreadsheet.
+    file = shop.client.get(f"{CREDIT}/transactions/export", headers=shop.owner).text
+    listed = [one.reference for one in reversed(shop.debts(selam))]
+    assert [line.split(",")[0] for line in file.splitlines()[1:]] == listed
+
+
 def test_an_old_debt_sent_twice_is_one(shop):
     kebede = shop.business.add_customer("Kebede")
     first = _old(shop, kebede, 1500, idempotency_key="page-1-line-3").json()

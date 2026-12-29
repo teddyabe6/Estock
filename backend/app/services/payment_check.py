@@ -98,6 +98,14 @@ MOST_AT_ONCE = 100
 #: The ways of paying that a bank's message can show.
 WAYS = (PaymentMethod.TELEBIRR, PaymentMethod.CBE_BIRR, PaymentMethod.BANK_TRANSFER)
 
+#: The order money is listed in.  A phone that was off gets its messages all
+#: together, so the moment alone leaves the order to the database.
+NEWEST_FIRST = (
+    MoneyArrival.arrived_at.desc(),
+    MoneyArrival.created_at.desc(),
+    MoneyArrival.id,
+)
+
 
 def _utc_iso(moment: datetime | None) -> str | None:
     return moment.isoformat() if moment is not None else None
@@ -842,7 +850,7 @@ def money_with_number(db: Session, tenant_id: uuid.UUID, number: str) -> MoneyAr
     query = (
         tenant_query(MoneyArrival, tenant_id)
         .where(MoneyArrival.reference == number)
-        .order_by(MoneyArrival.payment_id.is_not(None), MoneyArrival.arrived_at.desc())
+        .order_by(MoneyArrival.payment_id.is_not(None), *NEWEST_FIRST)
         .limit(1)
     )
     if supports_row_locks(db):
@@ -1086,7 +1094,7 @@ def look_for(
                 MoneyArrival.amount == amount,
                 MoneyArrival.arrived_at >= now - TILL_LOOKS_BACK,
             )
-            .order_by(MoneyArrival.arrived_at.desc())
+            .order_by(*NEWEST_FIRST)
             .limit(10)
         ).scalars()
     )
@@ -1137,7 +1145,7 @@ def look_up_number(
     arrival = db.execute(
         tenant_query(MoneyArrival, ctx.tenant_id)
         .where(MoneyArrival.reference == tidy)
-        .order_by(MoneyArrival.payment_id.is_not(None), MoneyArrival.arrived_at.desc())
+        .order_by(MoneyArrival.payment_id.is_not(None), *NEWEST_FIRST)
         .limit(1)
     ).scalars().first()
     if arrival is None:
@@ -1239,7 +1247,7 @@ def day_match(
                     MoneyArrival.matched_how != MatchedHow.SEEN,
                 ),
             )
-            .order_by(MoneyArrival.arrived_at.desc())
+            .order_by(*NEWEST_FIRST)
         ).scalars()
     )
     tied_to = _payments_told(db, ctx, [one.payment_id for one in arrivals if one.payment_id])

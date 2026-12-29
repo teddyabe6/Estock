@@ -25,6 +25,7 @@ from app.schemas.operations import (
     SupplierOut,
     SupplierUpdate,
 )
+from app.services.credit import NEWEST_FIRST
 from app.services.pricing import quantize_money
 
 router = APIRouter(tags=["contacts"])
@@ -221,7 +222,7 @@ def customer_history(customer_id: uuid.UUID, ctx: Ctx, db: DbSession) -> dict:
                 CreditTransaction.customer_id == customer.id,
                 CreditTransaction.kind == CreditKind.RECEIVABLE,
             )
-            .order_by(CreditTransaction.issued_on.desc())
+            .order_by(*NEWEST_FIRST)
         ).scalars()
         credits = [
             credit_out(

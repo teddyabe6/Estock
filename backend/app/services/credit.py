@@ -58,6 +58,13 @@ DUE_DATE_PRESETS: dict[str, int] = {
     "30_days": 30,
 }
 
+#: The order debts are listed in: of one day's, the one written last is first.
+NEWEST_FIRST = (
+    CreditTransaction.issued_on.desc(),
+    CreditTransaction.created_at.desc(),
+    CreditTransaction.id,
+)
+
 
 def resolve_due_date(preset: str | None, custom: date | None, *, today: date | None = None) -> date | None:
     """Turn a quick choice or a custom date into a due date.  Optional (PRD 11.3)."""

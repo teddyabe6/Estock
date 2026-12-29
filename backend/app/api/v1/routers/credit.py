@@ -34,6 +34,7 @@ from app.schemas.operations import (
 from app.services import reports as report_service
 from app.services.credit import (
     DUE_DATE_PRESETS,
+    NEWEST_FIRST,
     add_follow_up,
     cancel_transaction,
     change_due_date,
@@ -237,7 +238,7 @@ def export_transactions(
                 CreditTransaction.kind == kind,
                 in_branches(CreditTransaction.branch_id, allowed),
             )
-            .order_by(CreditTransaction.issued_on.desc())
+            .order_by(*NEWEST_FIRST)
         ).scalars()
     )
     names = _counterparty_names(db, rows)
