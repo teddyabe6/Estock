@@ -25,6 +25,7 @@ from decimal import Decimal
 
 import pytest
 
+from app.core.db import utcnow
 from app.core.errors import ConflictError, NotFoundError, ValidationError
 from app.models.platform import (
     Subscription,
@@ -95,7 +96,8 @@ def test_an_invoice_takes_its_price_and_period_from_the_plan(db, business):
     assert invoice.plan_name == "Standard"
     assert invoice.period_start == TODAY
     assert invoice.period_end == TODAY + timedelta(days=29)
-    assert invoice.number.startswith("SUB-2026-")
+    # The year it is written in, whatever day it is counted from.
+    assert invoice.number.startswith(f"SUB-{utcnow().year}-")
     assert billing.derive_status(invoice, today=TODAY) == SubscriptionInvoiceStatus.OPEN
 
 
@@ -777,8 +779,8 @@ def test_each_shop_gets_its_own_invoice_sequence(db, business, other_business):
     first = _invoice(business)
     other = billing.raise_invoice(db, other_business.tenant.id, today=TODAY)
 
-    assert first.number == "SUB-2026-000001"
-    assert other.number == "SUB-2026-000001"
+    assert first.number == f"SUB-{utcnow().year}-000001"
+    assert other.number == first.number
     assert first.tenant_id != other.tenant_id
 
 
