@@ -3497,8 +3497,8 @@ const amharic = <String, String>{
       'ቀጣዩ ቀን',
   'On Telegram every evening':
       'በየማታው በቴሌግራም',
-  'It cannot come on Telegram yet. Until then, read it here.':
-      'በቴሌግራም መምጣት ገና አልጀመረም። እስከዚያ እዚህ ያንብቡት።',
+  'This is not turned on yet. Suqe support turns it on, once. Until then, read it here.':
+      'ይህ ገና አልበራም። የሱቄ ድጋፍ አንድ ጊዜ ያበራዋል። እስከዚያ እዚህ ያንብቡት።',
   'One message each evening: all is good, or where to look.':
       'በየማታው አንድ መልዕክት፦ ሁሉም ልክ ነው፣ ወይም የት እንደሚመለከቱ።',
   'Read it wherever you are. You need not open Suqe.':

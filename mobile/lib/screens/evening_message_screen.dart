@@ -468,7 +468,9 @@ class _EveningMessageScreenState extends State<EveningMessageScreen> with Widget
         margin: const EdgeInsets.symmetric(horizontal: 16),
         child: Padding(
           padding: const EdgeInsets.all(16),
-          child: Text(tr('It cannot come on Telegram yet. Until then, read it here.')),
+          child: Text(
+            tr('This is not turned on yet. Suqe support turns it on, once. Until then, read it here.'),
+          ),
         ),
       );
     }

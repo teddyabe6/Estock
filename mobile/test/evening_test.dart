@@ -227,6 +227,8 @@ void main() {
     testWidgets('without a bot it says so, and offers nothing', (tester) async {
       await open(tester, serverWith(state: () => eveningState(hasBot: false)));
       expect(find.byKey(const Key('eveningNotReady')), findsOneWidget);
+      // Not "cannot yet": that read as if nobody had built it.
+      expect(find.textContaining('Suqe support turns it on, once.'), findsOneWidget);
       expect(find.byKey(const Key('connectTelegram')), findsNothing);
     });
 
