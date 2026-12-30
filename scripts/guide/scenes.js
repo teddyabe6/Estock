@@ -12,6 +12,9 @@ const crypto = require('crypto');
 
 const { sleep, phoneNumber, smsCode } = require('../videos/lib');
 
+/** The year in the numbers of the papers this shop writes. */
+const YEAR = new Date().getFullYear();
+
 /** On a form, whose save button keeps to the foot of the screen. */
 const FORM = { input: true, lowest: 590 };
 
@@ -140,7 +143,7 @@ const buying = {
     await c.shot('buy-form', { from: 50 });
     await phone.tap(t('Add to the shelves'), { role: 'button', wait: 1500 });
     await phone.tap(t('Add it'), { role: 'button', exact: true, wait: 6500 });
-    await c.shot('buy-list', { to: { below: 'P-2026-000003', by: 2 } });
+    await c.shot('buy-list', { to: { below: `P-${YEAR}-000003`, by: 2 } });
     await phone.backToTabs();
   },
 };
@@ -380,7 +383,7 @@ const suppliers = {
     const { phone, t, names } = c;
     await c.more('Suppliers', 2500);
     await phone.tap(names.grain, { wait: 2500 });
-    await c.shot('supplier', { to: { below: 'CR-2026-000001', by: 6 } });
+    await c.shot('supplier', { to: { below: `CR-${YEAR}-000001`, by: 6 } });
     await phone.backToTabs();
   },
 };
@@ -720,8 +723,41 @@ const more = {
   },
 };
 
+/**
+ * Steel bought at more than it sells for, and a whole kind of goods raised.
+ * The last scene of all: no other picture shows what is bought here.
+ */
+const dearer = {
+  async take(c) {
+    const { phone, t, names } = c;
+    await c.more('Purchases', 2200);
+    await phone.tap(t('New purchase'), { wait: 1800 });
+    await phone.type(t('What arrived?'), names.steel, { delay: 15, wait: 1000 });
+    await phone.tap(names.steel, { wait: 1200 });
+    await phone.type(t('How many'), '50', { delay: 5 });
+    await phone.type(t('Cost each'), '850', { delay: 5 });
+    await phone.tap(t('Add to the shelves'), { role: 'button', wait: 1500 });
+    await phone.tap(t('Add it'), { role: 'button', exact: true, wait: 4000 });
+    await c.shot('price-warning', {
+      ring: [[t('Change to {price}', { price: '1,090' }), { role: 'button' }]],
+      to: { below: t('Leave it'), by: 26 },
+    });
+    await phone.tap(t('Later'), { role: 'button', exact: true, wait: 1500 });
+    await c.more('Prices to look at', 2500);
+    // Teff came with its transport to pay, so its kind is named here as well.
+    const kind = t('All of {kind}', { kind: names.food });
+    await phone.reveal(kind);
+    await phone.tap(kind, { wait: 2500 });
+    await phone.tap('+5%', { wait: 2000 });
+    // Sugar, whose price the government sets, stays as it is.
+    await phone.tap(names.sugar, { wait: 900 });
+    await c.shot('price-raise', { ring: [{ all: ['+3%', '+10%', [t('Other'), { exact: true }]] }, names.sugar] });
+    await phone.backToTabs();
+  },
+};
+
 module.exports = {
   open, home, goods, packs, prices, buying, stock, counting, five, selling, receipts, offline,
   customers, credit, suppliers, expenses, closing, evening, paycheck, reports, online, orders, proforma,
-  workers, branches, details, plan, more,
+  workers, branches, details, plan, more, dearer,
 };
