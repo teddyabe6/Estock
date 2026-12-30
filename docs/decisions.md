@@ -421,6 +421,22 @@ What it does, and how the five are picked, is in [five-items.md](five-items.md).
 | Goods by weight, or 200 of one? | They are left out. | 24.300 kg never fits to the gram, and counting 200 is not a matter of two minutes. |
 | Can it be got around? | Whoever may see the stock list can look the number up there. So the guide tells the owner to count the five themself now and then. | Hiding the stock from whoever sells would cost more than it saves. |
 
+## The price warning
+
+What it does, and the numbers it goes by, are in [price-warning.md](price-warning.md).
+
+| Question | Decision | Why |
+| --- | --- | --- |
+| Which cost does a price stand against? | The last one paid, not the average of what is on the shelf. | The average says what was earned. The last cost says what the next one will take. |
+| When is a price too low? | At or below the cost, always. Else once a quarter of the profit on one is gone. | So many percent of the cost would be silent about cement, where 2% is half of the profit, and loud about phone covers. A list of everything that moved is soon not read. |
+| Which price is proposed? | One that earns the same share as before, made as round as the price is now. | It is the shop's own way of pricing, read from what it did. A price nobody would write is not used. |
+| Does it change prices by itself? | Never. One tap does it, and one takes it back. | A price is a promise to customers, and a slip in one purchase must not reach the shelf. |
+| Does it say what others charge? | No. Only the shop's own purchases count, and the warning names the one it comes from. | In August 2024 shops were closed for raising prices on goods they had bought before. Whoever is asked can open the purchase. |
+| Whole kinds in one tap: is that not too easy? | Each price is shown as it is and as it will be, and how many of the goods did become dearer. It can be put back for a week. | When the birr falls, everything has to change on one morning. With paper that takes days. |
+| Who sees it? | Whoever may see costs, and only those who may change prices are reminded on Home. | Whoever sells is not shown what goods cost. |
+| What of a price somebody else just changed? | It stays as they made it, and is named. | The last tap must not win over a decision made a minute ago. |
+| Can a purchase with a slip be corrected? | The cost of the goods can, from the warning. The purchase and what is owed stay as written. | The books are not rewritten afterwards. |
+
 ## The guide
 
 | Question | Decision | Why |

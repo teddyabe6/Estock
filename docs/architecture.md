@@ -606,6 +606,26 @@ A first number that does not fit is given to nobody who is still to count it: th
 API leaves out the books' number, the difference and its direction, and does not
 trust a screen to hide them.
 
+## Prices that fell behind
+
+What sells too cheaply is worked out when it is asked for
+([price-warning.md](price-warning.md), `services/price_warning.py`): each price
+against what one cost the last time it was bought. No row says "too cheap", so
+none can be out of date, and saving a purchase, Home, the list and the evening's
+answer all ask the same function.
+
+Two numbers beside each price make that possible, on goods and on packs:
+`priced_at_cost`, what one cost when the price was last set, and
+`price_kept_at_cost`, what it cost when somebody said to leave it. The first is
+written by the flush hook that also keeps the old price (`PriceChange`). So a price
+changed in a form, by a spreadsheet, by the price rule or by a raise all count, and
+nobody who writes a new way to change one has to think of it.
+
+A raise is one transaction with every price it changes, locked in one order. It says
+which price each line had on the screen, and a line that has another by now is left
+alone and named in the answer. What it changed is kept (`price_raises`), and that is
+what takes it back.
+
 ## Trial expiry
 
 When a trial lapses the business becomes read-only: existing data stays visible

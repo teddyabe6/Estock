@@ -17,6 +17,7 @@ business can see another's data.
 | Spreadsheet import: upload → map → preview → confirm | Done, in the API and the web app |
 | Stock ledger, receiving, transfers, adjustments, counts, low-stock alerts | Done; a transfer received short posts the shortfall as a loss |
 | Purchases: goods bought, each with its number; saving one adds the stock | Done; a Purchases list on the web and the phone finds one by its number, the supplier or their invoice |
+| Price warning: goods bought dearer that now sell too cheaply | Done on the web and the phone; said as soon as the purchase is saved, on Home and in the evening message, with a better price in one tap; a whole kind can be raised at once and put back ([docs/price-warning.md](docs/price-warning.md)) |
 | Expenses: rent, wages, transport and the rest, by whoever paid | Done; the owner sees where the money went by what, who and branch, and the sales report shows profit after expenses |
 | Point of sale: search, barcode, discounts, split payment, credit, receipts | Done; part cash, part Telebirr on both tills, change from the cash |
 | Payment check: did the telebirr or bank transfer come in? | Done on the web and the phone; the owner's Android phone passes on what the bank's message says, the till waits for it, and the evening lists money without a sale and sales without money; with no such phone, the payment number is asked for and never taken twice ([docs/payment-check.md](docs/payment-check.md)) |

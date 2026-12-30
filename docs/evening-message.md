@@ -35,6 +35,7 @@ see [deploy.md](deploy.md#the-evening-message-on-telegram).
 | **Five items on the shelf** ([five-items.md](five-items.md)) | Goods missing, or more than there should be. Goods left out. Not begun, when it mostly is by that hour. | Counted, and right | Not begun, and it is only now and then |
 | **Cancelled sales** | Any that somebody else cancelled that day | | |
 | **Goods taken off by hand** | Any that somebody else took off that day, on balance | | |
+| **Prices** ([price-warning.md](price-warning.md)) | Goods bought that day that still sell for less than they cost | | |
 
 The first line is the answer:
 
@@ -60,10 +61,10 @@ orders, and customers who say they have paid.
 ## Looking into it
 
 Each line opens what is behind it: the day's count, the five items, the money
-that came in, the day's cancelled sales with who, when and why, or what was
-changed by hand with the same. In Telegram, **Look in Suqe** under the message opens that day's answer
-on the website. It is there only when the site has an `https://` address:
-Telegram opens no other.
+that came in, the day's cancelled sales with who, when and why, what was changed
+by hand with the same, or the prices to look at. In Telegram, **Look in Suqe**
+under the message opens that day's answer on the website. It is there only when
+the site has an `https://` address: Telegram opens no other.
 
 ## Connecting Telegram
 
@@ -111,7 +112,8 @@ stopped by the owner or gets other work there is forgotten in that moment.
 
 Telegram carries it, a company outside Ethiopia, and the chat keeps it. So the
 message holds the names of the shop and its branches, sums, and names of goods,
-and **never the name of a customer or of anybody who works there**.
+and **never the name of a customer or of anybody who works there**. What goods
+cost the shop is not in it either.
 
 Of the reader Suqe keeps the chat's number, the name they use on Telegram, the
 hour, the language, and which day they were last told about. What they write to

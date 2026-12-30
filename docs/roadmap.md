@@ -75,6 +75,10 @@ and three it does not list:
 - **Five items a day** (not in the PRD): the app picks five goods, somebody
   counts them in two minutes, and what is missing is known the same evening.
   See [five-items.md](five-items.md).
+- **The price warning** (not in the PRD): bought at a dearer price, the goods
+  that now sell too cheaply are shown at once, each with a better price in one
+  tap; a whole kind can be raised together, and put back. See
+  [price-warning.md](price-warning.md).
 - **The guide** (not in the PRD): how to use Suqe, step by step, with
   pictures of the real app, at `/guide` in Amharic and English and one tap
   away in both apps. See [decisions.md](decisions.md#the-guide).
