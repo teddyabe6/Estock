@@ -62,8 +62,7 @@ const goods = {
     await c.stock();
     await c.shot('goods-update', { ring: [t('Update stock')], to: 250 });
     await phone.tap(t('Update stock'), { wait: 1500 });
-    await phone.reveal(t('Start selling something new'), { lowest: 690 });
-    await c.shot('goods-jobs', { ring: [t('Start selling something new')], from: 300 });
+    await c.shot('goods-jobs', { ring: [t('Start selling something new')], from: { above: t('What happened?'), by: 46 } });
     await phone.tap(t('Start selling something new'), { wait: 2000 });
     await phone.type(t('What is it called?'), names.tea, { delay: 5 });
     await phone.reveal(t('Sells for'), FORM);
