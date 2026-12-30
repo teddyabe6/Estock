@@ -46,7 +46,15 @@ from app.models.sales import (
     SaleStatus,
 )
 from app.models.spot_check import SpotCheck
-from app.services import cash, commerce, debt_closing, payment_check, reports, spot_check
+from app.services import (
+    cash,
+    commerce,
+    debt_closing,
+    payment_check,
+    price_warning,
+    reports,
+    spot_check,
+)
 from app.services.inventory import changed_by_hand, low_stock_items
 
 ZERO = Decimal("0.00")
@@ -111,6 +119,9 @@ class Place(StrEnum):
     DEBTS = "debts"
     ORDERS = "orders"
     RESTOCK = "restock"
+    #: Goods that sell for less than they cost since they were last bought
+    #: (services/price_warning).
+    PRICES = "prices"
 
 
 @dataclass(frozen=True, slots=True)
@@ -224,6 +235,8 @@ SAID = {
         "cancelled_one": "1 sale was cancelled: {amount}.",
         "cancelled_many": "{count} sales were cancelled: {amount}.",
         "lowered": "Taken off the stock by hand: {goods}.",
+        "below_cost_one": "{goods} sells for less than you now pay for it.",
+        "below_cost_many": "{count} goods sell for less than you now pay for them: {goods}.",
         "sales_one": "1 sale: {ways}",
         "sales_many": "{count} sales: {ways}",
         "way": "{way} {amount}",
@@ -312,6 +325,8 @@ SAID = {
         "cancelled_one": "1 ሽያጭ ተሰርዟል፦ {amount}።",
         "cancelled_many": "{count} ሽያጭ ተሰርዟል፦ {amount}።",
         "lowered": "በእጅ የተቀነሰ ዕቃ፦ {goods}።",
+        "below_cost_one": "{goods} አሁን ከሚገዙበት ባነሰ ዋጋ ይሸጣል።",
+        "below_cost_many": "{count} ዕቃዎች አሁን ከሚገዙበት ባነሰ ዋጋ ይሸጣሉ፦ {goods}።",
         "sales_one": "1 ሽያጭ፦ {ways}",
         "sales_many": "{count} ሽያጭ፦ {ways}",
         "way": "{way} {amount}",
@@ -1149,6 +1164,36 @@ def _say_changes(voice: Voice, found: _Changes) -> list[Line]:
     return lines
 
 
+def _say_prices(
+    db: Session,
+    ctx: AuthContext,
+    voice: Voice,
+    branch_ids: Sequence[uuid.UUID],
+    day: date,
+    told_at: datetime | None,
+) -> list[Line]:
+    """Goods bought that day that still sell for less than they cost.
+
+    With what was bought after the last message, on whichever day.  What they
+    cost is not said: it is read where the shop does not see who reads.
+    """
+    start = day_start(day, voice.timezone)
+    if told_at is not None and told_at < start:
+        start = told_at
+    dear = price_warning.bought_above_price(
+        db, ctx, branch_ids, start, day_end(day, voice.timezone)
+    )
+    # A piece and its carton are one thing to look at.
+    names = {
+        one.variant_id: goods_name(one.name, one.local_name, one.variant_name, voice.language)
+        for one in dear
+    }
+    if not names:
+        return []
+    said = voice.some("below_cost", len(names), goods=voice.named(list(names.values())))
+    return [Line(Kind.LOOK, said, Place.PRICES)]
+
+
 def _since_last_time(
     db: Session,
     ctx: AuthContext,
@@ -1420,6 +1465,7 @@ def answer_for(
             language,
         ),
     )
+    checks += _say_prices(db, ctx, voice, branch_ids, day, told_at)
     late = (
         _since_last_time(db, ctx, voice, branches, branch_ids, day, told_at)
         if told_at is not None
