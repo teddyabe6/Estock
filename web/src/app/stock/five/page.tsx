@@ -34,7 +34,6 @@ import {
   isWrong,
   leftOf,
   mayLookBack,
-  nameOf,
   nextAfter,
   sayRight,
   sayWrong,
@@ -42,6 +41,7 @@ import {
   wrongOf,
 } from "@/lib/five-items";
 import { dateTime, money, quantity, shortDate, unitLabel } from "@/lib/format";
+import { nameOf } from "@/lib/goods";
 import { tr } from "@/lib/i18n";
 import { describeError, useSession } from "@/lib/session";
 import { tillBranchOf } from "@/lib/till-branch";

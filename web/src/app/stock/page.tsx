@@ -48,6 +48,7 @@ import {
 } from "@/lib/api";
 import { seesFiveItems } from "@/lib/five-items";
 import { dateTime, quantity, serverNote, unitLabel, worstBranchStatus } from "@/lib/format";
+import { nameOf } from "@/lib/goods";
 import { describeError, useSession } from "@/lib/session";
 import { countOf, english, translated, tr, trRich } from "@/lib/i18n";
 
@@ -1034,7 +1035,7 @@ function Adjust({ onDone }: { onDone: () => void }) {
       )}
       {product ? (
         <p>
-          <strong>{product.name}</strong>{" "}
+          <strong>{nameOf(product)}</strong>{" "}
           <button type="button" className="link" onClick={() => setProduct(null)}>
             {tr("change")}
           </button>
@@ -1511,7 +1512,7 @@ function RequestStock({
           if (variant && !lines.some((l) => l.variantId === variant.id)) {
             setLines((all) => [
               ...all,
-              { variantId: variant.id, name: product.name, quantity: "1" },
+              { variantId: variant.id, name: nameOf(product), quantity: "1" },
             ]);
           }
         }}
@@ -1682,7 +1683,7 @@ function NewTransfer({ locations, onDone }: { locations: StockLocation[]; onDone
       <ProductPicker
         onPick={(p) => {
           const v = p.variants[0];
-          if (v && !lines.some((l) => l.variantId === v.id)) setLines((all) => [...all, { variantId: v.id, name: p.name, quantity: "1" }]);
+          if (v && !lines.some((l) => l.variantId === v.id)) setLines((all) => [...all, { variantId: v.id, name: nameOf(p), quantity: "1" }]);
         }}
       />
       {lines.map((line) => (

@@ -34,8 +34,13 @@ export function currencySymbol(currency: string): string {
  * its figures in columns.
  */
 export function plainMoney(value: string | number, currency = "ETB"): string {
-  const said = AMOUNT_FORMATTER.format(Math.abs(Number(value))).replace(/\.00$/, "");
-  return `${said} ${currency === "ETB" ? tr("birr") : currency}`;
+  return `${price(Math.abs(Number(value)))} ${currency === "ETB" ? tr("birr") : currency}`;
+}
+
+/** A price as it is written on a tag: "2,300", or "14.50 ETB" with its currency. */
+export function price(value: string | number, currency?: string): string {
+  const said = AMOUNT_FORMATTER.format(Number(value)).replace(/\.00$/, "");
+  return currency ? `${said} ${currencySymbol(currency)}` : said;
 }
 
 /**

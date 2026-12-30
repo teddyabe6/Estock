@@ -5971,8 +5971,8 @@ button.five-head:focus-visible {
   margin: 16px 0 0;
 }
 
-/* On the first page, and at the end of the day. */
-.five-ask {
+/* What waits to be done, on the first page and at the end of the day. */
+.way-card {
   display: flex;
   align-items: center;
   gap: 12px;
@@ -5980,36 +5980,40 @@ button.five-head:focus-visible {
   color: var(--text);
 }
 
-.five-ask:hover {
+.way-card:hover {
   text-decoration: none;
   border-color: var(--brand);
 }
 
-.five-ask > svg {
+.way-card > svg {
   flex: none;
   color: var(--brand);
 }
 
-.five-ask > svg:last-child {
+.way-card > svg:last-child {
   width: 18px;
   height: 18px;
   color: var(--text-muted);
 }
 
-.five-ask[data-tone="ok"] > svg:first-child {
+.way-card[data-tone="ok"] > svg:first-child {
   color: var(--ok);
 }
 
-.five-ask[data-tone="warn"] > svg:first-child {
+.way-card[data-tone="warn"] > svg:first-child {
   color: var(--warn);
 }
 
-.five-ask > span {
+.way-card[data-tone="danger"] > svg:first-child {
+  color: var(--danger);
+}
+
+.way-card > span {
   flex: 1;
   min-width: 0;
 }
 
-.five-ask > span > * {
+.way-card > span > * {
   display: block;
 }
 
@@ -6017,5 +6021,390 @@ button.five-head:focus-visible {
   .five-bar > span,
   .five-turn {
     transition: none;
+  }
+}
+
+/* ---------- What sells too cheaply, and raising prices (/products/prices) ---------- */
+
+/* Read and decided one after another: one column, however wide the screen. */
+.prices {
+  max-width: 720px;
+}
+
+/* They take the keyboard's place when what was pressed is gone; the eye has
+   no need of a frame around them. */
+.prices:focus,
+.price-card:focus,
+.price-together:focus {
+  outline: none;
+}
+
+.after-purchase {
+  scroll-margin-top: 72px;
+}
+
+.prices > h2 {
+  margin: 18px 0 4px;
+}
+
+.price-lead {
+  margin: 0;
+}
+
+.price-small {
+  margin: 0;
+  font-size: calc(0.86rem * var(--small-text));
+  overflow-wrap: anywhere;
+}
+
+.price-is-loss,
+.price-is-gain {
+  margin: 4px 0 0;
+  color: var(--danger);
+  font-weight: 600;
+}
+
+.price-is-loss:empty {
+  display: none;
+}
+
+.price-is-gain {
+  color: var(--ok);
+}
+
+.price-all {
+  margin-top: 10px;
+  min-height: 44px;
+}
+
+.price-cards,
+.price-changes,
+.price-lately > ul,
+.raise-goods > ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.price-card {
+  margin-top: 12px;
+}
+
+.price-card > h2,
+.price-card > h3 {
+  margin: 0;
+  font-size: 1.05rem;
+  overflow-wrap: anywhere;
+}
+
+.price-card > .alert {
+  margin: 10px 0 0;
+}
+
+.price-figures {
+  margin: 10px 0 4px;
+}
+
+.price-figures > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.price-figures dt {
+  color: var(--text-muted);
+}
+
+.price-figures dd {
+  margin: 0;
+  font-size: 1.1rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.price-cost,
+.price-why {
+  color: var(--warn);
+}
+
+.price-card[data-reason="loss"] :is(.price-cost, .price-why) {
+  color: var(--danger);
+}
+
+.price-why {
+  margin: 8px 0 0;
+  font-weight: 600;
+}
+
+.price-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.price-buttons > button {
+  flex: 1 1 0;
+  min-height: 44px;
+}
+
+/* What was decided, with the way back at its end. */
+.price-answer,
+.price-together {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 14px;
+}
+
+.price-answer {
+  margin-top: 8px;
+}
+
+.price-answer > p {
+  flex: 1 1 260px;
+  display: flex;
+  gap: 10px;
+  margin: 0;
+  font-weight: 600;
+}
+
+.price-answer svg,
+.price-together > svg {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  color: var(--ok);
+}
+
+.price-answer[data-came="left"] svg {
+  color: var(--text-muted);
+}
+
+.price-answer[data-came="taken"] svg {
+  color: var(--warn);
+}
+
+.price-answer > button.link,
+.price-together > button.link,
+.price-lately button.link {
+  min-height: 40px;
+  margin-left: auto;
+  font-weight: 600;
+}
+
+.price-together {
+  margin-bottom: 12px;
+  gap: 4px 10px;
+}
+
+.price-go {
+  width: 100%;
+  min-height: 46px;
+  margin-top: 14px;
+}
+
+.price-from-to {
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.price-from-to > strong {
+  color: var(--text);
+}
+
+/* All of them, before they change: the button stays in sight below them. */
+.price-changes {
+  max-height: 50vh;
+  overflow-y: auto;
+}
+
+.price-changes > li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 2px 14px;
+  padding: 8px 0;
+}
+
+.price-changes > li + li {
+  border-top: 1px solid var(--border);
+}
+
+.price-changes > li > span:first-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.price-amount input {
+  min-height: 48px;
+  font-size: 1.25rem;
+}
+
+.price-amount p {
+  margin: 0 0 4px;
+}
+
+.price-many,
+.price-lately {
+  margin-top: 20px;
+}
+
+.price-lately > ul > li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 0;
+}
+
+.price-lately > ul > li + li {
+  border-top: 1px solid var(--border);
+}
+
+.price-lately li > span {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.price-lately li > span > * {
+  display: block;
+}
+
+.price-guide {
+  margin: 16px 0 0;
+}
+
+/* Many at once: by how much, which, and the button in sight all the time. */
+.raise-rates {
+  flex-wrap: wrap;
+  margin-bottom: 0;
+}
+
+.raise-careful {
+  display: flex;
+  gap: 8px;
+  margin: 4px 0 0;
+  color: var(--warn);
+  font-size: calc(0.88rem * var(--small-text));
+}
+
+.raise-careful > svg {
+  flex: none;
+  width: 20px;
+  height: 20px;
+}
+
+.raise-search {
+  margin-top: 12px;
+}
+
+.raise-goods {
+  margin-top: 12px;
+  padding: 4px 16px;
+}
+
+.raise-goods[aria-busy="true"] {
+  opacity: 0.6;
+}
+
+.raise-all,
+.raise-goods > ul > li > label {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  min-height: 44px;
+  padding: 8px 0;
+  cursor: pointer;
+}
+
+.raise-all {
+  font-weight: 600;
+}
+
+.raise-goods > ul > li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  /* Hundreds of them at once: only those in sight are drawn. */
+  content-visibility: auto;
+  contain-intrinsic-size: auto 64px;
+}
+
+.raise-goods > .raise-all + ul > li,
+.raise-goods > ul > li + li {
+  border-top: 1px solid var(--border);
+}
+
+.raise-goods label > span {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.raise-goods li > label > span > span {
+  display: block;
+}
+
+.raise-changed {
+  color: var(--brand);
+}
+
+button.raise-own {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  background: none;
+  color: var(--text-muted);
+}
+
+button.raise-own:hover:not(:disabled) {
+  background: var(--surface-muted);
+  color: var(--text);
+}
+
+button.raise-own svg {
+  width: 20px;
+  height: 20px;
+}
+
+.raise-go {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  margin-top: 12px;
+  padding: 10px 0 12px;
+  background: var(--bg);
+}
+
+.raise-go > button {
+  width: 100%;
+  min-height: 48px;
+}
+
+.raise-go > .alert {
+  margin: 0 0 8px;
+}
+
+@media (max-width: 560px) {
+  /* The price it asks for has a line to itself; the other two share one. */
+  .price-buttons > button:first-child:nth-last-child(3) {
+    flex-basis: 100%;
+  }
+
+  .price-all {
+    width: 100%;
+  }
+
+  /* Above the bar with the tabs. */
+  .raise-go {
+    bottom: calc(57px + env(safe-area-inset-bottom, 0px));
   }
 }

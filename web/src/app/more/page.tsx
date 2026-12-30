@@ -9,6 +9,7 @@ import { SupportContact } from "@/components/SupportContact";
 import { PageHead } from "@/components/ui";
 import { seesFiveItems } from "@/lib/five-items";
 import { roleName } from "@/lib/format";
+import { seesPrices } from "@/lib/prices";
 import { useSession } from "@/lib/session";
 import { tr } from "@/lib/i18n";
 
@@ -45,6 +46,12 @@ function More() {
       label: tr("Purchases"),
       sub: tr("What you bought, each with its number. The stock goes up as you save."),
       show: can("purchase:view") || can("purchase:create"),
+    },
+    {
+      href: "/products/prices",
+      label: tr("Prices to look at"),
+      sub: tr("What sells too cheaply, and raising prices"),
+      show: seesPrices(can),
     },
     {
       href: "/expenses",

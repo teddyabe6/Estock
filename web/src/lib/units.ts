@@ -48,6 +48,12 @@ export function lineTax(lineAmount: number, rate: number | null | undefined): nu
   return Math.floor((cents * tenThousandths + 5000) / 10000) / 100;
 }
 
+/** What one of them is called: a "piece", where many are "pcs". */
+export function oneOf(unit: string | null | undefined): string {
+  const own = (unit ?? "").trim().toLowerCase();
+  return unitLabel(!own || own === "pcs" || own === "pc" ? "piece" : unit);
+}
+
 /** "Carton (24 pcs)", "Sack (50 kg)": the pack and what is in it. */
 export function packLabel(pack: Pick<Pack, "name" | "units">, unit: string | null | undefined): string {
   const own = unitLabel(unit ?? "");

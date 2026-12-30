@@ -10,6 +10,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Field, Pick, PickList } from "@/components/ui";
 import { api, type Product, type StockLocation } from "@/lib/api";
 import { quantity } from "@/lib/format";
+import { nameOf } from "@/lib/goods";
 import { useSession } from "@/lib/session";
 import { tr } from "@/lib/i18n";
 
@@ -89,7 +90,7 @@ export function ProductPicker({
             <Pick
               key={product.id}
               onPick={() => take(product)}
-              name={product.name}
+              name={nameOf(product)}
               meta={
                 product.track_stock
                   ? `· ${tr("{quantity} on hand", { quantity: quantity(product.quantity_on_hand) })}`

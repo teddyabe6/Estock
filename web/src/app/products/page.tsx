@@ -5,6 +5,7 @@
  * (upload → map → preview → confirm) from PRD 8.
  */
 
+import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Fragment, Suspense, useCallback, useEffect, useState } from "react";
 
@@ -39,6 +40,7 @@ import {
   type RelatedPick,
 } from "@/lib/api";
 import { money, quantity } from "@/lib/format";
+import { seesPrices } from "@/lib/prices";
 import { describeError, useSession } from "@/lib/session";
 import { countOf, english, translated, tr } from "@/lib/i18n";
 
@@ -171,6 +173,13 @@ function Products() {
         actions={
           manage ? (
             <>
+              {seesPrices(can) && (
+                <Link href="/products/prices">
+                  <button type="button" className="secondary">
+                    {tr("Prices to look at")}
+                  </button>
+                </Link>
+              )}
               {can("product:import") && (
                 <button type="button" className="secondary" onClick={() => setImporting((v) => !v)}>
                   {importing ? tr("Close import") : tr("Import spreadsheet")}

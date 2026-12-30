@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { AppShell } from "@/components/AppShell";
 import { FiveItemsWaiting } from "@/components/FiveItems";
 import { GuideLink } from "@/components/LegalPage";
+import { PricesWaiting } from "@/components/PriceWarning";
 import { Alert, Empty, PageHead, Stat } from "@/components/ui";
 import { api, type Dashboard } from "@/lib/api";
 import { money, quantity, serverNote, shortDate, statusLabel } from "@/lib/format";
@@ -72,6 +73,7 @@ function Home() {
         </div>
       )}
 
+      {data && <PricesWaiting data={data} />}
       {data && <FiveItemsWaiting data={data} />}
 
       {data?.today && (

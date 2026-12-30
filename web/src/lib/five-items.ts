@@ -5,7 +5,7 @@
 
 import type { BranchCount, CountedItem, FiveItems } from "@/lib/api";
 import { quantity, unitLabel } from "@/lib/format";
-import { countOf, currentLanguage, tr } from "@/lib/i18n";
+import { countOf, tr } from "@/lib/i18n";
 
 type Can = (permission: string) => boolean;
 
@@ -36,20 +36,6 @@ export function isWrong(item: CountedItem): boolean {
 /** What the books say is known here, and it is not what was counted. */
 export function isTold(item: CountedItem): boolean {
   return item.difference !== null;
-}
-
-const ETHIOPIC = /[\u1200-\u137f]/;
-
-/**
- * Of its two names the one in the page's own letters, for a shop types ስኳር in
- * either box and "Sugar" in the other; with its kind where it has several.
- */
-export function nameOf(item: CountedItem): string {
-  const inAmharic = currentLanguage() === "am";
-  const name =
-    [item.name, item.local_name].find((one) => one && ETHIOPIC.test(one) === inAmharic) ??
-    item.name;
-  return item.variant_name ? `${name} — ${item.variant_name}` : name;
 }
 
 /**

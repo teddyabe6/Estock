@@ -52,7 +52,10 @@ export type NavIconName =
   | "unknown"
   | "waiting"
   | "send"
-  | "world";
+  | "world"
+  | "price"
+  | "pencil"
+  | "pause";
 
 const PATHS: Record<NavIconName, ReactNode> = {
   home: (
@@ -280,6 +283,25 @@ const PATHS: Record<NavIconName, ReactNode> = {
   ),
   // Telegram's paper plane.
   send: <path d="M20.8 4 3.4 10.8l5.8 2.2M20.8 4l-3 15.2-8.6-6.2M20.8 4 9.2 13v6l3.2-3.6" />,
+  // A price tag, and the price on it going up.
+  price: (
+    <>
+      <path d="M12.2 20.6 3.4 11.8V3.6h8.2l8.8 8.8a1.6 1.6 0 0 1 0 2.2l-6 6a1.6 1.6 0 0 1-2.2 0Z" />
+      <path d="m9.4 13.4 4.2-4.2M10.4 9.2h3.2v3.2" />
+    </>
+  ),
+  pencil: (
+    <>
+      <path d="M4.4 19.6 5.6 15 16 4.6a1.6 1.6 0 0 1 2.2 0l1.2 1.2a1.6 1.6 0 0 1 0 2.2L9 18.4Z" />
+      <path d="m14 6.6 3.4 3.4" />
+    </>
+  ),
+  pause: (
+    <>
+      <circle cx="12" cy="12" r="8.6" />
+      <path d="M9.9 9v6M14.1 9v6" />
+    </>
+  ),
   world: (
     <>
       <circle cx="12" cy="12" r="8.6" />

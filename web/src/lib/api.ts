@@ -421,6 +421,8 @@ export type Dashboard = {
   stock_setup?: Array<{ branch_id: string; branch_name: string; product_count: number }>;
   /** Branches where this person counts the day's items, and they are not all counted yet. */
   to_count?: Array<{ branch_id: string; branch_name: string; is_started: boolean; left: number }>;
+  /** How many sell too cheaply, at a loss and for much less, for whoever may change prices. */
+  prices?: { loss: number; less: number };
   setup?: Array<{ key: string; label: string; why?: string; done: boolean; action_url: string | null }>;
   setup_complete?: boolean;
 };
@@ -938,6 +940,112 @@ export type PurchaseResponse = {
   purchase: Purchase;
   credit_transaction_id: string | null;
   repriced_variant_ids: string[];
+  /** What of it now sells too cheaply; nothing for whoever may not change prices. */
+  too_low: TooCheap[];
+};
+
+/** Something with a price: a product's own unit, or a pack with a price of its own. */
+export type Priced = {
+  product_id: string;
+  variant_id: string;
+  pack_id: string | null;
+  name: string;
+  local_name: string | null;
+  variant_name: string | null;
+  pack_name: string | null;
+  /** How many of the product's own unit are in one. */
+  units: string;
+  unit_of_measure: string;
+};
+
+/** What sells too cheaply since it was last bought (docs/price-warning.md). */
+export type TooCheap = Priced & {
+  category_id: string | null;
+  category_name: string | null;
+  /** It sells for its cost or less, or it earns much less than it did. */
+  reason: "loss" | "less";
+  price: string;
+  /** What one cost the last time, its share of the transport included. */
+  cost: string;
+  with_transport: boolean;
+  /** What it earned on each when its price was set, where it did. */
+  earned: string | null;
+  proposed: string | null;
+  /** The cost at least doubled: more often a slip of the finger. */
+  is_doubtful: boolean;
+  bought_at: string | null;
+  /** The purchase the cost comes from, for whoever may open it. */
+  purchase: { id: string; number: string; supplier: string | null } | null;
+};
+
+/** Which goods a raise is for: some that were picked, a kind, those of none, or all. */
+export type RaiseScope = "picked" | "kind" | "no_kind" | "all";
+
+/** Prices that were raised in one go, and can still be put back. */
+export type PriceRaise = {
+  id: string;
+  made_at: string;
+  by: string | null;
+  scope: RaiseScope;
+  /** The kind of goods, where it was for one. */
+  name: string | null;
+  /** 0.05 is 5%. */
+  rate: string | null;
+  count: number;
+  /** The one price, where there was one. */
+  only:
+    | (Pick<Priced, "name" | "local_name" | "variant_name" | "pack_name"> & {
+        from: string;
+        to: string;
+      })
+    | null;
+};
+
+export type PricesToLookAt = { items: TooCheap[]; raises: PriceRaise[]; may_change: boolean };
+
+/** A kind of goods whose prices can be raised together. */
+export type PriceKind = {
+  scope: RaiseScope;
+  category_id: string | null;
+  name: string | null;
+  goods: number;
+  /** How many of them cost more now than when their price was set. */
+  dearer: number;
+};
+
+/** One price of a kind of goods, as it is and so much higher. */
+export type PriceLine = Priced & {
+  price: string;
+  /** Null where so little changes nothing: 3% of a 2 birr sweet. */
+  to: string | null;
+  cost: string | null;
+  is_dearer: boolean;
+  /** It is not what it was a day ago. */
+  just_changed: boolean;
+};
+
+export type PriceList = {
+  scope: RaiseScope;
+  category_id: string | null;
+  name: string | null;
+  rate: string;
+  goods: number;
+  dearer: number;
+  /** By how much most of them became dearer. */
+  rise: string | null;
+  lines: PriceLine[];
+};
+
+/** A price as it is on the screen, and as it will be. */
+export type NewPrice = { variant_id: string; pack_id: string | null; price: string; to: string };
+
+/** What came of raising prices, or of putting them back. */
+export type PricesChanged = {
+  /** Null where nothing was changed. */
+  id: string | null;
+  prices: Array<{ variant_id: string; pack_id: string | null; price: string }>;
+  /** What somebody else had changed meanwhile; without a price, it is gone. */
+  skipped: Array<{ variant_id: string; pack_id: string | null; price: string | null }>;
 };
 
 /** What money that bought no stock went on. A fixed list, so totals compare. */
@@ -1143,6 +1251,7 @@ export type DayLine = {
     | "orders"
     | "restock"
     | "shelf"
+    | "prices"
     | null;
 };
 
@@ -1998,6 +2107,33 @@ export const api = {
   purchase: (id: string) => request<Purchase>(`/purchases/${id}`),
   receivePurchase: (body: Record<string, unknown>) =>
     request<PurchaseResponse>("/purchases", { method: "POST", body }),
+
+  // What sells too cheaply since it was last bought, and raising prices
+  prices: () => request<PricesToLookAt>("/prices"),
+  priceKinds: () => request<PriceKind[]>("/prices/kinds"),
+  priceList: (params: { scope: RaiseScope; category_id?: string; rate?: string }) =>
+    request<PriceList>(`/prices/list${toQuery(params)}`),
+  raisePrices: (body: {
+    lines: NewPrice[];
+    scope?: RaiseScope;
+    category_id?: string | null;
+    rate?: string;
+    idempotency_key: string;
+  }) => request<PricesChanged>("/prices/raise", { method: "POST", body }),
+  putPricesBack: (raiseId: string) =>
+    request<PricesChanged>(`/prices/raises/${raiseId}/put-back`, { method: "POST" }),
+  /** Says no more of a price until its goods cost more than `cost`; null says it again. */
+  leavePrice: (of: { variant_id: string; pack_id: string | null; cost: string | null }) =>
+    request<{ before: string | null }>("/prices/leave", { method: "POST", body: of }),
+  /**
+   * What one really cost, where its purchase had a slip of the finger; and
+   * what of these goods, and of their packs, sells too cheaply even so.
+   */
+  correctCost: (of: { variant_id: string; pack_id: string | null; cost: string }) =>
+    request<{ cost: string; too_low: TooCheap[] }>("/prices/cost", {
+      method: "POST",
+      body: of,
+    }),
 
   // Expenses
   expenses: (

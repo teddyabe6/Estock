@@ -10,12 +10,14 @@
  */
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
+import { PricesOfPurchase } from "@/components/PriceWarning";
 import { ProductPicker, useLocations } from "@/components/StockPickers";
 import { Alert, Field, Stat } from "@/components/ui";
-import { api, type Pack, type Purchase, type Supplier } from "@/lib/api";
-import { money, quantity, unitLabel } from "@/lib/format";
+import { api, type Pack, type Purchase, type Supplier, type TooCheap } from "@/lib/api";
+import { money, price, quantity, unitLabel } from "@/lib/format";
+import { nameOf } from "@/lib/goods";
 import { describeError, useSession } from "@/lib/session";
 import { tr } from "@/lib/i18n";
 import { lineTotal, packLabel, roundQuantity } from "@/lib/units";
@@ -34,6 +36,8 @@ type ReceiveLine = {
   packId: string | null;
   /** What one piece cost last time, for a pack that has no cost of its own yet. */
   pieceCost: string | null;
+  /** What one piece sells for. */
+  piecePrice: string | null;
 };
 
 /** What one of [packId] — or one piece, with none — cost last time. */
@@ -42,6 +46,21 @@ function costOf(line: ReceiveLine, packId: string | null): string {
   const pack = line.packs.find((p) => p.id === packId);
   if (pack?.purchase_price) return String(Number(pack.purchase_price));
   return line.pieceCost && pack ? lineTotal(Number(pack.units), Number(line.pieceCost)).toFixed(2) : "";
+}
+
+/**
+ * Said while the cost is typed: at this cost there is nothing to earn at the
+ * price it has. Either the cost is a slip, or the price has to go up, and
+ * that is what comes next.
+ */
+function noGain(line: ReceiveLine, currency: string): string | null {
+  const pack = line.packs.find((one) => one.id === line.packId);
+  const [sells, costs] = [Number(pack ? pack.price : line.piecePrice), Number(line.unitCost)];
+  if (!(sells > 0) || !(costs >= sells)) return null;
+  const said = { price: price(sells, currency) };
+  return costs === sells
+    ? tr("You sell it for {price}, so you make nothing on it.", said)
+    : tr("You sell it for {price}. That is less than this cost.", said);
 }
 
 export function PurchaseForm({
@@ -71,6 +90,9 @@ export function PurchaseForm({
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
   const [saved, setSaved] = useState<Purchase | null>(null);
+  /** What of it sells too cheaply now, until that is looked at or put off. */
+  const [tooLow, setTooLow] = useState<TooCheap[]>([]);
+  const top = useRef<HTMLDivElement>(null);
   const [busy, setBusy] = useState(false);
   const [idempotencyKey, setIdempotencyKey] = useState(() => crypto.randomUUID());
 
@@ -81,6 +103,11 @@ export function PurchaseForm({
   useEffect(() => {
     if (!locationId && locations.length > 0) setLocationId(locations[0].id);
   }, [locations, locationId]);
+
+  // Saved from the bottom of a long form: what came of it stands at the top.
+  useEffect(() => {
+    if (tooLow.length > 0) top.current?.scrollIntoView();
+  }, [tooLow]);
 
   const goodsTotal = lines.reduce((sum, l) => sum + lineTotal(Number(l.quantity || 0), Number(l.unitCost || 0)), 0);
   const total = goodsTotal + Number(transport || 0) + Number(other || 0);
@@ -119,6 +146,7 @@ export function PurchaseForm({
         idempotency_key: idempotencyKey,
       });
       setSaved(result.purchase);
+      setTooLow(result.too_low);
       setDone(
         result.credit_transaction_id
           ? tr("Purchase {number} saved: {amount}. {owed} is owed to the supplier. The stock is added.", {
@@ -144,24 +172,36 @@ export function PurchaseForm({
     }
   }
 
+  const saidDone = done && (
+    <Alert kind="ok">
+      {done}{" "}
+      {saved && can("purchase:view") && can("cost:view") && (
+        <Link href={`/purchases/${saved.id}`} className="link">
+          {tr("Open {number} →", { number: saved.number })}
+        </Link>
+      )}{" "}
+      {onDone && (
+        <button type="button" className="link" onClick={onDone}>
+          {doneLabel ?? tr("See the movements →")}
+        </button>
+      )}
+    </Alert>
+  );
+
+  // Before the next purchase: a price that no longer pays for what was bought.
+  if (tooLow.length > 0) {
+    return (
+      <div ref={top} className="after-purchase">
+        {saidDone}
+        <PricesOfPurchase bought={tooLow} onDone={() => setTooLow([])} />
+      </div>
+    );
+  }
+
   return (
     <form onSubmit={submit}>
       <Alert>{error}</Alert>
-      {done && (
-        <Alert kind="ok">
-          {done}{" "}
-          {saved && can("purchase:view") && can("cost:view") && (
-            <Link href={`/purchases/${saved.id}`} className="link">
-              {tr("Open {number} →", { number: saved.number })}
-            </Link>
-          )}{" "}
-          {onDone && (
-            <button type="button" className="link" onClick={onDone}>
-              {doneLabel ?? tr("See the movements →")}
-            </button>
-          )}
-        </Alert>
-      )}
+      {saidDone}
       <div className="card">
         <div className="card-title">{tr("What you bought")}</div>
         <ProductPicker
@@ -171,7 +211,7 @@ export function PurchaseForm({
             const packs = variant.packs ?? [];
             const line: ReceiveLine = {
               variantId: variant.id,
-              name: product.name,
+              name: nameOf(product),
               quantity: "1",
               unitCost: "",
               unit: product.unit_of_measure,
@@ -180,6 +220,7 @@ export function PurchaseForm({
               // the biggest of them: cartons, not loose bars.
               packId: packs.length > 0 ? packs[packs.length - 1].id : null,
               pieceCost: variant.purchase_price ? String(Number(variant.purchase_price)) : null,
+              piecePrice: variant.selling_price,
             };
             line.unitCost = costOf(line, line.packId);
             setLines((all) => (all.some((l) => l.variantId === variant.id) ? all : [...all, line]));
@@ -204,6 +245,9 @@ export function PurchaseForm({
                   <tr key={line.variantId}>
                     <td>
                       {line.name}
+                      <p className="price-is-loss price-small" role="status">
+                        {noGain(line, currency)}
+                      </p>
                       {/* What the delivery note counts it in: loose, or by the pack. */}
                       {line.packs.length > 0 && (
                         <div>

@@ -14,6 +14,7 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 
+import { NavIcon, type NavIconName } from "@/components/NavIcons";
 import { shortDate, statusLabel, statusTone } from "@/lib/format";
 import { tr, useLanguage } from "@/lib/i18n";
 
@@ -70,6 +71,36 @@ export function Stat({
   return (
     <Link className={`${cls} is-link`} href={href}>
       {inside}
+    </Link>
+  );
+}
+
+/** Something that waits to be done or looked at, as one card that leads to it. */
+export function WayCard({
+  href,
+  icon,
+  title,
+  lines,
+  tone,
+}: {
+  href: string;
+  icon: NavIconName;
+  title: string;
+  lines: string[];
+  tone: string;
+}) {
+  return (
+    <Link href={href} className="card way-card" data-tone={tone}>
+      <NavIcon name={icon} />
+      <span>
+        <strong>{title}</strong>
+        {lines.map((line) => (
+          <span key={line} className="muted">
+            {line}
+          </span>
+        ))}
+      </span>
+      <NavIcon name="next" />
     </Link>
   );
 }

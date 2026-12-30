@@ -2,32 +2,14 @@
 
 /** The way to the day's five items, and how they stand (docs/five-items.md). */
 
-import Link from "next/link";
 import { useEffect, useState } from "react";
 
-import { NavIcon } from "@/components/NavIcons";
+import { WayCard } from "@/components/ui";
 import { api, type Dashboard, type FiveItems } from "@/lib/api";
 import { howTheyStand, sayLeft, seesFiveItems } from "@/lib/five-items";
 import { tr } from "@/lib/i18n";
 import { useSession } from "@/lib/session";
 import { tillBranchOf } from "@/lib/till-branch";
-
-function Ask({ href, lines, tone }: { href: string; lines: string[]; tone: string }) {
-  return (
-    <Link href={href} className="card five-ask" data-tone={tone}>
-      <NavIcon name="five" />
-      <span>
-        <strong>{tr("Count five items")}</strong>
-        {lines.map((line) => (
-          <span key={line} className="muted">
-            {line}
-          </span>
-        ))}
-      </span>
-      <NavIcon name="next" />
-    </Link>
-  );
-}
 
 /** The hour from which a shop begins to close its day. */
 const EVENING = 17;
@@ -43,8 +25,10 @@ export function FiveItemsWaiting({ data }: { data: Dashboard }) {
   const row = (data.to_count ?? []).find((one) => !here || one.branch_id === here);
   if (!row || (!row.is_started && new Date().getHours() < EVENING)) return null;
   return (
-    <Ask
+    <WayCard
       href="/stock/five"
+      icon="five"
+      title={tr("Count five items")}
       tone="muted"
       lines={[row.is_started ? sayLeft(row.left) : tr("Two minutes a day. The app picks them.")]}
     />
@@ -78,8 +62,10 @@ export function FiveItemsOfDay({ day, branchId }: { day: string; branchId: strin
   if (!stand) return null;
   return (
     <div style={{ marginTop: 16 }}>
-      <Ask
+      <WayCard
         href={`/stock/five?day=${day}&branch=${branchId || "all"}`}
+        icon="five"
+        title={tr("Count five items")}
         tone={stand.tone}
         lines={stand.lines}
       />
