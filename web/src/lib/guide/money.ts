@@ -364,6 +364,10 @@ export const money: Topic[] = [
             am: "((five-items|5 ዕቃ በተቆጠረበት)) ቀን መደርደሪያውንም ያያል።",
           },
           {
+            en: "Did you buy something that day, and still sell it for less than it cost? It says ((price-warning|which price to look at)).",
+            am: "በዚያ ቀን የገዙት ዕቃ ከገዙበት ባነሰ ዋጋ የሚሸጥ ከሆነ ((price-warning|የትኛውን ዋጋ እንደሚመለከቱ)) ይናገራል።",
+          },
+          {
             en: "A sale that you cancelled yourself, or goods that you took off, are left out. You know about those.",
             am: "እርስዎ ራስዎ የሰረዙት ሽያጭ ወይም የቀነሱት ዕቃ አይጠቀስም። እሱን ያውቁታል።",
           },

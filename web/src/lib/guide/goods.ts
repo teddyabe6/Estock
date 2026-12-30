@@ -254,7 +254,7 @@ export const goods: Topic[] = [
         am: "ከዚያ በኮምፒውተር ዕቃ ሲቀይሩ ወይም ግዢ ሲመዘግቡ ሱቄ ያንን ዋጋ ያቀርባል።",
       },
     ],
-    next: ["proforma", "shop-details"],
+    next: ["price-warning", "proforma", "shop-details"],
     words: "price discount markup margin profit percent ቅናሽ ትርፍ መቶኛ",
   },
   {
@@ -296,8 +296,8 @@ export const goods: Topic[] = [
           },
         ],
         tip: {
-          en: "What you did not pay is kept as ((owe-suppliers|what you owe the supplier)).",
-          am: "ያልከፈሉት ((owe-suppliers|ለአቅራቢው ያለብዎት ዕዳ)) ሆኖ ይቀመጣል።",
+          en: "What you did not pay is kept as ((owe-suppliers|what you owe the supplier)). Did it cost more than last time? Suqe shows ((price-warning|which price to raise)).",
+          am: "ያልከፈሉት ((owe-suppliers|ለአቅራቢው ያለብዎት ዕዳ)) ሆኖ ይቀመጣል። ከባለፈው ተወዷል? ሱቄ ((price-warning|የትኛውን ዋጋ እንደሚጨምሩ)) ያሳያል።",
         },
       },
       {
@@ -330,8 +330,144 @@ export const goods: Topic[] = [
         am: "በኮምፒውተር [[የትራንስፖርት ወጪ]]፣ [[ሌሎች ወጪዎች]] እና [[የአቅራቢው ደረሰኝ]] ቁጥርንም መጻፍ ይችላሉ።",
       },
     ],
-    next: ["owe-suppliers", "expenses"],
+    next: ["price-warning", "owe-suppliers", "expenses"],
     words: "purchase receive delivery supplier restock refill invoice መግዛት ግዢ ገቢ ዕቃ አቅራቢ",
+  },
+  {
+    slug: "price-warning",
+    icon: "price",
+    title: { en: "When goods cost you more", am: "ዕቃ ሲወደድብዎ" },
+    lead: {
+      en: "Bought at a higher price? The app shows what you now sell too cheaply. One tap changes the price.",
+      am: "ዕቃ በውድ ገዙ? መተግበሪያው አሁን በርካሽ የሚሸጡትን ያሳያል። በአንድ ንክኪ ዋጋውን ይቀይራሉ።",
+    },
+    who: "manager",
+    parts: [
+      {
+        title: { en: "After a purchase", am: "ከግዢ በኋላ" },
+        steps: [
+          {
+            en: "Write down ((buy-stock|what you bought)), with the [[Cost each]].",
+            am: "((buy-stock|የገዙትን)) ከ[[የአንዱ ዋጋ]] ጋር ይመዝግቡ።",
+          },
+          {
+            en: "Is your own price too low now? It shows at once: what you sell it for, and what it cost you.",
+            am: "የሚሸጡበት ዋጋ አሁን ትንሽ ከሆነ ወዲያው ይታያል፦ የሚሸጡበትና የገዙበት።",
+            shot: "price-warning",
+          },
+          {
+            en: "Tap the button with the new price on it. From now on it sells for that.",
+            am: "አዲሱ ዋጋ ያለበትን ቁልፍ ይንኩ። ከዚያ ጀምሮ በአዲሱ ዋጋ ይሸጣል።",
+          },
+          {
+            en: "Do you want a different price? Tap [[Another price]] and write it.",
+            am: "ሌላ ዋጋ ይፈልጋሉ? [[ሌላ ዋጋ]]ን ነክተው ይጻፉ።",
+          },
+          {
+            en: "Is it meant to be cheap? Tap [[Leave it]]. You hear of it again when it costs you more.",
+            am: "ሆን ብለው በርካሽ ይሸጡታል? [[እንዳለ ይቆይ]]ን ይንኩ። እንደገና ሲወደድ ይነገርዎታል።",
+          },
+        ],
+        tip: {
+          en: "No price ever changes by itself. If you tapped the wrong button, tap [[Put the old price back]].",
+          am: "ምንም ዋጋ በራሱ አይቀየርም። በስህተት ከቀየሩ [[ወደ ቀድሞው ዋጋ ይመልሱ]]ን ይንኩ።",
+        },
+      },
+      {
+        title: { en: "What the app looks at", am: "መተግበሪያው የሚያየው" },
+        points: [
+          {
+            en: "It holds your price against what you last paid for one, with its share of the transport.",
+            am: "የሚሸጡበትን ዋጋ በመጨረሻ ከገዙበት ጋር ያወዳድራል። የትራንስፖርቱ ድርሻም ይቆጠራል።",
+          },
+          {
+            en: "It speaks up when you make nothing on it, or when a quarter of what you made is gone.",
+            am: "የሚነግርዎት ምንም የማያተርፉበት ሲሆን፣ ወይም ከትርፍዎ ሩቡ ሲጠፋ ነው።",
+          },
+          {
+            en: "The price it offers lets you earn the same share as before.",
+            am: "የሚያቀርበው ዋጋ እንደ ቀድሞው እንዲያተርፉ የሚያደርግ ነው።",
+          },
+          {
+            en: "Is the cost suddenly twice as high? It may be a slip. Tap [[Correct the cost]] and write the right one. The purchase itself stays as you wrote it.",
+            am: "የግዢ ዋጋው በድንገት እጥፍ ሆኗል? የአጻጻፍ ስህተት ሊሆን ይችላል። [[የግዢ ዋጋውን ያስተካክሉ]]ን ነክተው ትክክለኛውን ይጻፉ። ግዢው ራሱ ግን እንደጻፉት ይቆያል።",
+          },
+          {
+            en: "A worker's phone has the new price the next time the app is opened there.",
+            am: "የሰራተኛው ስልክ አዲሱን ዋጋ የሚያገኘው መተግበሪያው እዚያ እንደገና ሲከፈት ነው።",
+          },
+        ],
+      },
+      {
+        title: { en: "No time just now?", am: "አሁን ጊዜ የለዎትም?" },
+        points: [
+          {
+            en: "Tap [[Later]]. While a price waits for you, [[Home]] says so.",
+            am: "[[በኋላ]]ን ይንኩ። የሚጠብቅዎት ዋጋ እስካለ ድረስ [[መነሻ]] ላይ ይታያል።",
+          },
+          {
+            en: "You find them all under [[More]], then [[Prices to look at]].",
+            am: "ሁሉንም [[ተጨማሪ]]ን፣ ከዚያ [[ዋጋ ይመልከቱ]]ን ሲከፍቱ ያገኛሉ።",
+          },
+          {
+            en: "[[Change them all]] shows each price as it is and as it will be. Then one tap changes them.",
+            am: "[[ሁሉንም ይቀይሩ]] የእያንዳንዱን የአሁኑንና አዲሱን ዋጋ ያሳያል። ከዚያ በአንድ ንክኪ ይቀየራሉ።",
+          },
+        ],
+      },
+      {
+        title: { en: "Raise a whole kind at once", am: "የአንድ ዓይነት ዕቃ ዋጋ በአንዴ መጨመር" },
+        steps: [
+          {
+            en: "Open [[Prices to look at]]. Under [[Raise many at once]] choose a kind of goods, or [[All goods]].",
+            am: "[[ዋጋ ይመልከቱ]]ን ይክፈቱ። [[ብዙ ዋጋ በአንድ ጊዜ ይጨምሩ]] ስር የዕቃውን ዓይነት ወይም [[ሁሉም ዕቃ]]ን ይምረጡ።",
+          },
+          {
+            en: "It says how many of them cost you more now. Under [[How much higher?]] choose the percent.",
+            am: "ከእነዚህ ስንቱ እንደተወደደ ይናገራል። [[በምን ያህል ይጨመር?]] ላይ መቶኛውን ይምረጡ።",
+          },
+          {
+            en: "Look at each price as it is and as it will be. Take the tick off what should stay as it is.",
+            am: "የእያንዳንዱን የአሁኑንና አዲሱን ዋጋ ይዩ። እንዳለ የሚቆየውን ምልክቱን ያጥፉ።",
+            shot: "price-raise",
+          },
+          {
+            en: "Tap the button at the bottom. It says how many prices go up.",
+            am: "ከታች ያለውን ቁልፍ ይንኩ። የስንት ዕቃ ዋጋ እንደሚጨምር ይናገራል።",
+          },
+        ],
+        tip: {
+          en: "Did you change your mind? [[Raised lately]] can put the old prices back, for a week.",
+          am: "ሐሳብዎን ቀየሩ? [[በቅርቡ የተጨመሩ]] ላይ እስከ አንድ ሳምንት ድረስ ወደ ቀድሞው ዋጋ መመለስ ይችላሉ።",
+        },
+      },
+      {
+        title: { en: "Asked why your price went up?", am: "ዋጋው ለምን እንደጨመረ ቢጠየቁ" },
+        points: [
+          {
+            en: "Every card names the purchase it comes from. Tap its number: it shows what you paid, when, and to whom.",
+            am: "እያንዳንዱ ካርድ ከየትኛው ግዢ እንደመጣ ይናገራል። ቁጥሩን ሲነኩ ስንት፣ መቼና ለማን እንደከፈሉ ያሳያል።",
+          },
+          {
+            en: "Keep the supplier's receipt as well.",
+            am: "የአቅራቢውንም ደረሰኝ ያስቀምጡ።",
+          },
+        ],
+        careful: {
+          en: "The government sets the price of some goods. Leave those out when you raise prices.",
+          am: "የአንዳንድ ዕቃዎችን ዋጋ የሚወስነው መንግሥት ነው። ዋጋ ሲጨምሩ እነሱን ይተዉ።",
+        },
+      },
+    ],
+    computer: [
+      {
+        en: "On a computer, [[Prices to look at]] is on the [[Products]] page.",
+        am: "በኮምፒውተር [[ዋጋ ይመልከቱ]] [[ዕቃዎች]] ገጽ ላይ ነው።",
+      },
+    ],
+    next: ["prices", "buy-stock", "evening-message"],
+    words:
+      "expensive dear dearer inflation dollar birr supplier raised increase raise cheap loss profit margin percent ተወደደ ውድ ጨመረ ጭማሪ ርካሽ ኪሳራ ትርፍ መቶኛ ዶላር",
   },
   {
     slug: "see-stock",

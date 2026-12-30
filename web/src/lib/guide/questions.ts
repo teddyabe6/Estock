@@ -114,6 +114,37 @@ export const questions: Question[] = [
   },
   {
     ask: {
+      en: "Goods cost me more every week. Which prices do I raise?",
+      am: "ዕቃ በየሳምንቱ ይወደዳል። የትኛውን ዋጋ ልጨምር?",
+    },
+    answer: [
+      {
+        en: "Write down each purchase with what it cost. Suqe shows which price is too low now, and offers a better one.",
+        am: "እያንዳንዱን ግዢ ከነዋጋው ይመዝግቡ። ሱቄ አሁን ትንሽ የሆነውን ዋጋ ያሳያል፤ የተሻለ ዋጋም ያቀርባል።",
+      },
+      {
+        en: "Is a whole kind of goods dearer? Under [[Raise many at once]] you change them together.",
+        am: "አንድ ዓይነት ዕቃ በሙሉ ተወዷል? [[ብዙ ዋጋ በአንድ ጊዜ ይጨምሩ]] ላይ በአንዴ ይቀይሯቸው።",
+      },
+    ],
+    topic: "price-warning",
+  },
+  {
+    ask: { en: "I wrote the wrong cost in a purchase.", am: "ግዢ ስመዘግብ የተሳሳተ ዋጋ ጻፍኩ።" },
+    answer: [
+      {
+        en: "Open the item, tap [[Change its name, unit or kind]] and write the right number under [[It costs you]].",
+        am: "ዕቃውን ከፍተው [[ስሙን፣ መለኪያውን ወይም ዓይነቱን ይቀይሩ]]ን ይንኩ። [[የእርስዎ ወጪ]] ላይ ትክክለኛውን ይጻፉ።",
+      },
+      {
+        en: "The purchase itself stays as you wrote it, and so does what you owe the supplier.",
+        am: "ግዢው ራሱ ግን እንደጻፉት ይቆያል። የአቅራቢው ዕዳም እንዲሁ ነው።",
+      },
+    ],
+    topic: "price-warning",
+  },
+  {
+    ask: {
       en: "The customer shows me a picture of the payment. Is that enough?",
       am: "ደንበኛው የክፍያውን ፎቶ አሳየኝ። ይበቃል?",
     },
