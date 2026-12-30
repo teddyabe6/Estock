@@ -680,6 +680,7 @@ def test_a_phone_that_did_not_hear_the_answer_raises_once(shop):
         ([(2150,)], "The new price must be higher than the price now."),
         ([(2100,)], "The new price must be higher than the price now."),
         ([(2300,), (2400,)], "The same price is in the list twice."),
+        ([(2300,)] * 3001, "Raise at most 3,000 prices at a time."),
     ],
 )
 def test_what_is_no_raise_is_refused(shop, lines, message):

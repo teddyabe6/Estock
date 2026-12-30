@@ -37,7 +37,8 @@ class NewPriceIn(BaseModel):
 
 
 class RaiseIn(BaseModel):
-    lines: list[NewPriceIn] = Field(max_length=service.MOST_LINES)
+    #: At most so many: the service says so, in words that help.
+    lines: list[NewPriceIn]
     scope: RaiseScope = RaiseScope.PICKED
     category_id: uuid.UUID | None = None
     rate: Rate | None = None
