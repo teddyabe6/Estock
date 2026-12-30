@@ -39,8 +39,10 @@ from app.models.cash import CashCount
 from app.models.evening import DEFAULT_SEND_AT, EveningReader
 from app.models.organisation import Branch
 from app.models.platform import Tenant
+from app.models.spot_check import SpotCheck
 from app.models.system import Notification, NotificationKind
 from app.services import day_answer, telegram
+from app.services.day_answer import Kind, Line
 from app.services.notifications import notify, recipients_for
 from app.services.onboarding import load_auth_context
 from app.services.telegram import Telegram, TelegramError
@@ -68,8 +70,8 @@ TOO_LATE_TO_RING = 120
 #: After this many evenings with nothing at all, it rests.
 EMPTY_EVENINGS = 3
 
-#: A drawer counted after the message: told once whoever counts has had a
-#: moment to put a slip right, and while it is still news.
+#: A drawer, or goods, counted after the message: told once whoever counts has
+#: had a moment to put a slip right, and while it is still news.
 COUNT_SETTLES = timedelta(minutes=2)
 COUNT_IS_NEWS = timedelta(hours=18)
 
@@ -478,7 +480,8 @@ def connect(db: Session, code: str, chat: Chat, bot_id: int) -> Connected | None
     reader.bot_id = bot_id
     reader.chat_name = (chat.name or "")[:120] or None
     reader.linked_at = now
-    reader.told_day = reader.told_at = reader.counts_told_at = None
+    reader.told_day = reader.told_at = None
+    reader.counts_told_at = reader.goods_told_at = None
     tenant = db.get(Tenant, reader.tenant_id)
     turn_on(db, reader, tenant.timezone, now)
     _tell_in_app(db, reader)
@@ -717,6 +720,7 @@ def _write(
             "told_day": day,
             "told_at": now,
             "counts_told_at": answer.counted_to or day_start(day, ctx.tenant.timezone),
+            "goods_told_at": answer.goods_to or day_start(day, ctx.tenant.timezone),
             "empty_days": empty_days,
             "told_unpaid": False,
         },
@@ -888,48 +892,71 @@ class Sender:
     # ---------------------------------------------------------------- counts
 
     def _late_counts(self, db: Session, bot: Telegram) -> int:
-        """Drawers counted after the evening's message had gone."""
+        """Drawers and goods counted after the evening's message had gone."""
         now = utcnow()
-        rows = db.execute(
-            select(EveningReader.id, CashCount.id)
-            .join(
-                CashCount,
-                and_(
-                    CashCount.tenant_id == EveningReader.tenant_id,
-                    CashCount.day == EveningReader.told_day,
-                ),
-            )
-            .where(
-                EveningReader.stopped_at.is_(None),
-                EveningReader.chat_id.is_not(None),
-                EveningReader.bot_id == bot.id,
-                CashCount.counted_at > EveningReader.counts_told_at,
-                CashCount.counted_at > now - COUNT_IS_NEWS,
-                CashCount.counted_at <= now - COUNT_SETTLES,
-                # Whoever counted it knows.
-                or_(
-                    CashCount.created_by_id.is_(None),
-                    CashCount.created_by_id != EveningReader.user_id,
-                ),
-            )
-            .order_by(EveningReader.id, CashCount.counted_at, CashCount.id)
-        ).all()
-        by_reader: dict[uuid.UUID, list[uuid.UUID]] = {}
-        for reader_id, count_id in rows:
-            by_reader.setdefault(reader_id, []).append(count_id)
+
+        def counted(model, at, told, by, *more) -> list:
+            """Each reader with what was counted at their shop since they were told."""
+            return db.execute(
+                select(EveningReader.id, model.id)
+                .join(
+                    model,
+                    and_(
+                        model.tenant_id == EveningReader.tenant_id,
+                        model.day == EveningReader.told_day,
+                    ),
+                )
+                .where(
+                    EveningReader.stopped_at.is_(None),
+                    EveningReader.chat_id.is_not(None),
+                    EveningReader.bot_id == bot.id,
+                    at > told,
+                    at > now - COUNT_IS_NEWS,
+                    at <= now - COUNT_SETTLES,
+                    # Whoever counted it knows.
+                    or_(by.is_(None), by != EveningReader.user_id),
+                    *more,
+                )
+                .order_by(EveningReader.id, at, model.id)
+            ).all()
+
+        by_reader: dict[uuid.UUID, tuple[list[uuid.UUID], list[uuid.UUID]]] = {}
+        for reader_id, count_id in counted(
+            CashCount,
+            CashCount.counted_at,
+            EveningReader.counts_told_at,
+            CashCount.created_by_id,
+        ):
+            by_reader.setdefault(reader_id, ([], []))[0].append(count_id)
+        for reader_id, check_id in counted(
+            SpotCheck,
+            SpotCheck.rests_at,
+            # Who read the message before there were goods in it.
+            func.coalesce(EveningReader.goods_told_at, EveningReader.told_at),
+            SpotCheck.counted_by_id,
+            SpotCheck.counted_at.is_not(None),
+        ):
+            by_reader.setdefault(reader_id, ([], []))[1].append(check_id)
         db.rollback()
         return sum(
-            self._tell_counts(db, bot, reader_id, count_ids)
-            for reader_id, count_ids in by_reader.items()
+            self._tell_counts(db, bot, reader_id, count_ids, check_ids)
+            for reader_id, (count_ids, check_ids) in by_reader.items()
         )
 
     def _tell_counts(
-        self, db: Session, bot: Telegram, reader_id: uuid.UUID, count_ids: list[uuid.UUID]
+        self,
+        db: Session,
+        bot: Telegram,
+        reader_id: uuid.UUID,
+        count_ids: list[uuid.UUID],
+        check_ids: list[uuid.UUID],
     ) -> int:
         reader = db.get(EveningReader, reader_id, populate_existing=True)
         counts = [db.get(CashCount, count_id, populate_existing=True) for count_id in count_ids]
         counts = [one for one in counts if one is not None]
-        if reader is None or not reader.is_on or not counts:
+        checks = [db.get(SpotCheck, check_id, populate_existing=True) for check_id in check_ids]
+        checks = [one for one in checks if one is not None]
+        if reader is None or not reader.is_on or not (counts or checks):
             db.rollback()
             return 0
         ctx = context_of(db, reader)
@@ -939,7 +966,7 @@ class Sender:
             return 0
         now = utcnow()
         chat_id = reader.chat_id
-        ready = _count_told(db, reader, ctx, counts)
+        ready = _count_told(db, reader, ctx, counts, checks)
         db.commit()
         if ready.text is not None:
             try:
@@ -978,45 +1005,64 @@ def _again(db: Session, reader_id: uuid.UUID, chat_id: int) -> EveningReader | N
 
 
 def _count_told(
-    db: Session, reader: EveningReader, ctx: AuthContext, counts: Sequence[CashCount]
+    db: Session,
+    reader: EveningReader,
+    ctx: AuthContext,
+    counts: Sequence[CashCount],
+    checks: Sequence[SpotCheck],
 ) -> Ready:
-    """What a drawer came to that was counted after the message."""
+    """What drawers and goods came to that were counted after the message."""
     tenant = ctx.tenant
-    in_sight = ctx.visible_branch_ids(db)
+    branches = {
+        branch.id: branch
+        for branch in db.execute(
+            tenant_query(Branch, ctx.tenant_id).where(Branch.id.in_(ctx.visible_branch_ids(db)))
+        ).scalars()
+    }
     names = {
-        branch_id: day_answer.short(name)
-        for branch_id, name in db.execute(
-            tenant_query(Branch, ctx.tenant_id)
-            .where(Branch.id.in_(in_sight))
-            .with_only_columns(Branch.id, Branch.name)
-        )
+        branch.id: day_answer.short(branch.name) if len(branches) > 1 else None
+        for branch in branches.values()
     }
     now = utcnow()
     today = local_date(now, tenant.timezone)
     voice = day_answer.Voice(reader.language, tenant.currency, tenant.timezone, today)
-    lines, day, is_right = [], None, True
+    said: list[str] = []
+    seen: list[Line] = []
     for count in counts:
-        if count.branch_id not in names:
+        if count.branch_id not in branches:
             continue
         line = day_answer.drawer_line(
             voice,
-            branch_name=names[count.branch_id] if len(names) > 1 else None,
+            branch_name=names[count.branch_id],
             counted=count.counted,
             expected=count.expected,
             difference=count.difference,
             has_note=bool(count.note),
         )
-        day = count.day
-        is_right = is_right and line.kind == day_answer.Kind.GOOD
-        mark = "✅" if line.kind == day_answer.Kind.GOOD else "⚠️"
-        said = voice.say(
-            "now_counted", when=voice.when(count.counted_at), what=voice.running_on(line.text)
+        seen.append(line)
+        when, what = voice.when(count.counted_at), voice.running_on(line.text)
+        said.append(_first(line, voice.say("now_counted", when=when, what=what)))
+    for check in checks:
+        if check.branch_id not in branches:
+            continue
+        [shelf] = day_answer.shelves(
+            db, ctx, check.day, [branches[check.branch_id]], language=reader.language, now=now
         )
-        lines.append(f"<b>{mark} {escape(said, quote=False)}</b>")
-    told = {"counts_told_at": max(count.counted_at for count in counts)}
-    if day is None or tenant.is_read_only or tenant.deletion_requested_at is not None:
+        first, *more = day_answer.shelf_lines(voice, shelf, branch_name=names[check.branch_id])
+        seen += [first, *more]
+        when = voice.when(check.counted_at)
+        said.append(_first(first, voice.say("goods_now_counted", when=when, what=first.text)))
+        said += [f"{_MARKS[line.kind]} {escape(line.text, quote=False)}" for line in more]
+
+    told: dict = {}
+    if counts:
+        told["counts_told_at"] = max(count.counted_at for count in counts)
+    if checks:
+        told["goods_told_at"] = max(check.rests_at for check in checks)
+    if not seen or tenant.is_read_only or tenant.deletion_requested_at is not None:
         return Ready(None, told=told)
-    lines.append(
+    day = [*counts, *checks][0].day
+    said.append(
         escape(
             voice.say(
                 "shop",
@@ -1027,7 +1073,22 @@ def _count_told(
             quote=False,
         )
     )
-    return Ready("\n".join(lines), keys_for(day, reader.language), quietly=is_right, told=told)
+    return Ready(
+        "\n".join(said),
+        keys_for(day, reader.language),
+        quietly=all(line.kind == Kind.GOOD for line in seen),
+        told=told,
+    )
+
+
+#: Each line of what was counted later, after the first.
+_MARKS = {Kind.LOOK: "⚠️", Kind.GOOD: "✔️", Kind.UNCHECKED: "–"}
+
+
+def _first(line: Line, said: str) -> str:
+    """The first words of a message: a phone shows only those."""
+    mark = "⚠️" if line.kind == Kind.LOOK else "✅"
+    return f"<b>{mark} {escape(said, quote=False)}</b>"
 
 
 def time_said(reader: EveningReader) -> str:

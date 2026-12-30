@@ -20,6 +20,7 @@ from app.services import (
     evening_message,
     expenses,
     inventory,
+    spot_check,
     telegram,
     telegram_bot,
 )
@@ -46,6 +47,7 @@ def evening_clock(monkeypatch) -> Iterator[Clock]:
         evening_message,
         expenses,
         inventory,
+        spot_check,
         telegram,
         telegram_bot,
     ) as clock:

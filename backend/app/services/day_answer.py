@@ -15,7 +15,7 @@ works here is ever named in it.
 from __future__ import annotations
 
 import uuid
-from collections.abc import Sequence
+from collections.abc import Collection, Sequence
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta
 from decimal import Decimal
@@ -45,7 +45,8 @@ from app.models.sales import (
     SaleLine,
     SaleStatus,
 )
-from app.services import cash, commerce, debt_closing, payment_check, reports
+from app.models.spot_check import SpotCheck
+from app.services import cash, commerce, debt_closing, payment_check, reports, spot_check
 from app.services.inventory import changed_by_hand, low_stock_items
 
 ZERO = Decimal("0.00")
@@ -55,6 +56,10 @@ ZERO = Decimal("0.00")
 USUALLY = timedelta(days=30)
 #: Its usual hour is taken from this many counts.
 LAST_COUNTS = 9
+#: The day's few goods are looked for where they were counted in the week before,
+#: and missed where that was on most of its days.
+A_WEEK = timedelta(days=7)
+MOST_DAYS = 4
 #: The most branches, drawers or things to look at that are listed one by one.
 MOST_LISTED = 8
 #: The most goods named in one line.
@@ -99,6 +104,8 @@ class Place(StrEnum):
     SALES = "sales"
     #: The sales that somebody cancelled that day, whenever they were made.
     CANCELLED = "cancelled"
+    #: The few goods counted that day (services/spot_check).
+    SHELF = "shelf"
     #: What somebody took off the stock, or put on it, by hand that day.
     STOCK = "stock"
     DEBTS = "debts"
@@ -130,6 +137,8 @@ class Answer:
     is_empty: bool = False
     #: The latest that a drawer in it was counted.
     counted_to: datetime | None = None
+    #: And the latest that a count of goods in it came to rest.
+    goods_to: datetime | None = None
 
     @property
     def looks(self) -> int:
@@ -187,6 +196,31 @@ SAID = {
         "came_in_many": "The money of {count} payments came in: {amount}.",
         "not_checked": "Not checked: {ways}.",
         "by_way": "{amount} by {way}",
+        "goods_missing": "{name}: {count} missing, worth {amount}.",
+        "goods_missing_plain": "{name}: {count} missing.",
+        "goods_missing_list": "Missing from the shelf: {goods}.",
+        "goods_worth": "Worth {amount}.",
+        "goods_more": "{name}: {count} more than the books say.",
+        "goods_more_list": "More than the books say: {goods}.",
+        "goods_more_why": "A delivery may not be written down.",
+        "goods_against_below": "Counted {counted}, and the books say {expected}.",
+        "goods_once": "It was counted only once.",
+        "goods_since_told": (
+            "{name}: {first} at first, then {counted} once the app had said the number."
+        ),
+        "goods_right_one": "1 item on the shelf is right.",
+        "goods_right_many": "{count} items on the shelf are right.",
+        "goods_right_of_one": "1 of the {all} items is right.",
+        "goods_right_of_many": "{count} of the {all} items are right.",
+        "goods_right_at": "The items on the shelf are right: {branches}.",
+        "goods_left_one": "1 of the {all} items was not counted: {goods}.",
+        "goods_left_many": "{count} of the {all} items were not counted: {goods}.",
+        "goods_not_counted": "The five items were not counted.",
+        "goods_not_yet": "The five items are not counted yet.",
+        "goods_going_on": "The five items are being counted.",
+        "goods_never_counted": "The five items were not counted on {weekday}.",
+        "goods_at": "{branch} · {what}",
+        "goods_now_counted": "Counted at {when} · {what}",
         "cancelled_one": "1 sale was cancelled: {amount}.",
         "cancelled_many": "{count} sales were cancelled: {amount}.",
         "lowered": "Taken off the stock by hand: {goods}.",
@@ -250,6 +284,31 @@ SAID = {
         "came_in_many": "የ{count} ክፍያ ገንዘብ ገብቷል፦ {amount}።",
         "not_checked": "ያልተረጋገጠ፦ {ways}።",
         "by_way": "{way} {amount}",
+        "goods_missing": "{name}፦ {count} ጎድሏል፤ ዋጋው {amount} ነው።",
+        "goods_missing_plain": "{name}፦ {count} ጎድሏል።",
+        "goods_missing_list": "ከመደርደሪያ የጎደለ፦ {goods}።",
+        "goods_worth": "ዋጋው {amount} ነው።",
+        "goods_more": "{name}፦ ከሚጠበቀው {count} ይበልጣል።",
+        "goods_more_list": "ከሚጠበቀው በላይ የተገኘ፦ {goods}።",
+        "goods_more_why": "ያልተመዘገበ ግዢ ሊኖር ይችላል።",
+        "goods_against_below": "የተቆጠረው {counted}፣ የተመዘገበው {expected}።",
+        "goods_once": "የተቆጠረው አንዴ ብቻ ነው።",
+        "goods_since_told": (
+            "{name}፦ መጀመሪያ {first} ተቆጠረ። መተግበሪያው ቁጥሩን ከተናገረ በኋላ {counted} ሆነ።"
+        ),
+        "goods_right_one": "በመደርደሪያ ያለው 1 ዕቃ ልክ ነው።",
+        "goods_right_many": "በመደርደሪያ ያሉት {count} ዕቃዎች ልክ ናቸው።",
+        "goods_right_of_one": "ከ{all} ዕቃዎች 1ዱ ልክ ነው።",
+        "goods_right_of_many": "ከ{all} ዕቃዎች {count}ቱ ልክ ናቸው።",
+        "goods_right_at": "በመደርደሪያ ያሉት ዕቃዎች ልክ ናቸው፦ {branches}።",
+        "goods_left_one": "ከ{all} ዕቃዎች 1ዱ አልተቆጠረም፦ {goods}።",
+        "goods_left_many": "ከ{all} ዕቃዎች {count}ቱ አልተቆጠሩም፦ {goods}።",
+        "goods_not_counted": "የዕለቱ 5 ዕቃዎች አልተቆጠሩም።",
+        "goods_not_yet": "የዕለቱ 5 ዕቃዎች ገና አልተቆጠሩም።",
+        "goods_going_on": "የዕለቱ 5 ዕቃዎች እየተቆጠሩ ነው።",
+        "goods_never_counted": "{weekday} 5ቱ ዕቃዎች አልተቆጠሩም።",
+        "goods_at": "{branch} · {what}",
+        "goods_now_counted": "{when} ተቆጥሯል · {what}",
         "cancelled_one": "1 ሽያጭ ተሰርዟል፦ {amount}።",
         "cancelled_many": "{count} ሽያጭ ተሰርዟል፦ {amount}።",
         "lowered": "በእጅ የተቀነሰ ዕቃ፦ {goods}።",
@@ -417,6 +476,60 @@ class _Transfers:
 
 
 @dataclass(slots=True)
+class Goods:
+    """One of the goods that did not fit, as it is told."""
+
+    name: str
+    #: How many are missing, or too many.
+    quantity: Decimal
+    counted: Decimal
+    should_be: Decimal
+    worth: Decimal | None
+    is_counted_once: bool
+
+
+@dataclass(slots=True)
+class Shelf:
+    """The day's few goods at one branch, counted or not (services/spot_check)."""
+
+    branch_name: str
+    #: None where nobody began.
+    check: SpotCheck | None = None
+    right: int = 0
+    missing: list[Goods] = field(default_factory=list)
+    more: list[Goods] = field(default_factory=list)
+    #: They fit only since whoever counted was told the number: which one was
+    #: counted before that, and which after.
+    since_told: list[tuple[str, Decimal, Decimal]] = field(default_factory=list)
+    #: Begun, and these were left out.
+    left: list[str] = field(default_factory=list)
+    has_note: bool = False
+    is_going_on: bool = False
+    #: Whoever reads this began it, or counted last.
+    is_theirs: bool = False
+    #: On how many days of the week before it was counted, and mostly when, in
+    #: minutes after the day's own midnight.
+    days: int = 0
+    usual: int | None = None
+
+    @property
+    def is_right(self) -> bool:
+        return self.right > 0 and self.right == self.all
+
+    @property
+    def all(self) -> int:
+        return len(self.check.items) if self.check is not None else 0
+
+    @property
+    def is_untouched(self) -> bool:
+        return self.check is None or self.check.counted_at is None
+
+    @property
+    def is_habit(self) -> bool:
+        return self.days >= MOST_DAYS
+
+
+@dataclass(slots=True)
 class _Changes:
     """What was undone or put right, by somebody other than who is reading."""
 
@@ -501,6 +614,116 @@ def _drawers(
             )
         )
     return drawers
+
+
+def _usual_checks(
+    db: Session, ctx: AuthContext, day: date, branch_ids: Sequence[uuid.UUID]
+) -> dict[uuid.UUID, tuple[int, int]]:
+    """Where goods were counted in the week before: on how many days, and mostly when."""
+    if not branch_ids:
+        return {}
+    rows = db.execute(
+        select(SpotCheck.branch_id, SpotCheck.day, SpotCheck.counted_at)
+        .where(
+            SpotCheck.tenant_id == ctx.tenant_id,
+            SpotCheck.branch_id.in_(branch_ids),
+            SpotCheck.day < day,
+            SpotCheck.day >= day - A_WEEK,
+            SpotCheck.counted_at.is_not(None),
+        )
+        .order_by(SpotCheck.day)
+    )
+    minutes: dict[uuid.UUID, list[int]] = {}
+    for branch_id, counted_day, counted_at in rows:
+        minutes.setdefault(branch_id, []).append(
+            minutes_into(counted_day, counted_at, ctx.tenant.timezone)
+        )
+    return {branch_id: (len(week), int(median(week))) for branch_id, week in minutes.items()}
+
+
+def shelves(
+    db: Session,
+    ctx: AuthContext,
+    day: date,
+    branches: Sequence[Branch],
+    *,
+    language: str,
+    now: datetime,
+    #: Where something was sold that day: only there is a missing count missed.
+    sold: Collection[uuid.UUID] = (),
+) -> list[Shelf]:
+    """What the day's few goods came to, at each branch where they are counted."""
+    if not ctx.has(Permission.STOCK_VIEW):
+        return []
+    ids = [branch.id for branch in branches]
+    checks = spot_check.checks_of(db, ctx, day, ids)
+    habits = _usual_checks(db, ctx, day, ids)
+    items = [item for check in checks.values() for item in check.items]
+    readings = spot_check.read(db, items)
+    names = _names_and_prices(db, {item.variant_id for item in items}, language)
+
+    found = []
+    for branch in branches:
+        check = checks.get(branch.id)
+        days, usual = habits.get(branch.id, (0, None))
+        shelf = Shelf(branch_name=short(branch.name), check=check, days=days, usual=usual)
+        if check is None:
+            if days and branch.id in sold:
+                found.append(shelf)
+            continue
+        found.append(shelf)
+        shelf.is_going_on = check.rests_at > now
+        shelf.is_theirs = ctx.user_id in (check.created_by_id, check.counted_by_id)
+        for item in check.items:
+            name, price = names[item.variant_id]
+            reading = readings[item.id]
+            if not item.tries:
+                shelf.left.append(name)
+            elif reading.is_wrong:
+                quantity = abs(reading.difference)
+                missing = reading.difference < 0
+                (shelf.missing if missing else shelf.more).append(
+                    Goods(
+                        name=name,
+                        quantity=quantity,
+                        counted=Decimal(item.counted),
+                        should_be=reading.should_be,
+                        worth=quantity * price if missing and price else None,
+                        is_counted_once=item.tries == 1,
+                    )
+                )
+                shelf.has_note = shelf.has_note or bool(item.note)
+            elif reading.fits_since_told:
+                shelf.since_told.append(
+                    (name, Decimal(item.told_counted), Decimal(item.counted))
+                )
+            else:
+                shelf.right += 1
+        for goods in (shelf.missing, shelf.more):
+            goods.sort(key=lambda one: (-(one.worth or ZERO), -one.quantity, one.name))
+    return found
+
+
+def _names_and_prices(
+    db: Session, variant_ids: set[uuid.UUID], language: str
+) -> dict[uuid.UUID, tuple[str, Decimal | None]]:
+    if not variant_ids:
+        return {}
+    rows = db.execute(
+        select(
+            ProductVariant.id,
+            Product.name,
+            Product.local_name,
+            ProductVariant.name,
+            ProductVariant.selling_price,
+        )
+        .join(Product, Product.id == ProductVariant.product_id)
+        .where(ProductVariant.id.in_(variant_ids))
+    )
+    return {
+        variant_id: (goods_name(name, local_name, variant, language), price)
+        for variant_id, name, local_name, variant, price in rows
+    }
 
 
 def _transfers(
@@ -615,6 +838,10 @@ def _changes(
         .where(
             StockMovement.tenant_id == ctx.tenant_id,
             changed_by_hand(),
+            # What a count found missing is told with the count.
+            or_(
+                StockMovement.source_type.is_(None), StockMovement.source_type != "spot_check"
+            ),
             StockMovement.occurred_at >= start,
             StockMovement.occurred_at <= end,
             StockMovement.branch_id.in_(branch_ids),
@@ -803,6 +1030,108 @@ def _say_transfers(voice: Voice, found: _Transfers) -> list[Line]:
     return lines
 
 
+def shelf_lines(voice: Voice, shelf: Shelf, *, branch_name: str | None) -> list[Line]:
+    """What the count at one branch came to: a line for each thing there is to say."""
+    lines = []
+
+    def tell(kind: Kind, *said: str) -> None:
+        # A line begins with a name here, so the branch is not run into it.
+        what = " ".join(said)
+        if branch_name is not None:
+            what = voice.say("goods_at", branch=branch_name, what=what)
+        lines.append(Line(kind, what, Place.SHELF))
+
+    if shelf.missing:
+        said = [_say_goods(voice, "goods_missing", shelf.missing)]
+        worth = sum((one.worth or ZERO for one in shelf.missing), ZERO)
+        if len(shelf.missing) > 1 and worth:
+            said.append(voice.say("goods_worth", amount=voice.money(worth)))
+        if shelf.has_note:
+            said.append(voice.say("has_note"))
+        tell(Kind.LOOK, *said)
+    if shelf.more:
+        tell(
+            Kind.LOOK,
+            _say_goods(voice, "goods_more", shelf.more),
+            voice.say("goods_more_why"),
+            *([voice.say("has_note")] if shelf.has_note and not shelf.missing else []),
+        )
+    if shelf.left:
+        names = voice.named(shelf.left)
+        said = (
+            # Begun, and nobody counted: which they were says nothing.
+            voice.say("goods_not_counted")
+            if len(shelf.left) == shelf.all
+            else voice.some("goods_left", len(shelf.left), all=shelf.all, goods=names)
+        )
+        tell(Kind.UNCHECKED if shelf.is_theirs else Kind.LOOK, said)
+    if shelf.is_right:
+        tell(Kind.GOOD, voice.some("goods_right", shelf.right))
+    elif shelf.right:
+        tell(Kind.GOOD, voice.some("goods_right_of", shelf.right, all=shelf.all))
+    for name, first, then in shelf.since_told:
+        first, then = plain_quantity(first), plain_quantity(then)
+        said = voice.say("goods_since_told", name=name, first=first, counted=then)
+        tell(Kind.UNCHECKED, said)
+    return lines
+
+
+def _say_goods(voice: Voice, sentence: str, goods: Sequence[Goods]) -> str:
+    """One of the goods with all there is to say of it, or a list of several."""
+    if len(goods) > 1:
+        names = [f"{one.name} {plain_quantity(one.quantity)}" for one in goods]
+        return voice.say(f"{sentence}_list", goods=voice.named(names))
+    [one] = goods
+    fill = {"name": one.name, "count": plain_quantity(one.quantity)}
+    if one.worth:
+        fill["amount"] = voice.money(one.worth)
+    elif sentence == "goods_missing":
+        sentence = "goods_missing_plain"
+    said = [voice.say(sentence, **fill)]
+    said.append(
+        voice.say(
+            "counted_against" if one.should_be >= 0 else "goods_against_below",
+            counted=plain_quantity(one.counted),
+            expected=plain_quantity(one.should_be),
+        )
+    )
+    if one.is_counted_once:
+        said.append(voice.say("goods_once"))
+    return " ".join(said)
+
+
+def _say_shelves(
+    voice: Voice, found: Sequence[Shelf], *, several: bool, is_over: bool, minutes: int
+) -> list[Line]:
+    lines, right = [], []
+    for shelf in found:
+        where = shelf.branch_name if several else None
+        if shelf.check is None:
+            if not is_over:
+                continue
+            is_late = shelf.usual is not None and shelf.usual <= minutes
+            said = voice.say("goods_not_counted" if is_late else "goods_not_yet")
+            kind = Kind.LOOK if is_late and shelf.is_habit else Kind.UNCHECKED
+            lines.append(Line(kind, voice.at(where, said), Place.SHELF))
+        elif shelf.is_going_on:
+            if is_over:
+                said = voice.at(where, voice.say("goods_going_on"))
+                lines.append(Line(Kind.UNCHECKED, said, Place.SHELF))
+        elif shelf.is_right and several:
+            right.append(shelf.branch_name)
+        else:
+            lines += [
+                line
+                for line in shelf_lines(voice, shelf, branch_name=where)
+                # How many of them are right is said of the only branch, or of all.
+                if not several or line.kind != Kind.GOOD
+            ]
+    if right:
+        said = voice.say("goods_right_at", branches=voice.named(right))
+        lines.append(Line(Kind.GOOD, said, Place.SHELF))
+    return lines
+
+
 def _say_changes(voice: Voice, found: _Changes) -> list[Line]:
     lines = []
     if found.cancelled.count:
@@ -895,7 +1224,42 @@ def _since_last_time(
                 )
                 where = drawer.branch_name if len(branches) > 1 else None
                 told.append(Line(Kind.LOOK, voice.at(where, said), Place.CASH))
+        told += _never_counted(db, ctx, voice, branches, then, said_at, told_at)
     return told
+
+
+def _never_counted(
+    db: Session,
+    ctx: AuthContext,
+    voice: Voice,
+    branches: Sequence[Branch],
+    then: date,
+    said_at: int,
+    told_at: datetime,
+) -> list[Line]:
+    """Goods that were still to be counted when the last message went, and never were."""
+    period = reports.DateRange(then, then, voice.timezone)
+    lines = []
+    for shelf in shelves(
+        db,
+        ctx,
+        then,
+        branches,
+        language=voice.language,
+        now=utcnow(),
+        sold=reports.sales_per_branch(db, ctx, period),
+    ):
+        if not shelf.is_untouched:
+            continue
+        if shelf.check is None:
+            is_news = shelf.is_habit and shelf.usual is not None and shelf.usual > said_at
+        else:
+            is_news = shelf.check.rests_at > told_at
+        if is_news:
+            said = voice.say("goods_never_counted", weekday=say_weekday(then, voice.language))
+            where = shelf.branch_name if len(branches) > 1 else None
+            lines.append(Line(Kind.LOOK, voice.at(where, said), Place.SHELF))
+    return lines
 
 
 def _paid_at_the_till(
@@ -1037,6 +1401,14 @@ def answer_for(
     )
     transfers = _transfers(db, ctx, day, branch_ids)
     checks += _say_transfers(voice, transfers)
+    on_shelves = shelves(db, ctx, day, branches, language=language, now=now, sold=sold)
+    checks += _say_shelves(
+        voice,
+        on_shelves,
+        several=several,
+        is_over=is_over,
+        minutes=minutes_into(day, now, tenant.timezone),
+    )
     checks += _say_changes(
         voice,
         _changes(
@@ -1119,6 +1491,14 @@ def answer_for(
         ],
         is_empty=is_empty,
         counted_to=max((one.counted_at for one in drawers if one.counted_at), default=None),
+        goods_to=max(
+            (
+                one.check.rests_at
+                for one in on_shelves
+                if one.check is not None and one.check.counted_at and not one.is_going_on
+            ),
+            default=None,
+        ),
     )
 
 
