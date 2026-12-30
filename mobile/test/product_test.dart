@@ -296,7 +296,7 @@ void main() {
       await tester.enterText(find.byKey(const Key('productCost')), '2400');
       await tester.enterText(find.byKey(const Key('productStock')), '12');
       await tester.pump();
-      expect(find.text('You make 400.00 ETB on each bag.'), findsOneWidget);
+      expect(find.text('You make 400 ETB on each bag.'), findsOneWidget);
       expect(buttonLabel(tester), 'Add it · 12 bag here');
 
       await tester.tap(find.byKey(const Key('productSave')));
@@ -505,11 +505,11 @@ void main() {
 
       await tester.tap(find.byKey(const Key('changePrice')));
       await tester.pumpAndSettle();
-      expect(find.textContaining('was 450.00 ETB'), findsOneWidget);
+      expect(find.text('for one kg · was 450 ETB'), findsOneWidget);
 
       await tester.enterText(find.byKey(const Key('priceNew')), '480');
       await tester.pump();
-      expect(find.text('You make 160.00 ETB on each kg.'), findsOneWidget);
+      expect(find.text('You make 160 ETB on each kg.'), findsOneWidget);
 
       await tester.tap(find.byKey(const Key('priceSave')));
       await settle(tester);
@@ -534,7 +534,7 @@ void main() {
       await tester.pump();
 
       expect(
-        find.text('That is less than it costs you: you lose 20.00 ETB on '
+        find.text('That is less than it costs you: you lose 20 ETB on '
             'each kg.'),
         findsOneWidget,
       );

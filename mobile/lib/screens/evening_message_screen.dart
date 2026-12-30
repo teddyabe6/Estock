@@ -135,6 +135,7 @@ class _EveningMessageScreenState extends State<EveningMessageScreen> with Widget
         LinePlace.stock => _open(StockByHandScreen(day: day)),
         LinePlace.debts => _openNamed('/credit'),
         LinePlace.orders => _openNamed('/shop'),
+        LinePlace.prices => _openNamed('/prices'),
         LinePlace.restock => _openNamed('/stock/low'),
       };
 

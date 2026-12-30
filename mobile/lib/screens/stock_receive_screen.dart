@@ -6,10 +6,12 @@ import '../core/app_state.dart';
 import '../core/money.dart';
 import '../core/offline/outbox.dart';
 import '../core/units.dart';
+import '../models/prices.dart' show TooCheap;
 import '../models/product.dart';
 import '../models/stock.dart';
 import '../models/supplier.dart';
 import '../widgets/common.dart';
+import 'prices_screen.dart';
 import 'product_form_screen.dart';
 import 'supplier_form_screen.dart';
 import '../l10n/strings.dart';
@@ -49,6 +51,10 @@ class _Line {
 
   /// How many of the product's own unit arrive: 2 cartons of 24 are 48.
   double get pieces => many * (pack?.units ?? 1);
+
+  /// What one of what is counted sells for, where it has a price.
+  double? get price =>
+      Money.parse(pack == null ? product.defaultVariant?.sellingPrice : pack!.price);
 
   /// What the line counts, in words: "Carton", or the unit, "kg".
   String get counted =>
@@ -409,8 +415,8 @@ class _StockReceiveScreenState extends State<StockReceiveScreen> {
         if (_owing > 0 && _duePreset != null) 'due_date_preset': _duePreset,
         'idempotency_key': _idempotencyKey,
       });
-      final number =
-          ((response as Map?)?['purchase'] as Map?)?['number'] as String?;
+      final answer = Map<String, dynamic>.from(response as Map);
+      final number = (answer['purchase'] as Map?)?['number'] as String?;
       messenger.showSnackBar(SnackBar(
         content: Text(
           _lines.length == 1
@@ -421,7 +427,7 @@ class _StockReceiveScreenState extends State<StockReceiveScreen> {
                   {
                     'quantity': Money.quantity(_lines.first.many),
                     'unit': _lines.first.counted,
-                    'product': _lines.first.product.name,
+                    'product': _lines.first.product.shownName,
                     'number': number,
                   },
                 )
@@ -435,7 +441,16 @@ class _StockReceiveScreenState extends State<StockReceiveScreen> {
       ));
       _idempotencyKey = Outbox.newId();
       await state.refresh();
-      navigator.pop(true);
+      // What it cost may have made some of it too cheap to sell as it was.
+      final tooCheap = TooCheap.listFrom(answer['too_low']);
+      if (tooCheap.isEmpty) {
+        navigator.pop(true);
+      } else {
+        await navigator.pushReplacement<void, bool>(
+          MaterialPageRoute(builder: (_) => PricesScreen(bought: tooCheap)),
+          result: true,
+        );
+      }
     } on ApiException catch (exception) {
       if (!mounted) return;
       setState(() => _error = exception.isNetworkError
@@ -712,6 +727,19 @@ class _StockReceiveScreenState extends State<StockReceiveScreen> {
     );
   }
 
+  /// Said while the cost is typed: at this cost there is nothing to earn at
+  /// the price it has.  Either the cost is a slip, or the price has to go up,
+  /// and the next page is where it does.
+  static String? _noGain(_Line line, String currency) {
+    final price = line.price;
+    final cost = line.each;
+    if (price == null || cost == null || price <= 0 || cost < price) return null;
+    final sellsFor = {'price': Money.price(price, currency: currency)};
+    return cost == price
+        ? tr('You sell it for {price}, so you make nothing on it.', sellsFor)
+        : tr('You sell it for {price}. That is less than this cost.', sellsFor);
+  }
+
   /// One product on the delivery note: how many, in what, and what each cost.
   Widget _lineCard(BuildContext context, _Line line, String currency) {
     final theme = Theme.of(context);
@@ -836,6 +864,18 @@ class _StockReceiveScreenState extends State<StockReceiveScreen> {
                     style: theme.textTheme.bodySmall?.copyWith(
                       color: theme.colorScheme.onSurfaceVariant,
                     ),
+                  ),
+                ),
+              ),
+            if (_noGain(line, currency) case final String words)
+              Padding(
+                padding: const EdgeInsets.only(top: 6, right: 8),
+                child: Text(
+                  words,
+                  key: Key('receiveNoGain-${line.product.id}'),
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.error,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
               ),

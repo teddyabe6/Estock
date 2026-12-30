@@ -36,6 +36,17 @@ class Money {
     return '${_amount.format(parsed)} ${symbol(currency)}';
   }
 
+  /// "2,300" or "14.50": a price as it is written on a tag, with cents only
+  /// where there are any.
+  static String price(Object? value, {String? currency}) {
+    final parsed = parse(value);
+    if (parsed == null) return '—';
+    final written = parsed == parsed.roundToDouble()
+        ? _quantity.format(parsed)
+        : _amount.format(parsed);
+    return currency == null ? written : '$written ${symbol(currency)}';
+  }
+
   /// The currency as its reader says it: birr is ብር to somebody reading
   /// Amharic, on a price and in the box a price is typed into.
   static String symbol(String currency) =>

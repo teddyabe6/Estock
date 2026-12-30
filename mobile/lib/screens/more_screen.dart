@@ -18,6 +18,7 @@ import 'five_items_screen.dart';
 import 'getting_started_screen.dart';
 import 'pay_to_screen.dart';
 import 'payment_check_screen.dart';
+import 'prices_screen.dart' show seesPrices;
 import 'product_groups_screen.dart';
 import 'sales_history_screen.dart';
 import '../l10n/strings.dart';
@@ -152,6 +153,16 @@ class MoreScreen extends StatelessWidget {
           onTap: () => Navigator.of(context).push(
             MaterialPageRoute(builder: (_) => const ProductGroupsScreen()),
           ),
+        ),
+      // What was bought at a new cost, and raising prices.
+      if (seesPrices(session))
+        ListTile(
+          key: const Key('morePrices'),
+          leading: IconBadge(Icons.price_change_outlined, colour: palette.warn),
+          title: Text(tr('Prices to look at')),
+          subtitle: Text(tr('What sells too cheaply, and raising prices')),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => Navigator.of(context).pushNamed('/prices'),
         ),
       // What should be in the drawer at closing, and counting it.
       if (may('report:sales'))

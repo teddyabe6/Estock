@@ -642,7 +642,21 @@ class WarnNote extends StatelessWidget {
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
-              children: [Text(text), if (action != null) action!],
+              children: [
+                Text(text),
+                if (action case final action?)
+                  // Its words begin where those above it do.
+                  TextButtonTheme(
+                    data: TextButtonThemeData(
+                      style: Theme.of(context).textButtonTheme.style?.copyWith(
+                            padding: const WidgetStatePropertyAll(
+                                EdgeInsets.symmetric(vertical: 8)),
+                            alignment: AlignmentDirectional.centerStart,
+                          ),
+                    ),
+                    child: action,
+                  ),
+              ],
             ),
           ),
         ],

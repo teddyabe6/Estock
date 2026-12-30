@@ -117,12 +117,12 @@ String? marginSentence({
   if (left < 0) {
     return tr(
         'That is less than it costs you: you lose {amount} on each {unit}.', {
-      'amount': Money.format(-left, currency: currency),
+      'amount': Money.price(-left, currency: currency),
       'unit': oneOf(unit),
     });
   }
   return tr('You make {amount} on each {unit}.', {
-    'amount': Money.format(left, currency: currency),
+    'amount': Money.price(left, currency: currency),
     'unit': oneOf(unit),
   });
 }
@@ -1307,8 +1307,9 @@ class _PriceDialogState extends State<_PriceDialog> {
                       {'unit': oneOf(unit)})
                   : tr('for one {unit} · was {price}', {
                       'unit': oneOf(unit),
-                      'price': Money.format(was, currency: currency),
+                      'price': Money.price(was, currency: currency),
                     }),
+              helperMaxLines: 2,
             ),
             onChanged: (_) => setState(() {}),
           ),

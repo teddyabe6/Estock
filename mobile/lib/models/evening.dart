@@ -60,6 +60,9 @@ enum LinePlace {
   stock,
   debts,
   orders,
+
+  /// What sells too cheaply since it was last bought.
+  prices,
   restock;
 
   /// Null for a place this version does not know: the line is read, and

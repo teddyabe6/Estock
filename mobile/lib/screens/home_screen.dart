@@ -231,6 +231,28 @@ class _HomeScreenState extends State<HomeScreen> {
         '/stock/transfers',
       );
     }
+    // What was bought at a new cost, and still sells at the old price.
+    final prices = _dashboard?['prices'] as Map<dynamic, dynamic>?;
+    final atLoss = (prices?['loss'] as num?)?.toInt() ?? 0;
+    final toLookAt = atLoss + ((prices?['less'] as num?)?.toInt() ?? 0);
+    if (toLookAt > 0) {
+      line(
+        const Key('homePrices'),
+        Icons.price_change_outlined,
+        atLoss > 0 ? palette.bad : palette.warn,
+        toLookAt == 1
+            ? tr('1 price to look at')
+            : tr('{count} prices to look at', {'count': toLookAt}),
+        atLoss == 0
+            ? tr('You earn much less than before.')
+            : toLookAt == 1
+                ? tr('It earns you nothing.')
+                : atLoss == 1
+                    ? tr('1 of them earns you nothing.')
+                    : tr('{count} of them earn you nothing.', {'count': atLoss}),
+        '/prices',
+      );
+    }
     final left = _fiveLeft(state);
     if (left != null) {
       line(

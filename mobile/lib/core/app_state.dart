@@ -8,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../l10n/strings.dart';
 import '../models/about.dart';
 import '../models/customer.dart';
+import '../models/prices.dart' show PriceNow;
 import '../models/product.dart';
 import '../models/product_group.dart';
 import '../models/session.dart';
@@ -709,6 +710,16 @@ class AppState extends ChangeNotifier {
     products = index < 0
         ? [...products, product]
         : ([...products]..[index] = product);
+    await catalogue.save(products, whole: false);
+    notifyListeners();
+  }
+
+  /// Prices as the server now has them, into the catalogue on the phone: the
+  /// till sells at them at once, without asking for every product again.
+  Future<void> putPrices(Iterable<PriceNow> now) async {
+    final prices = {for (final one in now) (one.variantId, one.packId): one.price};
+    if (prices.isEmpty) return;
+    products = [for (final product in products) product.priced(prices)];
     await catalogue.save(products, whole: false);
     notifyListeners();
   }

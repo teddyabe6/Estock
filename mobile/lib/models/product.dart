@@ -1,3 +1,5 @@
+import '../core/money.dart';
+import '../core/units.dart' show lineTotal;
 import '../l10n/strings.dart';
 
 /// A pack a product also comes in: a carton of 24, a sack of 50 kg.
@@ -33,6 +35,17 @@ class Pack {
 
   /// What one last cost to buy, for somebody allowed to see cost.
   final String? purchasePrice;
+
+  /// The same pack with another price: [own], or what its pieces come to.
+  Pack selling({required String? own, required String? asPieces}) => Pack(
+        id: id,
+        name: name,
+        units: units,
+        barcode: barcode,
+        sellingPrice: own,
+        price: own ?? asPieces,
+        purchasePrice: purchasePrice,
+      );
 
   factory Pack.fromJson(Map<String, dynamic> json) => Pack(
         id: json['id'] as String,
@@ -93,6 +106,30 @@ class Variant {
 
   /// The packs it also comes in, smallest first.
   final List<Pack> packs;
+
+  /// The same goods at new [prices], each kept under its variant and pack.
+  Variant priced(Map<(String, String?), String> prices) {
+    final price = prices[(id, null)] ?? sellingPrice;
+    final piece = Money.parse(price);
+    return Variant(
+      id: id,
+      name: name,
+      sku: sku,
+      barcode: barcode,
+      sellingPrice: price,
+      purchasePrice: purchasePrice,
+      quantityOnHand: quantityOnHand,
+      reorderLevel: reorderLevel,
+      taxRate: taxRate,
+      packs: [
+        for (final pack in packs)
+          pack.selling(
+            own: prices[(id, pack.id)] ?? pack.sellingPrice,
+            asPieces: piece == null ? null : lineTotal(pack.units, piece).toStringAsFixed(2),
+          ),
+      ],
+    );
+  }
 
   factory Variant.fromJson(Map<String, dynamic> json) => Variant(
         id: json['id'] as String,
@@ -165,7 +202,16 @@ class Product {
   final List<String>? relatedIds;
 
   /// The same product, saying [ids] go with it.
-  Product withRelated(List<String>? ids) => Product(
+  Product withRelated(List<String>? ids) => _having(variants, ids);
+
+  /// The same product at new [prices], each kept under its variant and pack.
+  Product priced(Map<(String, String?), String> prices) {
+    final isIn = {for (final (variant, _) in prices.keys) variant};
+    if (!variants.any((variant) => isIn.contains(variant.id))) return this;
+    return _having([for (final variant in variants) variant.priced(prices)], relatedIds);
+  }
+
+  Product _having(List<Variant> variants, List<String>? relatedIds) => Product(
         id: id,
         name: name,
         variants: variants,
@@ -178,7 +224,7 @@ class Product {
         quantityOnHand: quantityOnHand,
         stockStatus: stockStatus,
         imageUrl: imageUrl,
-        relatedIds: ids,
+        relatedIds: relatedIds,
       );
 
   Variant? get defaultVariant => variants.isEmpty ? null : variants.first;

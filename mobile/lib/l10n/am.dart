@@ -1607,7 +1607,7 @@ const amharic = <String, String>{
   'for one {unit} · no price until now':
       'ለአንድ {unit} · እስካሁን ዋጋ አልነበረውም',
   'for one {unit} · was {price}':
-      'ለአንድ {unit} · ቀድሞ {price} ነበር',
+      'ለአንድ {unit} · ቀድሞ {price}',
 
   // ------------------------------------------------------------------ //
   // lib/screens/product_form_screen.dart
@@ -3679,4 +3679,167 @@ const amharic = <String, String>{
       'ለመቁጠር የቀረ፦ {items}',
   'Not counted: {branches}':
       'ያልተቆጠረ፦ {branches}',
+
+  // ------------------------------------------------------------------ //
+  // lib/screens/prices_screen.dart, lib/widgets/price_card.dart
+  // ------------------------------------------------------------------ //
+  'Prices to look at':
+      'ዋጋ ይመልከቱ',
+  'What sells too cheaply, and raising prices':
+      'በርካሽ የሚሸጥ ዕቃ፣ እና ዋጋ መጨመር',
+  '1 price to look at':
+      '1 ዋጋ ይመልከቱ',
+  '{count} prices to look at':
+      '{count} ዋጋዎችን ይመልከቱ',
+  'You earn much less than before.':
+      'ከቀድሞው በጣም ያነሰ ያተርፋሉ።',
+  'It earns you nothing.':
+      'ምንም አያተርፍልዎትም።',
+  '1 of them earns you nothing.':
+      'ከእነዚህ 1 ምንም አያተርፍም።',
+  '{count} of them earn you nothing.':
+      'ከእነዚህ {count} ምንም አያተርፉም።',
+  'You sell it for {price}, so you make nothing on it.':
+      'በ{price} ይሸጡታል፤ ስለዚህ ምንም አያተርፉበትም።',
+  'You sell it for {price}. That is less than this cost.':
+      'በ{price} ይሸጡታል። ከዚህ የግዢ ዋጋ ያነሰ ነው።',
+  'This price is too low for what you just paid.':
+      'አሁን ለከፈሉት ይህ ዋጋ ትንሽ ነው።',
+  'These prices are too low for what you just paid.':
+      'አሁን ለከፈሉት እነዚህ ዋጋዎች ትንሽ ናቸው።',
+  'This price is too low for what you last paid.':
+      'በመጨረሻ ለከፈሉት ይህ ዋጋ ትንሽ ነው።',
+  'These prices are too low for what you last paid.':
+      'በመጨረሻ ለከፈሉት እነዚህ ዋጋዎች ትንሽ ናቸው።',
+  'You sell it for':
+      'የሚሸጡበት',
+  'It cost you':
+      'የገዙበት',
+  'today':
+      'ዛሬ',
+  'with transport':
+      'ከትራንስፖርት ጋር',
+  'You make nothing on it.':
+      'ምንም አያተርፉበትም።',
+  'When you buy it again, you are {amount} short on each {unit}.':
+      'መልሰው ሲገዙ በእያንዳንዱ {unit} {amount} ይጎድልዎታል።',
+  'Now you make only {now} on each {unit}.':
+      'አሁን በእያንዳንዱ {unit} {now} ብቻ ያተርፋሉ።',
+  'You used to make {before} on each {unit}. Now it is {now}.':
+      'በእያንዳንዱ {unit} {before} ያተርፉ ነበር። አሁን {now} ነው።',
+  'The cost is at least twice what it was. Is it right?':
+      'የግዢ ዋጋው ከቀድሞው እጥፍ ወይም በላይ ነው። ትክክል ነው?',
+  'Correct the cost':
+      'የግዢ ዋጋውን ያስተካክሉ',
+  'Purchase {number} itself stays as you wrote it.':
+      'ግዢ {number} ግን እንደጻፉት ይቆያል።',
+  'Change to {price}':
+      'ወደ {price} ይቀይሩ',
+  'Another price':
+      'ሌላ ዋጋ',
+  'Higher than {price}':
+      'ከ{price} በላይ ይሁን',
+  'Leave it':
+      'እንዳለ ይቆይ',
+  'It sells for {price} now.':
+      'አሁን በ{price} ይሸጣል።',
+  'It stays at {price}. You hear of it again when it costs you more.':
+      'በ{price} ይቆያል። የግዢ ዋጋው እንደገና ሲጨምር ይነገርዎታል።',
+  'The cost is {amount} now. The price is fine.':
+      'የግዢ ዋጋው አሁን {amount} ነው። የሚሸጡበት ዋጋ ጥሩ ነው።',
+  'This is no longer among your goods.':
+      'ይህ ዕቃ ከዕቃዎችዎ ውስጥ የለም።',
+  'Somebody else changed this price meanwhile. It is {price} now.':
+      'ይህ ዋጋ በሌላ ሰው ተቀይሯል። አሁን {price} ነው።',
+  'Put the old price back':
+      'ወደ ቀድሞው ዋጋ ይመልሱ',
+  'Put the old prices back':
+      'ወደ ቀድሞው ዋጋ ይመልሱ',
+  'Put the old prices back?':
+      'የቀድሞው ዋጋ ይሁን?',
+  // Beside 'Back', which is ይመለሱ: one letter apart is too near.
+  'Put back':
+      'አዎ፣ ይሁን',
+  'A price that was changed again since then stays.':
+      'ከዚያ በኋላ እንደገና የተቀየረ ዋጋ ግን አይመለስም።',
+  '1 price is as it was.':
+      '1 ዋጋ ወደ ቀድሞው ተመልሷል።',
+  '{count} prices are as they were.':
+      '{count} ዋጋዎች ወደ ቀድሞው ተመልሰዋል።',
+  '{count} stayed: changed again since then.':
+      '{count} አልተመለሰም፦ ከዚያ በኋላ ተቀይሯል።',
+  '{count} left alone: somebody else changed the price meanwhile.':
+      '{count} ታልፏል፦ ዋጋው በሌላ ሰው ተቀይሯል።',
+  'Nothing sells too cheaply':
+      'በርካሽ የሚሸጥ ዕቃ የለም',
+  'When you buy at a higher price, you see here which price to raise.':
+      'ዕቃ ሲወደድብዎ የትኛውን ዋጋ እንደሚጨምሩ እዚህ ያያሉ።',
+  'Change them all':
+      'ሁሉንም ይቀይሩ',
+  'Change these prices?':
+      'እነዚህ ዋጋዎች ይቀየሩ?',
+  'Change {count} prices':
+      '{count} ዋጋዎችን ይቀይሩ',
+  '1 price changed':
+      '1 ዋጋ ተቀይሯል',
+  '{count} prices changed':
+      '{count} ዋጋዎች ተቀይረዋል',
+  'Raise many at once':
+      'ብዙ ዋጋ በአንድ ጊዜ ይጨምሩ',
+  'All of {kind}':
+      '{kind} ሁሉ',
+  'One kind of goods, or all of them':
+      'አንድ ዓይነት ዕቃ፣ ወይም ሁሉንም',
+  'Another kind of goods, or all of them':
+      'ሌላ ዓይነት ዕቃ፣ ወይም ሁሉንም',
+  'Raised lately':
+      'በቅርቡ የተጨመሩ',
+  '1 price':
+      '1 ዋጋ',
+  '{count} prices':
+      '{count} ዋጋዎች',
+  'All goods':
+      'ሁሉም ዕቃ',
+
+  // ------------------------------------------------------------------ //
+  // lib/screens/raise_prices_screen.dart
+  // ------------------------------------------------------------------ //
+  'Raise prices':
+      'ዋጋ ይጨምሩ',
+  'No goods with a price yet':
+      'ዋጋ ያለው ዕቃ ገና የለም',
+  '{count} cost you more now':
+      '{count} ተወዷል',
+  'None of these costs you more now.':
+      'ከእነዚህ ውስጥ የተወደደ የለም።',
+  '{dearer} of {goods} cost you more now.':
+      'ከ{goods} ዕቃ {dearer} ተወዷል።',
+  'Mostly {percent}% more.':
+      'አብዛኛው በ{percent}% ጨምሯል።',
+  '1 of {goods} costs you {percent}% more now.':
+      'ከ{goods} ዕቃ 1 በ{percent}% ተወዷል።',
+  'How much higher?':
+      'በምን ያህል ይጨመር?',
+  'At most {percent}%':
+      'ቢበዛ {percent}%',
+  'Leave out goods whose price the government sets.':
+      'መንግሥት ዋጋውን የሚወስንለትን ዕቃ ይተዉት።',
+  'Search for goods':
+      'ዕቃ ይፈልጉ',
+  'Show all goods again':
+      'ሁሉንም ዕቃ እንደገና ያሳዩ',
+  '{count} of {total} chosen':
+      'ከ{total} ዕቃ {count} ተመርጧል',
+  'Stays at {price}: too little to change it.':
+      'በ{price} ይቆያል፦ ጭማሪው በጣም ትንሽ ነው።',
+  'Its price was just changed':
+      'ዋጋው በቅርቡ ተቀይሯል',
+  'It costs you {amount}':
+      'የገዙበት {amount} ነው',
+  'Choose at least one':
+      'ቢያንስ አንድ ይምረጡ',
+  'Raise 1 price':
+      'የ1 ዕቃ ዋጋ ይጨምሩ',
+  'Raise {count} prices':
+      'የ{count} ዕቃ ዋጋ ይጨምሩ',
 };
