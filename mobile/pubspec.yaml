@@ -1,7 +1,7 @@
 name: estock_mobile
 description: Suqe (ሱቄ) — shop management, sales, stock and credit on your phone.
 publish_to: "none"
-version: 0.3.15+18
+version: 0.3.16+19
 
 environment:
   sdk: ^3.6.0
