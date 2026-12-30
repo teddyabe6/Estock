@@ -6,6 +6,7 @@
  * 11.2, A3). Every change here is a traceable movement with a reason.
  */
 
+import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Fragment, Suspense, useCallback, useEffect, useMemo, useState } from "react";
 
@@ -45,7 +46,8 @@ import {
   type Transfer,
   type TransferBranch,
 } from "@/lib/api";
-import { dateTime, quantity, unitLabel, worstBranchStatus } from "@/lib/format";
+import { seesFiveItems } from "@/lib/five-items";
+import { dateTime, quantity, serverNote, unitLabel, worstBranchStatus } from "@/lib/format";
 import { describeError, useSession } from "@/lib/session";
 import { countOf, english, translated, tr, trRich } from "@/lib/i18n";
 
@@ -74,6 +76,8 @@ export default function StockPage() {
 function Stock() {
   const { can, canWrite, session } = useSession();
   const params = useSearchParams();
+  const mayExport = can("report:inventory");
+  const seesFive = seesFiveItems(can, canWrite);
   const [tab, setTab] = useState<Tab>(() => {
     // Any tab may be linked to, so a notification or a bookmark can point at
     // the ledger as readily as at the list.
@@ -126,14 +130,23 @@ function Stock() {
         title={tr("Stock")}
         subtitle={tr("One ledger for the counter and the online shop")}
         actions={
-          can("report:inventory") ? (
-            <button
-              type="button"
-              className="secondary"
-              onClick={() => api.exportStock().catch((c) => setError(describeError(c)))}
-            >
-              {tr("Export CSV")}
-            </button>
+          seesFive || mayExport ? (
+            <>
+              {seesFive && (
+                <Link href="/stock/five" className="btn secondary sidebar-has-it">
+                  {tr("Count five items")}
+                </Link>
+              )}
+              {mayExport && (
+                <button
+                  type="button"
+                  className="secondary"
+                  onClick={() => api.exportStock().catch((c) => setError(describeError(c)))}
+                >
+                  {tr("Export CSV")}
+                </button>
+              )}
+            </>
           ) : null
         }
       />
@@ -170,6 +183,8 @@ function Stock() {
       {tab === "movements" && (
         <Movements
           initial={{
+            productId: params.get("product") ?? "",
+            branchId: params.get("branch") ?? "",
             reason: params.get("by_hand") ? BY_HAND : "",
             since: params.get("since") ?? "",
             until: params.get("until") ?? "",
@@ -1792,11 +1807,13 @@ function Movements({
   initial,
 }: {
   /** What a link here asked for, as the evening message's does. */
-  initial: { reason: string; since: string; until: string };
+  initial: { productId: string; branchId: string; reason: string; since: string; until: string };
 }) {
   const { session } = useSession();
   const [page, setPage] = useState<Page<Movement> | null>(null);
-  const [branchId, setBranchId] = useState("");
+  // One product's, where a link asked for it: what happened to it.
+  const [productId, setProductId] = useState(initial.productId);
+  const [branchId, setBranchId] = useState(initial.branchId);
   const [reason, setReason] = useState(initial.reason);
   const [since, setSince] = useState(initial.since);
   const [until, setUntil] = useState(initial.until);
@@ -1808,12 +1825,13 @@ function Movements({
 
   useEffect(() => {
     setOffset(0);
-  }, [branchId, reason, since, until]);
+  }, [productId, branchId, reason, since, until]);
 
   useEffect(() => {
     setLoading(true);
     api
       .movements({
+        product_id: productId || undefined,
         branch_id: branchId || undefined,
         ...(reason === BY_HAND ? { by_hand: true } : { reason: reason || undefined }),
         since: since || undefined,
@@ -1827,10 +1845,10 @@ function Movements({
       })
       .catch((cause) => setError(describeError(cause, tr("Could not load the ledger"))))
       .finally(() => setLoading(false));
-  }, [branchId, reason, since, until, offset]);
+  }, [productId, branchId, reason, since, until, offset]);
 
   const rows = page?.items ?? [];
-  const narrowed = Boolean(branchId || reason || since || until);
+  const narrowed = Boolean(productId || branchId || reason || since || until);
 
   return (
     <div className="card">
@@ -1867,6 +1885,7 @@ function Movements({
             type="button"
             className="secondary"
             onClick={() => {
+              setProductId("");
               setBranchId("");
               setReason("");
               setSince("");
@@ -1877,6 +1896,14 @@ function Movements({
           </button>
         )}
       </FilterBar>
+      {productId && rows[0]?.product_name && (
+        <p className="filter-note">
+          {tr("Only {name}", { name: rows[0].product_name })}{" "}
+          <button type="button" className="link" onClick={() => setProductId("")}>
+            {tr("Show all products")}
+          </button>
+        </p>
+      )}
 
       {rows.length === 0 && !loading ? (
         <Empty title={narrowed ? tr("Nothing moved in that window") : tr("Nothing has moved yet")}>
@@ -1904,7 +1931,7 @@ function Movements({
                     {m.product_name ?? tr("Product")}
                     {m.note && (
                       <div className="muted" style={{ fontSize: "0.8rem" }}>
-                        {m.note}
+                        {serverNote(m.note)}
                       </div>
                     )}
                   </td>

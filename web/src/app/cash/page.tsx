@@ -12,6 +12,7 @@ import { Suspense, useEffect, useState } from "react";
 
 import { AppShell } from "@/components/AppShell";
 import { DayAndBranch, useDayAndBranch } from "@/components/DayAndBranch";
+import { FiveItemsOfDay } from "@/components/FiveItems";
 import { Alert, Field, PageHead, Stat } from "@/components/ui";
 import { api, type CashDay, type CashWay, type MoneyDay } from "@/lib/api";
 import { money, paymentMethodLabel, shortDate } from "@/lib/format";
@@ -37,13 +38,10 @@ const PARTS: Array<{ key: keyof CashWay; label: string; out?: boolean }> = [
   { key: "expenses", label: english("Expenses"), out: true },
 ];
 
-/** What a day's answer says of the shop, whatever the day. */
-type Shop = { today: string; branches: Array<{ id: string; name: string }> };
-
 function EndOfDay() {
-  const { can } = useSession();
+  const { session, can } = useSession();
   const { day, branchId, asked, turnTo } = useDayAndBranch();
-  const [shop, setShop] = useState<Shop>({ today: "", branches: [] });
+  const [today, setToday] = useState("");
 
   if (!can("report:sales")) {
     return <Alert kind="warn">{tr("Only the owner or a manager sees the day's money.")}</Alert>;
@@ -56,15 +54,21 @@ function EndOfDay() {
         subtitle={tr("The day's money by each way of paying, and what should be in the drawer.")}
       />
       <DayAndBranch
-        day={day || shop.today}
-        today={shop.today}
+        day={day || today}
+        today={today}
         branchId={branchId}
-        branches={shop.branches}
+        branches={session?.branches ?? []}
         onTurn={turnTo}
       />
       {/* Begun again for another day or branch, so that no figure of one ever
           stands under the date of another, however slow the answer. */}
-      <Figures key={`${day}:${branchId}`} day={day} branchId={branchId} asked={asked} onShop={setShop} />
+      <Figures
+        key={`${day}:${branchId}`}
+        day={day}
+        branchId={branchId}
+        asked={asked}
+        onToday={setToday}
+      />
     </>
   );
 }
@@ -73,12 +77,12 @@ function Figures({
   day,
   branchId,
   asked,
-  onShop,
+  onToday,
 }: {
   day: string;
   branchId: string;
   asked: string;
-  onShop: (change: (was: Shop) => Shop) => void;
+  onToday: (today: string) => void;
 }) {
   const [data, setData] = useState<CashDay | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -90,7 +94,7 @@ function Figures({
       .then((answer) => {
         if (gone) return;
         setData(answer);
-        onShop((was) => ({ today: answer.today, branches: answer.branches ?? was.branches }));
+        onToday(answer.today);
       })
       .catch((problem) => {
         if (!gone) setError(describeError(problem));
@@ -98,7 +102,7 @@ function Figures({
     return () => {
       gone = true;
     };
-  }, [day, branchId, onShop]);
+  }, [day, branchId, onToday]);
 
   if (error) return <Alert>{error}</Alert>;
   if (!data) return <p className="muted">{tr("Loading…")}</p>;
@@ -167,6 +171,8 @@ function Figures({
       ) : (
         <p className="muted">{tr("Choose a branch to count its drawer.")}</p>
       )}
+
+      <FiveItemsOfDay day={data.day} branchId={data.branch_id ?? ""} />
 
       <HowItWent day={data.day} />
     </>

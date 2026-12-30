@@ -196,6 +196,14 @@ export function serverNote(text: string | null | undefined): string {
     case "Only branches you have access to are shown.":
       return tr("Only the branches you are allowed to see are shown.");
   }
+  // Stock put right after the day's five items were counted.
+  const counted = /^Counted (\S+), and the books said (\S+)$/.exec(text);
+  if (counted) {
+    return tr("Counted {counted} against {expected}.", {
+      counted: counted[1],
+      expected: counted[2],
+    });
+  }
   const sales = /^Completed sales only; voided sales are excluded\. Days follow the business timezone \((.+)\)\.$/.exec(text);
   if (sales) {
     return tr("Completed sales only; voided sales are left out. Days are counted in {timezone} time.", {

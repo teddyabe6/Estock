@@ -419,6 +419,8 @@ export type Dashboard = {
   }>;
   /** Branches with no stock recorded against them yet. */
   stock_setup?: Array<{ branch_id: string; branch_name: string; product_count: number }>;
+  /** Branches where this person counts the day's items, and they are not all counted yet. */
+  to_count?: Array<{ branch_id: string; branch_name: string; is_started: boolean; left: number }>;
   setup?: Array<{ key: string; label: string; why?: string; done: boolean; action_url: string | null }>;
   setup_complete?: boolean;
 };
@@ -1140,6 +1142,7 @@ export type DayLine = {
     | "debts"
     | "orders"
     | "restock"
+    | "shelf"
     | null;
 };
 
@@ -1153,6 +1156,71 @@ export type DayAnswer = {
   is_over: boolean;
   looks: number;
   lines: DayLine[];
+};
+
+/** One of the few goods a day that the app picks to be counted, and what came of it. */
+export type CountedItem = {
+  id: string;
+  product_id: string;
+  variant_id: string;
+  name: string;
+  local_name: string | null;
+  variant_name: string | null;
+  unit: string;
+  image_url: string | null;
+  /** The largest pack it comes in, to count whole ones by. */
+  pack: { name: string; units: string } | null;
+  /** `again` is a first number that does not fit: it is counted once more. */
+  state: "to_count" | "again" | "right" | "missing" | "more";
+  /** How often it was counted. */
+  tries: number;
+  counted: string | null;
+  /**
+   * What the books say. Null, and `difference` with it, until whoever counts
+   * may be told: after the second count, or when the first one fits.
+   */
+  should_be: string | null;
+  difference: string | null;
+  /** What the missing ones sell for. */
+  worth: string | null;
+  /** The first number, where the last one is another. */
+  first_counted: string | null;
+  /** So many were sold before the count, on a phone without a connection. */
+  explained: string | null;
+  /** It fits, but only since the app said how many there should be. */
+  fits_since_told: boolean;
+  counted_at: string | null;
+  counted_by: string | null;
+  note: string | null;
+  put_right_at: string | null;
+  put_right_by: string | null;
+  may_put_right: boolean;
+  /** The last day before that it was right, and who counted then. */
+  right_before: { day: string; by: string | null } | null;
+};
+
+/** One branch's goods to count on one day. */
+export type BranchCount = {
+  id: string;
+  name: string;
+  is_started: boolean;
+  /** The last time anything was counted, and by whom. */
+  counted_at: string | null;
+  counted_by: string | null;
+  items: CountedItem[];
+};
+
+/** Five items a day, counted on the shelf, at the branches this person sees. */
+export type FiveItems = {
+  day: string;
+  /** Today where the shop is, by the server's clock. */
+  today: string;
+  currency: string;
+  /** Whether this person may count goods of this day, */
+  may_count: boolean;
+  /** and look at who counted what, on any day. */
+  may_look_back: boolean;
+  branches: BranchCount[];
 };
 
 /** The evening message on Telegram: whether it can come, and how it comes to whoever asks. */
@@ -2185,6 +2253,22 @@ export const api = {
   disconnectTelegram: () => request<void>("/evening-message", { method: "DELETE" }),
   stopEveningMessageFor: (id: string) =>
     request<void>(`/evening-message/others/${id}`, { method: "DELETE" }),
+
+  // Five items a day, counted on the shelf
+  fiveItems: (day?: string, branchId?: string) =>
+    request<FiveItems>(`/stock/spot-check${toQuery({ day, branch_id: branchId })}`),
+  beginFiveItems: (branchId: string) =>
+    request<BranchCount>("/stock/spot-check", { method: "POST", body: { branch_id: branchId } }),
+  /** `tries` is how often it was counted when this number was typed. */
+  countFiveItem: (id: string, counted: number, tries: number) =>
+    request<BranchCount>(`/stock/spot-check/items/${id}`, {
+      method: "PUT",
+      body: { counted: String(counted), tries },
+    }),
+  explainFiveItem: (id: string, note: string) =>
+    request<BranchCount>(`/stock/spot-check/items/${id}/note`, { method: "PUT", body: { note } }),
+  putFiveItemRight: (id: string) =>
+    request<BranchCount>(`/stock/spot-check/items/${id}/put-right`, { method: "POST" }),
 
   // Did the money come in?
   paymentCheck: () => request<PaymentCheck>("/payment-check"),

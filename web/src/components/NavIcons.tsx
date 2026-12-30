@@ -35,6 +35,7 @@ export type NavIconName =
   | "lock"
   | "team"
   | "count"
+  | "five"
   | "basket"
   | "search"
   | "tip"
@@ -200,6 +201,13 @@ const PATHS: Record<NavIconName, ReactNode> = {
       <path d="M5.6 5.4h12.8v15H5.6Z" />
       <path d="M9.4 3.4h5.2v3.4H9.4Z" />
       <path d="m9 13.6 2.2 2.2 4-4.2" />
+    </>
+  ),
+  // Five of the shop's goods.
+  five: (
+    <>
+      <path d="M4 4h16v16H4Z" />
+      <path d="M14.4 7.8H10v3.7c2.7-.8 4.7.2 4.7 2.3s-2.4 3.1-5 1.8" />
     </>
   ),
   basket: (

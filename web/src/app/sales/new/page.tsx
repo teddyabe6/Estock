@@ -11,6 +11,7 @@ import { api, ApiError, type Customer, type Pack, type Product, type Variant } f
 import { customerName, money, quantity, unitLabel } from "@/lib/format";
 import { describeError, useSession } from "@/lib/session";
 import { english, tr, trRich } from "@/lib/i18n";
+import { rememberBranch, rememberedBranch, tillBranchesOf, tillBranchOf } from "@/lib/till-branch";
 import { isMeasured, lineTax, lineTotal, packLabel, roundQuantity, weighHint } from "@/lib/units";
 
 type CartLine = {
@@ -40,23 +41,6 @@ type CartLine = {
 /** Weighed or measured, and so asked as an amount rather than counted. */
 function weighed(line: CartLine): boolean {
   return line.pack === null && isMeasured(line.unit);
-}
-
-/** The branch this person last sold from in this browser, if any. */
-function rememberedBranch(key: string): string | null {
-  try {
-    return window.localStorage.getItem(key);
-  } catch {
-    return null;
-  }
-}
-
-function rememberBranch(key: string, branchId: string): void {
-  try {
-    window.localStorage.setItem(key, branchId);
-  } catch {
-    // Private mode or a full store: the choice lasts until the page closes.
-  }
 }
 
 const PAYMENT_METHODS = [
@@ -128,29 +112,14 @@ function NewSale() {
   // turned on in Settings.
   const relatedOn = Boolean(session?.related_at_till);
 
-  // The branches this till may sell from: the open ones among the reader's
-  // own.  A salesperson of one branch has one and is offered no other; the
-  // server refuses any other all the same.
-  const tillBranches = useMemo(
-    () => (session?.branches ?? []).filter((branch) => branch.is_active),
-    [session],
-  );
-  // The choice is kept in this browser for this person in this business
-  // only: whoever signs in next starts from their own.
-  const memoryKey = session ? `estock.till.branch.v1.${session.tenant_id}.${session.user.id}` : null;
+  // The branches this till may sell from, and the one it does: where the
+  // goods come off the shelf.  Empty with no open branch.
+  const tillBranches = useMemo(() => tillBranchesOf(session), [session]);
   const [chosenBranch, setChosenBranch] = useState<string | null>(null);
   useEffect(() => {
-    setChosenBranch(memoryKey ? rememberedBranch(memoryKey) : null);
-  }, [memoryKey]);
-  // Where the goods come off the shelf: the branch chosen while it is still
-  // one of theirs and open; otherwise the main branch, where it is one of
-  // theirs; otherwise their first.  Empty with no open branch, and then the
-  // server picks this person's own.
-  const branchId = (
-    tillBranches.find((branch) => branch.id === chosenBranch) ??
-    tillBranches.find((branch) => branch.is_default) ??
-    tillBranches[0]
-  )?.id ?? "";
+    setChosenBranch((chosen) => rememberedBranch(session) ?? chosen);
+  }, [session]);
+  const branchId = tillBranchOf(session, chosenBranch)?.id ?? "";
 
   const [search, setSearch] = useState("");
   const [results, setResults] = useState<Product[]>([]);
@@ -436,7 +405,7 @@ function NewSale() {
    *  branch's shelf. */
   function chooseBranch(id: string) {
     setChosenBranch(id);
-    if (memoryKey) rememberBranch(memoryKey, id);
+    rememberBranch(session, id);
     const asked = ++recount.current;
     const productIds = [...new Set(cart.filter((line) => line.tracked).map((line) => line.productId))];
     if (productIds.length === 0) return;

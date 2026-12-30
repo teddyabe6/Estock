@@ -46,8 +46,8 @@ export function DayAndBranch({
   branches,
   onTurn,
 }: {
-  /** The day shown. */
-  day: string;
+  /** The day shown. Left out where only today may be seen. */
+  day?: string;
   today?: string;
   branchId: string;
   branches: Array<{ id: string; name: string }>;
@@ -56,19 +56,21 @@ export function DayAndBranch({
   return (
     <div className="card">
       <div className="grid">
-        <Field label={tr("Day")}>
-          <input
-            type="date"
-            value={day}
-            max={today || undefined}
-            onChange={(event) => {
-              const chosen = event.target.value;
-              if (chosen && chosen !== day) onTurn({ day: chosen });
-            }}
-            aria-label={tr("Day")}
-          />
-          <EthiopianDay value={day} />
-        </Field>
+        {day !== undefined && (
+          <Field label={tr("Day")}>
+            <input
+              type="date"
+              value={day}
+              max={today || undefined}
+              onChange={(event) => {
+                const chosen = event.target.value;
+                if (chosen && chosen !== day) onTurn({ day: chosen });
+              }}
+              aria-label={tr("Day")}
+            />
+            <EthiopianDay value={day} />
+          </Field>
+        )}
         {branches.length > 1 && (
           <Field label={tr("Branch")}>
             <select value={branchId} onChange={(event) => onTurn({ branch: event.target.value })}>

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 
 import { AppShell } from "@/components/AppShell";
+import { FiveItemsWaiting } from "@/components/FiveItems";
 import { GuideLink } from "@/components/LegalPage";
 import { Alert, Empty, PageHead, Stat } from "@/components/ui";
 import { api, type Dashboard } from "@/lib/api";
@@ -70,6 +71,8 @@ function Home() {
           </Link>
         </div>
       )}
+
+      {data && <FiveItemsWaiting data={data} />}
 
       {data?.today && (
         <div className="grid">

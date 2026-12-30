@@ -70,6 +70,8 @@ export function whereTo(line: DayLine, day: string): string | null {
       return "/shop?tab=proformas";
     case "restock":
       return "/stock?view=low";
+    case "shelf":
+      return `/stock/five?day=${day}`;
     default:
       return null;
   }

@@ -11,6 +11,7 @@ import { GuideLink } from "@/components/LegalPage";
 import { NavIcon, type NavIconName } from "@/components/NavIcons";
 import { getAdminToken } from "@/lib/admin";
 import { api } from "@/lib/api";
+import { seesFiveItems } from "@/lib/five-items";
 import { roleName, shortDate } from "@/lib/format";
 import { LanguageSwitch } from "@/components/LanguageSwitch";
 import { useSession } from "@/lib/session";
@@ -55,7 +56,13 @@ const MORE_ROUTES = [
  * A desktop has the room the tabs do not: its sidebar lists every section,
  * so Credit and Customers are a click away rather than behind More.
  */
-const SIDE: { href: string; label: string; icon: NavIconName; can: string[] }[] = [
+const SIDE: {
+  href: string;
+  label: string;
+  icon: NavIconName;
+  /** Any one of these, or anybody with none; or a rule of its own. */
+  can: string[] | typeof seesFiveItems;
+}[] = [
   { href: "/", label: english("Home"), icon: "home", can: [] },
   { href: "/sales", label: english("Sales"), icon: "sales", can: ["sale:view"] },
   { href: "/products", label: english("Products"), icon: "products", can: ["product:view"] },
@@ -63,6 +70,7 @@ const SIDE: { href: string; label: string; icon: NavIconName; can: string[] }[] 
   { href: "/purchases", label: english("Purchases"), icon: "purchases", can: ["purchase:view", "purchase:create"] },
   { href: "/expenses", label: english("Expenses"), icon: "expenses", can: ["expense:view", "expense:create"] },
   { href: "/cash", label: english("End of day"), icon: "cash", can: ["report:sales"] },
+  { href: "/stock/five", label: english("Count five items"), icon: "five", can: seesFiveItems },
   { href: "/evening", label: english("Evening message"), icon: "moon", can: ["report:sales"] },
   { href: "/shop", label: english("Online shop"), icon: "shop", can: ["shop:view"] },
   { href: "/contacts", label: english("Customers & suppliers"), icon: "customers", can: ["customer:view", "supplier:view"] },
@@ -71,7 +79,7 @@ const SIDE: { href: string; label: string; icon: NavIconName; can: string[] }[] 
 ];
 
 export function AppShell({ children }: { children: ReactNode }) {
-  const { session, loading, signOut, can, refresh } = useSession();
+  const { session, loading, signOut, can, canWrite, refresh } = useSession();
   const router = useRouter();
   const pathname = usePathname();
   const [unread, setUnread] = useState(0);
@@ -152,8 +160,18 @@ export function AppShell({ children }: { children: ReactNode }) {
     return pathname.startsWith(href);
   };
 
-  const sideItems = SIDE.filter((item) => item.can.length === 0 || item.can.some((p) => can(p)));
+  const sideItems = SIDE.filter(({ can: needs }) =>
+    typeof needs === "function"
+      ? needs(can, canWrite)
+      : needs.length === 0 || needs.some((permission) => can(permission)),
+  );
   const onPage = (href: string) => (href === "/" ? pathname === "/" : pathname.startsWith(href));
+  // Counting five items stands under Stock in the address and beside it in
+  // the sidebar: the longest that fits is where somebody is.
+  const sideHere = sideItems
+    .map((item) => item.href)
+    .filter(onPage)
+    .sort((a, b) => b.length - a.length)[0];
 
   return (
     <div className="shell has-tabbar has-sidebar">
@@ -176,7 +194,9 @@ export function AppShell({ children }: { children: ReactNode }) {
             <Link
               key={item.href}
               href={item.href}
-              aria-current={onPage(item.href) && pathname !== "/sales/new" ? "page" : undefined}
+              aria-current={
+                item.href === sideHere && pathname !== "/sales/new" ? "page" : undefined
+              }
             >
               <NavIcon name={item.icon} />
               <span>{tr(item.label)}</span>

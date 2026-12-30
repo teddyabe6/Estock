@@ -5713,3 +5713,309 @@ button.connect-other {
 .evening-guide {
   margin: 12px 0 0;
 }
+
+/* ---------- Five items a day, counted on the shelf (/stock/five) ---------- */
+
+/* Read and typed standing at a shelf: one column, however wide the screen. */
+.five {
+  max-width: 720px;
+}
+
+.five-branch {
+  margin-top: 16px;
+}
+
+.five-branch > h2 {
+  margin: 0 0 8px;
+  font-size: 1.05rem;
+}
+
+.five-begin {
+  width: 100%;
+  min-height: 46px;
+}
+
+.five-secret {
+  margin: 10px 0 0;
+  text-align: center;
+  font-size: calc(0.86rem * var(--small-text));
+}
+
+/* How far it is, and in the end what it came to. */
+.five-summary {
+  --tone: var(--brand);
+  display: flex;
+  gap: 12px;
+}
+
+.five-summary[data-tone="warn"] {
+  --tone: var(--warn);
+  background: var(--warn-tint);
+}
+
+.five-summary[data-tone="ok"] {
+  --tone: var(--ok);
+  background: var(--ok-tint);
+}
+
+.five-summary > svg {
+  flex: none;
+  color: var(--tone);
+}
+
+.five-summary > div {
+  flex: 1;
+  min-width: 0;
+}
+
+.five-summary > div > * {
+  display: block;
+}
+
+.five-summary .muted {
+  font-size: calc(0.86rem * var(--small-text));
+}
+
+.five-bar {
+  height: 6px;
+  margin-top: 8px;
+  border-radius: 3px;
+  background: var(--surface-muted);
+  overflow: hidden;
+}
+
+.five-bar > span {
+  display: block;
+  height: 100%;
+  background: var(--tone);
+  transition: width 0.25s ease-out;
+}
+
+.five-items {
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 0;
+}
+
+.five-items > .five-item {
+  margin-top: 8px;
+  padding: 0;
+  /* The next one comes into sight whole, clear of the bar at the bottom. */
+  scroll-margin: 12px 0 84px;
+}
+
+/* The whole head opens it: a thumb needs no aim. */
+.five-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 68px;
+  padding: 10px 14px;
+  text-align: left;
+}
+
+button.five-head,
+button.five-head:hover:not(:disabled) {
+  border: none;
+  border-radius: var(--radius);
+  background: none;
+  color: var(--text);
+  font-weight: inherit;
+}
+
+button.five-head:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: -2px;
+}
+
+.five-head .thumb {
+  flex: none;
+  width: 46px;
+  height: 46px;
+}
+
+.five-name {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.five-name > * {
+  display: block;
+}
+
+.five-name [data-came] {
+  font-size: calc(0.9rem * var(--small-text));
+  font-weight: 600;
+  color: var(--warn);
+}
+
+.five-name [data-came="to_count"] {
+  font-weight: 400;
+  color: var(--text-muted);
+}
+
+.five-name [data-came="right"] {
+  color: var(--ok);
+}
+
+.five-mark,
+.five-turn {
+  flex: none;
+  display: flex;
+  color: var(--warn);
+}
+
+.five-mark[data-came="right"] {
+  color: var(--ok);
+}
+
+.five-turn {
+  color: var(--text-muted);
+  transition: transform 0.15s ease-out;
+}
+
+.five-turn > svg {
+  width: 18px;
+  height: 18px;
+}
+
+.five-turn[data-open] {
+  transform: rotate(90deg);
+}
+
+.five-item > .alert {
+  margin: 0 14px 12px;
+}
+
+.five-body {
+  padding: 2px 14px 14px;
+}
+
+.five-body > p {
+  margin: 0 0 4px;
+}
+
+.five-body .alert {
+  margin: 10px 0 12px;
+}
+
+.five-body form > .alert {
+  margin-top: 0;
+}
+
+.five-small {
+  font-size: calc(0.86rem * var(--small-text));
+}
+
+.five-note {
+  overflow-wrap: anywhere;
+}
+
+/* Big enough to type into with the goods in the other hand. */
+.five-body form input {
+  min-height: 48px;
+  font-size: 1.25rem;
+}
+
+.five-body form.five-why input {
+  font-size: 1rem;
+}
+
+.five-body form > button[type="submit"] {
+  min-height: 46px;
+}
+
+.five-body form:not(.five-why) > button[type="submit"] {
+  width: 100%;
+}
+
+.five-why {
+  margin-bottom: 14px;
+}
+
+.five-boxes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 12px;
+}
+
+.five-together {
+  margin: 0 0 10px;
+  font-weight: 600;
+}
+
+.five-body .row > button {
+  flex: 1;
+  min-height: 46px;
+}
+
+.five-more {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+  margin-top: 10px;
+}
+
+.five-more > a,
+.five-more > button.link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  font-size: calc(0.92rem * var(--small-text));
+  font-weight: 600;
+}
+
+.five-guide {
+  margin: 16px 0 0;
+}
+
+/* On the first page, and at the end of the day. */
+.five-ask {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+  color: var(--text);
+}
+
+.five-ask:hover {
+  text-decoration: none;
+  border-color: var(--brand);
+}
+
+.five-ask > svg {
+  flex: none;
+  color: var(--brand);
+}
+
+.five-ask > svg:last-child {
+  width: 18px;
+  height: 18px;
+  color: var(--text-muted);
+}
+
+.five-ask[data-tone="ok"] > svg:first-child {
+  color: var(--ok);
+}
+
+.five-ask[data-tone="warn"] > svg:first-child {
+  color: var(--warn);
+}
+
+.five-ask > span {
+  flex: 1;
+  min-width: 0;
+}
+
+.five-ask > span > * {
+  display: block;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .five-bar > span,
+  .five-turn {
+    transition: none;
+  }
+}

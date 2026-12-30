@@ -7,6 +7,7 @@ import { LanguageSwitch } from "@/components/LanguageSwitch";
 import { GuideLink, LegalLinks } from "@/components/LegalPage";
 import { SupportContact } from "@/components/SupportContact";
 import { PageHead } from "@/components/ui";
+import { seesFiveItems } from "@/lib/five-items";
 import { roleName } from "@/lib/format";
 import { useSession } from "@/lib/session";
 import { tr } from "@/lib/i18n";
@@ -21,7 +22,7 @@ export default function MorePage() {
 }
 
 function More() {
-  const { session, can, signOut } = useSession();
+  const { session, can, canWrite, signOut } = useSession();
   const items = [
     // The phone's bottom tab bar carries five tabs, so these two live here as
     // well — hidden on a wider screen, where the bar already has them.
@@ -56,6 +57,12 @@ function More() {
       label: tr("End of day"),
       sub: tr("The day's money, and counting the drawer"),
       show: can("report:sales"),
+    },
+    {
+      href: "/stock/five",
+      label: tr("Count five items"),
+      sub: tr("Two minutes a day. The app picks them."),
+      show: seesFiveItems(can, canWrite),
     },
     {
       href: "/evening",
