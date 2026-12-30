@@ -405,6 +405,22 @@ What it does, and what is kept, is in [evening-message.md](evening-message.md).
 | What if somebody else held the phone? | The person, and the owners, are told in the app whose Telegram it goes to, and can stop it. | A chat cannot prove who is reading. |
 | What of a shop where nothing happens? | After three empty evenings it rests, and it comes back with the next sale. | Somebody on holiday should not have to block the bot. |
 
+## Five items a day
+
+What it does, and how the five are picked, is in [five-items.md](five-items.md).
+
+| Question | Decision | Why |
+| --- | --- | --- |
+| Why five, and not the whole shop? | Five take two minutes, and can be done every day. | A full count takes a day, so it is done once a year. Then nobody can say when the goods went. |
+| Who picks them? | The app, by chance, and only once somebody begins. | A list known in the morning says which shelf is safe today. And whoever picks their own counts the easy ones. |
+| Is the number in the books shown? | Not before the first number, and after it only that it does not fit. | Whoever sees "18" types 18. |
+| Why ask a second time? | Most first numbers that do not fit are a box behind another. | An owner who is told of ten wrong counts soon reads none. |
+| Does a count change the stock? | No. Whoever may correct stock can do it with one tap, and what was missing is still told. | If counting put the books right by itself, the loss would be gone the moment it was found. |
+| Who may count? | Everybody who sells or keeps stock. | The owner is not there, which is why they want to know. |
+| Is it said who counted? | In the app, to whoever may see it, and never in the message. | As with the drawer: a name beside a missing item reads as an accusation. The count protects who works there as well. |
+| Goods by weight, or 200 of one? | They are left out. | 24.300 kg never fits to the gram, and counting 200 is not a matter of two minutes. |
+| Can it be got around? | Whoever may see the stock list can look the number up there. So the guide tells the owner to count the five themself now and then. | Hiding the stock from whoever sells would cost more than it saves. |
+
 ## The guide
 
 | Question | Decision | Why |

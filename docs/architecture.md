@@ -587,6 +587,25 @@ The right to read is worked out again before each message, from the same
 `AuthContext` a request has, and not from what was true on the day somebody
 connected.
 
+## Five items a day
+
+A few goods are counted each day against the books
+([five-items.md](five-items.md), `services/spot_check.py`). A count is an
+observation and no posting: `spot_check_items` keeps what was counted and what
+the balance was in the same moment, so selling goes on while somebody counts. What
+is missing is the one less the other, worked out on read. Only putting the stock
+right writes to the ledger, as one `COUNT_ADJUSTMENT` that points back at its
+count.
+
+One thing may move the answer afterwards: a sale made before the count and written
+down after it, on a phone without a connection, or at another till in that same
+second. Every movement says when it happened, so reading a count adds up those from
+before it, and takes off what the balance did not know yet.
+
+A first number that does not fit is given to nobody who is still to count it: the
+API leaves out the books' number, the difference and its direction, and does not
+trust a screen to hide them.
+
 ## Trial expiry
 
 When a trial lapses the business becomes read-only: existing data stays visible

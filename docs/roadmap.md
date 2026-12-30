@@ -72,6 +72,9 @@ and three it does not list:
 - **The evening message** (not in the PRD): how the day went, in one answer
   that says all is good or where to look, in both apps and to the owner on
   Telegram each evening. See [evening-message.md](evening-message.md).
+- **Five items a day** (not in the PRD): the app picks five goods, somebody
+  counts them in two minutes, and what is missing is known the same evening.
+  See [five-items.md](five-items.md).
 - **The guide** (not in the PRD): how to use Suqe, step by step, with
   pictures of the real app, at `/guide` in Amharic and English and one tap
   away in both apps. See [decisions.md](decisions.md#the-guide).

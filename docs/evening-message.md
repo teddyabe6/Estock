@@ -1,19 +1,21 @@
 # The evening message
 
 An owner who is not in the shop cannot see a drawer that is short, a transfer
-that never came, or a sale somebody cancelled. The books know, but nobody opens
-six screens at eight in the evening.
+that never came, goods that are gone from the shelf, or a sale somebody
+cancelled. The books know, but nobody opens six screens at eight in the evening.
 
 So every evening Suqe puts the day into one answer, **all is good** or **where
 to look**, and sends it to the owner on Telegram:
 
-> ⚠️ **Look at 3 things. Sold today: 17,490 birr.**
+> ⚠️ **Look at 4 things. Sold today: 17,490 birr.**
 > Abeba Wholesale & Retail · Tuesday, 29 December
 >
 > 1\. Merkato main branch: the drawer is 100 birr short. Counted 9,840, and
 > 9,940 should be there.
 > 2\. The money of 1 sale did not come in: 640 birr.
 > 3\. 1,500 birr came in without a sale.
+> 4\. Merkato main branch · Rice 5kg: 2 missing, worth 1,500 birr. Counted 14,
+> and 16 should be there.
 >
 > ✔️ The money of 2 payments came in: 5,650 birr.
 > – Bole branch: the drawer was not counted.
@@ -30,12 +32,13 @@ see [deploy.md](deploy.md#the-evening-message-on-telegram).
 | --- | --- | --- | --- |
 | **Drawers** | Counted, and short or over. Or not counted, when it mostly is by that hour. | Counted, and right | Not counted, and mostly is not, or later |
 | **Money by telebirr and the bank** | A sale whose money did not come. Money that came without a sale. The phone that reads the bank's messages is silent. | The money came in | Nobody looked: no such phone, or the number was not asked for |
+| **Five items on the shelf** ([five-items.md](five-items.md)) | Goods missing, or more than there should be. Goods left out. Not begun, when it mostly is by that hour. | Counted, and right | Not begun, and it is only now and then |
 | **Cancelled sales** | Any that somebody else cancelled that day | | |
 | **Goods taken off by hand** | Any that somebody else took off that day, on balance | | |
 
 The first line is the answer:
 
-- **Look at 3 things.** Something is in the first column.
+- **Look at 4 things.** Something is in the first column.
 - **All is good.** Nothing is, and everything there was to check was checked.
 - **What was checked is right.** Nothing is, and something was not checked.
 - With nothing checked at all it only says what was sold. It never says "good" of
@@ -47,6 +50,7 @@ so the message and the app cannot disagree.
 
 A drawer is "mostly counted by then" by the middle of its last nine counts, of
 the last 30 days. A shop that counts at nine is not told at eight that it forgot.
+The five items are looked for the same way, once they are counted on most days.
 
 After that come the day's figures: sales by way of paying, debts paid back, what
 was paid out, goods brought back and each branch. For today there is also what is
@@ -55,9 +59,9 @@ orders, and customers who say they have paid.
 
 ## Looking into it
 
-Each line opens what is behind it: the day's count, the money that came in, the
-day's cancelled sales with who, when and why, or what was changed by hand with
-the same. In Telegram, **Look in Suqe** under the message opens that day's answer
+Each line opens what is behind it: the day's count, the five items, the money
+that came in, the day's cancelled sales with who, when and why, or what was
+changed by hand with the same. In Telegram, **Look in Suqe** under the message opens that day's answer
 on the website. It is there only when the site has an `https://` address:
 Telegram opens no other.
 
@@ -84,9 +88,10 @@ One person may read for several shops in the same chat.
   hour from 17:00 to 23:00, and Amharic or English.
 - **Asked at any time**, by the key *How is today going?* or by writing anything,
   the bot says how it is so far.
-- **A drawer counted later** is told once, by itself, two minutes after the count.
-- **What happened after the message** (more sales, a cancelled sale, a drawer
-  never counted) is in the next one: "After yesterday's message, …".
+- **A drawer or the five items counted later** are told once, by themselves, two
+  minutes after the count.
+- **What happened after the message** (more sales, a cancelled sale, a drawer or
+  items never counted) is in the next one: "After yesterday's message, …".
 - **Nothing at all for three evenings**, and it rests until something is sold.
 - **More than two hours late**, it comes without a sound.
 - **The shop's plan ran out:** the reader is told once, and it comes again when it
