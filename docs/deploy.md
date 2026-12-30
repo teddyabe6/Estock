@@ -462,6 +462,10 @@ migrations itself as it starts. The new phone app comes with it, and phones are
 told that it is ready; an older one keeps working until you raise the oldest
 version allowed.
 
+At its end it names what is there and was never turned on, each with its one
+line: the evening message, and codes by text message. What you turned off
+yourself it leaves out.
+
 Run it once a month even with no new version: it also puts in the security
 fixes of the system images.
 

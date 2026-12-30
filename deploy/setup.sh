@@ -732,3 +732,16 @@ if ! $keep; then
   printf '\n'
   note "To put in a newer Suqe later:   sudo bash $here/update.sh"
 fi
+
+# What Suqe can do that nobody has turned on here. Whatever was turned on once
+# and then off again is left out: somebody wanted that.
+waiting=()
+[ -n "$(setting TELEGRAM_BOT_TOKEN)$(setting TELEGRAM_BOT_TOKEN_OFF)" ] ||
+  waiting+=("The evening message, on Telegram     sudo bash $here/telegram.sh")
+[ -n "$(setting AFROMESSAGE_TOKEN)" ] ||
+  waiting+=("Codes by text message (SMS)          sudo bash $here/sms.sh")
+if [ ${#waiting[@]} -gt 0 ]; then
+  printf '\n'
+  note "${bold}Ready, but not turned on yet.${plain} Each is one line, typed once:"
+  for one in "${waiting[@]}"; do note "$one"; done
+fi
