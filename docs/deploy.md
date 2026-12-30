@@ -229,7 +229,8 @@ press *Start* in the bot. When it has answered you, every shop has *More →
 Evening message*.
 
 - **The bot's username can never be changed**, and people see it. Its name can:
-  in @BotFather, `/mybots`.
+  in @BotFather, `/mybots`. Not sure of the username yet? Take any for now.
+  While only you use the bot, making another later costs nothing.
 - **Whoever has the key can write as your bot.** Never show it in a picture or
   a message. If somebody has seen it: `/revoke` in @BotFather, then run
   `telegram.sh` again with the new key. Nobody has to connect again.
