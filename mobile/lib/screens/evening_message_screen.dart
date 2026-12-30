@@ -11,6 +11,7 @@ import '../widgets/common.dart';
 import '../widgets/connect_telegram.dart';
 import '../widgets/guide_link.dart';
 import 'end_of_day_screen.dart';
+import 'five_items_screen.dart';
 import 'money_in_screen.dart';
 import 'sales_history_screen.dart';
 import 'stock_by_hand_screen.dart';
@@ -130,6 +131,7 @@ class _EveningMessageScreenState extends State<EveningMessageScreen> with Widget
         LinePlace.moneyIn => _open(MoneyInScreen(day: day)),
         LinePlace.sales => _open(SalesHistoryScreen(day: day)),
         LinePlace.cancelled => _open(SalesHistoryScreen(day: day, isCancelled: true)),
+        LinePlace.shelf => _open(FiveItemsScreen(day: day)),
         LinePlace.stock => _open(StockByHandScreen(day: day)),
         LinePlace.debts => _openNamed('/credit'),
         LinePlace.orders => _openNamed('/shop'),

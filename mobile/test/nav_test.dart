@@ -139,6 +139,11 @@ void main() {
   });
 
   testWidgets('More hides what the role may not open', (tester) async {
+    // Tall enough for every row there is: what is out of sight is not drawn.
+    tester.view.physicalSize = const Size(800, 2400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
     await open(tester, await signedIn(const []));
     await tester.tap(tab('More'));
     await tester.pump();

@@ -14,6 +14,7 @@ import '../widgets/voice_tile.dart';
 import 'delete_account_screen.dart';
 import 'end_of_day_screen.dart';
 import 'evening_message_screen.dart';
+import 'five_items_screen.dart';
 import 'getting_started_screen.dart';
 import 'pay_to_screen.dart';
 import 'payment_check_screen.dart';
@@ -61,6 +62,16 @@ class MoreScreen extends StatelessWidget {
           onTap: () => Navigator.of(context).push(
             MaterialPageRoute(builder: (_) => const SalesHistoryScreen()),
           ),
+        ),
+      // Two minutes a day, for whoever serves: any missing from the shelf?
+      if (seesFiveItems(session))
+        ListTile(
+          key: const Key('moreFiveItems'),
+          leading: IconBadge(Icons.looks_5_outlined, colour: palette.good),
+          title: Text(tr('Count five items')),
+          subtitle: Text(tr('Two minutes a day. The app picks them.')),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => Navigator.of(context).pushNamed('/stock/five'),
         ),
       if (session?.can('customer:view') ?? false)
         ListTile(

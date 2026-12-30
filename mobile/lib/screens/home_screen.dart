@@ -147,6 +147,25 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
+  /// How many of today's items are still to be counted at the branch this
+  /// phone sells from: 0 where nobody has begun, null where nothing waits.
+  ///
+  /// The server names only the branches where this person counts them, and
+  /// before the evening nobody is reminded to begin.
+  int? _fiveLeft(AppState state) {
+    final here = state.hasManyBranches ? state.tillBranch?.id : null;
+    final row = ((_dashboard?['to_count'] as List<dynamic>?) ?? const [])
+        .cast<Map<dynamic, dynamic>>()
+        .where((row) => here == null || row['branch_id'] == here)
+        .firstOrNull;
+    if (row == null) return null;
+    if (row['is_started'] == true) return (row['left'] as num?)?.toInt() ?? 0;
+    return DateTime.now().hour >= _evening ? 0 : null;
+  }
+
+  /// The hour from which a shop begins to close its day.
+  static const _evening = 17;
+
   List<Widget> _waiting(BuildContext context, AppState state) {
     final theme = Theme.of(context);
     final navigator = Navigator.of(context);
@@ -210,6 +229,19 @@ class _HomeScreenState extends State<HomeScreen> {
             {'transfers': countOf(state.transfersNeedingMe, 'stock transfer')}),
         null,
         '/stock/transfers',
+      );
+    }
+    final left = _fiveLeft(state);
+    if (left != null) {
+      line(
+        const Key('homeFiveItems'),
+        Icons.looks_5_outlined,
+        palette.good,
+        tr('Count five items'),
+        left == 0
+            ? tr('Two minutes a day. The app picks them.')
+            : tr('{items} left to count', {'items': countOf(left, 'item')}),
+        '/stock/five',
       );
     }
     if (rows.isEmpty) return const [];

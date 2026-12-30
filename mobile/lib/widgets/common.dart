@@ -462,6 +462,7 @@ class ReasonDialog extends StatefulWidget {
     this.body,
     this.label,
     this.hint,
+    this.initial,
     this.minLength = 0,
   });
 
@@ -475,6 +476,9 @@ class ReasonDialog extends StatefulWidget {
   final String? label;
   final String? hint;
 
+  /// What was said before, to change.
+  final String? initial;
+
   /// How much has to be typed before the thing can be done. Zero where the
   /// note is optional, so "no note" and "never mind" stay different answers.
   final int minLength;
@@ -484,7 +488,7 @@ class ReasonDialog extends StatefulWidget {
 }
 
 class _ReasonDialogState extends State<ReasonDialog> {
-  final _text = TextEditingController();
+  late final _text = TextEditingController(text: widget.initial);
 
   @override
   void dispose() {
@@ -543,6 +547,7 @@ Future<String?> askForReason(
   String? body,
   String? label,
   String? hint,
+  String? initial,
   int minLength = 0,
 }) {
   return showDialog<String>(
@@ -553,6 +558,7 @@ Future<String?> askForReason(
       body: body,
       label: label,
       hint: hint,
+      initial: initial,
       minLength: minLength,
     ),
   );

@@ -9,6 +9,7 @@ import '../models/money_in.dart' show transfers;
 import '../widgets/common.dart';
 import '../widgets/day_and_branch.dart';
 import 'evening_message_screen.dart';
+import 'five_items_screen.dart';
 import 'money_in_screen.dart';
 
 /// The ways of paying, in a shopkeeper's words.
@@ -340,8 +341,13 @@ class _EndOfDayScreenState extends State<EndOfDayScreen> {
           ),
         ),
       ],
-      // The drawer is counted, the transfers are looked at: now the one
-      // answer.  Opened from there, it is a step back instead.
+      FiveItemsCard(
+        key: ValueKey('fiveItems-$_shown'),
+        day: DateTime.parse(data['day'] as String),
+        branchId: data['branch_id'] as String?,
+      ),
+      // The drawer is counted, the transfers and the shelf are looked at: now
+      // the one answer.  Opened from there, it is a step back instead.
       if (widget.day == null)
         Card(
           margin: const EdgeInsets.fromLTRB(16, 16, 16, 0),

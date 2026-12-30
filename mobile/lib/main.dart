@@ -13,6 +13,7 @@ import 'screens/business_screen.dart';
 import 'screens/credit_screen.dart';
 import 'screens/customers_screen.dart';
 import 'screens/expenses_screen.dart';
+import 'screens/five_items_screen.dart';
 import 'screens/notifications_screen.dart';
 import 'screens/pending_screen.dart';
 import 'screens/pricing_screen.dart';
@@ -105,6 +106,7 @@ class EstockApp extends StatelessWidget {
                     ModalRoute.of(context)?.settings.arguments as String?,
               ),
           '/stock/receive': (_) => const StockReceiveScreen(),
+          '/stock/five': (_) => const FiveItemsScreen(),
           // What somebody searched for and did not find, to start from.
           '/products/new': (context) => ProductFormScreen(
                 name: ModalRoute.of(context)?.settings.arguments as String?,

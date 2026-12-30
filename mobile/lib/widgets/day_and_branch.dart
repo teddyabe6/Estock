@@ -18,7 +18,9 @@ class DayAndBranch extends StatelessWidget {
   /// Tells one page's pair from another's: "cash" makes "cashDay".
   final String name;
   final DateTime day;
-  final ValueChanged<DateTime> onDay;
+
+  /// Null where only one day may be seen: there is nothing to choose.
+  final ValueChanged<DateTime>? onDay;
 
   /// Null for all of them together.
   final String? branchId;
@@ -32,7 +34,7 @@ class DayAndBranch extends StatelessWidget {
       firstDate: now.subtract(const Duration(days: 365)),
       lastDate: now,
     );
-    if (picked != null) onDay(picked);
+    if (picked != null) onDay?.call(picked);
   }
 
   @override
@@ -43,12 +45,13 @@ class DayAndBranch extends StatelessWidget {
       runSpacing: 8,
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
-        ActionChip(
-          key: Key('${name}Day'),
-          avatar: const Icon(Icons.event_outlined, size: 18),
-          label: Text(Money.date(day)),
-          onPressed: () => _pickDay(context),
-        ),
+        if (onDay != null)
+          ActionChip(
+            key: Key('${name}Day'),
+            avatar: const Icon(Icons.event_outlined, size: 18),
+            label: Text(Money.date(day)),
+            onPressed: () => _pickDay(context),
+          ),
         if (branches.length > 1)
           DropdownButton<String?>(
             key: Key('${name}Branch'),

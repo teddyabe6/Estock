@@ -6,6 +6,7 @@ import '../models/product.dart';
 import '../models/session.dart';
 import '../models/stock.dart';
 import '../widgets/common.dart';
+import 'five_items_screen.dart' show mayCountFive;
 import 'stock_product_screen.dart';
 import '../l10n/strings.dart';
 
@@ -79,6 +80,13 @@ List<_StockJob> _stockJobs(AppState state) {
         'Count a shelf',
         'Write down what is really there',
         '/stock/count',
+      ),
+    if (session.can('stock:adjust') && mayCountFive(session))
+      const _StockJob(
+        Icons.looks_5_outlined,
+        'Count five items',
+        'Two minutes a day. The app picks them.',
+        '/stock/five',
       ),
     if (session.can('stock:adjust'))
       const _StockJob(

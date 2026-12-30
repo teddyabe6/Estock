@@ -3581,4 +3581,102 @@ const amharic = <String, String>{
       'የተሰረዘው፦ {when}',
   'Cancelled by {name}, {when}':
       'የሰረዙት፦ {name}፣ {when}',
+
+  // Five items a day, counted on the shelf
+  'Count five items':
+      '5 ዕቃ ይቁጠሩ',
+  'Two minutes a day. The app picks them.':
+      'በቀን 2 ደቂቃ። ዕቃዎቹን መተግበሪያው ይመርጣል።',
+  'The app picks five items of this shop.':
+      'መተግበሪያው ከሱቁ 5 ዕቃ ይመርጣል።',
+  'Count them on the shelf, and type how many are there.':
+      'መደርደሪያ ላይ ይቁጠሯቸው፤ ስንት እንዳሉም ይጻፉ።',
+  'Then it says whether any are missing.':
+      'ከዚያ የጎደለ ካለ ይነግርዎታል።',
+  'It takes about two minutes. Nobody knows beforehand which ones come.':
+      'ወደ 2 ደቂቃ ይወስዳል። የትኞቹ እንደሚመረጡ ማንም አስቀድሞ አያውቅም።',
+  'Begin':
+      'ይጀምሩ',
+  'Not counted yet':
+      'ገና አልተቆጠረም',
+  'Nobody counted on this day':
+      'በዚህ ቀን ማንም አልቆጠረም',
+  'Counted: {done} of {total}':
+      'የተቆጠረ፦ {done} ከ{total}',
+  'One item does not fit':
+      'አንድ ዕቃ አልገጠመም',
+  '{count} items do not fit':
+      '{count} ዕቃ አልገጠመም',
+  'All {count} are right':
+      '{count}ቱም ልክ ናቸው',
+  'Done for today. Tomorrow the app picks others.':
+      'የዛሬው አልቋል። ነገ ሌሎች ይመረጣሉ።',
+  'Right':
+      'ልክ ነው',
+  '{count} missing':
+      '{count} ጎድሏል',
+  '{count} more than the books say':
+      'ከሚጠበቀው {count} ይበልጣል',
+  'worth {amount}':
+      'ዋጋው {amount}',
+  'Count it once more':
+      'አንዴ እንደገና ይቁጠሩ',
+  'That does not fit. Look in other places too, then count once more.':
+      'ቁጥሩ አልገጠመም። ሌላ ቦታም ካለ ይዩ፤ ከዚያ አንዴ እንደገና ይቁጠሩ።',
+  'How many are there?':
+      'ስንት አለ?',
+  'Loose ones':
+      'ነጠላ',
+  'Together {count}':
+      'በጠቅላላ {count}',
+  'It was counted only once.':
+      'የተቆጠረው አንዴ ብቻ ነው።',
+  'At first it was {count}.':
+      'መጀመሪያ የተቆጠረው {count} ነበር።',
+  'It fits only since the app said how many there should be.':
+      'የገጠመው መተግበሪያው ስንት መኖር እንዳለበት ከተናገረ በኋላ ነው።',
+  '{count} were sold before the count, on a phone without a connection.':
+      'ከቆጠራው በፊት {count} ኢንተርኔት በሌለው ስልክ ተሽጧል።',
+  'Last right on {day}.':
+      'ለመጨረሻ ጊዜ ልክ የነበረው {day} ነው።',
+  'Last right on {day}, counted by {name}.':
+      'ለመጨረሻ ጊዜ ልክ የነበረው {day} ነው። የቆጠሩት፦ {name}።',
+  'The stock was put right.':
+      'ክምችቱ ተስተካክሏል።',
+  'The stock was put right by {name}.':
+      'ክምችቱን ያስተካከሉት፦ {name}።',
+  'Was it sold, and the sale not written down? Write it down, then count again.':
+      'ተሸጦ ሳይመዘገብ ቀርቷል? ሽያጩን ይመዝግቡ፤ ከዚያ እንደገና ይቁጠሩ።',
+  'Did goods come in that are not written down? Write them down, then count again.':
+      'ገብቶ ያልተመዘገበ ዕቃ አለ? ይመዝግቡት፤ ከዚያ እንደገና ይቁጠሩ።',
+  'Next item':
+      'ቀጣዩ ዕቃ',
+  'Do you know why?':
+      'ምክንያቱን ያውቃሉ?',
+  'e.g. two broke this morning':
+      'ለምሳሌ ጠዋት 2 ተሰብረዋል',
+  'Change the note':
+      'ማስታወሻውን ይቀይሩ',
+  'Put the stock right':
+      'ክምችቱን ያስተካክሉ',
+  'Put the stock right?':
+      'ክምችቱ ይስተካከል?',
+  'Put right':
+      'ያስተካክሉ',
+  '{count} are taken off the stock.':
+      '{count} ከክምችቱ ይቀነሳል።',
+  '{count} are added to the stock.':
+      '{count} ወደ ክምችቱ ይጨመራል።',
+  'The evening message still says that they were missing.':
+      'መጉደሉ ግን በማታ መልዕክቱ ላይ ይቆያል።',
+  'Some sales on this phone are not sent yet. What was sold in them may seem to be missing.':
+      'በዚህ ስልክ ያልተላከ ሽያጭ አለ። በእሱ የተሸጠው የጎደለ ሊመስል ይችላል።',
+  'See what waits':
+      'የሚጠብቀውን ይዩ',
+  'No connection. Your number is still here.':
+      'ኢንተርኔት የለም። የጻፉት ቁጥር አልጠፋም።',
+  '{items} left to count':
+      'ለመቁጠር የቀረ፦ {items}',
+  'Not counted: {branches}':
+      'ያልተቆጠረ፦ {branches}',
 };

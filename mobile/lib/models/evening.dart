@@ -53,6 +53,9 @@ enum LinePlace {
   /// The sales cancelled that day, whenever they were made.
   cancelled,
 
+  /// The day's five items.
+  shelf,
+
   /// What was changed in the stock by hand that day.
   stock,
   debts,

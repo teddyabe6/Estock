@@ -218,6 +218,7 @@ void main() {
       expect(find.text('What happened?'), findsOneWidget);
       expect(find.text('New purchase'), findsOneWidget);
       expect(find.text('Count a shelf'), findsOneWidget);
+      expect(find.text('Count five items'), findsOneWidget);
       expect(find.text('Something broke or went missing'), findsOneWidget);
       expect(find.text('Move between branches'), findsOneWidget);
     });
@@ -233,6 +234,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Count a shelf'), findsOneWidget);
+      expect(find.text('Count five items'), findsNothing);
       expect(find.text('New purchase'), findsNothing);
       expect(find.text('Move between branches'), findsNothing);
     });
