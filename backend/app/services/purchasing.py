@@ -26,7 +26,7 @@ from app.core.tenancy import (
     resolve_location,
     tenant_query,
 )
-from app.models.catalogue import ProductPack, ProductVariant
+from app.models.catalogue import ProductPack, ProductVariant, price_is_set
 from app.models.contacts import Supplier
 from app.models.credit import CreditKind, CreditTransaction
 from app.models.inventory import MovementReason, StockBalance
@@ -278,6 +278,8 @@ def receive_purchase(db: Session, ctx: AuthContext, data: PurchaseInput) -> Purc
             suggested, rule = suggest_price_for_variant(db, ctx.tenant_id, variant)
             if suggested is not None and rule is not None:
                 variant.selling_price = suggested
+                # Set by the rule at this cost, also where it comes to the same.
+                price_is_set(variant)
                 repriced.append(variant.id)
 
     amount_paid = quantize_money(Decimal(data.amount_paid))

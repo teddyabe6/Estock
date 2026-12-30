@@ -689,6 +689,18 @@ MESSAGES: dict[str, str] = {
     ),
     "Unknown storage backend '{backend}'": "ፋይሉን ማስቀመጥ አልተቻለም።",
     "The uploaded file is empty": "የተጫነው ፋይል ባዶ ነው።",
+    # ------------------------------------------------------------------ #
+    # What sells too cheaply, and raising prices
+    # ------------------------------------------------------------------ #
+    "This is no longer among your goods.": "ይህ ዕቃ ከዕቃዎችዎ ውስጥ የለም።",
+    "Choose at least one price.": "ቢያንስ አንድ ዋጋ ይምረጡ።",
+    "Raise at most {most_lines} prices at a time.": "በአንድ ጊዜ ከ{most_lines} ዋጋ በላይ አይጨምሩ።",
+    "The same price is in the list twice.": "አንድ ዋጋ ሁለት ጊዜ ገብቷል። አንዱን ያስወግዱ።",
+    "The new price must be higher than the price now.": "አዲሱ ዋጋ ከአሁኑ ዋጋ መብለጥ አለበት።",
+    "These prices cannot be put back any more.": "እነዚህን ዋጋዎች ወደ ቀድሞው መመለስ አይቻልም።",
+    "These prices were raised more than {days} days ago. Change them one by one.": (
+        "እነዚህ ዋጋዎች ከተጨመሩ ከ{days} ቀን በላይ ሆኗል። አንድ በአንድ ይቀይሯቸው።"
+    ),
 }
 
 #: A count and its noun inside a message ("3 items"), in Amharic.  Amharic

@@ -16,6 +16,7 @@ from app.models.contacts import Supplier
 from app.models.purchasing import Purchase
 from app.schemas.common import Page
 from app.schemas.operations import PurchaseIn, PurchaseOut, PurchaseResponse
+from app.services import price_warning
 from app.services.purchasing import (
     PurchaseInput,
     PurchaseLineInput,
@@ -105,6 +106,7 @@ def receive(payload: PurchaseIn, ctx: WritableCtx, db: DbSession) -> PurchaseRes
             result.credit_transaction.id if result.credit_transaction else None
         ),
         repriced_variant_ids=result.repriced,
+        too_low=price_warning.after_purchase(db, ctx, result.purchase),
     )
 
 

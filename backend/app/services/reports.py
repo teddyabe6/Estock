@@ -876,6 +876,13 @@ def home_dashboard(db: Session, ctx: AuthContext, *, today: date | None = None) 
             for item in items[:10]
         ]
 
+    # Goods that were bought dearer and still sell for the old price.
+    from app.services import price_warning
+
+    prices = price_warning.waiting(db, ctx)
+    if prices is not None:
+        payload["prices"] = prices
+
     if ctx.has(Permission.CREDIT_VIEW):
         payload["receivables"] = credit_summary(
             db, ctx, CreditKind.RECEIVABLE, today=today

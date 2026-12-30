@@ -20,6 +20,8 @@ import pytest
 BACKEND = Path(__file__).resolve().parents[1]
 #: The last revision before accounts could be a phone number alone.
 BEFORE_PHONE_ACCOUNTS = "1e24403bb2a7"
+#: And the last before a price was held against what the goods cost.
+BEFORE_PRICE_WARNING = "2de31db30b53"
 
 
 def _alembic(db: Path, *args: str) -> None:
@@ -72,3 +74,71 @@ def test_a_demo_database_from_before_phone_accounts_keeps_its_people(tmp_path):
             conn.execute("UPDATE users SET phone = '+251912345678' WHERE email = 'none@shop.et'")
         # An account no longer needs an email.
         conn.execute("UPDATE users SET email = NULL WHERE email = 'none@shop.et'")
+
+
+def test_goods_from_before_the_price_warning_count_as_priced_at_the_cost_of_now(tmp_path):
+    db = tmp_path / "demo.db"
+    _alembic(db, "upgrade", BEFORE_PRICE_WARNING)
+    now, tenant, product = "2026-12-01 10:00:00", str(uuid.uuid4()), str(uuid.uuid4())
+    dated = {"created_at": now, "updated_at": now}
+    # No shop around it: only the two tables with prices are looked at.
+    with sqlite3.connect(db) as conn:
+
+        def add(table: str, **row) -> str:
+            row = {"id": str(uuid.uuid4()), "tenant_id": tenant, **dated, **row}
+            names = ", ".join(row)
+            conn.execute(
+                f"INSERT INTO {table} ({names}) VALUES ({', '.join('?' * len(row))})",
+                tuple(row.values()),
+            )
+            return row["id"]
+
+        def goods(price, cost, transport=None, other=None) -> str:
+            return add(
+                "product_variants",
+                product_id=product,
+                is_default=1,
+                is_active=1,
+                sort_order=0,
+                selling_price=price,
+                purchase_price=cost,
+                transport_cost=transport,
+                other_costs=other,
+            )
+
+        def pack(variant, units, price, cost=None) -> str:
+            return add(
+                "product_packs",
+                variant_id=variant,
+                name="Carton",
+                units=units,
+                sort_order=0,
+                selling_price=price,
+                purchase_price=cost,
+            )
+
+        plain = goods(2150, 2050)
+        landed = goods(50, 41.67, 1.5, 0.25)
+        no_cost, no_price = goods(100, None), goods(None, 60)
+        by_carton = pack(landed, 24, 1100, 1000)
+        by_piece = pack(landed, 6, 280, 200)
+        follows, unknown = pack(landed, 12, None), pack(no_cost, 24, 2000)
+
+    _alembic(db, "upgrade", "head")
+
+    with sqlite3.connect(db) as conn:
+        assert dict(conn.execute("SELECT id, priced_at_cost FROM product_variants")) == {
+            plain: 2050,
+            landed: 43.42,
+            no_cost: None,
+            no_price: None,
+        }
+        assert dict(conn.execute("SELECT id, priced_at_cost FROM product_packs")) == {
+            # Bought as cartons last: 1,000 and the transport of its pieces.
+            by_carton: 1042,
+            # Six pieces at what a piece cost then, not the 200 of long ago.
+            by_piece: 260.52,
+            follows: None,
+            unknown: None,
+        }
+    _alembic(db, "downgrade", BEFORE_PRICE_WARNING)

@@ -1056,3 +1056,50 @@ def test_two_who_count_the_same_goods_at_once_do_not_make_two_counts(engine):
         assert (item.tries, item.counted) == (1, Decimal(16))
     finally:
         shop.close()
+
+
+@needs_row_locks
+def test_two_people_cannot_both_raise_the_same_price(engine):
+    """The second would have raised the price that the first just made."""
+    from app.services import price_warning
+
+    shop = _Shop()
+    try:
+        cement = shop.business.add_product("Cement", selling_price="2150", purchase_price="2180")
+        nails = shop.business.add_product("Nails", selling_price="180", purchase_price="150")
+        goods = [cement.default_variant.id, nails.default_variant.id]
+        shop.session.commit()
+
+        def raise_to(*to, key=None):
+            def work(session, ctx):
+                # In whatever order the list came, they are locked in one.
+                lines = [
+                    price_warning.NewPrice(variant_id=one, pack_id=None, old=old, new=new)
+                    for one, old, new in zip(
+                        goods, (Decimal("2150"), Decimal("180")), map(Decimal, to), strict=True
+                    )
+                ]
+                return price_warning.raise_prices(
+                    session, ctx, lines[::-1] if key else lines, idempotency_key=key
+                )
+
+            return work
+
+        outcome = _one_after_the_other(shop, raise_to(2300, 190), raise_to(2400, 200, key="b"))
+
+        assert [one["price"] for one in outcome["first"]["prices"]] == ["2300.00", "190.00"]
+        assert outcome["second"]["prices"] == [], outcome["second"]
+        assert {one["price"] for one in outcome["second"]["skipped"]} == {"2300.00", "190.00"}
+
+        # And a raise that a phone sends twice at once is one raise.
+        def again(session, ctx):
+            line = price_warning.NewPrice(
+                variant_id=goods[0], pack_id=None, old=Decimal("2300"), new=Decimal("2350")
+            )
+            return price_warning.raise_prices(session, ctx, [line], idempotency_key="twice")
+
+        outcome = _one_after_the_other(shop, again, again)
+        assert outcome["second"] == outcome["first"], outcome["second"]
+        assert [one["price"] for one in outcome["first"]["prices"]] == ["2350.00"]
+    finally:
+        shop.close()

@@ -37,6 +37,13 @@ class AuditAction:
     #: shop floor as well as at a desk, and "who made it cheaper, and when"
     #: is a question an owner asks.
     PRICE_CHANGED = "product.price_changed"
+    #: Many prices raised at once, those put back, and one left as it is
+    #: although it sells too cheaply (services/price_warning).
+    PRICES_RAISED = "product.prices_raised"
+    PRICES_PUT_BACK = "product.prices_put_back"
+    PRICE_LEFT = "product.price_left"
+    #: What goods cost, typed again after a slip on their purchase.
+    COST_CORRECTED = "product.cost_corrected"
     PRICING_RULE_CHANGED = "pricing.rule_changed"
     #: The products an owner chose to show with another.
     RELATED_PRODUCTS_CHANGED = "product.related_changed"

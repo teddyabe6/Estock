@@ -17,12 +17,15 @@ from app.models.cash import CashCount  # noqa: F401
 from app.models.catalogue import (  # noqa: F401
     Category,
     PriceChange,
+    PriceRaise,
+    PriceRaiseLine,
     PricingBasis,
     PricingRule,
     Product,
     ProductPack,
     ProductRelation,
     ProductVariant,
+    RaiseScope,
 )
 from app.models.commerce import (  # noqa: F401
     CustomerEnquiry,

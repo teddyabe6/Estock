@@ -8,6 +8,7 @@ shown before anything is saved.
 from __future__ import annotations
 
 import uuid
+from collections.abc import Sequence
 from dataclasses import dataclass
 from decimal import ROUND_HALF_UP, Decimal
 
@@ -220,27 +221,23 @@ class ResolvedPricingRule:
     rule_id: uuid.UUID | None
 
 
-def resolve_pricing_rule(
-    db: Session,
-    tenant_id: uuid.UUID,
-    *,
-    product: Product | None = None,
-    category_id: uuid.UUID | None = None,
-) -> ResolvedPricingRule | None:
-    """Most specific active rule wins: product → category → business (PRD 8.2)."""
-    rules = db.execute(
+def active_rules(db: Session, tenant_id: uuid.UUID) -> Sequence[PricingRule]:
+    """The shop's price rules, to pick from for as many goods as there are."""
+    return db.execute(
         select(PricingRule).where(
             PricingRule.tenant_id == tenant_id,
             PricingRule.is_active.is_(True),
         )
     ).scalars().all()
-    if not rules:
-        return None
 
-    product_id = product.id if product else None
-    if category_id is None and product is not None:
-        category_id = product.category_id
 
+def pick_rule(
+    rules: Sequence[PricingRule],
+    *,
+    product_id: uuid.UUID | None = None,
+    category_id: uuid.UUID | None = None,
+) -> PricingRule | None:
+    """Most specific active rule wins: product → category → business (PRD 8.2)."""
     by_scope: dict[PricingScope, PricingRule] = {}
     for rule in rules:
         if rule.scope == PricingScope.PRODUCT and rule.product_id == product_id and product_id:
@@ -249,20 +246,38 @@ def resolve_pricing_rule(
             by_scope[PricingScope.CATEGORY] = rule
         elif rule.scope == PricingScope.BUSINESS:
             by_scope[PricingScope.BUSINESS] = rule
-
     for scope in (PricingScope.PRODUCT, PricingScope.CATEGORY, PricingScope.BUSINESS):
-        rule = by_scope.get(scope)
-        if rule is not None:
-            return ResolvedPricingRule(
-                basis=rule.basis,
-                rate=Decimal(rule.rate),
-                rounding_increment=(
-                    Decimal(rule.rounding_increment) if rule.rounding_increment else None
-                ),
-                scope=scope,
-                rule_id=rule.id,
-            )
+        if scope in by_scope:
+            return by_scope[scope]
     return None
+
+
+def resolve_pricing_rule(
+    db: Session,
+    tenant_id: uuid.UUID,
+    *,
+    product: Product | None = None,
+    category_id: uuid.UUID | None = None,
+) -> ResolvedPricingRule | None:
+    """The rule one product's price is suggested by, as numbers."""
+    if category_id is None and product is not None:
+        category_id = product.category_id
+    rule = pick_rule(
+        active_rules(db, tenant_id),
+        product_id=product.id if product else None,
+        category_id=category_id,
+    )
+    if rule is None:
+        return None
+    return ResolvedPricingRule(
+        basis=rule.basis,
+        rate=Decimal(rule.rate),
+        rounding_increment=(
+            Decimal(rule.rounding_increment) if rule.rounding_increment else None
+        ),
+        scope=rule.scope,
+        rule_id=rule.id,
+    )
 
 
 def suggest_price_for_variant(

@@ -592,6 +592,9 @@ class PurchaseResponse(BaseModel):
     purchase: PurchaseOut
     credit_transaction_id: uuid.UUID | None = None
     repriced_variant_ids: list[uuid.UUID] = []
+    #: Of what was bought, what now sells too cheaply (services/price_warning).
+    #: Empty for whoever may not see costs or change prices.
+    too_low: list[dict] = []
 
 
 # --------------------------------------------------------------------------- #

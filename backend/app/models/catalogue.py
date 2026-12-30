@@ -29,6 +29,7 @@ from sqlalchemy.orm import Mapped, Session, mapped_column, relationship
 
 from app.core.db import GUID, Base, Money, Percent, Quantity, UTCDateTime, utcnow
 from app.models.base import (
+    Auditable,
     CodeText,
     ShortText,
     TenantScoped,
@@ -170,6 +171,13 @@ class ProductVariant(UUIDPrimaryKey, Timestamped, TenantScoped, Base):
     # Sales fields.  The price before a change is kept (see PriceChange),
     # so a sale made offline is judged by the price of its own day.
     selling_price: Mapped[Decimal | None] = mapped_column(Money, active_history=True)
+    #: What one cost when its price was last set.  The price less this is what
+    #: the shop meant to earn, and what a dearer purchase is held against
+    #: (services/price_warning).  Written by the flush hook below.
+    priced_at_cost: Mapped[Decimal | None] = mapped_column(Money)
+    #: What one cost when somebody said to leave its price as it is, though it
+    #: sells too cheaply: nothing is said of it until it costs more again.
+    price_kept_at_cost: Mapped[Decimal | None] = mapped_column(Money)
     tax_rate: Mapped[Decimal | None] = mapped_column(Percent)
     max_discount_percent: Mapped[Decimal | None] = mapped_column(Percent)
 
@@ -245,9 +253,24 @@ class ProductPack(UUIDPrimaryKey, Timestamped, TenantScoped, Base):
     #: What one whole pack last cost to buy, so the next delivery starts from
     #: the carton's own price rather than 24 rounded piece prices.
     purchase_price: Mapped[Decimal | None] = mapped_column(Money)
+    #: As on the variant, for a pack with a price of its own.
+    priced_at_cost: Mapped[Decimal | None] = mapped_column(Money)
+    price_kept_at_cost: Mapped[Decimal | None] = mapped_column(Money)
     sort_order: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
 
     variant: Mapped[ProductVariant] = relationship(back_populates="packs")
+
+    @property
+    def landed_cost(self) -> Decimal | None:
+        """What a whole pack cost the last time any was bought, transport included."""
+        if self.variant is None:
+            return None
+        return cost_of_pack(
+            units=self.units,
+            last_pack=self.purchase_price,
+            piece=self.variant.purchase_price,
+            extra=(self.variant.transport_cost or 0) + (self.variant.other_costs or 0),
+        )
 
     def price(self) -> Decimal | None:
         """What one whole pack sells for."""
@@ -259,6 +282,34 @@ class ProductPack(UUIDPrimaryKey, Timestamped, TenantScoped, Base):
         return (Decimal(self.variant.selling_price) * Decimal(self.units)).quantize(
             Decimal("0.01"), rounding=ROUND_HALF_UP
         )
+
+
+def cost_of_pack(
+    *,
+    units: Decimal,
+    last_pack: Decimal | None,
+    piece: Decimal | None,
+    extra: Decimal | int,
+) -> Decimal | None:
+    """What a whole pack cost the last time any of the goods was bought.
+
+    ``piece`` is what one piece cost then, and ``extra`` its share of the
+    transport and other costs.  ``last_pack`` is what a whole pack cost when
+    one was last bought.  Was that the last purchase, the pack's own price
+    counts: 24 pieces at 41.67 would make a carton bought for 1,000 cost
+    1,000.08.
+    """
+    if piece is None:
+        return None
+    units, piece = Decimal(units), Decimal(piece)
+    goods = piece * units
+    if last_pack is not None and units > 0 and _cents(Decimal(last_pack) / units) == piece:
+        goods = Decimal(last_pack)
+    return _cents(goods + Decimal(extra) * units)
+
+
+def _cents(amount: Decimal) -> Decimal:
+    return amount.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
 
 
 class ProductRelation(UUIDPrimaryKey, TenantScoped, Base):
@@ -323,37 +374,126 @@ def _changed_price(target) -> tuple[bool, Decimal | None, Decimal | None]:
     return not same, old, new
 
 
+def _has_changed(target, *names: str) -> bool:
+    return any(inspect(target).attrs[name].history.has_changes() for name in names)
+
+
+def price_is_set(target: ProductVariant | ProductPack) -> None:
+    """From here on the price is held against what the goods cost now."""
+    target.priced_at_cost = target.landed_cost if target.selling_price is not None else None
+    target.price_kept_at_cost = None
+
+
+def _cost_becomes_known(target: ProductVariant | ProductPack) -> None:
+    """A price that was set before anybody knew the cost stands against the first one.
+
+    Nothing is what somebody writes who does not know it.
+    """
+    if not target.priced_at_cost and target.selling_price is not None:
+        target.priced_at_cost = target.landed_cost
+
+
 @event.listens_for(Session, "before_flush")
 def _remember_price_changes(session: Session, flush_context, instances) -> None:
-    """Keep the price before every change of a product's or a pack's price."""
+    """Keep the price before every change, and what the goods cost when it was set."""
     now = utcnow()
     for target in list(session.dirty):
-        if isinstance(target, ProductVariant):
-            changed, old, new = _changed_price(target)
-            if changed:
-                session.add(
-                    PriceChange(
-                        tenant_id=target.tenant_id,
-                        variant_id=target.id,
-                        pack_id=None,
-                        old_price=old,
-                        new_price=new,
-                        changed_at=now,
-                    )
+        if not isinstance(target, ProductVariant | ProductPack):
+            continue
+        changed, old, new = _changed_price(target)
+        is_pack = isinstance(target, ProductPack)
+        if changed:
+            session.add(
+                PriceChange(
+                    tenant_id=target.tenant_id,
+                    variant_id=target.variant_id if is_pack else target.id,
+                    pack_id=target.id if is_pack else None,
+                    old_price=old,
+                    new_price=new,
+                    changed_at=now,
                 )
-        elif isinstance(target, ProductPack):
-            changed, old, new = _changed_price(target)
-            if changed:
-                session.add(
-                    PriceChange(
-                        tenant_id=target.tenant_id,
-                        variant_id=target.variant_id,
-                        pack_id=target.id,
-                        old_price=old,
-                        new_price=new,
-                        changed_at=now,
-                    )
-                )
+            )
+        if changed or (is_pack and _has_changed(target, "units")):
+            price_is_set(target)
+        elif not is_pack and _has_changed(
+            target, "purchase_price", "transport_cost", "other_costs"
+        ):
+            for priced in (target, *target.packs):
+                _cost_becomes_known(priced)
+    for target in list(session.new):
+        if isinstance(target, ProductVariant | ProductPack):
+            _cost_becomes_known(target)
+
+
+class RaiseScope(StrEnum):
+    """Which goods a raise was made for."""
+
+    #: Some of those that sell too cheaply, or all of them.
+    PICKED = "picked"
+    #: A kind of goods, and the goods that are of none.
+    KIND = "kind"
+    NO_KIND = "no_kind"
+    ALL = "all"
+
+
+class PriceRaise(UUIDPrimaryKey, TenantScoped, Auditable, Base):
+    """Prices raised in one go, so that they can be put back in one go.
+
+    (services/price_warning)
+    """
+
+    __tablename__ = "price_raises"
+    __table_args__ = (
+        Index("ix_price_raises_tenant_made", "tenant_id", "made_at"),
+        Index("uq_price_raises_tenant_key", "tenant_id", "idempotency_key", unique=True),
+    )
+
+    made_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow, nullable=False)
+    scope: Mapped[RaiseScope] = mapped_column(enum_column(RaiseScope), nullable=False)
+    category_id: Mapped[uuid.UUID | None] = mapped_column(
+        GUID, ForeignKey("categories.id", ondelete="SET NULL")
+    )
+    #: By how much, where one percentage was chosen for all: 0.05 is 5%.
+    rate: Mapped[Decimal | None] = mapped_column(Percent)
+    #: The app sends the same key again when it did not hear the answer.
+    idempotency_key: Mapped[str | None] = mapped_column(String(80))
+    put_back_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
+    put_back_by_id: Mapped[uuid.UUID | None] = mapped_column(
+        GUID, ForeignKey("users.id", ondelete="SET NULL")
+    )
+
+    lines: Mapped[list[PriceRaiseLine]] = relationship(
+        back_populates="price_raise", cascade="all, delete-orphan", passive_deletes=True
+    )
+
+
+class PriceRaiseLine(UUIDPrimaryKey, TenantScoped, Base):
+    """One price in a raise: what it was, and what it stood against."""
+
+    __tablename__ = "price_raise_lines"
+    __table_args__ = (
+        Index("ix_price_raise_lines_raise", "raise_id"),
+        # Goods and packs that are deleted take their lines with them.
+        Index("ix_price_raise_lines_variant", "variant_id"),
+        Index("ix_price_raise_lines_pack", "pack_id"),
+    )
+
+    raise_id: Mapped[uuid.UUID] = mapped_column(
+        GUID, ForeignKey("price_raises.id", ondelete="CASCADE"), nullable=False
+    )
+    variant_id: Mapped[uuid.UUID] = mapped_column(
+        GUID, ForeignKey("product_variants.id", ondelete="CASCADE"), nullable=False
+    )
+    #: Empty for the product's own price.
+    pack_id: Mapped[uuid.UUID | None] = mapped_column(
+        GUID, ForeignKey("product_packs.id", ondelete="CASCADE")
+    )
+    old_price: Mapped[Decimal] = mapped_column(Money, nullable=False)
+    new_price: Mapped[Decimal] = mapped_column(Money, nullable=False)
+    old_priced_at_cost: Mapped[Decimal | None] = mapped_column(Money)
+    old_kept_at_cost: Mapped[Decimal | None] = mapped_column(Money)
+
+    price_raise: Mapped[PriceRaise] = relationship(back_populates="lines")
 
 
 class PricingRule(UUIDPrimaryKey, Timestamped, TenantScoped, Base):
