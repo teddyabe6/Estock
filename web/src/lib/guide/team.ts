@@ -243,6 +243,7 @@ export const ROLE_JOBS: RoleJob[] = [
   { en: "Save customers", am: "ደንበኛ መመዝገብ", roles: SELLING, needs: ["customer:manage"] },
   { en: "Remind customers who owe, write down old debts", am: "ዕዳ ያለባቸውን ማስታወስና የቆየ ዱቤ መጻፍ", roles: SELLING, needs: ["credit:followup", "credit:create"] },
   { en: "See how much stock is left", am: "የቀረውን ክምችት ማየት", roles: ALL, needs: ["stock:view"] },
+  { en: "Count the five items the app picks each day", am: "መተግበሪያው በየቀኑ የሚመርጣቸውን 5 ዕቃዎች መቁጠር", roles: ALL, needs: ["stock:view"] },
   { en: "Write down an expense", am: "ወጪ መመዝገብ", roles: ALL, needs: ["expense:create"] },
   { en: "Count stock, move it, write off broken goods", am: "ክምችት መቁጠር፣ ማዘዋወርና የተበላሸውን መመዝገብ", roles: STOCK, needs: ["stock:adjust", "stock:count", "stock:transfer"] },
   { en: "Add goods and change prices", am: "ዕቃ ማስገባትና ዋጋ መቀየር", roles: RUNNING, needs: ["product:manage"] },

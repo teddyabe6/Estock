@@ -415,8 +415,8 @@ export const goods: Topic[] = [
           },
         ],
         tip: {
-          en: "Count a few shelves each week. It is easier than the whole shop once a year.",
-          am: "በየሳምንቱ ጥቂት መደርደሪያ ይቁጠሩ። በዓመት አንዴ ሁሉንም ከመቁጠር ይቀላል።",
+          en: "Count a few shelves each week. It is easier than the whole shop once a year. Or let the app pick ((five-items|five items a day)).",
+          am: "በየሳምንቱ ጥቂት መደርደሪያ ይቁጠሩ። በዓመት አንዴ ሁሉንም ከመቁጠር ይቀላል። ወይም መተግበሪያው ((five-items|በቀን 5 ዕቃ)) ይምረጥልዎት።",
         },
       },
       {
@@ -442,7 +442,138 @@ export const goods: Topic[] = [
         ],
       },
     ],
-    next: ["see-stock", "branches"],
+    next: ["five-items", "see-stock", "branches"],
     words: "stocktake inventory count adjust damage loss expired stolen ቆጠራ ኪሳራ የተበላሸ የጠፋ ጊዜው ያለፈ",
+  },
+  {
+    slug: "five-items",
+    icon: "five",
+    title: { en: "Count five items each evening", am: "በየማታው 5 ዕቃ መቁጠር" },
+    lead: {
+      en: "The app picks five items, you count them on the shelf, and it says if any are missing. It takes two minutes.",
+      am: "መተግበሪያው 5 ዕቃ ይመርጣል፤ እርስዎ መደርደሪያ ላይ ይቆጥሯቸዋል። የጎደለ ካለ ይነግርዎታል። 2 ደቂቃ ይበቃል።",
+    },
+    who: "everyone",
+    parts: [
+      {
+        title: { en: "Count them", am: "መቁጠር" },
+        steps: [
+          {
+            en: "Open [[More]], then [[Count five items]]. After the first time it waits on [[Home]] every evening.",
+            am: "[[ተጨማሪ]]ን፣ ከዚያ [[5 ዕቃ ይቁጠሩ]]ን ይክፈቱ። አንዴ ከቆጠሩ በኋላ በየማታው በ[[መነሻ]] ይጠብቅዎታል።",
+          },
+          {
+            en: "Tap [[Begin]]. The app picks five items of your shop.",
+            am: "[[ይጀምሩ]]ን ይንኩ። መተግበሪያው ከሱቅዎ 5 ዕቃ ይመርጣል።",
+          },
+          {
+            en: "Go to the first one and count it. Write the number and tap [[Save]]. The next one opens.",
+            am: "ወደ መጀመሪያው ዕቃ ሄደው ይቁጠሩ። ቁጥሩን ጽፈው [[ያስቀምጡ]]ን ይንኩ። ቀጣዩ ዕቃ ይከፈታል።",
+            shot: "five-count",
+          },
+          {
+            en: "The number does not fit? Suqe asks you to look again, and to count once more.",
+            am: "ቁጥሩ ካልገጠመ ሱቄ እንደገና አይተው እንዲቆጥሩ ይጠይቅዎታል።",
+          },
+          {
+            en: "After the second count it says how many are missing, and what they are worth.",
+            am: "ከሁለተኛው ቆጠራ በኋላ ስንት እንደጎደለና ዋጋውን ይናገራል።",
+            shot: "five-missing",
+          },
+        ],
+        tip: {
+          en: "Do the goods come in cartons? Write the full cartons and the [[Loose ones]] each in their own place.",
+          am: "ዕቃው በካርቶን የሚመጣ ከሆነ ሙሉ ካርቶኑንና [[ነጠላ]]ውን ለየብቻ ይጻፉ።",
+        },
+      },
+      {
+        title: { en: "Something is missing?", am: "ዕቃ ጎድሏል?" },
+        points: [
+          {
+            en: "It may be a sale nobody wrote down. Write it down, then tap [[Count again]].",
+            am: "ያልተመዘገበ ሽያጭ ሊሆን ይችላል። ሽያጩን ይመዝግቡ፤ ከዚያ [[እንደገና ይቁጠሩ]]ን ይንኩ።",
+          },
+          {
+            en: "One item is short, and another like it is one too many? Then the sale was written for the wrong one.",
+            am: "አንዱ ጎድሎ ተመሳሳዩ በልጧል? ሽያጩ በስህተት በሌላው ዕቃ ተመዝግቧል ማለት ነው።",
+          },
+          {
+            en: "There are more than there should be? Goods may have come in that nobody wrote down. ((buy-stock|Write them down)).",
+            am: "ከሚጠበቀው ይበልጣል? የገባ ዕቃ ሳይመዘገብ ቀርቶ ይሆናል። ((buy-stock|ግዢውን ይመዝግቡ))።",
+          },
+          {
+            en: "[[What happened to it]] lists every sale and purchase of that item, with who did it.",
+            am: "[[ምን እንደደረሰበት]] የዚያን ዕቃ ሽያጭና ግዢ ከሠራው ሰው ጋር ይዘረዝራል።",
+          },
+          {
+            en: "Did two break this morning? Tap [[Do you know why?]] and write it. The owner reads it.",
+            am: "ጠዋት ሁለት ተሰብረው ነበር? [[ምክንያቱን ያውቃሉ?]]ን ነክተው ይጻፉ። ባለቤቱ ያነበዋል።",
+          },
+          {
+            en: "They are really gone? The owner, a manager or the stock keeper taps [[Put the stock right]].",
+            am: "በእርግጥ የሉም? ባለቤቱ፣ ስራ አስኪያጁ ወይም ዕቃ ጠባቂው [[ክምችቱን ያስተካክሉ]]ን ይንኩ።",
+          },
+        ],
+        tip: {
+          en: "Ask before you blame anybody. A mistake in writing looks the same as something taken.",
+          am: "ማንንም ከመውቀስዎ በፊት ይጠይቁ። የመመዝገብ ስህተትና የተወሰደ ዕቃ በቁጥር ሲታዩ አንድ ናቸው።",
+        },
+      },
+      {
+        title: { en: "What the owner sees", am: "ባለቤቱ የሚያየው" },
+        points: [
+          {
+            en: "The ((evening-message|evening message)) says that all five are right, or what is missing and its worth.",
+            am: "((evening-message|የማታ መልዕክቱ)) 5ቱም ልክ መሆናቸውን፣ ወይም የጎደለውን ከነዋጋው ይናገራል።",
+          },
+          {
+            en: "Choose another day on the same page. It shows that day's count, and who made it.",
+            am: "በዚሁ ገጽ ላይ ሌላ ቀን ይምረጡ። የዚያን ቀን ቆጠራና ማን እንደቆጠረ ያሳያል።",
+          },
+          {
+            en: "Was a number changed after Suqe had said how many there should be? The owner sees that too.",
+            am: "ሱቄ ስንት መኖር እንዳለበት ከተናገረ በኋላ ቁጥሩ ከተቀየረ ባለቤቱ ያየዋል።",
+          },
+          {
+            en: "A shop that counts on most days, and today did not? The message says that as well.",
+            am: "ብዙ ቀን የሚቆጥር ሱቅ ዛሬ ካልቆጠረ መልዕክቱ ይናገራል።",
+          },
+        ],
+      },
+      {
+        title: { en: "How the five are picked", am: "5ቱ እንዴት ይመረጣሉ" },
+        points: [
+          {
+            en: "Nobody knows beforehand which ones come. Once picked, they stay the same all day.",
+            am: "የትኞቹ እንደሚመረጡ ማንም አስቀድሞ አያውቅም። ከተመረጡ በኋላ ቀኑን ሙሉ አይቀየሩም።",
+          },
+          {
+            en: "An item that did not fit last time comes again. Goods that sell a lot or cost more come more often.",
+            am: "ባለፈው ያልገጠመ ዕቃ እንደገና ይመጣል። ብዙ የሚሸጥ ወይም ውድ ዕቃ ቶሎ ቶሎ ይመረጣል።",
+          },
+          {
+            en: "Goods sold by weight are not picked, nor goods with more than 100 to count. ((count-stock|Count those yourself)).",
+            am: "በሚዛን የሚሸጥና ከ100 በላይ የሚቆጠር ዕቃ አይመረጥም። ((count-stock|እሱን ራስዎ ይቁጠሩ))።",
+          },
+          {
+            en: "Each branch has its own five, once a day.",
+            am: "እያንዳንዱ ቅርንጫፍ በቀን አንድ ጊዜ የራሱ 5 ዕቃ አለው።",
+          },
+        ],
+        careful: {
+          en: "How many there should be is not shown before the count. But whoever may open [[Stock]] can look it up there. So now and then, count the five yourself.",
+          am: "የሚጠበቀው ቁጥር ከመቁጠር በፊት አይታይም። [[ክምችት]]ን የሚከፍት ሰው ግን እዚያ ሊያየው ይችላል። አንዳንዴ ራስዎ ይቁጠሩ።",
+        },
+      },
+    ],
+    computer: [
+      {
+        en: "[[Count five items]] is in the menu. Write a number and press Enter: the next item opens, ready for its number.",
+        am: "[[5 ዕቃ ይቁጠሩ]] በዝርዝሩ ውስጥ ነው። ቁጥሩን ጽፈው Enter ይጫኑ፤ ቀጣዩ ዕቃ ይከፈታል።",
+      },
+    ],
+    next: ["evening-message", "count-stock", "end-of-day"],
+    words:
+      "five count evening missing lost stolen theft shelf check random trust worker honest አምስት ቆጠራ ማታ የጎደለ የጠፋ ስርቆት መደርደሪያ እምነት ሰራተኛ",
   },
 ];

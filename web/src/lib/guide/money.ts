@@ -273,6 +273,15 @@ export const money: Topic[] = [
         },
       },
       {
+        title: { en: "The goods too", am: "ዕቃውንም" },
+        points: [
+          {
+            en: "The drawer tells about the money. For the goods, ((five-items|count five items)): the app picks them, and it takes two minutes.",
+            am: "መሳቢያው ስለ ገንዘቡ ይናገራል። ለዕቃው ((five-items|5 ዕቃ ይቁጠሩ))፤ መተግበሪያው ይመርጣቸዋል፣ 2 ደቂቃ ይበቃል።",
+          },
+        ],
+      },
+      {
         title: { en: "What should be in the drawer", am: "በመሳቢያው መኖር ያለበት" },
         points: [
           {
@@ -303,7 +312,7 @@ export const money: Topic[] = [
         ],
       },
     ],
-    next: ["evening-message", "payment-check", "expenses", "reports"],
+    next: ["five-items", "evening-message", "payment-check", "expenses"],
     words: "cash drawer count closing shortage till balance ካሽ መሳቢያ ጉድለት ቆጠራ ማታ",
   },
   {
@@ -349,6 +358,10 @@ export const money: Topic[] = [
           {
             en: "It looks at the drawer, money by telebirr and the bank, cancelled sales, and goods ((count-stock|taken off the stock by hand)).",
             am: "የሚያየው መሳቢያውን፣ በቴሌብርና በባንክ የገባውን፣ የተሰረዙ ሽያጮችንና ((count-stock|በእጅ የተቀነሰ ዕቃን)) ነው።",
+          },
+          {
+            en: "It looks at the shelf too, on a day when somebody ((five-items|counted five items)).",
+            am: "((five-items|5 ዕቃ በተቆጠረበት)) ቀን መደርደሪያውንም ያያል።",
           },
           {
             en: "A sale that you cancelled yourself, or goods that you took off, are left out. You know about those.",
@@ -403,6 +416,10 @@ export const money: Topic[] = [
             am: "ከዚያ በፊት ማወቅ ይፈልጋሉ? ለቦቱ ማንኛውንም ነገር ይጻፉ፤ የዛሬውን ይነግርዎታል።",
           },
           {
+            en: "Was the drawer or the shelf counted after the message? Then one more tells you how it came out.",
+            am: "መሳቢያው ወይም 5ቱ ዕቃዎች ከመልዕክቱ በኋላ ከተቆጠሩ፣ ውጤቱ በሌላ መልዕክት ይመጣል።",
+          },
+          {
             en: "A manager can connect their own Telegram. The owner sees them under [[Who else gets it]], and can stop it.",
             am: "ስራ አስኪያጅም የራሱን ቴሌግራም ማገናኘት ይችላል። ባለቤቱ [[ሌሎች የሚደርሳቸው]] ላይ ያያል፤ ማቆምም ይችላል።",
           },
@@ -440,7 +457,7 @@ export const money: Topic[] = [
         am: "[[የማታ መልዕክት]] በዝርዝሩ ውስጥ ነው። [[ቴሌግራም ያገናኙ]] ምልክት ያሳያል፦ የስልክዎን ካሜራ ወደ እሱ አዙረው START ይንኩ።",
       },
     ],
-    next: ["end-of-day", "payment-check", "reports"],
+    next: ["five-items", "end-of-day", "payment-check"],
     words:
       "telegram bot evening night message all good wrong look drawer short cancelled away travel abroad trust ቴሌግራም ቦት ማታ ምሽት ውሎ መልዕክት ጉድለት ርቀው እምነት",
   },

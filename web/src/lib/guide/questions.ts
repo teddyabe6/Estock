@@ -185,6 +185,20 @@ export const questions: Question[] = [
     topic: "end-of-day",
   },
   {
+    ask: { en: "Goods go missing, and I do not know when.", am: "ዕቃ ይጎድላል፤ መቼ እንደሆነ ግን አላውቅም።" },
+    answer: [
+      {
+        en: "Tap [[Count five items]] each evening. It takes two minutes, and says the same day what is missing.",
+        am: "በየማታው [[5 ዕቃ ይቁጠሩ]]ን ይንኩ። 2 ደቂቃ ይወስዳል፤ የጎደለውን በዚያው ቀን ይነግርዎታል።",
+      },
+      {
+        en: "Then [[What happened to it]] shows every sale, purchase and change of that item.",
+        am: "ከዚያ [[ምን እንደደረሰበት]] የዕቃውን ሽያጭ፣ ግዢና ለውጥ ሁሉ ያሳያል።",
+      },
+    ],
+    topic: "five-items",
+  },
+  {
     ask: { en: "The evening message did not come.", am: "የማታ መልዕክቱ አልመጣም።" },
     answer: [
       {
