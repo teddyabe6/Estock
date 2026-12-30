@@ -1882,7 +1882,7 @@ export const amharic: Record<string, string> = {
   "The next day": "ቀጣዩ ቀን",
   "Yesterday": "ትናንት",
   "On Telegram every evening": "በየማታው በቴሌግራም",
-  "It cannot come on Telegram yet. Until then, read it here.": "በቴሌግራም መምጣት ገና አልጀመረም። እስከዚያ እዚህ ያንብቡት።",
+  "This is not turned on yet. Suqe support turns it on, once. Until then, read it here.": "ይህ ገና አልበራም። የሱቄ ድጋፍ አንድ ጊዜ ያበራዋል። እስከዚያ እዚህ ያንብቡት።",
   "One message each evening: all is good, or where to look.": "በየማታው አንድ መልዕክት፦ ሁሉም ልክ ነው፣ ወይም የት እንደሚመለከቱ።",
   "Read it wherever you are. You need not open Suqe.": "የትም ሆነው ያንብቡት። ሱቄን መክፈት አያስፈልግም።",
   "It goes through Telegram. It names no customer and no worker.": "በቴሌግራም በኩል ይሄዳል። የደንበኛ ወይም የሰራተኛ ስም አይጠራም።",

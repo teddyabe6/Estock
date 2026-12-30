@@ -23,8 +23,10 @@ to look**, and sends it to the owner on Telegram:
 > 11 sales: cash 11,200 · Telebirr 5,390 · bank transfer 900 …
 
 The same answer is in both apps, for today and any day before it: **More →
-Evening message**. It needs no Telegram there. To turn on the bot that sends it,
-see [deploy.md](deploy.md#the-evening-message-on-telegram).
+Evening message**. It needs no Telegram there. Telegram starts once a bot sends
+it, which whoever runs the server turns on with one line
+([deploy.md](deploy.md#the-evening-message-on-telegram)). Until then both apps
+say so there, and an update of the server names that line at its end.
 
 ## What it looks at
 

@@ -309,7 +309,7 @@ function OnTelegram({ today }: { today: string }) {
         <Alert>{error}</Alert>
         {!bot ? (
           <p style={{ margin: 0 }}>
-            {tr("It cannot come on Telegram yet. Until then, read it here.")}
+            {tr("This is not turned on yet. Suqe support turns it on, once. Until then, read it here.")}
           </p>
         ) : !mine.is_connected ? (
           <>
