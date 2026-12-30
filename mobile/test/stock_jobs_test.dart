@@ -4,6 +4,7 @@ import 'package:estock_mobile/core/api_client.dart';
 import 'package:estock_mobile/core/app_state.dart';
 import 'package:estock_mobile/core/offline/catalogue_cache.dart';
 import 'package:estock_mobile/core/offline/outbox.dart';
+import 'package:estock_mobile/l10n/strings.dart';
 import 'package:estock_mobile/main.dart';
 import 'package:estock_mobile/models/product.dart';
 import 'package:estock_mobile/models/session.dart';
@@ -19,12 +20,16 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'keyboard_layout_test.dart' show drawingError, phone;
+import 'support/real_fonts.dart';
+
 const _main = 'b-main';
 const _bole = 'b-bole';
 
 const _everything = [
   'stock:view',
   'stock:adjust',
+  'stock:count',
   'stock:receive',
   'stock:transfer',
   'stock:transfer_approve',
@@ -192,7 +197,7 @@ Future<void> openStockTab(WidgetTester tester, AppState state) async {
   await tester.pump();
   await tester.tap(find.descendant(
     of: find.byType(EstockNavBar),
-    matching: find.text('Stock'),
+    matching: find.text(tr('Stock')),
   ));
   await tester.pump();
   await tester.pump(const Duration(seconds: 1));
@@ -591,5 +596,37 @@ void main() {
       await tester.pumpAndSettle();
       expect(posted, isEmpty);
     });
+  });
+
+  group('on a small phone', () {
+    setUpAll(loadRealFonts);
+    tearDown(() => currentLanguage = AppLanguage.en);
+
+    for (final language in AppLanguage.values) {
+      testWidgets('an owner sees every job at once: ${language.name}',
+          (tester) async {
+        phone(tester, height: 640);
+        final (state, _) = await signedIn(
+          permissions: const [..._everything, 'product:manage'],
+        );
+        await state.setLanguage(language);
+        await openStockTab(tester, state);
+        await tester.tap(find.byKey(const Key('updateStock')));
+        await tester.pumpAndSettle();
+
+        for (final job in const [
+          'New purchase',
+          'Count a shelf',
+          'Count five items',
+          'Something broke or went missing',
+          'Move between branches',
+          'Start selling something new',
+        ]) {
+          expect(find.text(tr(job)), findsOneWidget, reason: job);
+          expect(tester.getRect(find.text(tr(job))).bottom, lessThan(620), reason: job);
+        }
+        expect(drawingError(tester), isNull);
+      });
+    }
   });
 }

@@ -119,6 +119,10 @@ Future<void> showStockJobs(BuildContext context, AppState state) {
   return showModalBottomSheet<void>(
     context: context,
     showDragHandle: true,
+    // As high as its list: held to half a small screen, the last jobs would be
+    // out of sight, with nothing to say that they are there.
+    isScrollControlled: true,
+    useSafeArea: true,
     builder: (sheet) {
       final theme = Theme.of(sheet);
       return SafeArea(
