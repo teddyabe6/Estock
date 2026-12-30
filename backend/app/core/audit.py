@@ -52,6 +52,10 @@ class AuditAction:
     SALE_COMPLETED = "sale.completed"
     #: The drawer counted at the end of a day, against what should be in it.
     CASH_COUNTED = "cash.counted"
+    #: The few goods a day that the app picks to be counted (services/spot_check).
+    SPOT_CHECK_STARTED = "spot_check.started"
+    SPOT_CHECK_COUNTED = "spot_check.counted"
+    SPOT_CHECK_PUT_RIGHT = "spot_check.put_right"
     SALE_VOIDED = "sale.voided"
     SALE_RETURNED = "sale.returned"
     #: A sale charged below the shop's own price or tax, whoever allowed it.

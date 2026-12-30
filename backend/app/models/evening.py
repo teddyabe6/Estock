@@ -89,6 +89,8 @@ class EveningReader(UUIDPrimaryKey, Timestamped, TenantScoped, Base):
     #: Drawers counted up to here have been told: one counted later is told
     #: by itself.
     counts_told_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
+    #: And the goods counted (``models/spot_check``) up to here.
+    goods_told_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
     #: Evenings in a row on which nothing at all had happened.
     empty_days: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     #: They were told that it rests because the shop's plan ran out.

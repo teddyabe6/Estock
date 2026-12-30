@@ -98,6 +98,7 @@ from app.models.sales import (  # noqa: F401
     SaleStatus,
 )
 from app.models.sequences import DocumentSequence  # noqa: F401
+from app.models.spot_check import SpotCheck, SpotCheckItem  # noqa: F401
 from app.models.system import (  # noqa: F401
     FileAsset,
     ImportJob,

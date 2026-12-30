@@ -168,6 +168,30 @@ MESSAGES: dict[str, str] = {
     # Counting the drawer at the end of a day.
     "A day that has not come yet cannot be counted.": "ገና ያልደረሰ ቀን መቁጠር አይቻልም።",
     "Money in a drawer cannot be less than nothing.": "በመሳቢያ ያለ ገንዘብ ከዜሮ ማነስ አይችልም።",
+    # Five goods a day that the app picks, counted against the books.
+    "No stock is written down here yet. Count your stock first.": (
+        "እዚህ ገና ክምችት አልተመዘገበም። መጀመሪያ ክምችት ይቁጠሩ።"
+    ),
+    "There is nothing here to count quickly. "
+    "Goods sold by weight, or more than 100 of one, are left out.": (
+        "እዚህ ቶሎ የሚቆጠር ዕቃ የለም። በሚዛን የሚሸጥ ወይም ከ100 በላይ ያለው አይመረጥም።"
+    ),
+    "This branch is closed.": "ይህ ቅርንጫፍ ተዘግቷል።",
+    "That day is over. Count today's items.": "ያ ቀን አልፏል። የዛሬዎቹን ዕቃዎች ይቁጠሩ።",
+    "Somebody else has just counted this. Look at it again.": (
+        "ይህን ሌላ ሰው አሁን ቆጥሮታል። እንደገና ይመልከቱ።"
+    ),
+    "The stock was put right already. It is counted for today.": (
+        "ክምችቱ አስቀድሞ ተስተካክሏል። የዛሬው ቆጠራ አልቋል።"
+    ),
+    "That is too long. Say it in a few words.": "በጣም ረጅም ነው። በአጭሩ ይጻፉ።",
+    "The count fits the books. There is nothing to put right.": (
+        "ቆጠራው ልክ ነው። የሚስተካከል ነገር የለም።"
+    ),
+    "Count it once more first.": "መጀመሪያ አንድ ጊዜ እንደገና ይቁጠሩ።",
+    "This stock was changed after the count. Count these goods again.": (
+        "ከቆጠራው በኋላ ክምችቱ ተቀይሯል። ዕቃውን እንደገና ይቁጠሩ።"
+    ),
     # A shared phone sending a colleague's sale, made with no connection.
     "The person who made this sale is not on this shop's staff.": (
         "ይህን ሽያጭ የሰራው ሰው የዚህ ሱቅ ሰራተኛ አይደለም።"

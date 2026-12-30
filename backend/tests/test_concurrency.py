@@ -996,3 +996,63 @@ def test_money_undone_on_two_debts_as_they_are_paid_again(engine, undo_first):
         assert shop.adds_up()
     finally:
         shop.close()
+
+
+# --------------------------------------------------------------------------- #
+# Five goods to count, on two phones
+# --------------------------------------------------------------------------- #
+
+
+@needs_row_locks
+def test_two_who_begin_at_once_count_the_same_goods(engine):
+    from app.services import spot_check
+
+    shop = _Shop()
+    try:
+        for number in range(12):
+            shop.business.add_product(f"Goods {number}", selling_price="20", opening_stock="8")
+        branch_id = shop.business.branch.id
+        shop.session.commit()
+
+        def begin(session, ctx):
+            check = spot_check.start(session, ctx, branch_id)
+            return check.id, {item.variant_id for item in check.items}
+
+        outcome = _one_after_the_other(shop, begin, begin)
+
+        assert isinstance(outcome["first"], tuple), outcome["first"]
+        assert outcome["second"] == outcome["first"], outcome["second"]
+        assert len(outcome["first"][1]) == 5
+    finally:
+        shop.close()
+
+
+@needs_row_locks
+def test_two_who_count_the_same_goods_at_once_do_not_make_two_counts(engine):
+    """Two different numbers, both the first: one is kept, the other is told."""
+    from app.core.errors import ConflictError
+    from app.services import spot_check
+
+    shop = _Shop()
+    try:
+        shop.business.add_product("Socket", selling_price="180", opening_stock="18")
+        check = spot_check.start(shop.session, shop.business.ctx, shop.business.branch.id)
+        item_id = check.items[0].id
+        shop.session.commit()
+
+        def says(number):
+            def work(session, ctx):
+                spot_check.count(session, ctx, item_id, counted=Decimal(number), tries=0)
+                return "counted"
+
+            return work
+
+        outcome = _one_after_the_other(shop, says(16), says(18))
+
+        assert outcome["first"] == "counted", outcome["first"]
+        assert isinstance(outcome["second"], ConflictError), outcome["second"]
+        shop.session.expire_all()
+        item = shop.session.get(spot_check.SpotCheckItem, item_id)
+        assert (item.tries, item.counted) == (1, Decimal(16))
+    finally:
+        shop.close()

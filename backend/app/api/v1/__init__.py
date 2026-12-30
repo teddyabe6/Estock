@@ -22,6 +22,7 @@ from app.api.v1.routers import (
     reports,
     sales,
     shop,
+    spot_check,
     stock,
 )
 from app.core.app_version import require_supported_app
@@ -38,6 +39,7 @@ for module in (
     business,
     products,
     stock,
+    spot_check,
     sales,
     purchases,
     expenses,
