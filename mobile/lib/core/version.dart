@@ -3,9 +3,9 @@
 ///
 /// Every request tells the server this, so the platform console can stop a
 /// version that must not be used and ask its phones to update (see
-/// [AppUpdate]).  test/version_test.dart fails when it and pubspec.yaml
+/// [AppUpdate]).  test/app_update_test.dart fails when it and pubspec.yaml
 /// disagree, so a release cannot go out saying the wrong thing.
-const appVersion = '0.3.17+20';
+const appVersion = '0.3.18+21';
 
 /// What the platform says about this version of the app.
 class AppUpdate {
