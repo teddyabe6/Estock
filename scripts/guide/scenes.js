@@ -403,6 +403,51 @@ const expenses = {
   },
 };
 
+/**
+ * Of the day's five items at [branch], one to be short of, and how many of
+ * it there should be.  Which five come is chance: one that no other scene
+ * sells is best, with enough of them to be short.
+ */
+async function oneToMiss(c, ask, branch) {
+  const { branches: [{ items }] } = await ask('GET', `/stock/spot-check?branch_id=${branch.id}`);
+  const levels = (await ask('GET', `/stock/levels?branch_id=${branch.id}&limit=200`)).items;
+  const all = items.map((item) => ({
+    ...item,
+    // Of its two names the app shows the one in its own letters.
+    said: [item.name, item.local_name].find((name) => name && /[\u1200-\u137f]/.test(name) === (c.language === 'am')) ?? item.name,
+    inBooks: Number(levels.find((level) => level.variant_id === item.variant_id).quantity),
+  }));
+  const enough = all.filter((item) => !item.pack && item.inBooks > 9);
+  const missed = enough.find((item) => !Object.values(c.names).includes(item.name)) ?? enough[0];
+  return { missed, isFirst: missed === all[0], others: all.filter((item) => item !== missed) };
+}
+
+/** The five items the app picks each day: a number typed, and two missing. */
+const five = {
+  async take(c, { shop }) {
+    const { phone, t, names } = c;
+    const ask = await ownerOf(c, shop);
+    const main = (await ask('GET', '/auth/session')).branches.find((branch) => branch.name === names.main);
+    await c.more('Count five items', 2500);
+    await phone.reveal(t('Begin'), { role: 'button' });
+    await phone.tap(t('Begin'), { role: 'button', wait: 2500 });
+    const { missed, isFirst } = await oneToMiss(c, ask, main);
+    await phone.reveal(missed.said);
+    // The first of them is open already.
+    if (!isFirst) await phone.tap(missed.said, { wait: 1500 });
+    const save = [t('Save'), { role: 'button', exact: true }];
+    for (const time of [1, 2]) {
+      await phone.reveal(t('How many are there?'), { input: true, lowest: 560 });
+      await phone.type(t('How many are there?'), String(missed.inBooks - 2), { delay: 5 });
+      if (time === 1) await c.shot('five-count', { ring: [save], from: { above: missed.said, by: 82 }, to: { below: save, by: 60 } });
+      await phone.tap(save[0], { ...save[1], wait: 2500 });
+    }
+    await phone.reveal(t('What happened to it'));
+    await c.shot('five-missing', { from: { above: missed.said, by: 0 }, to: { below: t('What happened to it'), by: 16 } });
+    await phone.backToTabs();
+  },
+};
+
 /** The drawer, counted a hundred birr short. */
 const closing = {
   async take(c) {
@@ -454,6 +499,12 @@ const evening = {
       day: today, branch_id: main.id, opening_float: '1000',
       counted: String(1000 + Number(drawer.cash_in) - Number(drawer.cash_out) - 100),
     });
+    // So are the five items, and two of one are gone.
+    await ask('POST', '/stock/spot-check', { branch_id: main.id });
+    const { missed, others } = await oneToMiss(c, ask, main);
+    const count = (item, counted, tries) => ask('PUT', `/stock/spot-check/items/${item.id}`, { counted: String(counted), tries });
+    for (const item of others) await count(item, item.inBooks, 0);
+    for (const tries of [0, 1]) await count(missed, missed.inBooks - 2, tries);
 
     await c.more('Evening message', 2500);
     const connect = [t('Connect Telegram'), { role: 'button' }];
@@ -671,7 +722,7 @@ const more = {
 };
 
 module.exports = {
-  open, home, goods, packs, prices, buying, stock, counting, selling, receipts, offline,
+  open, home, goods, packs, prices, buying, stock, counting, five, selling, receipts, offline,
   customers, credit, suppliers, expenses, closing, evening, paycheck, reports, online, orders, proforma,
   workers, branches, details, plan, more,
 };

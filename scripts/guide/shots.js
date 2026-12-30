@@ -81,6 +81,7 @@ const MORE = {
   Receivables: 'What customers owe you',
   'Where customers pay': 'Your telebirr and bank account numbers',
   'End of day': "The day's money, and counting the drawer",
+  'Count five items': 'Two minutes a day. The app picks them.',
   'Evening message': 'All is good, or where to look',
   'Payment check': 'See that the money really came in',
   Reports: 'Sales, profit, stock and money owed',
