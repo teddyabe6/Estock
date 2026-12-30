@@ -103,9 +103,9 @@ can read and change nothing, as everywhere.
 | --- | --- | --- | --- |
 | **Five items** | Goods missing, or more than there should be. Goods left out of the count. Not begun, when it mostly is by that hour. | Counted, and right | Not begun, and it is only now and then |
 
-Nothing is said while somebody is still counting: the count *rests* when all five are
-counted, or 15 minutes after the last number. A first number that does not fit is
-often only a sale rung up in that minute.
+While somebody is still counting it says only that they are, and nothing of what they
+found: a first number that does not fit is often only a sale rung up in that minute. The
+count *rests* when all five are counted, or 15 minutes after the last number.
 
 "Mostly" is on 4 of the last 7 days, by the usual hour. A shop that never uses it
 never hears of it, nor does a branch that sold nothing that day.
