@@ -146,6 +146,12 @@ customer communications, marketplace and discovery, accounting integrations.
 
 ## Known gaps worth naming
 
+- **A phone keeps only the first 200 goods and 200 customers, by name.** The
+  till, the proforma, buying and the stock screens on the phone find only those,
+  whether by name or by barcode. A shop with more cannot sell the rest from it.
+  The website asks the server and finds them all. The server can already hand
+  the lists out page by page: the phone has to ask for every page and keep them
+  (`AppState.refresh`, `CatalogueCache`).
 - **Support access hands back a token rather than opening the shop.** The
   console grants it and confirms it is recorded, but the operator has to use
   the token themselves. Opening the shop in a new tab as that session is the
