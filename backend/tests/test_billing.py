@@ -25,7 +25,7 @@ from decimal import Decimal
 
 import pytest
 
-from app.core.db import utcnow
+from app.core.clock import local_today
 from app.core.errors import ConflictError, NotFoundError, ValidationError
 from app.models.platform import (
     Subscription,
@@ -97,7 +97,7 @@ def test_an_invoice_takes_its_price_and_period_from_the_plan(db, business):
     assert invoice.period_start == TODAY
     assert invoice.period_end == TODAY + timedelta(days=29)
     # The year it is written in, whatever day it is counted from.
-    assert invoice.number.startswith(f"SUB-{utcnow().year}-")
+    assert invoice.number.startswith(f"SUB-{local_today(None).year}-")
     assert billing.derive_status(invoice, today=TODAY) == SubscriptionInvoiceStatus.OPEN
 
 
@@ -779,7 +779,7 @@ def test_each_shop_gets_its_own_invoice_sequence(db, business, other_business):
     first = _invoice(business)
     other = billing.raise_invoice(db, other_business.tenant.id, today=TODAY)
 
-    assert first.number == f"SUB-{utcnow().year}-000001"
+    assert first.number == f"SUB-{local_today(None).year}-000001"
     assert other.number == first.number
     assert first.tenant_id != other.tenant_id
 
@@ -1064,7 +1064,7 @@ def test_the_daily_jobs_bill_and_lapse(client, db, business, admin_headers):
     _priced(business)
     subscription = _subscription(business)
     subscription.status = SubscriptionStatus.ACTIVE
-    subscription.current_period_ends_on = date.today() + timedelta(days=2)
+    subscription.current_period_ends_on = local_today(None) + timedelta(days=2)
     business.tenant.status = TenantStatus.ACTIVE
     db.flush()
 
@@ -1083,7 +1083,7 @@ def test_billing_runs_before_lapsing_so_a_shop_is_asked_while_it_still_has_servi
     _priced(business)
     subscription = _subscription(business)
     subscription.status = SubscriptionStatus.ACTIVE
-    subscription.current_period_ends_on = date.today() - timedelta(days=1)
+    subscription.current_period_ends_on = local_today(None) - timedelta(days=1)
     business.tenant.status = TenantStatus.ACTIVE
     db.flush()
 

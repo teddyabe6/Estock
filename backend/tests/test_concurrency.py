@@ -4,12 +4,12 @@ from __future__ import annotations
 
 import os
 import uuid
-from datetime import date
 from decimal import Decimal
 
 import pytest
 from sqlalchemy.exc import IntegrityError
 
+from app.core.clock import local_today
 from app.core.db import utcnow
 from app.models.inventory import StockMovement
 from app.models.sales import PaymentMethod, Sale
@@ -165,7 +165,7 @@ def test_numbering_continues_from_documents_that_already_exist(business):
     """An upgraded database keeps counting from its highest existing number."""
     from app.services.numbering import next_number, prefix_for
 
-    prefix = prefix_for("sale")
+    prefix = prefix_for("sale", local_today(None).year)
     existing = Sale(
         tenant_id=business.tenant.id,
         number=f"{prefix}000041",
@@ -250,7 +250,7 @@ def test_concurrent_numbering_serialises_on_postgresql(engine):
             thread.start()
         for thread in threads:
             thread.join(timeout=10)
-        year = date.today().year
+        year = local_today(None).year
         assert {results["a"], results["b"]} == {f"S-{year}-000001", f"S-{year}-000002"}
         assert results["b_after_a"] == "True", "B must wait for A's lock"
     finally:

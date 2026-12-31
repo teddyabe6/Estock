@@ -77,7 +77,7 @@ def resolve_due_date(preset: str | None, custom: date | None, *, today: date | N
             f"Unknown due-date choice '{preset}'",
             details={"allowed": sorted(DUE_DATE_PRESETS)},
         )
-    return (today or date.today()) + timedelta(days=DUE_DATE_PRESETS[preset])
+    return (today or local_today(None)) + timedelta(days=DUE_DATE_PRESETS[preset])
 
 
 def derive_status(
@@ -93,7 +93,7 @@ def derive_status(
     balance = transaction.balance
     if balance <= ZERO:
         return CreditStatus.PAID
-    today = today or date.today()
+    today = today or local_today(None)
     if transaction.due_date is not None and transaction.due_date < today:
         return CreditStatus.OVERDUE
     if Decimal(transaction.amount_paid) > ZERO:
@@ -105,7 +105,7 @@ def is_overdue(transaction: CreditTransaction, *, today: date | None = None) -> 
     """Overdue only once the due date has passed with an amount still unpaid."""
     if transaction.cancelled_at is not None or transaction.due_date is None:
         return False
-    return transaction.due_date < (today or date.today()) and transaction.balance > ZERO
+    return transaction.due_date < (today or local_today(None)) and transaction.balance > ZERO
 
 
 def settling_direction(kind: CreditKind) -> PaymentDirection:
@@ -1007,7 +1007,7 @@ def _cancel_reminders_if_settled(db: Session, transaction: CreditTransaction) ->
 
 def due_reminders(db: Session, *, on: date | None = None) -> list[Reminder]:
     """Reminders that the worker should deliver today or earlier."""
-    on = on or date.today()
+    on = on or local_today(None)
     return list(
         db.execute(
             select(Reminder).where(

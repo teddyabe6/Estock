@@ -123,7 +123,7 @@ def derive_status(
     paid = amount_paid(invoice) if paid is None else paid
     if paid >= Decimal(invoice.amount):
         return SubscriptionInvoiceStatus.PAID
-    if invoice.due_on is not None and invoice.due_on < (today or date.today()):
+    if invoice.due_on is not None and invoice.due_on < (today or local_today(None)):
         return SubscriptionInvoiceStatus.OVERDUE
     if paid > ZERO:
         return SubscriptionInvoiceStatus.PART_PAID
@@ -948,7 +948,7 @@ def billing_summary(db: Session, *, today: date | None = None) -> BillingSummary
     invoice objects with their payment rows attached, which would pull every
     payment ever recorded into memory to add up a handful of totals.
     """
-    today = today or date.today()
+    today = today or local_today(None)
 
     paid_per_invoice = _paid_per_invoice()
     rows = db.execute(

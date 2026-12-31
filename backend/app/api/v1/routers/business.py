@@ -11,6 +11,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import select
 
 from app.core.audit import AuditAction, record_audit
+from app.core.clock import local_today
 from app.core.db import ZERO_MONEY
 from app.core.deps import Ctx, DbSession, Language, WritableCtx
 from app.core.errors import ValidationError
@@ -528,7 +529,10 @@ def get_subscription(ctx: Ctx, db: DbSession, language: Language) -> dict:
         "balance_due": str(sum(owing, ZERO_MONEY)),
         "unpaid_count": len(owing),
         "currency": ctx.tenant.currency,
-        "invoices": [row.as_dict(include_payments=True) for row in rows],
+        "invoices": [
+            row.as_dict(today=local_today(ctx.tenant.timezone), include_payments=True)
+            for row in rows
+        ],
     }
     # Choosing a plan and paying for it: what is offered, where to send the
     # money, and what became of the last slip the shop sent.

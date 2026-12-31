@@ -1153,10 +1153,11 @@ def quotation_status_for(
     their proforma "expired" tells them to start again.  A slip the seller
     did not find the money for does not count.
 
+    ``today`` is the day where the shop is; left out, it is Addis Ababa's.
     ``has_payment`` is passed by a caller that has already counted slips
     for a whole page; left out, it is read off this one proforma.
     """
-    today = today or date.today()
+    today = today or local_today(None)
     if (
         quotation.status == QuotationStatus.SENT
         and quotation.valid_until is not None
@@ -1177,7 +1178,9 @@ def respond_to_quotation(db: Session, token: str, *, accept: bool) -> Quotation:
     quotation = get_quotation_by_token(db, token)
     if quotation.status == QuotationStatus.REQUESTED:
         raise ConflictError("The seller has not sent this proforma yet")
-    if quotation_status_for(quotation) == QuotationStatus.EXPIRED:
+    shop = db.get(Tenant, quotation.tenant_id)
+    today = local_today(shop.timezone if shop else None)
+    if quotation_status_for(quotation, today=today) == QuotationStatus.EXPIRED:
         raise ConflictError("This proforma has expired. Ask the seller for a new one.")
     if quotation.status not in (QuotationStatus.SENT, QuotationStatus.DRAFT):
         raise ConflictError(f"This proforma is already {quotation.status}")
@@ -1450,7 +1453,7 @@ def _unique_reference(db: Session, *, attempts: int = 5) -> str:
     what the unique constraint on the column is for.  This only keeps that
     from being the common path.
     """
-    year = utcnow().year
+    year = local_today(None).year
     for _ in range(attempts):
         candidate = generate_public_reference("MR", year=year)
         taken = db.execute(

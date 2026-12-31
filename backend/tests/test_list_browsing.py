@@ -204,7 +204,7 @@ def test_a_narrowed_sales_list_pages_over_what_is_left(client, business):
 def test_sales_can_be_narrowed_to_a_stretch_of_days(client, business):
     cement = business.add_product("Cement", opening_stock="100")
     business.sell(cement)
-    today = date.today()
+    today = local_today(None)
 
     inside = client.get(
         f"/api/v1/sales?date_from={today}&date_to={today}", headers=business.headers()
@@ -240,7 +240,7 @@ def _owing(business, name: str, amount: str, due: date | None) -> str:
 
 
 def test_a_balance_is_found_by_the_name_that_owes_it(client, business):
-    today = date.today()
+    today = local_today(None)
     _owing(business, "Selam Construction", "900", today)
     hidden = _owing(business, "Dawit Trading", "400", today)
 
@@ -254,7 +254,7 @@ def test_a_balance_is_found_by_the_name_that_owes_it(client, business):
 
 
 def test_balances_lead_with_what_is_due_soonest(client, business):
-    today = date.today()
+    today = local_today(None)
     late = _owing(business, "Late", "100", today + timedelta(days=30))
     soon = _owing(business, "Soon", "100", today + timedelta(days=1))
     undated = _owing(business, "Undated", "100", None)
@@ -269,7 +269,7 @@ def test_balances_lead_with_what_is_due_soonest(client, business):
 
 
 def test_balances_can_lead_with_the_biggest_debt(client, business):
-    today = date.today()
+    today = local_today(None)
     small = _owing(business, "Small", "50", today)
     large = _owing(business, "Large", "5000", today)
     middling = _owing(business, "Middling", "500", today)
@@ -283,7 +283,7 @@ def test_balances_can_lead_with_the_biggest_debt(client, business):
 
 
 def test_grouping_balances_by_name_keeps_one_customer_together(client, business):
-    today = date.today()
+    today = local_today(None)
     customer = business.add_customer("Selam Construction")
     first = create_credit_transaction(
         business.db,
@@ -316,7 +316,7 @@ def test_grouping_balances_by_name_keeps_one_customer_together(client, business)
 
 
 def test_a_narrowed_credit_list_pages_over_what_is_left(client, business):
-    today = date.today()
+    today = local_today(None)
     for n in range(5):
         _owing(business, f"Selam {n}", "100", today)
     _owing(business, "Somebody else", "100", today)
@@ -331,7 +331,7 @@ def test_a_narrowed_credit_list_pages_over_what_is_left(client, business):
 
 
 def test_the_credit_export_follows_the_same_search_as_the_screen(client, business):
-    today = date.today()
+    today = local_today(None)
     _owing(business, "Selam Construction", "900", today)
     _owing(business, "Dawit Trading", "400", today)
 
@@ -351,7 +351,7 @@ def test_the_credit_export_follows_the_same_search_as_the_screen(client, busines
 def test_another_business_sees_none_of_these(client, business, other_business):
     cement = business.add_product("Cement", opening_stock="100")
     business.sell(cement)
-    _owing(business, "Selam Construction", "900", date.today())
+    _owing(business, "Selam Construction", "900", local_today(None))
 
     sales = client.get("/api/v1/sales?q=cement", headers=other_business.headers()).json()
     credit = client.get(

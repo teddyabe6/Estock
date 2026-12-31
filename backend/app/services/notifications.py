@@ -226,9 +226,9 @@ def run_due_reminders(db: Session, *, on: date | None = None) -> ReminderRunResu
     so "today" is worked out per business rather than from the server clock.
     """
     result = ReminderRunResult()
-    # Fetch one day ahead of the server date so a business east of UTC is not
+    # Fetch one day ahead, so a business where it is tomorrow already is not
     # kept waiting; the per-business check below decides what is really due.
-    horizon = (on or date.today()) + timedelta(days=1)
+    horizon = (on or local_today(None)) + timedelta(days=1)
     reminders = db.execute(
         select(Reminder).where(
             Reminder.status == ReminderStatus.SCHEDULED, Reminder.scheduled_for <= horizon

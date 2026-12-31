@@ -25,6 +25,7 @@ from decimal import Decimal
 
 import pytest
 
+from app.core.clock import local_today
 from app.core.errors import ConflictError, ValidationError
 from app.models.commerce import PaymentSlip, PaymentSlipStatus, QuotationStatus
 from app.models.system import FileAsset, Notification, NotificationKind
@@ -660,7 +661,7 @@ def test_a_paid_proforma_does_not_expire_under_the_customer(
     from datetime import timedelta
 
     link = f"/api/v1/public/quotations/{sent_proforma.share_token}"
-    sent_proforma.valid_until = date.today() - timedelta(days=3)
+    sent_proforma.valid_until = local_today(None) - timedelta(days=3)
     db.flush()
     assert client.get(link).json()["status"] == "expired"
 

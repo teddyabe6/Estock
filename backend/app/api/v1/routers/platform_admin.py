@@ -20,6 +20,7 @@ from sqlalchemy import func, select
 
 from app.core import app_version, second_step
 from app.core.audit import AuditAction, record_audit
+from app.core.clock import local_today
 from app.core.config import settings
 from app.core.db import utcnow
 from app.core.deps import DbSession, PlatformAdminUser, client_ip, login_limiter
@@ -326,7 +327,9 @@ def set_trial(
     ).scalar_one_or_none()
     if subscription is None:
         raise NotFoundError("This business has no subscription record")
-    start = subscription.trial_started_on or date.today()
+    tenant = db.get(Tenant, tenant_id)
+    today = local_today(tenant.timezone if tenant else None)
+    start = subscription.trial_started_on or today
     voided = billing.move_free_days(
         db,
         subscription,
@@ -334,8 +337,7 @@ def set_trial(
         admin_id=admin.id,
         actor_label=admin.email,
     )
-    tenant = db.get(Tenant, tenant_id)
-    if tenant and tenant.status == TenantStatus.RESTRICTED and subscription.trial_ends_on >= date.today():
+    if tenant and tenant.status == TenantStatus.RESTRICTED and subscription.trial_ends_on >= today:
         tenant.status = TenantStatus.TRIAL
         subscription.status = subscription.status.__class__.TRIALING
 

@@ -23,6 +23,7 @@ from sqlalchemy import create_engine, event, select
 from sqlalchemy.orm import Session
 from sqlalchemy.pool import StaticPool
 
+from app.core.clock import local_today
 from app.core.db import Base, get_db
 from app.core.permissions import RoleName
 from app.core.security import create_access_token
@@ -446,4 +447,5 @@ def other_business(db) -> Business:
 
 @pytest.fixture
 def today() -> date:
-    return date.today()
+    """The day where the shops are, whatever it is where the tests run."""
+    return local_today(None)

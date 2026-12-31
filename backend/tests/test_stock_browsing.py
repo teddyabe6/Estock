@@ -9,9 +9,10 @@ not a group.
 
 from __future__ import annotations
 
-from datetime import date, timedelta
+from datetime import timedelta
 from decimal import Decimal
 
+from app.core.clock import local_today
 from app.models.inventory import MovementReason
 from app.services.inventory import adjust_stock, stock_overview
 from app.services.sales import ReturnLineInput, SaleReturnInput, create_sale_return
@@ -329,7 +330,7 @@ def test_the_ledger_can_be_narrowed_to_what_was_changed_by_hand(client, business
 
 def test_the_ledger_can_be_narrowed_to_a_stretch_of_days(client, business):
     business.add_product("Teff flour", opening_stock="40")
-    today = date.today()
+    today = local_today(None)
 
     inside = client.get(
         f"/api/v1/stock/movements?since={today}&until={today}", headers=business.headers()

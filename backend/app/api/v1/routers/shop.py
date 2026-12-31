@@ -9,6 +9,7 @@ from pydantic import BaseModel
 from sqlalchemy import func, select
 
 from app.api.v1.serializers import quotation_out, sale_out
+from app.core.clock import local_today
 from app.core.config import settings
 from app.core.db import utcnow
 from app.core.deps import Ctx, DbSession, Language, WritableCtx
@@ -229,6 +230,11 @@ def update_enquiry(
 # --------------------------------------------------------------------------- #
 
 
+def _proforma(ctx: Ctx, quotation: Quotation, **counted: int) -> QuotationOut:
+    """One proforma as its shop sees it, on the day it is there."""
+    return quotation_out(quotation, today=local_today(ctx.tenant.timezone), **counted)
+
+
 @router.get("/quotations", response_model=Page[QuotationOut])
 def list_quotations(
     ctx: Ctx,
@@ -261,7 +267,8 @@ def list_quotations(
             slips[(quotation_id, str(slip_status))] = number
     return Page(
         items=[
-            quotation_out(
+            _proforma(
+                ctx,
                 q,
                 slips_to_check=slips.get((q.id, str(PaymentSlipStatus.SUBMITTED)), 0),
                 slips_found=slips.get((q.id, str(PaymentSlipStatus.ACCEPTED)), 0),
@@ -307,7 +314,7 @@ def new_quotation(payload: QuotationIn, ctx: WritableCtx, db: DbSession) -> Quot
             note=payload.note,
         ),
     )
-    return quotation_out(quotation)
+    return _proforma(ctx, quotation)
 
 
 @router.get("/quotations/{quotation_id}", response_model=QuotationOut)
@@ -316,7 +323,7 @@ def get_quotation(quotation_id: uuid.UUID, ctx: Ctx, db: DbSession) -> Quotation
     quotation = get_tenant_object(
         db, Quotation, quotation_id, ctx.tenant_id, label="Proforma"
     )
-    return quotation_out(quotation)
+    return _proforma(ctx, quotation)
 
 
 @router.patch("/quotations/{quotation_id}", response_model=QuotationOut)
@@ -350,7 +357,7 @@ def edit_quotation(
         validity_days=changes.pop("validity_days", None),
         fields=changes,
     )
-    return quotation_out(quotation)
+    return _proforma(ctx, quotation)
 
 
 @router.post("/quotations/{quotation_id}/cancel", response_model=QuotationOut)
@@ -358,13 +365,13 @@ def cancel(
     quotation_id: uuid.UUID, payload: CancelQuotationIn, ctx: WritableCtx, db: DbSession
 ) -> QuotationOut:
     """Withdraw a proforma; its share link stops working."""
-    return quotation_out(cancel_quotation(db, ctx, quotation_id, reason=payload.reason))
+    return _proforma(ctx, cancel_quotation(db, ctx, quotation_id, reason=payload.reason))
 
 
 @router.post("/quotations/{quotation_id}/send", response_model=QuotationOut)
 def send(quotation_id: uuid.UUID, ctx: WritableCtx, db: DbSession) -> QuotationOut:
     """Mark as sent and return the share link, Telegram and email options."""
-    return quotation_out(send_quotation(db, ctx, quotation_id))
+    return _proforma(ctx, send_quotation(db, ctx, quotation_id))
 
 
 @router.post("/quotations/{quotation_id}/convert", response_model=SaleResponse)

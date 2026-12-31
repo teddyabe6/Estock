@@ -2,8 +2,9 @@
 
 from __future__ import annotations
 
-from datetime import date, timedelta
+from datetime import timedelta
 
+from app.core.clock import local_today
 from app.models.system import Notification, NotificationKind
 from app.services.notifications import already_notified_today, run_low_stock_alerts
 from app.services.subscription import warn_expiring_trials
@@ -30,7 +31,7 @@ def test_trial_warnings_are_sent_once_a_day(business):
     subscription = (
         business.db.query(Subscription).filter_by(tenant_id=business.tenant.id).one()
     )
-    subscription.trial_ends_on = date.today() + timedelta(days=3)
+    subscription.trial_ends_on = local_today(None) + timedelta(days=3)
     business.db.flush()
 
     assert warn_expiring_trials(business.db) == 1

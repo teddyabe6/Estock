@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import uuid
+from datetime import date
 from decimal import Decimal
 
 from sqlalchemy import func, select
@@ -320,9 +321,11 @@ def quotation_out(
     include_share: bool = True,
     slips_to_check: int | None = None,
     slips_found: int | None = None,
+    today: date | None = None,
 ) -> QuotationOut:
     """One proforma as the API shows it.
 
+    ``today`` is the day where the shop is, which says whether it still holds.
     ``slips_to_check`` and ``slips_found`` are passed by a caller that has
     already counted them for a whole page; left out, they are read off this
     one proforma.
@@ -344,7 +347,9 @@ def quotation_out(
     )
     payload.status = str(
         quotation_status_for(
-            quotation, has_payment=payload.slips_to_check + payload.slips_found > 0
+            quotation,
+            today=today,
+            has_payment=payload.slips_to_check + payload.slips_found > 0,
         )
     )
     if quotation.marketplace_request_id is not None:

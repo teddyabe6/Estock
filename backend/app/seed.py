@@ -10,7 +10,7 @@ refuses rather than duplicating.
 from __future__ import annotations
 
 import logging
-from datetime import date, timedelta
+from datetime import timedelta
 from decimal import Decimal
 
 from sqlalchemy import select
@@ -412,7 +412,7 @@ def _record_sales(db, ctx, products, customers) -> None:
             lines=[SaleLineInput(variant_id=cement.default_variant.id, quantity=Decimal("30"))],
             payments=[PaymentInput(method=PaymentMethod.CASH, amount=Decimal("10000"))],
             customer_id=customers[2].id,
-            due_date=date.today() + timedelta(days=21),
+            due_date=local_today(None) + timedelta(days=21),
             credit_note="Agreed 21-day terms with site manager.",
         ),
     )
@@ -422,7 +422,7 @@ def _record_sales(db, ctx, products, customers) -> None:
         SaleInput(
             lines=[SaleLineInput(variant_id=products[8].default_variant.id, quantity=Decimal("10"))],
             customer_id=customers[1].id,
-            due_date=date.today() - timedelta(days=6),
+            due_date=local_today(None) - timedelta(days=6),
             credit_note="Was due last week; follow up.",
             sold_at=now - timedelta(days=20),
         ),
@@ -457,8 +457,8 @@ def _open_debt_pages(db, ctx, customers) -> None:
         ctx,
         almaz.id,
         amount=Decimal("3400"),
-        issued_on=date.today() - timedelta(days=45),
-        due_date=date.today() + timedelta(days=5),
+        issued_on=local_today(None) - timedelta(days=45),
+        due_date=local_today(None) + timedelta(days=5),
         what_for="Sugar, 1 sack",
     )
     credit.record_customer_payment(

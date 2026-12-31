@@ -23,6 +23,7 @@ from fastapi import (
 )
 from fastapi.responses import RedirectResponse
 
+from app.core.clock import local_today
 from app.core.db import utcnow
 from app.core.deps import DbSession, Language, client_ip, limit_public_requests
 from app.core.errors import NotFoundError, ValidationError
@@ -294,7 +295,9 @@ def view_quotation(token: str, db: DbSession, language: Language) -> dict:
     quotation = get_quotation_by_token(db, token)
     tenant = db.get(Tenant, quotation.tenant_id)
     store = store_for_tenant(db, quotation.tenant_id)
-    status_now = quotation_status_for(quotation)
+    status_now = quotation_status_for(
+        quotation, today=local_today(tenant.timezone if tenant else None)
+    )
     payment = _payment_progress(quotation, status_now)
     paying = payment["state"] in ("checking", "paid", "part_paid")
     # A request the seller has not priced yet shows amounts only where the shop

@@ -3,12 +3,13 @@
 from __future__ import annotations
 
 import io
-from datetime import date, timedelta
+from datetime import timedelta
 from decimal import Decimal
 
 import pytest
 from openpyxl import Workbook
 
+from app.core.clock import local_today
 from app.core.errors import ConflictError, ValidationError
 from app.models.commerce import QuotationStatus
 from app.models.credit import CreditKind, CreditStatus
@@ -59,7 +60,7 @@ def test_registration_creates_a_ready_to_use_business(db):
     assert result.membership.has_all_branches is True
 
     subscription = db.query(Subscription).filter_by(tenant_id=result.tenant.id).one()
-    assert subscription.trial_ends_on == date.today() + timedelta(days=14)
+    assert subscription.trial_ends_on == local_today(None) + timedelta(days=14)
 
     store = db.query(OnlineStore).filter_by(tenant_id=result.tenant.id).one()
     # Open online from the start; closing it is the choice that takes a tap.
@@ -619,7 +620,7 @@ def test_an_expired_proforma_cannot_be_accepted(business):
         ),
     )
     send_quotation(business.db, business.ctx, quotation.id)
-    quotation.valid_until = date.today() - timedelta(days=1)
+    quotation.valid_until = local_today(None) - timedelta(days=1)
     business.db.flush()
 
     with pytest.raises(ConflictError, match="expired"):
@@ -680,7 +681,7 @@ def test_an_expired_trial_restricts_access_without_deleting_data(business):
     subscription = (
         business.db.query(Subscription).filter_by(tenant_id=business.tenant.id).one()
     )
-    subscription.trial_ends_on = date.today() - timedelta(days=1)
+    subscription.trial_ends_on = local_today(None) - timedelta(days=1)
     business.db.flush()
 
     expired = expire_lapsed_trials(business.db)
@@ -704,7 +705,7 @@ def test_owners_are_warned_before_a_trial_ends(business):
     subscription = (
         business.db.query(Subscription).filter_by(tenant_id=business.tenant.id).one()
     )
-    subscription.trial_ends_on = date.today() + timedelta(days=3)
+    subscription.trial_ends_on = local_today(None) + timedelta(days=3)
     business.db.flush()
 
     assert warn_expiring_trials(business.db) == 1

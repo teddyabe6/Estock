@@ -7,6 +7,7 @@ import pathlib
 import re
 
 from app.core.amharic import MESSAGES, UNITS
+from app.core.clock import local_today
 from app.core.language import language_of, say, say_parts
 from app.core.wording import say_unit
 
@@ -188,14 +189,14 @@ def test_a_body_is_said_piece_by_piece():
 
 
 def test_how_long_the_trial_has_left_is_said_in_amharic(client, business):
-    from datetime import date, timedelta
+    from datetime import timedelta
 
     from app.models.platform import Subscription
 
     subscription = (
         business.db.query(Subscription).filter_by(tenant_id=business.tenant.id).one()
     )
-    subscription.trial_ends_on = date.today() + timedelta(days=3)
+    subscription.trial_ends_on = local_today(None) + timedelta(days=3)
     business.db.flush()
 
     english = client.get("/api/v1/subscription", headers=business.headers()).json()
@@ -248,14 +249,14 @@ def test_units_are_called_what_the_apps_call_them():
 
 
 def test_a_shop_that_has_paid_is_not_told_its_trial_is_ending(client, business):
-    from datetime import date, timedelta
+    from datetime import timedelta
 
     from app.models.platform import Subscription, TenantStatus
 
     subscription = (
         business.db.query(Subscription).filter_by(tenant_id=business.tenant.id).one()
     )
-    subscription.trial_ends_on = date.today() + timedelta(days=3)
+    subscription.trial_ends_on = local_today(None) + timedelta(days=3)
     business.tenant.status = TenantStatus.ACTIVE
     business.db.flush()
 

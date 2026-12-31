@@ -155,11 +155,12 @@ The due-date rules follow the PRD closely, and the distinction matters:
 ## Document numbers come from a locked sequence
 
 `S-2026-000042`, `P-2026-000007`, `PF-2026-000003`: each business, document
-kind and year has one row in `document_sequences` holding the last number
-issued. `next_number` reads it under `SELECT … FOR UPDATE`, so two sales
-posted at the same moment queue behind each other instead of both computing
-the same number and one of them failing on the unique constraint. SQLite has
-no row locks but serialises writers, which gives the same result.
+kind and year (the year where the business is) has one row in
+`document_sequences` holding the last number issued. `next_number` reads it
+under `SELECT … FOR UPDATE`, so two sales posted at the same moment queue
+behind each other instead of both computing the same number and one of them
+failing on the unique constraint. SQLite has no row locks but serialises
+writers, which gives the same result.
 
 The first number issued after an upgrade seeds the row from the highest
 number already in the table, so a database that used the old count-based
@@ -176,13 +177,19 @@ Ababa is UTC+3 — and every calendar question is asked in that zone
 - "today" on the dashboard, and the day a sale or purchase was issued on;
 - the start and end of a report period, and which day each sale belongs to
   in the sales-by-day report;
-- whether a balance is due today or overdue;
-- when the worker considers a reminder due, per business.
+- whether a balance is due today or overdue, and whether a proforma still
+  holds;
+- what the worker does each night, per business: which reminders are due, how
+  many days of a trial are left, and whether it or a paid period is over.
 
 Without this a sale at 01:00 in Addis Ababa lands on the previous day's report
-and a balance due today reads as due tomorrow until 03:00. The Ethiopian
-calendar is a display question layered on top of this and is still to come;
-storage does not change for it.
+and a balance due today reads as due tomorrow until 03:00. So nothing asks the
+computer what day it is. `date.today()` is the day in UTC: `tests/test_midnight.py`
+refuses it, in the server and in its tests, and plays half past midnight. The
+website takes the day from the browser's clock (`todayHere` in
+`web/src/lib/format.ts`), never from `toISOString`. The Ethiopian calendar, which
+the apps show in Amharic, is a display question layered on top of this; storage
+does not change for it.
 
 ## Snapshots, so history stays true
 

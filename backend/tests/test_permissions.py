@@ -3,11 +3,11 @@
 from __future__ import annotations
 
 import uuid
-from datetime import date
 from decimal import Decimal
 
 import pytest
 
+from app.core.clock import local_today
 from app.core.errors import PermissionDenied
 from app.core.permissions import Permission, RoleName, permissions_for_role
 from app.core.tenancy import COST_BEARING_FIELDS
@@ -118,8 +118,9 @@ def test_profit_figures_are_withheld_without_cost_view(business):
     business.sell(product, quantity="2")
 
     _, salesperson = business.add_user(RoleName.SALESPERSON)
-    today = date.today()
-    period = DateRange(today, today)
+    zone = business.tenant.timezone
+    today = local_today(zone)
+    period = DateRange(today, today, zone)
 
     for_owner = sales_summary(business.db, business.ctx, period)
     for_salesperson = sales_summary(business.db, salesperson, period)
@@ -239,7 +240,9 @@ def test_branch_comparison_shows_only_permitted_branches(business):
     second_branch, _ = business.add_branch("Piassa")
     _, ctx = business.add_user(RoleName.MANAGER, branches=[business.branch])
 
-    rows = branch_comparison(business.db, ctx, DateRange(date.today(), date.today()))
+    zone = business.tenant.timezone
+    today = local_today(zone)
+    rows = branch_comparison(business.db, ctx, DateRange(today, today, zone))
     assert {row["branch_name"] for row in rows} == {business.branch.name}
 
 

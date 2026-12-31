@@ -27,6 +27,7 @@ import time
 from dataclasses import asdict, dataclass
 from datetime import date
 
+from app.core.clock import local_today
 from app.core.db import SessionLocal
 from app.services.account_deletion import erase_due_shops
 from app.services.billing import expire_lapsed_subscriptions, run_billing_cycle
@@ -69,9 +70,12 @@ class DailyRunResult:
 
 
 def run_daily_jobs(*, on: date | None = None) -> DailyRunResult:
-    """One pass of the scheduled work, in its own transaction."""
-    on = on or date.today()
-    result = DailyRunResult(run_date=on.isoformat())
+    """One pass of the scheduled work, in its own transaction.
+
+    Each job goes by the day where each shop is.  ``on`` has them all go by
+    that one day instead: to make up for it, or to try it out.
+    """
+    result = DailyRunResult(run_date=(on or local_today(None)).isoformat())
 
     with SessionLocal() as db:
         try:

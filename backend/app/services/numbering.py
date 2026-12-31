@@ -6,6 +6,9 @@ writers anyway) for the rest of the transaction, so two sales posted at the
 same moment queue behind each other instead of both computing the same number
 and one of them failing on the unique constraint.
 
+The year is the one where the shop is, so a number agrees with the date
+beside it: in Addis Ababa it is January three hours before it is in UTC.
+
 The unique constraint on ``(tenant_id, number)`` stays as the backstop.
 """
 
@@ -19,7 +22,9 @@ from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app.core.clock import local_date
 from app.core.db import supports_row_locks, utcnow
+from app.models.platform import Tenant
 from app.models.sequences import DocumentSequence
 
 PREFIXES = {
@@ -40,9 +45,8 @@ PREFIXES = {
 _SUFFIX = re.compile(r"(\d+)$")
 
 
-def prefix_for(kind: str, now: datetime | None = None) -> str:
-    now = now or utcnow()
-    return f"{PREFIXES.get(kind, kind.upper()[:3])}-{now.year}-"
+def prefix_for(kind: str, year: int) -> str:
+    return f"{PREFIXES.get(kind, kind.upper()[:3])}-{year}-"
 
 
 class NumberQueue:
@@ -75,9 +79,10 @@ def queue_for_number(
     this is read with no other such document half-written: the place to ask
     "was this very one already recorded?" before taking a number for it.
     """
-    now = now or utcnow()
-    prefix = prefix_for(kind, now)
-    period = str(now.year)
+    shop = db.get(Tenant, tenant_id)
+    year = local_date(now or utcnow(), shop.timezone if shop else None).year
+    prefix = prefix_for(kind, year)
+    period = str(year)
 
     stmt = select(DocumentSequence).where(
         DocumentSequence.tenant_id == tenant_id,
