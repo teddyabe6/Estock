@@ -26,7 +26,7 @@ import {
   type TenantSwitch,
 } from "@/lib/admin";
 import { useAdmin, useAdminCall } from "@/lib/adminSession";
-import { money, shortDate } from "@/lib/format";
+import { money, shortDate, todayHere } from "@/lib/format";
 
 export default function AdminShopPage() {
   const params = useParams<{ tenantId: string }>();
@@ -599,7 +599,7 @@ function PaymentForm({
   const [amount, setAmount] = useState(invoice.balance_due);
   const [method, setMethod] = useState<string>("telebirr");
   const [reference, setReference] = useState("");
-  const [paidOn, setPaidOn] = useState(new Date().toISOString().slice(0, 10));
+  const [paidOn, setPaidOn] = useState(todayHere);
   const [note, setNote] = useState("");
 
   return (

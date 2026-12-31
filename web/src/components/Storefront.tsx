@@ -14,7 +14,7 @@ import {
   Field,
   FilePick,
 } from "@/components/ui";
-import { currencySymbol, money, unitLabel } from "@/lib/format";
+import { currencySymbol, money, todayHere, unitLabel } from "@/lib/format";
 import {
   SLIP_METHODS,
   defaultVariant,
@@ -609,7 +609,7 @@ export function PaymentSlipForm({
   const [amount, setAmount] = useState(owing ?? total ?? "");
   const [method, setMethod] = useState<string>("telebirr");
   const [reference, setReference] = useState("");
-  const [paidOn, setPaidOn] = useState(new Date().toISOString().slice(0, 10));
+  const [paidOn, setPaidOn] = useState(todayHere);
   const [senderName, setSenderName] = useState("");
   const [senderPhone, setSenderPhone] = useState("");
   const [note, setNote] = useState("");

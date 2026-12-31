@@ -251,6 +251,17 @@ export function roleName(role: string): string {
 }
 
 /**
+ * Today where this browser is, as a date box writes it. Not from
+ * `toISOString`: that is the day in UTC, which in Addis Ababa is still
+ * yesterday until three at night.
+ */
+export function todayHere(): string {
+  const now = new Date();
+  const two = (value: number) => String(value).padStart(2, "0");
+  return `${now.getFullYear()}-${two(now.getMonth() + 1)}-${two(now.getDate())}`;
+}
+
+/**
  * Plain-language due-date text. A balance with no due date is outstanding but
  * never overdue (PRD 11.3), so it must not read as late.
  */

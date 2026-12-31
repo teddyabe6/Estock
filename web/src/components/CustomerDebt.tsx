@@ -19,7 +19,7 @@ import {
   type PaymentClaim,
 } from "@/lib/api";
 import { copyText } from "@/lib/copy";
-import { currencySymbol, dateTime, money, paymentMethodLabel, shortDate } from "@/lib/format";
+import { currencySymbol, dateTime, money, paymentMethodLabel, shortDate, todayHere } from "@/lib/format";
 import { tr } from "@/lib/i18n";
 import { LANGUAGES, type Language } from "@/lib/language";
 import { ethiopianMobile } from "@/lib/phone";
@@ -439,13 +439,6 @@ export function Claims({
 // From the paper notebook
 // --------------------------------------------------------------------------- //
 
-/** Today where this browser is, as a date box writes it. */
-function today(): string {
-  const now = new Date();
-  const two = (value: number) => String(value).padStart(2, "0");
-  return `${now.getFullYear()}-${two(now.getMonth() + 1)}-${two(now.getDate())}`;
-}
-
 /** What a customer already owed: no sale, and no goods leave the shelf. */
 export function OldDebtForm({
   customerId,
@@ -512,7 +505,7 @@ export function OldDebtForm({
           <input
             type="date"
             value={form.issued_on}
-            max={today()}
+            max={todayHere()}
             onChange={(event) => setForm({ ...form, issued_on: event.target.value })}
           />
           <EthiopianDay value={form.issued_on} />

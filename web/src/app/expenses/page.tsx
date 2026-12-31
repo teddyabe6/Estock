@@ -32,7 +32,7 @@ import {
   type ExpenseReport,
   type ReportPeriod,
 } from "@/lib/api";
-import { amount, currencySymbol, money, paymentMethodLabel, shortDate } from "@/lib/format";
+import { amount, currencySymbol, money, paymentMethodLabel, shortDate, todayHere } from "@/lib/format";
 import { EXPENSE_CATEGORIES, EXPENSE_METHODS, expenseCategoryLabel } from "@/lib/expenses";
 import { describeError, useSession } from "@/lib/session";
 import { english, translated, tr } from "@/lib/i18n";
@@ -46,14 +46,6 @@ const PERIODS: Array<{ value: ReportPeriod; label: string }> = [
   { value: "30d", label: english("Last 30 days") },
   { value: "year", label: english("This year") },
 ];
-
-/** Today on this computer's calendar, as the date input writes it. */
-function todayHere(): string {
-  const now = new Date();
-  const month = String(now.getMonth() + 1).padStart(2, "0");
-  const day = String(now.getDate()).padStart(2, "0");
-  return `${now.getFullYear()}-${month}-${day}`;
-}
 
 export default function ExpensesPage() {
   return (
